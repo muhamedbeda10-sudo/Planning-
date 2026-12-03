@@ -100,8 +100,8 @@ def piece_shape(rings, area):
     P.sort(key=lambda t: -t[0].area)
     depth = [sum(1 for h, _ in P[:i] if h.contains(g.representative_point())) for i, (g, _) in enumerate(P)]
     outer = P[0]
-    holes = [r for (g, r), d in zip(P, depth) if d == 1 and outer[0].contains(g.representative_point())]
-    poly = Polygon(outer[0].exterior.coords, [Polygon(h).buffer(0).exterior.coords for h in holes]).buffer(0)
+    holes = [list(g.exterior.coords[:-1]) for g, d in zip((g for g, _ in P), depth) if d == 1 and outer[0].contains(g.representative_point())]
+    poly = Polygon(outer[0].exterior.coords, holes).buffer(0)
     exact = area > 0 and abs(poly.area - area) <= EXACT * area
     return [tuple(c) for c in outer[0].exterior.coords[:-1]], holes, exact
 
