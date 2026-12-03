@@ -157,9 +157,10 @@ def main(root, dst):
         try: progs += programs_of(path, rel)
         except Exception as e: errs.append(f'{rel}: {type(e).__name__}: {e}')
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
-    with gzip.open(dst, 'wt', encoding='utf-8', compresslevel=9) as fh:
-        fh.write(json.dumps(dict(version=VERSION, source=os.path.basename(os.path.normpath(root)), files=len(seen), programs=progs,
-                                 errors=errs), separators=(',', ':'), sort_keys=True))
+    doc = json.dumps(dict(version=VERSION, source=os.path.basename(os.path.normpath(root)), files=len(seen), programs=progs,
+                          errors=errs), separators=(',', ':'), sort_keys=True).encode('utf-8')
+    with open(dst, 'wb') as raw, gzip.GzipFile(filename='', mode='wb', compresslevel=9, fileobj=raw, mtime=0) as fh:
+        fh.write(doc)                                        # no file name / time in the gzip header: same files -> same bytes
     pcs = [q for p in progs for q in p['pieces']]; bad = [p['id'] for p in progs if not all(q['exact'] for q in p['pieces'])]
     print(f'{len(files)} nsds, {len(seen)} unique, {len(progs)} programs, {sum(p["plan"] for p in progs)} sheets, {len(errs)} errors -> {dst}')
     print(f'{len(pcs)} pieces, {sum(not q["exact"] for q in pcs)} not exact (CypNest\'s part area not between the polygon\'s net and outer area) '

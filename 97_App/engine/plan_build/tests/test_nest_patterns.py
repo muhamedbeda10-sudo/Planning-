@@ -150,6 +150,14 @@ class Builder(unittest.TestCase):
         with gz.open(p, 'wt', encoding='utf-8') as f: js.dump(dict(version=1, programs=[GOOD]), f)
         self.assertEqual(NP.library(p), {})
 
+    def test_same_files_same_bytes(self):
+        import hashlib, tempfile as tf
+        d = tf.mkdtemp(); src = os.path.join(d, 'src'); os.makedirs(src)
+        h = []
+        for name in ('a.json.gz', 'b.json.gz'):
+            self.B.main(src, os.path.join(d, name)); h.append(hashlib.sha256(open(os.path.join(d, name), 'rb').read()).hexdigest())
+        self.assertEqual(h[0], h[1])                       # the library file hash is in Build info (D035)
+
     def test_outer_drawn_twice_and_bezier_loop(self):
         sq = [(0, 0), (500, 0), (500, 500), (0, 500)]
         o, holes, exact = self.B.piece_shape([sq, [(0.06, 0), (500, 0), (500, 500), (0.06, 500)]], 250000)
