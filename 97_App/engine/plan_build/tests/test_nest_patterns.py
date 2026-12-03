@@ -78,6 +78,26 @@ class Cover(unittest.TestCase):
         self.assertEqual(NP.programs_in(bins), ['op#2 x1'])
         self.assertEqual(sorted(int(p.key) for p in bins[0].placed), [1, 2])
 
+    def test_holes_are_not_compared_and_near_sheet(self):
+        # the library keeps a part's round holes apart from its outline: the operator's piece with holes is the same part;
+        # a program cut on a 1210 x 2430 sheet is tried on the 1220 x 2440 block
+        op = dict(GOOD, id='op#H', W=1210, H=2430, pieces=[dict(p, holes=[_rect(300, 105 + 800 * i, 400, 300)]) for i, p in enumerate(GOOD['pieces'])])
+        self.assertEqual(len(NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([op]))[0]), 1)
+        self.assertEqual(NP.cover(self.rows(3), 1250, 2500, 3.0, 0.0, _file([op]))[0], [])       # too far from the sheet
+
+    def test_piece_cut_at_an_odd_angle(self):
+        # the operator placed the L part turned by 30 degrees: same part (size by the minimum rotated rectangle)
+        from shapely import affinity
+        L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
+        g = affinity.translate(affinity.rotate(Polygon(L_), 30, origin=(0, 0)), 500, 100)
+        x0, y0, x1, y1 = g.bounds
+        op = dict(id='op#A', W=1220, H=2440, plan=1, util=20.0, pieces=[dict(name='L', area=g.area, bw=x1 - x0, bh=y1 - y0,
+                  outer=[list(c) for c in g.exterior.coords[:-1]], holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=3, L=700.0, W=600.0, area=Polygon(L_).area, qty=1, units=1, outline='left')])
+        bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'left': dict(outer=L_, holes=[])})[0]
+        self.assertEqual(len(bins), 1)
+        self.assertLess(bins[0].placed[0].geom.symmetric_difference(g).area, 0.01 * g.area)
+
     def test_thickness_and_switch(self):
         p = _file([dict(GOOD, thk=3.0)])
         R5 = self.rows(6).assign(thk=5.0)
@@ -148,7 +168,7 @@ class Builder(unittest.TestCase):
         import gzip as gz, json as js, tempfile as tf
         p = os.path.join(tf.mkdtemp(), 'v1.json.gz')
         with gz.open(p, 'wt', encoding='utf-8') as f: js.dump(dict(version=1, programs=[GOOD]), f)
-        self.assertEqual(NP.library(p), {})
+        self.assertEqual(NP.library(p), [])
 
     def test_same_files_same_bytes(self):
         import hashlib, tempfile as tf
