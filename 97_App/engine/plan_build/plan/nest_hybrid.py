@@ -44,6 +44,11 @@ EXE = _find_exe()
 # repeatable work budget (same inputs + seed = same layout); only a run that cannot finish its work inside the safety limit
 # differs, so the limit is far above any normal run (a busy PC once hit 4 x 30 s and got another layout).
 TL_X = float(os.environ.get('NB_TL_X') or NM.rule('nestbolt_time_limit_x', 20.0))
+MAX_COPIES = 10000
+# Pipeline revision, part of the hybrid cache key (nest_sparrow_adapter._hyb_ver): a layout cached by an older revision is
+# solved again. 'D068': part-in-hole places with no overlap (nest_sparrow.PLACE_TOL), S4 overlap tolerance 0.01 mm2.
+# 'D102': a layout made after a hit of the old 4 x safety limit (another budget) may be cached: solved again once.
+VERSION = 'D102'
 
 
 def timed_out(rep, limit):
