@@ -77,6 +77,7 @@ TRUE_SHAPES = ENGINE in ('sparrow', 'hybrid')
 # nest_settings.json > tx_nest_rules.csv > built-in default). cut_path=short goes into the hybrid config (and so into its cache
 # key) only when on, so nest_mode=hybrid + cut_path=off gives exactly the D068 nest.
 import nest_modes as NM
+import nest_patterns as NP     # D098 operator pattern library
 NSET, NSET_SRC, _ = NM.settings()
 NM_KS = NM.repeat_ks(NSET['nest_mode'])
 HARD_CAP = str(NSET['sheet_limit']).strip().lower() == 'zero_extra'     # audit 03-12: zero_extra caps the sheets issued
@@ -295,6 +296,11 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         ne.MARGIN = m0
     if sp is not None:                           # best of both, deterministic: fewer sheets wins, tie -> true shapes
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
+    if not fast and not IN_LOOP:                 # D098: the operator's own programs first, kept if no more sheets
+        try:
+            bins = _patterns_first(R, SW, SH, edge, lambda X: _solve(lib, d, X, SW, SH, edge, patterns=False), bins)
+        except Exception as e:
+            note = (note + '; ' if note else '') + f'operator pattern reuse failed ({type(e).__name__}: {str(e)[:60]})'
     choice = None
     if NM_KS and not fast and not IN_LOOP:      # D072: unit-repeat layouts vs this hybrid layout (nest_mode)
         bins, choice = _repeat(lib, d, R, SW, SH, edge, bins)
@@ -302,7 +308,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
             note = (note + '; ' if note else '') + f"{choice['note']}: +{choice['sheets'] - choice['sheets_hybrid']} sheet(s) over the hybrid nest for {choice['programs_hybrid'] - choice['programs']} fewer cutting programs (D072)"
         if choice.get('flag'): note = (note + '; ' if note else '') + choice['flag']
     if edge != ne.MARGIN: note = (note + '; ' if note else '') + f'sheet edge {edge:g} mm (NR23): a part does not fit with {ne.MARGIN:g} mm (D061)'
-    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, engine_note=note, edge=edge, nest_choice=choice))
+    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, engine_note=note, edge=edge, nest_choice=choice, patterns=NP.programs_in(bins)))
 
 
 # ------------------------------------------------------------------ D072 unit-repeat layouts + cut path
@@ -312,15 +318,29 @@ def _sub(R, pcs, k):
     return S.reset_index(drop=True)
 
 
-def _solve(lib, d, S, SW, SH, edge):
-    """Same per-block rule as _nest: rectangles vs true shapes (hybrid), fewer sheets wins, tie -> true shapes. Errors raise."""
-    m0 = ne.MARGIN; ne.MARGIN = edge
-    try:
-        b = _rect(S, SW, SH); sp = None
-        if _want_sparrow(d, S, SW, SH, len(b)): sp = nsa.nest_rows(S, SW, SH, lib.O, _cfg(edge))
-    finally:
-        ne.MARGIN = m0
-    return sp if sp is not None and len(sp) <= len(b) else b
+def _solve(lib, d, S, SW, SH, edge, patterns=True):
+    """Same per-block rule as _nest: rectangles vs true shapes (hybrid), fewer sheets wins, tie -> true shapes; D098 the
+    operator's programs first when that needs no more sheets (patterns=True). Errors raise."""
+    def engine(X):
+        m0 = ne.MARGIN; ne.MARGIN = edge
+        try:
+            b = _rect(X, SW, SH); sp = None
+            if _want_sparrow(d, X, SW, SH, len(b)): sp = nsa.nest_rows(X, SW, SH, lib.O, _cfg(edge))
+        finally:
+            ne.MARGIN = m0
+        return sp if sp is not None and len(sp) <= len(b) else b
+    alone = engine(S)
+    return _patterns_first(S, SW, SH, edge, engine, alone) if patterns else alone
+
+
+def _patterns_first(R, SW, SH, edge, engine, alone):
+    """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by engine(rows), if that needs no
+    more sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv)."""
+    pb, rest, _ = NP.cover(R, SW, SH, edge, ne.GAP)
+    if not pb: return alone
+    S = R[R.rid.isin(list(rest))].copy(); S['qty'] = S.rid.map(rest).astype(int)
+    bins = pb + (engine(S.reset_index(drop=True)) if len(S) else [])
+    return bins if len(bins) <= len(alone) else alone
 
 
 def _relabel(bins, f):
@@ -757,6 +777,7 @@ def summary(blocks):
                               nest_mode=NSET['nest_mode'], nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),
                               programs_hybrid=(b.get('nest_choice') or {}).get('programs_hybrid', ''), nest_choice=(b.get('nest_choice') or {}).get('note', ''),
+                              operator_programs='; '.join(b.get('patterns') or []),      # D098 operator programs reused
                               review='; '.join(b['review'])) for b in blocks])
 
 
