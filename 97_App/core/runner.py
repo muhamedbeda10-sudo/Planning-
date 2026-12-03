@@ -5,7 +5,7 @@ first plan day, sets per day or sheets per day, priority list (option B), nestin
 Parameters are set by exact text replacements in the folder's own copy (each must match exactly once, else stop),
 the same way nonest.py patches W48 constants. When the writer thread adds the D062 switches to run_all.py,
 only this file changes."""
-import datetime as dt, json, math, os, re, shutil, subprocess, threading, time
+import datetime as dt, functools, json, math, os, re, shutil, subprocess, threading, time
 from .common import DATA_DIR, append_row, update_row, read_csv, inside
 from .library import model_ids
 
@@ -29,10 +29,34 @@ def plan_file(cfg, rel):
 ENGINE_SWITCHES = ('NEST_MODE', 'NEST_EDGE', 'REPEAT_EXTRA_MAX', 'SHEETS_PER_DAY')   # only a nesting method / build sets these
 
 
+EXCEL_PIDS = os.path.join(DATA_DIR, 'excel_pids.txt')     # office.py: the Excel processes the engine started (PC 03-12)
+
+
+_DAY_RUNS = 0          # one-day sheet exports running now (make_day.py, Excel) - busy() counts them
+
+
+@functools.lru_cache(maxsize=None)
+def _engine_module(engine_dir, name):
+    """an engine module of plan_build/plan (nest_modes, office), loaded once from the engine itself, never a second copy"""
+    import importlib.util, sys
+    pdir = os.path.join(engine_dir, 'plan_build', 'plan')
+    if pdir not in sys.path: sys.path.insert(0, pdir)
+    spec = importlib.util.spec_from_file_location('_engine_' + name, os.path.join(pdir, name + '.py'))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+def reap_excel(cfg):
+    """end the hidden EXCEL.EXE a killed build left behind (office.reap: only recorded ones whose build is gone).
+    Windows only; call only when nothing runs."""
+    if os.name != 'nt' or not os.path.exists(EXCEL_PIDS) or busy()['busy']: return 0
+    return _engine_module(cfg['engine_dir'], 'office').reap(EXCEL_PIDS)
+
+
 def engine_env(**extra):
     """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
     were broken by the string hash), and none of the app's own nesting switches leaking in"""
-    env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', **extra)
+    env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', OFFICE_PIDFILE=EXCEL_PIDS, **extra)
     for k in ENGINE_SWITCHES: env.pop(k, None)
     return env
 
@@ -201,11 +225,7 @@ def built_days(folder):
 
 def nest_method_env(cfg, method):
     """D080: the build's env switches of a nesting method, from the engine (nest_modes.method_env), never a second copy."""
-    import importlib.util, sys
-    pdir = os.path.join(cfg['engine_dir'], 'plan_build', 'plan')
-    if pdir not in sys.path: sys.path.insert(0, pdir)
-    spec = importlib.util.spec_from_file_location('_nest_modes_app', os.path.join(pdir, 'nest_modes.py'))
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    m = _engine_module(cfg['engine_dir'], 'nest_modes')
     if tuple(m.NEST_METHODS) != NEST_METHODS: raise RuntimeError('nesting methods of the app and the engine differ')
     return m.method_env(method)
 
@@ -460,7 +480,7 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
     capacity / machine down, material shortage). Writes simulation.json; nothing in the library or 90_Plans."""
     with _LOCK:
         p = _SIM['proc']
-        if p is not None and p.poll() is None:
+        if _alive(p):
             raise RuntimeError('a simulation is already running')
         pv, first = _sim_check(cfg, did, start_date, first, sheet)
         sid = 'S' + dt.datetime.now().strftime('%Y%m%d-%H%M%S')
@@ -507,7 +527,7 @@ def compare_status(cid=None):
     for w in OBJECTIVES:
         f = os.path.join(root, w)
         p = _CMP['procs'].get(w) if _CMP['id'] == cid else None
-        running = p is not None and p.poll() is None
+        running = _alive(p)
         r = dict(objective=w, plan_method=w, running=running)
         js = os.path.join(f, 'simulation.json')
         if not running and os.path.exists(js):
@@ -562,9 +582,22 @@ def _sub_once(src, old, new, label):
     return src.replace(old, new) if isinstance(old, str) else old.sub(lambda m: new, src)
 
 
+def _alive(p):
+    return p is not None and p.poll() is None
+
+
+def busy():
+    """what runs now (the stop / update scripts check this before they end the app): build, simulation, compare, redraw,
+    one-day sheet"""
+    out = dict(run=_alive(_STATE['proc']), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
+               redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0)
+    out['busy'] = any(out.values())
+    return out
+
+
 def status():
     p = _STATE['proc']
-    running = p is not None and p.poll() is None
+    running = _alive(p)
     log = ''
     if _STATE['log'] and os.path.exists(_STATE['log']):
         log = open(_STATE['log'], encoding='utf-8', errors='replace').read()[-15000:]
@@ -579,8 +612,10 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
     preview folder whose backlog files and pinned scheduler this build reuses (Generate nesting)."""
     with _LOCK:
         p = _STATE['proc']
-        if p is not None and p.poll() is None:
+        if _alive(p):
             raise RuntimeError('A plan is being built now; wait until it finishes')
+        try: reap_excel(cfg)
+        except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
             wait = pending_actuals()
             if wait:
@@ -888,8 +923,13 @@ def day_excel(cfg, rel, day):
     out = os.path.join(outdir, f"{base}_{tag}_{day.replace(' ', '_')}.xlsx")
     if os.path.exists(out):
         return out
-    r = subprocess.run([cfg['python'], md, src, day, out], cwd=folder, capture_output=True, text=True, timeout=600,
-                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    global _DAY_RUNS
+    with _LOCK: _DAY_RUNS += 1
+    try:
+        r = subprocess.run([cfg['python'], md, src, day, out], cwd=folder, capture_output=True, text=True, timeout=600,
+                           env=engine_env(), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    finally:
+        with _LOCK: _DAY_RUNS -= 1
     if r.returncode != 0 or not os.path.exists(out):
         raise RuntimeError('Could not make the one-day sheet: ' + (r.stderr or r.stdout)[-400:])
     return out

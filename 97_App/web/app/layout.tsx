@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AppNav } from "@/components/AppNav";
+import { EmbedLocation } from "@/components/EmbedLocation";
 import { EMBED_INIT_SCRIPT } from "@/lib/embed";
 import { THEME_INIT_SCRIPT } from "@/components/ThemeToggle";
 import { ToastProvider } from "@/components/Toast";
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full flex flex-col antialiased">
         <ToastProvider>
           <AppNav />
+          <Suspense fallback={null}><EmbedLocation /></Suspense>
           <main className="flex-1 w-full px-2.5 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-4">{children}</main>
         </ToastProvider>
       </body>

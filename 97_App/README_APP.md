@@ -55,4 +55,10 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
 
 ## Data written by the app
 `data/atc.db`, `data/app_runs.csv`, `data/demand_inbox/`, `data/tracker_inbox/`, `data/sims/`, `data/day_exports/`,
-`data/server.log`.
+`data/server.log`, `data/excel_pids.txt` (the Excel processes the engine started: id + start time + the engine process;
+office.reap ends only those a killed build left, at app start and before each build, Windows only).
+
+## Server for Production Control (03-12, D090)
+- HTTP/1.1 keep-alive: every reply has a Content-Length, every request body is read first, idle connections close after 60 s.
+- `GET /api/busy` -> `{run, sim, compare, redraw, day_sheet, busy}`: the stop / update scripts end the app only when `busy` is false.
+- Inside the PC frame every route change posts `{type: "planning:location", href}` to the parent (its own origin only).

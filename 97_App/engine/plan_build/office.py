@@ -1,6 +1,6 @@
 # D059 office back-end: recalculate an .xlsx (formula values cached) and print it to PDF.
 # LibreOffice (soffice) if present, else Microsoft Excel through COM (Windows, pywin32). Beda 02-12: his PC uses Excel.
-import os, shutil, subprocess, time
+import atexit, os, shutil, subprocess, time
 
 
 def soffice():
@@ -49,15 +49,93 @@ def excel():
         xl = None
         try:
             xl = wc.DispatchEx('Excel.Application'); xl.Visible = False; xl.DisplayAlerts = False
+            _opened.append(xl); _record(xl)
             return xl
         except Exception as e:          # pywintypes.com_error
             err = e
             if xl is not None:          # started but busy: do not leave a hidden EXCEL.EXE behind
-                try: xl.Quit()
+                try: quit_excel(xl)
                 except Exception: pass
             if _hresult(e) == _NOT_INSTALLED: raise ExcelStartError(NO_EXCEL.format(err=e)) from e
             if k == 0: time.sleep(5)
     raise ExcelStartError(EXCEL_HELP.format(err=err)) from err
+
+
+# A build that is cut off must not leave a hidden EXCEL.EXE behind (PC 03-12): every Excel this process starts is quit at
+# exit (an error, Ctrl+C), and its process id + start time go to OFFICE_PIDFILE (the app sets it), so the next build ends
+# the ones a hard kill left (reap). Only a process with the same id AND start time is ended: never the user's own Excel.
+_opened = []
+
+
+@atexit.register
+def _quit_all():
+    for xl in list(_opened):
+        try: quit_excel(xl)
+        except Exception: pass
+
+
+def _open_process(pid, terminate=False):
+    """-> (handle, creation time) of a live process (Windows), else (None, None). The caller closes the handle."""
+    try:
+        import win32api, win32con, win32process
+        h = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION | (win32con.PROCESS_TERMINATE if terminate else 0), False, pid)
+        return h, str(win32process.GetProcessTimes(h)['CreationTime'])
+    except Exception:
+        return None, None
+
+
+def _start_time(pid):
+    h, t = _open_process(pid)
+    if h is not None: h.Close()
+    return t
+
+
+def _record(xl):
+    """OFFICE_PIDFILE line: Excel id, its start time, and this engine process' id + start time (the owner)"""
+    f = os.environ.get('OFFICE_PIDFILE')
+    if not f: return
+    try:
+        import win32process
+        pid = win32process.GetWindowThreadProcessId(xl.Hwnd)[1]
+        born, me = _start_time(pid), os.getpid()
+        if born:
+            with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{pid}\t{born}\t{me}\t{_start_time(me)}\n')
+    except Exception:
+        pass
+
+
+def quit_excel(xl):
+    try: xl.Quit()
+    finally:
+        if xl in _opened: _opened.remove(xl)
+
+
+def reap(pidfile):
+    """end the Excel processes a killed build left: same id + start time as recorded, and the engine process that started
+    it is gone (an orphan build of a closed app window may still be using it). -> how many; the ended ones leave the file."""
+    if not os.path.exists(pidfile): return 0
+    n, keep = 0, []
+    for line in open(pidfile, encoding='utf-8').read().splitlines():
+        parts = line.split('\t')
+        if len(parts) != 4: continue
+        try:
+            pid, born, owner, owner_born = int(parts[0]), parts[1], int(parts[2]), parts[3]
+        except ValueError:
+            continue
+        if _start_time(owner) == owner_born: keep.append(line); continue    # its build still runs (an orphan of a closed app window)
+        h, now = _open_process(pid, terminate=True)
+        try:
+            if now == born:                                         # same process (not gone, id not reused)
+                import win32api; win32api.TerminateProcess(h, 1); n += 1
+        except Exception:
+            keep.append(line)
+        finally:
+            if h is not None: h.Close()
+    if keep:
+        with open(pidfile, 'w', encoding='utf-8') as fh: fh.write('\n'.join(keep) + '\n')
+    else:
+        os.remove(pidfile)
+    return n
 
 
 def _out(f, outdir, ext):
@@ -112,7 +190,7 @@ def recalc(files, outdir):
             if os.path.exists(dst): os.remove(dst)
             wb.SaveAs(dst, FileFormat=51); wb.Close(SaveChanges=False)
     finally:
-        xl.Quit()
+        quit_excel(xl)
 
 
 def to_pdf(f, outdir):
@@ -126,4 +204,4 @@ def to_pdf(f, outdir):
         wb.ExportAsFixedFormat(0, dst)          # 0 = PDF, visible sheets, their own print settings
         wb.Close(SaveChanges=False)
     finally:
-        xl.Quit()
+        quit_excel(xl)

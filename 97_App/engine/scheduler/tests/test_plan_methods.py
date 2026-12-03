@@ -14,7 +14,31 @@ def run(method, params=None):
     return S.solve(O, {}, rate, D0, S.weights_of(P), (), cap, short, lambda m, s: '-', lambda *a: None, 4, workers=1, **S.capacity_of(P))
 
 
+def backlog_first():
+    """laptop test 03-12 (W49, by_model): week CF was cut while older balances still waited. Backlog sets in order, each on
+    its earliest day with room (first fit), so a newer week set never takes the room an older balance could use."""
+    O = []
+    def o(m, op, due, kind):
+        O.append(dict(model=m, so='S' + m, mo='MO' + m, open=op, due_given=due, kind=kind, src='test', row=len(O) + 1))
+    o('B1', {'TN': 30, 'TC': 30}, D0 - dt.timedelta(days=10), 'balance wk46')        # fills TN / TC of day 1
+    o('B2', {'CF': 10, 'TN': 10, 'TC': 10}, D0 - dt.timedelta(days=5), 'balance wk47')  # waits for day 2 (TN full)
+    o('B3', {'CF': 30}, D0 - dt.timedelta(days=3), 'balance wk48')                      # fits day 1 (CF free)
+    o('W1', {'CF': 30}, D0 + dt.timedelta(days=6), 'day')                               # the week's own CF
+    o('W2', {'CF': 5}, D0 - dt.timedelta(days=1), 'day')        # week CF already past its due: late anyway, after backlog
+    rate = {(m, a): {'MS HR|3.0|1220x2440': 0.1} for m in ('B1', 'B2', 'B3', 'W1', 'W2') for a in S.ASSY}
+    for m in S.PLAN_METHODS:
+        r = S.solve(O, {}, rate, D0, S.weights_of({}), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1, plan_method=m)
+        day = {d: k for k, d in enumerate(r['sched'])}
+        cf = [(day[d], u['model'], u['units']) for d, v in r['sched'].items() for u in v if u['assy'] == 'CF']
+        last_b = max(k for k, mdl, _ in cf if mdl.startswith('B'))
+        early = sum(n for k, mdl, n in cf if mdl.startswith('W') and k < last_b)
+        assert early == 0, (m, 'week CF before the balances', cf)
+        assert last_b == 1, (m, 'balances not packed', cf)
+    print('backlog first (first fit): PASS')
+
+
 def main():
+    backlog_first()
     for m in S.PLAN_METHODS:
         r = run(m); k = r['kpis']
         U = per_day_units(r['sched'])
