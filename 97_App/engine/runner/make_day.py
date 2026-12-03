@@ -7,6 +7,8 @@ import os, sys, shutil, json
 src, day, out = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3])
 pre = day[:3]                                    # nesting tab names start with the day's first 3 characters
 shutil.copy(src, out)
+sys.path.insert(0, os.path.join(os.environ.get('ATC_ENGINE') or os.path.join(os.path.dirname(__file__), '..'), 'plan_build', 'plan'))
+import office, tempfile                          # noqa: E402
 if os.name != 'nt':
     import openpyxl
     wb = openpyxl.load_workbook(out)
@@ -23,13 +25,10 @@ if os.name != 'nt':
             v = ws.cell(r, col).value
             if isinstance(v, str) and v.endswith('-2026') and v != lab: ws.delete_rows(r)
     wb.save(out)
-    sys.path.insert(0, os.path.join(os.environ.get('ATC_ENGINE') or os.path.join(os.path.dirname(__file__), '..'), 'plan_build', 'plan'))
-    import office, tempfile
     if office.soffice():
         tmp = tempfile.mkdtemp(); office.recalc([out], tmp); shutil.copy(os.path.join(tmp, os.path.basename(out)), out)
     print('saved', out); sys.exit(0)
-import win32com.client as wc
-xl = wc.DispatchEx('Excel.Application'); xl.Visible = False; xl.DisplayAlerts = False
+xl = office.excel()          # retry once after a killed build, else a clear message (laptop test 03-12)
 try:
     wb = xl.Workbooks.Open(out)
     names = [s.Name for s in wb.Worksheets]
