@@ -124,7 +124,7 @@ def plain_fill(P, order, pack):
 
 
 def fast_fill_is_the_plain_fill():
-    """D112: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
+    """D113: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
     on the order inside the groups the search moves (_segments)"""
     import random
     R = random.Random(1); n = 0
@@ -144,7 +144,7 @@ def fast_fill_is_the_plain_fill():
 
 
 def best_on_its_own_measure():
-    """Beda 03-12 (D112): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
+    """Beda 03-12 (D113): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
     methods, on every week and priority (laptop: least_scrap was 101.19 against 99.69) - whatever the search budget,
     because both pick from one pool that holds the other methods' plans; and the plan does not depend on the number of
     worker processes"""

@@ -298,7 +298,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
     if not fast:                                 # D098: the operator's own programs first, kept if no more sheets
         try:
-            bins = _patterns_first(lib, d, R, SW, SH, edge, bins)
+            bins = _patterns_first(lib, R, SW, SH, edge, bins, lambda S: _engine(lib, d, S, SW, SH, edge))
         except NM.NestTimeout:                   # D102: no load-dependent choice: the engine nest stays, flagged (-> Review)
             note = (note + '; ' if note else '') + 'Nestbolt safety time limit in the operator pattern reuse (D102): re-run on an idle PC'
         except Exception as e:
@@ -337,14 +337,15 @@ def _engine(lib, d, S, SW, SH, edge):
 
 def _solve(lib, d, S, SW, SH, edge):
     """_engine, with the D098 operator programs first when that needs no more sheets."""
-    return _patterns_first(lib, d, S, SW, SH, edge, _engine(lib, d, S, SW, SH, edge))
+    eng = lambda X: _engine(lib, d, X, SW, SH, edge)
+    return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
-def _covered(lib, R, SW, SH, edge):
+def _covered(lib, R, SW, SH, edge, min_fill=0.0):
     """D098 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None). Off with
     rectangles only (no true shapes to cut) and inside the D039 loop."""
     if not TRUE_SHAPES or IN_LOOP: return [], None
-    pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O)
+    pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O, min_fill=min_fill)
     return pb, (_sub(R, rest, None) if rest else None)
 
 
@@ -354,13 +355,22 @@ def _can_win(pb, S, SW, SH, n_alone):
     return len(pb) + rest <= n_alone
 
 
-def _patterns_first(lib, d, R, SW, SH, edge, alone):
-    """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by _engine, if that needs no more
-    sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv)."""
-    pb, S = _covered(lib, R, SW, SH, edge)
-    if not pb or not _can_win(pb, S, SW, SH, len(alone)): return alone
-    bins = pb + (_engine(lib, d, S, SW, SH, edge) if S is not None else [])
-    return bins if len(bins) <= len(alone) else alone
+def _patterns_first(lib, R, SW, SH, edge, alone, rest):
+    """D098: the operator's programs that fit the block (nest_patterns.cover) + rest(rows the programs leave) -> sheets, if
+    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. D111: when they need more,
+    once again with only the programs whose sheet is filled at least as well as `alone` fills its sheets on average
+    (the operator's last sheet with a few pieces is not a program to repeat). rest = _engine in the build, rectangles
+    in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
+    least = 0.0
+    for _ in range(2):
+        pb, S = _covered(lib, R, SW, SH, edge, least)
+        if not pb: break
+        if _can_win(pb, S, SW, SH, len(alone)):
+            bins = pb + (rest(S) if S is not None else [])
+            if len(bins) <= len(alone): return bins
+        least = float((R.area * R.qty).sum()) / (len(alone) * SW * SH) if alone else 0.0
+        if min(b.fill for b in pb) >= least: break              # nothing to leave out
+    return alone
 
 
 def _relabel(bins, f):
@@ -492,7 +502,7 @@ def _prefetch(lib, d, groups):
         frames = [(R, nr)]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
             rows = R.to_dict('records')
-            _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()))
+            _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()), spares=False)
             for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D097: as _repeat will nest them
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
@@ -752,9 +762,12 @@ def placements(blocks):
                                 layout=k, repeat=n, plan_row=int(p.key), model_id=r.model, assy=r.assy, group=r.grp, part=r.part,
                                 L_mm=round(r.L, 1), W_mm=round(r.W, 1), x_mm=round(p.x, 6), y_mm=round(p.y, 6), w_mm=round(p.w, 6), h_mm=round(p.h, 6), rotated=int(p.rot),
                                 geom_wkt=(shapely.to_wkt(p.geom, rounding_precision=6) if getattr(p, 'geom', None) is not None else ''),
-                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf))
+                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
+                                # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
+                                # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
+                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))
     df = pd.DataFrame(out)
-    return df if TRUE_SHAPES else df.drop(columns=['geom_wkt'], errors='ignore')   # rectangles: file unchanged
+    return df if TRUE_SHAPES else df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg'], errors='ignore')   # rectangles: file unchanged
 
 
 def remnants(blocks, min_side=None):

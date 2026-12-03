@@ -81,12 +81,13 @@ export function Tabs({ items, value, onChange, label, className = "", end }: {
 }
 
 /** A card with a titled head (Production-Control rule: a quiet uppercase label with the page's accent bar, a muted
- *  line beside it, whatever sits at the end of the head). `icon` / `tone` are kept for callers but not drawn. */
-export function SectionCard({ title, description, end, children, className = "", padded = true }: {
-  icon?: IconProp; tone?: number; title: ReactNode; description?: ReactNode; end?: ReactNode; children: ReactNode; className?: string; padded?: boolean;
+ *  line beside it, whatever sits at the end of the head). `flat` is the same head with no card: for a section whose
+ *  body is cards itself (no card around cards). `icon` / `tone` are kept for callers but not drawn. */
+export function SectionCard({ title, description, end, children, className = "", padded = true, flat = false }: {
+  icon?: IconProp; tone?: number; title: ReactNode; description?: ReactNode; end?: ReactNode; children: ReactNode; className?: string; padded?: boolean; flat?: boolean;
 }) {
   return (
-    <section className={`section-card ${className}`}>
+    <section className={`${flat ? "section-flat" : "section-card"} ${className}`}>
       <header className="sc-head">
         <h2 className="sc-title">{title}</h2>
         {description && <p className="sc-desc">{description}</p>}
@@ -159,7 +160,7 @@ export function Seg<T extends string>({ value, onChange, options, label }: { val
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" data-value={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.icon && <o.icon size={14} aria-hidden />}{o.label}
         </button>
       ))}

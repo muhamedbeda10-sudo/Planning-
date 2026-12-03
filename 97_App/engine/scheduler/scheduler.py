@@ -32,7 +32,7 @@ CHUNK = 5                  # sets moved together in the search
 MAX_PASSES = 6
 WINDOW = 15                # D069: move range of a chunk in big plans (see _search)
 BIG = 80                   # D069: chunks above which the move range is limited
-MAX_EVALS = 10000          # D112: plans one search of complete_sets / least_scrap may try (a work budget, no clock)
+MAX_EVALS = 10000          # D113: plans one search of complete_sets / least_scrap may try (a work budget, no clock)
 PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .01), 'sheets': (.01, .01, 1)}
 # D079 plan methods (Beda 03-12, sched_params plan_method). Hard rules for every method: at most per_day_units of each
 # assembly per day, no set later than its cut due date when the capacity allows it (deadline guard below), TN + TC of one
@@ -42,7 +42,7 @@ PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .0
 #                   when that day is full (latest feasible day), never later; days are NOT packed
 #   by_model      = batch by model across the week: the days are packed full, the sets of one model together, models in
 #                   the order of their earliest due date
-#   complete_sets = the plan with the best 'sets' score (most complete sets earliest)   } D112: both pick from ONE pool
+#   complete_sets = the plan with the best 'sets' score (most complete sets earliest)   } D113: both pick from ONE pool
 #   least_scrap   = the plan with the best 'sheets' score (least sheet scrap)           } of plans - as_file's plan,
 #                   every start order packed full (by_model's is one) and what the search makes of each start - so each
 #                   wins or ties on its own measure against the other three methods
@@ -273,7 +273,7 @@ class Problem:
 
     def order_by_model(self, by_assy=False):
         """by_model's fixed order: model by model, models by their earliest due (by_assy: a model's assemblies together,
-        a start order of the D112 search)"""
+        a start order of the D113 search)"""
         S = self.S; far = dt.date.max; first_due = {}
         for s in range(len(S)): first_due[S[s]['model']] = min(first_due.get(S[s]['model'], far), S[s]['due_min'] or far)
         return sorted(range(len(S)), key=lambda s: (self.okey[s][0], first_due[S[s]['model']], S[s]['model'],
@@ -439,7 +439,7 @@ def _search(P, name, order, ref):
 
 def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
     """-> the plan: days, objectives, score, the seed it came from. Every seed searched in its own process; best score
-    wins, ties -> seed order. max_evals: the D112 work budget of one search (complete_sets / least_scrap)."""
+    wins, ties -> seed order. max_evals: the D113 work budget of one search (complete_sets / least_scrap)."""
     sd = seeds(P)
     r0 = P.objectives(P.fill(sd['due date']))
     ref = (max(r0[0], 1.0), max(r0[1], 1.0), max(r0[2], 1e-6))      # reference plan = due-date order
@@ -447,7 +447,7 @@ def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
         days = P.fill(P.method_order()); o = P.objectives(days); sc = _weighted(P.W, o, ref)
         log(f"  method {P.method}: score {sc:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}")
         return dict(score=sc, obj=o, seed=P.method, ref=ref, days=days)
-    if P.method: return _optimise_method(P, ref, log, workers, max_evals)        # D112: complete_sets / least_scrap
+    if P.method: return _optimise_method(P, ref, log, workers, max_evals)        # D113: complete_sets / least_scrap
     names = list(sd)
     res = _pmap(_search, workers, [P] * len(names), names, [sd[n] for n in names], [ref] * len(names))
     best = None
@@ -458,7 +458,7 @@ def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
     return dict(score=best['score'], obj=best['obj'], seed=best['name'], ref=ref, days=P.fill(best['order']))
 
 
-# ---------------------------------------------------------------- D112: the search of complete_sets / least_scrap
+# ---------------------------------------------------------------- D113: the search of complete_sets / least_scrap
 def method_seeds(P):
     """start orders of the method search: the four seeds + the two that keep a model together (by_model's own order, and
     the same with a model's assemblies together): a model's sets share sheets, the best starts for least scrap."""
@@ -504,7 +504,7 @@ def _search_method(P, name, order, ref, preset, max_evals):
 
 
 def _optimise_method(P, ref, log, workers, max_evals):
-    """complete_sets / least_scrap (D112). ONE pool of plans for both methods: as_file's plan, every start order (by_model's
+    """complete_sets / least_scrap (D113). ONE pool of plans for both methods: as_file's plan, every start order (by_model's
     plan is one of them) and what the search makes of every start under both weightings (sets, sheets), each search in
     its own process. The method takes the plan that is best on ITS OWN measure (sets / sheets; ties -> its weighted
     score, then the pool order). So it wins or ties on that measure against the other three methods by construction,

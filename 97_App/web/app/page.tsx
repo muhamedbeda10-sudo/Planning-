@@ -13,14 +13,15 @@ import { Badge, ReleaseBadge } from "@/components/Badge";
 import { DeleteButton } from "@/components/ConfirmDelete";
 import { ChartCard, Legend, rechartsTip } from "@/components/charts/kit";
 import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/DataTable";
-import { EmptyState, Kpi, KpiStrip, Ltr, PageTitle, SectionCard, Seg } from "@/components/primitives";
+import { EmptyState, Kpi, KpiStrip, Ltr, PageTitle, SectionCard } from "@/components/primitives";
 
 type Src = "all" | "app" | "other";
 type Rel = "all" | "ok" | "blocked" | "none";
 
 // Plans: the planner's home and its one list of plans (D096: one place per function). The latest plan in
 // figures on top, every plan under it. The builds list lives on New plan, the what-if is its step 5, so neither is
-// repeated here; /plans/ comes here too.
+// repeated here; /plans/ comes here too. D112: no card around cards — the list's two filters (with their counts) are
+// in the page's bar, the latest plan's figures and chart and the list sit on the page itself.
 export default function Plans() {
   const router = useRouter();
   const plans = useApi("plans", api.plans);
@@ -60,13 +61,14 @@ export default function Plans() {
     if (rel === "none" && p.check.total) return false;
     return true;
   }), [plans.data, src, rel]);
-  const all = plans.data ?? [];
+  const all = plans.data?.length ?? 0;
   const count = useMemo(() => {
-    const c = { app: 0, ok: 0, blocked: 0 };
+    const c = { app: 0, ok: 0, blocked: 0, none: 0 };
     for (const p of plans.data ?? []) {
       if (p.app_run) c.app++;
       const tone = releaseTone(p.check.verdict);
       if (tone === "success") c.ok++; else if (tone === "danger") c.blocked++;
+      if (!p.check.total) c.none++;
     }
     return c;
   }, [plans.data]);
@@ -100,19 +102,30 @@ export default function Plans() {
           <button type="button" className="btn btn-ghost btn-sm" onClick={plans.reload} disabled={plans.loading}><RefreshCw size={14} className={plans.loading ? "animate-spin" : ""} aria-hidden />Refresh</button>
           <Link href="/new/" className="btn btn-primary"><PlusCircle size={15} aria-hidden />New plan</Link>
         </>}
-      />
+      >
+        <select className="ctl" aria-label="Plans by source" value={src} onChange={(e) => setSrc(e.target.value as Src)}>
+          <option value="all">All sources ({all})</option>
+          <option value="app">From the app ({count.app})</option>
+          <option value="other">Library ({all - count.app})</option>
+        </select>
+        <select className="ctl" aria-label="Plans by release check" value={rel} onChange={(e) => setRel(e.target.value as Rel)}>
+          <option value="all">Any release check</option>
+          <option value="ok">RELEASE OK ({count.ok})</option>
+          <option value="blocked">BLOCKED ({count.blocked})</option>
+          <option value="none">No check ({count.none})</option>
+        </select>
+      </PageTitle>
 
       {plans.error ? <ErrorState detail={plans.error} onRetry={plans.reload} /> : !plans.data ? <div className="skel h-28 w-full" /> : !latest ? (
         <div className="card"><EmptyState icon={FolderKanban} title="No plans yet" hint="Build the first plan from the week's plan." action={<Link href="/new/" className="btn btn-primary btn-sm">New plan</Link>} /></div>
       ) : (
-        <SectionCard
-          icon={FolderKanban} tone={1}
+        <SectionCard flat padded={false}
           title={<span className="flex flex-wrap items-center gap-2">Latest plan <Ltr className="text-brand-ink">{planLabel(latest.name)}</Ltr> <ReleaseBadge verdict={latest.check.verdict} passed={latest.check.passed} total={latest.check.total} /></span>}
           description={<><Ltr>{latest.folder}</Ltr> · <Ltr>{fromEpoch(latest.mtime)}</Ltr></>}
           end={<Link href={planHref(latest.path)} className="btn btn-secondary btn-sm">Open plan<ArrowRight size={14} aria-hidden /></Link>}
         >
           {plan.error ? <ErrorState detail={plan.error} onRetry={plan.reload} /> : !k ? <div className="skel h-20 w-full" /> : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <KpiStrip label="Latest plan figures">
                 <Kpi icon={CalendarDays} label="Days" value={k.days} sub={plan.data!.days.length ? <Ltr>{plan.data!.days[0]} → {plan.data!.days.at(-1)}</Ltr> : undefined} />
                 <Kpi icon={Package} label="Complete sets" value={k.sets} />
@@ -121,7 +134,7 @@ export default function Plans() {
                 <Kpi icon={TriangleAlert} label="Late units" value={simK ? simK.late_units : "—"} tone={simK?.late_units ? "text-warn-fg" : ""}
                   sub={simK ? `From last what-if · max ${simK.max_late_days} days` : "Not recorded in the plan file"} />
               </KpiStrip>
-              <ChartCard title="Sheets and sets per day" right={<Legend items={[{ label: "Sets", color: "var(--viz-1)" }, { label: "Sheets issued", color: "var(--viz-2)", line: true }]} />} className="!shadow-none !animate-none">
+              <ChartCard title="Sheets and sets per day" right={<Legend items={[{ label: "Sets", color: "var(--viz-1)" }, { label: "Sheets issued", color: "var(--viz-2)", line: true }]} />}>
                 <div className="h-[220px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={stats.map((s) => ({ name: s.day, sets: s.sets, issue: s.issue ?? 0 }))} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
@@ -141,36 +154,22 @@ export default function Plans() {
         </SectionCard>
       )}
 
-      <SectionCard icon={FolderKanban} tone={2} title="All plans"
-        end={<span className="flex flex-wrap items-center gap-2">
-          <Seg<Src> label="Source" value={src} onChange={setSrc} options={[{ value: "all", label: "All" }, { value: "app", label: "From the app" }, { value: "other", label: "Library" }]} />
-          <Seg<Rel> label="Release check" value={rel} onChange={setRel} options={[{ value: "all", label: "Any" }, { value: "ok", label: "OK" }, { value: "blocked", label: "BLOCKED" }, { value: "none", label: "No check" }]} />
-        </span>}>
-        <div className="space-y-3">
-          {plans.data && (
-            <KpiStrip tight label="Plans summary">
-              <Kpi label="All plans" value={all.length} icon={FolderKanban} />
-              <Kpi label="From the app" value={count.app} />
-              <Kpi label="RELEASE OK" value={count.ok} tone="text-ok-fg" />
-              <Kpi label="BLOCKED" value={count.blocked} tone="text-bad-fg" />
-            </KpiStrip>
+      <SectionCard flat padded={false} title="All plans">
+        {/* a failed load is shown once, on top */}
+        {plans.error ? null
+          : !plans.data ? <TableSkeleton rows={8} cols={5} />
+          : (
+            <DataGrid
+              cards
+              label="Plans"
+              rows={rows}
+              columns={cols}
+              rowKey={(r) => r.path}
+              onRowClick={(r) => router.push(planHref(r.path))}
+              exportName="plans"
+              emptyTitle="No plans"
+            />
           )}
-          {/* a failed load is shown once, on top */}
-          {plans.error ? null
-            : !plans.data ? <TableSkeleton rows={8} cols={5} />
-            : (
-              <DataGrid
-                cards
-                label="Plans"
-                rows={rows}
-                columns={cols}
-                rowKey={(r) => r.path}
-                onRowClick={(r) => router.push(planHref(r.path))}
-                exportName="plans"
-                emptyTitle="No plans"
-              />
-            )}
-        </div>
       </SectionCard>
     </div>
   );

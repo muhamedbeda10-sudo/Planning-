@@ -356,6 +356,7 @@ NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index
 GAP_, EDGE_ = float(NR['NR01']), float(NR['NR02'])
 if os.environ.get('NEST_EDGE', '').strip(): EDGE_ = float(os.environ['NEST_EDGE'])     # D080 operator method: one edge for all blocks
 EDGE_MIN_ = float(NR['NR23']) if 'NR23' in NR.index else EDGE_            # D061: 1.5 mm only for a block that needs it
+HAIR_ = float(NR['NR40']) if 'NR40' in NR.index else 0.0                  # operator program sheets only (nest_patterns.HAIRLINE_MM)
 OVL_TOL_ = 0.01                                                            # D061 gap 0: touching allowed; D068: overlap <= 0.01 mm2 only (was 0.5)
 NB = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_blocks.csv'
 if os.path.exists(NP) and os.path.exists(NB):
@@ -371,21 +372,29 @@ if os.path.exists(NP) and os.path.exists(NB):
     for (blk, lay), g in P_.groupby(['block', 'layout']):
         SWH = [int(x) for x in g.sheet.iloc[0].split('x')]; Wd, Hd = SWH; E_ = float(BE_.get(blk, EDGE_))
         A = g[['x_mm', 'y_mm', 'w_mm', 'h_mm', 'L_mm', 'W_mm', 'plan_row']].to_numpy()
-        for x, y, w, h, Lp, Wp, no in A:
-            if x < E_ - 0.06 or y < E_ - 0.06 or x + w > Wd - E_ + 0.06 or y + h > Hd - E_ + 0.06: res[11].append((blk, lay, '#', int(no), 'outside the sheet'))
-            if not (abs(max(w, h) - max(Lp, Wp)) <= 0.6 and abs(min(w, h) - min(Lp, Wp)) <= 0.6): res[11].append((blk, lay, '#', int(no), 'placed size', w, h, 'part size', Lp, Wp))
         G_ = None
         if 'geom_wkt' in g.columns and g.geom_wkt.fillna('').astype(str).str.len().gt(0).any():   # true-shape engine: test shapes
             import shapely
             G_ = [shapely.from_wkt(w_) if isinstance(w_, str) and w_ else shapely.box(x_, y_, x_ + ww, y_ + hh)
                   for w_, x_, y_, ww, hh in zip(g.geom_wkt, g.x_mm, g.y_mm, g.w_mm, g.h_mm)]
+        # D098 operator program sheet: a piece cut at the operator's angle is measured turned back (angle_deg), and NR40
+        # lets its pieces enter each other / the edge by that hairline (0 = as every other sheet)
+        t_ = HAIR_ if 'operator_program' in g.columns and g.operator_program.fillna('').astype(str).str.len().gt(0).any() else 0.0
+        ANG_ = pd.to_numeric(g.angle_deg, errors='coerce').to_numpy() if 'angle_deg' in g.columns else [float('nan')] * len(A)
+        for i_, (x, y, w, h, Lp, Wp, no) in enumerate(A):
+            if x < E_ - 0.06 - t_ or y < E_ - 0.06 - t_ or x + w > Wd - E_ + 0.06 + t_ or y + h > Hd - E_ + 0.06 + t_: res[11].append((blk, lay, '#', int(no), 'outside the sheet'))
+            if G_ is not None and ANG_[i_] == ANG_[i_] and ANG_[i_] % 90:
+                from shapely import affinity as _aff
+                bx_ = _aff.rotate(G_[i_], -ANG_[i_], origin='centroid').bounds; w, h = bx_[2] - bx_[0], bx_[3] - bx_[1]
+            if not (abs(max(w, h) - max(Lp, Wp)) <= 0.6 and abs(min(w, h) - min(Lp, Wp)) <= 0.6): res[11].append((blk, lay, '#', int(no), 'placed size', w, h, 'part size', Lp, Wp))
         for i in range(len(A)):
             x, y, w, h = A[i][:4]
             for j in range(i + 1, len(A)):
                 x2, y2, w2, h2 = A[j][:4]
                 # audit 03-12: every pair whose boxes come closer than the gap is tested on its true shapes (the old 0.11 mm
                 # box margin let a 0.08 mm wide, 0.8 mm2 overlap through although the limit is 0.01 mm2)
-                if pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), G_[i] if G_ is not None else None, G_[j] if G_ is not None else None):
+                if pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), G_[i] if G_ is not None else None, G_[j] if G_ is not None else None) and not (
+                        t_ > 0 and G_ is not None and not pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), *(G_[q_].buffer(-t_, join_style='mitre') for q_ in (i, j)))):
                     nov += 1
                     if nov <= 20: res[11].append((blk, lay, 'overlap / gap < %g mm' % GAP_, '#', int(A[i][6]), (x, y), '#', int(A[j][6]), (x2, y2)))
     for b in NBk.itertuples():

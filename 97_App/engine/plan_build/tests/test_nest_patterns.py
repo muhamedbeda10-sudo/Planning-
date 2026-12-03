@@ -101,6 +101,74 @@ class Cover(unittest.TestCase):
         bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'left': dict(outer=L_, holes=[])})[0]
         self.assertEqual(len(bins), 1)
         self.assertLess(bins[0].placed[0].geom.symmetric_difference(g).area, 0.01 * g.area)
+        self.assertAlmostEqual(bins[0].placed[0].angle % 90, 30, places=3)       # the release check turns the piece back
+
+    def test_plate_is_laid_the_way_its_holes_sit(self):
+        # D107: a rectangular top plate with a window near one end; the operator cut it turned by 180 degrees and nested
+        # a small part inside the window. Our plate must be laid with its window there (its outline fits both ways),
+        # and its area in the pattern file (net of the holes) differs from the block row's area: still the same part
+        win = _rect(100, 100, 300, 200); plate = _rect(0, 0, 1000, 600)
+        turn = lambda pts: [[1010 - x, 610 - y] for x, y in pts]                 # 180 degrees, plate at (10, 10)
+        op = dict(id='op#W', W=1220, H=2440, plan=1, util=30.0, pieces=[
+            dict(name='plate', area=600000 - 60000, outer=turn(plate), holes=[turn(win)], exact=True),
+            dict(name='small', area=100 * 50, outer=_rect(650, 350, 100, 50), holes=[], exact=True)])   # inside the window
+        O = {'plate': dict(outer=plate, holes=[win])}
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=600000.0, qty=1, units=1, outline='plate'),
+                          dict(rid=2, L=100.0, W=50.0, area=5000.0, qty=1, units=1, outline=None)])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), O)
+        self.assertEqual((NP.programs_in(bins), left), (['op#W x1'], {}))
+        hole = Polygon(next(p for p in bins[0].placed if int(p.key) == 1).geom.interiors[0])
+        self.assertTrue(hole.contains(next(p for p in bins[0].placed if int(p.key) == 2).geom))
+
+    def test_best_rotation_without_holes(self):
+        # a plate with one chamfered corner, cut by the operator turned by 180 degrees: both rotations pass NR38 (the
+        # chamfer is 0.1 % of the area), our plate is laid with its chamfer on his
+        ch = [[0, 0], [1000, 0], [1000, 600], [40, 600], [0, 560]]
+        op = dict(id='op#C', W=1220, H=2440, plan=1, util=25.0, pieces=[
+            dict(name='c', area=Polygon(ch).area, outer=[[1010 - x, 610 - y] for x, y in ch], holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=Polygon(ch).area, qty=1, units=1, outline='c')])
+        bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'c': dict(outer=ch, holes=[])})[0]
+        self.assertLess(bins[0].placed[0].geom.symmetric_difference(Polygon(op['pieces'][0]['outer'])).area, 1.0)
+
+    def test_piece_goes_to_the_row_with_its_holes(self):
+        # two rows of one outline, a solid plate and a plate with a window (tank wall HV / LV): the operator's windowed
+        # piece (a small part nested in its window) takes the windowed row, however many solid plates the block has
+        win, plate = _rect(100, 100, 300, 200), _rect(0, 0, 1000, 600)
+        sh = lambda pts: [[x + 10, y + 10] for x, y in pts]
+        op = dict(id='op#W', W=1220, H=2440, plan=1, util=30.0, pieces=[
+            dict(name='plate', area=540000, outer=sh(plate), holes=[sh(win)], exact=True),
+            dict(name='small', area=5000, outer=_rect(160, 160, 100, 50), holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=600000.0, qty=5, units=1, outline=None),
+                          dict(rid=2, L=1000.0, W=600.0, area=540000.0, qty=1, units=1, outline='plate'),
+                          dict(rid=3, L=100.0, W=50.0, area=5000.0, qty=1, units=1, outline=None)])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'plate': dict(outer=plate, holes=[win])})
+        self.assertEqual(NP.programs_in(bins), ['op#W x1'])
+        self.assertEqual((sorted(int(p.key) for p in bins[0].placed), left), ([2, 3], {1: 5}))
+
+    def test_program_reused_again_when_the_nearest_row_runs_out(self):
+        # the operator's 3-plate program; the block has 1 plate of 1200.0 (his size) and 8 of 1200.5 (NR37: the same
+        # piece): the nearest row gives one piece, the program is assigned again from the other row -> 3 sheets, 9 pieces
+        op = dict(id='op#A', W=1220, H=2440, plan=2, util=94.2, pieces=[
+            dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[], exact=True) for i in range(3)])
+        R = pd.DataFrame([dict(rid=r, L=L, W=780.0, area=L * 780, qty=q, units=1, outline=None) for r, L, q in ((1, 1200.0, 1), (2, 1200.5, 8))])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
+        self.assertEqual((NP.programs_in(bins), left), (['op#A x3'], {}))
+
+    def test_hairline_overlap_rule(self):
+        # NR40: the operator's two plates enter each other by 0.04 mm (his own drawings do): 0 = not reused (D068 limit),
+        # 0.05 = reused; a real overlap (1 mm) is never reused
+        from nest_sparrow_adapter import check
+        op = lambda d: dict(id='op#T', W=1220, H=2440, plan=1, util=60.0, pieces=[
+            dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + (780 - d) * i, 1200, 780), holes=[], exact=True) for i in range(2)])
+        keep = NP.HAIRLINE_MM
+        try:
+            for hair, d, n in ((0.0, 0.04, 0), (0.05, 0.04, 1), (0.05, 1.0, 0)):
+                NP.HAIRLINE_MM = hair
+                bins = NP.cover(self.rows(2), 1220, 2440, 3.0, 0.0, _file([op(d)]))[0]
+                self.assertEqual(len(bins), n, (hair, d))
+                if n: self.assertEqual(check(bins, {7: 2}, 0.0, 3.0), [])            # the final check knows the sheet
+        finally:
+            NP.HAIRLINE_MM = keep
 
     def test_thickness_and_switch(self):
         p = _file([dict(GOOD, thk=3.0)])
@@ -110,6 +178,51 @@ class Cover(unittest.TestCase):
         on = NP.ON; NP.ON = False                                                              # NR36 = 0: off
         try: self.assertEqual(NP.cover(R5.assign(thk=3.0), 1220, 2440, 3.0, 0.0, p)[0], [])
         finally: NP.ON = on
+
+
+class Preview(unittest.TestCase):
+    def test_preview_uses_operator_programs(self):
+        # D108: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
+        # counts the operator's sheet, as the final nest will; with no outlines library it stays on rectangles
+        import nesting, nest_preview as PV
+        L_ = [[0, 0], [1200, 0], [1200, 400], [400, 400], [400, 1500], [0, 1500]]
+        up = [[x + 10, y + 10] for x, y in L_]; down = [[1210 - x, 1920 - y] for x, y in L_]
+        op = dict(id='op#LL', W=1220, H=2440, plan=1, util=45.0, pieces=[
+            dict(name='L', area=Polygon(L_).area, outer=q, holes=[], exact=True) for q in (up, down)])
+        R = pd.DataFrame([dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='L', units=2, qty=2, sheets=2.0,
+                               filler=False, pull_from='', L=1500.0, W=1200.0, area=Polygon(L_).area, outline='left',
+                               conf='High', src='test')])
+        lib = type('Lib', (), dict(O={'left': dict(outer=L_, holes=[])}))()
+        keep = NP.PATH, nesting.TRUE_SHAPES
+        NP.PATH, nesting.TRUE_SHAPES = _file([op]), True
+        try:
+            for m in PV.METHODS:
+                self.assertEqual(len(PV._nest_block(R, 1220, 2440, m, 3.0)[0]), 2, m)          # rectangles only
+                bins = PV._nest_block(R, 1220, 2440, m, 3.0, lib)[0]
+                self.assertEqual([NP.program_of(b) for b in bins], ['op#LL'], m)
+        finally:
+            NP.PATH, nesting.TRUE_SHAPES = keep
+
+    def test_last_sheet_program_is_left_out_when_reuse_loses(self):
+        # D111 (order T4a): the operator's file holds a full program (3 plates) and his last sheet with one small piece
+        # (4 % filled). A block with 3 plates + 5 of that piece: every program = 1 + 5 sheets, more than the engine alone
+        # (2 sheets, 58 % filled) -> once again without the poorly filled program: 1 operator sheet + the rest = 2
+        import nesting
+        last = dict(id='op#9', W=1220, H=2440, plan=1, util=4.4, pieces=[
+            dict(name='small', area=720 * 183, outer=_rect(5, 5, 720, 183), holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1200.0, W=780.0, area=1200.0 * 780, qty=3, units=3, outline=None),
+                          dict(rid=2, L=720.0, W=183.0, area=720.0 * 183, qty=5, units=5, outline=None)])
+        lib = type('Lib', (), dict(O={}))(); asked = []
+        def rest(S): asked.append(dict(zip(S.rid, S.qty))); return ['rest sheet']
+        keep = NP.PATH, nesting.TRUE_SHAPES
+        NP.PATH, nesting.TRUE_SHAPES = _file([GOOD, last]), True
+        try:
+            alone = ['a', 'b']
+            bins = nesting._patterns_first(lib, R, 1220, 2440, 3.0, alone, rest)
+            self.assertEqual(([NP.program_of(b) for b in bins[:-1]], bins[-1], asked), (['op#1'], 'rest sheet', [{2: 5}]))
+            one = ['a']; self.assertIs(nesting._patterns_first(lib, R, 1220, 2440, 3.0, one, rest), one)   # cannot win: the engine's nest
+        finally:
+            NP.PATH, nesting.TRUE_SHAPES = keep
 
 
 class Builder(unittest.TestCase):
