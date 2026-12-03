@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, History, Loader2, Target, Terminal } from "lucide-react";
-import { api, ApiError, type RunRow, type RunStatus, type Scenario, type Weights } from "@/lib/api";
+import { api, ApiError, type BuildDays, type NestMethod, type PlanMethod, type RunRow, type RunStatus, type Scenario, type Weights } from "@/lib/api";
 import { useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 import { isFriday, modeText, stamp } from "@/lib/format";
 import { planHref } from "@/lib/plan";
@@ -13,8 +13,10 @@ import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/Data
 import { Alert, Ltr, PageTitle, SectionCard } from "@/components/primitives";
 import { NestOptions } from "@/components/NestSettingsCard";
 import type { NestValues } from "@/lib/api";
-import { DayLimit, dayUnitsBody, dayUnitsValid, defaultDayUnits, DemandPicker, DemandPreviewView, LeadDays, leadValid, ObjectivePicker, PriorityPicker, StartDate, TrackerPicker, WeekSheetPicker, WeeklyPlanNote, weightsValid } from "@/components/planner/Inputs";
-import { ObjectiveCompare } from "@/components/planner/ObjectiveCompare";
+import { DayLimit, dayUnitsBody, dayUnitsValid, defaultDayUnits, DemandPicker, DemandPreviewView, LeadDays, leadValid, PriorityPicker, StartDate, TrackerPicker, WeekSheetPicker, WeeklyPlanNote, weightsValid } from "@/components/planner/Inputs";
+import { MethodCompare } from "@/components/planner/ObjectiveCompare";
+import { BuildDaysPicker, buildDaysValid, NestMethodPicker, PlanMethodPicker } from "@/components/planner/Methods";
+import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
 import { PlanPreview, type PreviewState } from "@/components/planner/PlanPreview";
 import { BacklogCard } from "@/components/planner/BacklogCard";
 import { WhatIfCard } from "@/components/planner/WhatIfCard";
@@ -22,12 +24,20 @@ import { CapacitySummary } from "@/components/plan/PlanCapacity";
 import { GenerateNesting } from "@/components/plan/PlanExtras";
 
 
+// D080: the nesting method sets these engine switches, so they are not offered twice
+const NEST_HIDDEN = ["nest_mode", "repeat_extra_max"];
+
 export default function NewPlan() {
   const [demandId, setDemandId] = useState("");
   const [sheet, setSheet] = useState(""); // weekly plan workbook: WEEK-nn sheet ("" = newest)
   const pickDemand = (id: string) => { setDemandId(id); setSheet(""); };
   const [trackerId, setTrackerId] = useState("");
-  const [weights, setWeights] = useState<Weights>("balanced");
+  const weights: Weights = "balanced";        // D079: the plan method sets the objective (kept for the what-if)
+  const [planMethod, setPlanMethod] = useState<PlanMethod>("by_model");
+  const [nestMethod, setNestMethod] = useState<NestMethod>("repeat_fill");
+  const [buildDays, setBuildDays] = useState<BuildDays>({ mode: "week" });
+  const pickMethods = (p: PlanMethod, n: NestMethod) => { setPlanMethod(p); setNestMethod(n); };
+  const NEST_HIDE = NEST_HIDDEN;
   const [first, setFirst] = useState<string[]>([]);
   const [firstFor, setFirstFor] = useState("");
   const defStart = useNextWorkDay();
@@ -62,6 +72,7 @@ export default function NewPlan() {
     !start && "Select the first day",
     fri && "The first day cannot be a Friday",
     !weightsValid(weights) && "All custom objective weights are zero",
+    !buildDaysValid(buildDays) && "Days to build: 1–31",
     !leadValid(leadDays) && "Cutting lead must be 0–30 days",
     !dayUnitsValid(dayUnits) && "Day limit: whole numbers, at least one above zero",
     pending.length > 0 && "Enter the actual cuts of the accepted plan first",
@@ -72,8 +83,8 @@ export default function NewPlan() {
   // running build, never fires twice for the same inputs, and gives up after 3 refusals. The key holds EVERY input
   // (audit 03-12: a new start date did not rebuild the preview, so preview and nesting could differ).
   const body = { demand_id: demandId, start_date: start, first, weights, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null,
-    per_day_units: dayUnitsBody(dayUnits) };
-  const autoKey = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits) && weightsValid(weights) && !pending.length
+    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, nest_method: nestMethod, build_days: buildDays };
+  const autoKey = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits) && weightsValid(weights) && buildDaysValid(buildDays) && !pending.length
     ? JSON.stringify([body, applied]) : null;
   const [auto, setAuto] = useState<{ key: string; runId: string | null; error: string | null; tries: number } | null>(null);
   if (autoKey && auto?.key !== autoKey) setAuto({ key: autoKey, runId: null, error: null, tries: 0 });
@@ -148,12 +159,14 @@ export default function NewPlan() {
       </SectionCard>
 
       <div className="grid gap-3 sm:gap-4 xl:grid-cols-2 items-start">
-        <SectionCard icon={Target} tone={2} title="2. Planning objective" description="What the scheduler favours inside the day limit (30 complete units of each assembly)">
-          <ObjectivePicker value={weights} onChange={setWeights} />
-          <div className="mt-3">
-            <ObjectiveCompare value={weights} onPick={setWeights}
+        <SectionCard icon={Target} tone={2} title="2. Plan method, nesting method and days" description="Every method keeps the hard rules: 30 of each assembly per day, nothing after its due day, TN + TC of one MO on the same day, one week, backlog first">
+          <div className="space-y-3">
+            <PlanMethodPicker value={planMethod} onChange={setPlanMethod} />
+            <NestMethodPicker value={nestMethod} onChange={setNestMethod} />
+            <BuildDaysPicker value={buildDays} onChange={setBuildDays} />
+            <MethodCompare plan={planMethod} nest={nestMethod} onPick={pickMethods}
               blocked={simBlocked}
-              body={demandId && preview.data?.ok && dayUnitsValid(dayUnits) ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits) } : null} />
+              body={demandId && preview.data?.ok && dayUnitsValid(dayUnits) ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), nest_method: nestMethod } : null} />
           </div>
         </SectionCard>
         <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
@@ -183,13 +196,14 @@ export default function NewPlan() {
       </div>
 
       <PlanPreview state={previewState} />
+      {doneRun?.excel && <NestPreviewCard path={doneRun.excel} />}
       {doneRun?.excel && <CapacitySummary path={doneRun.excel} />}
 
       <SectionCard icon={Boxes} tone={4} title="6. Nesting" description="The same plan again with sheet drawings (same inputs, same backlog, same days). Then open the plan for release, accept and actual cuts.">
         <div className="space-y-3">
-          <NestOptions value={nestVals} onChange={setNestVals} disabled={!doneRun?.excel} />
+          <NestOptions value={nestVals} onChange={setNestVals} disabled={!doneRun?.excel} hide={NEST_HIDE} />
           <div className="card run-bar p-3 flex flex-wrap items-center gap-3">
-            {doneRun?.excel ? <GenerateNesting path={doneRun.excel} nestVals={nestVals} label="Generate nesting for this plan" className="btn btn-primary btn-lg" /> : (
+            {doneRun?.excel ? <GenerateNesting path={doneRun.excel} nestVals={nestVals} nestMethod={nestMethod} label="Generate nesting for this plan" className="btn btn-primary btn-lg" /> : (
               <button type="button" className="btn btn-primary btn-lg" disabled><Boxes size={17} aria-hidden />Generate nesting for this plan</button>
             )}
             {doneRun?.excel && <Link className="btn btn-secondary" href={planHref(doneRun.excel)}>Open the plan<ArrowRight size={14} aria-hidden /></Link>}

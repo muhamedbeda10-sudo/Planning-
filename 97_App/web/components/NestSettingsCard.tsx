@@ -9,7 +9,7 @@ import { Alert, Field, Ltr } from "@/components/primitives";
 /** Nesting choices of a plan run (Beda 02-12 13:14 / 13:16, in "2. planning objective" of New plan). The schema comes
  *  from the server (97_App/core/nest_settings.py); the values start from 10_TX_Library/nesting/nest_settings.json and
  *  are written there when the plan starts, so the build reads them and the next plan starts from the same choices. */
-export function NestOptions({ value, onChange, disabled }: { value: NestValues | null; onChange: (v: NestValues) => void; disabled?: boolean }) {
+export function NestOptions({ value, onChange, disabled, hide = [] }: { value: NestValues | null; onChange: (v: NestValues) => void; disabled?: boolean; hide?: string[] }) {
   const s = useApi("nest_settings", api.nestSettings);
   useEffect(() => {
     if (s.data && value === null) onChange(s.data.values);
@@ -17,9 +17,9 @@ export function NestOptions({ value, onChange, disabled }: { value: NestValues |
 
   const groups = useMemo(() => {
     const g = new Map<string, NestOption[]>();
-    for (const o of s.data?.schema ?? []) g.set(o.group, [...(g.get(o.group) ?? []), o]);
+    for (const o of s.data?.schema ?? []) if (!hide.includes(o.key)) g.set(o.group, [...(g.get(o.group) ?? []), o]);
     return [...g.entries()];
-  }, [s.data]);
+  }, [s.data, hide]);
 
   if (s.error) return <Alert tone="bad">{s.error}</Alert>;
   if (!s.data || !value) return <div className="text-muted text-sm">…</div>;

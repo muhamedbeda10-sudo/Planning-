@@ -1,38 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { Check, GitCompareArrows, Layers, Loader2, Package, Scale, Truck } from "lucide-react";
-import { api, type CompareStartBody, type CompareStatus, type Preset, type SimKpis, type Weights } from "@/lib/api";
+import { Check, GitCompareArrows, Loader2 } from "lucide-react";
+import { api, type CompareKpis, type CompareStartBody, type CompareStatus, type NestMethod, type PlanMethod } from "@/lib/api";
 import { usePoll } from "@/lib/useApi";
 import { num } from "@/lib/format";
 import { Alert } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
+import { NEST_METHODS, PLAN_METHODS } from "@/components/planner/Methods";
 
-// Compare the planning objectives (Beda 03-12): the same demand planned once per objective, the four in parallel
-// (scheduler only: sheets are the area estimate, before nesting). Pick one to build with it.
+// Compare the methods (Beda 03-12, D079-D081): the same demand planned once per plan method (the four in parallel,
+// scheduler only), each with the fast rough nesting preview of the four nesting methods = 16 combinations.
+// Sheets are the rectangle preview before the true-shape nesting. Click a cell to use that plan + nesting method.
 
-const OBJ: { id: Preset; title: string; icon: typeof Scale }[] = [
-  { id: "balanced", title: "Balanced", icon: Scale },
-  { id: "delivery", title: "Due dates", icon: Truck },
-  { id: "sets", title: "Complete sets", icon: Package },
-  { id: "sheets", title: "Sheet use", icon: Layers },
-];
-
-type Row = { label: string; hint?: string; get: (k: SimKpis) => number | null; better: "low" | "high"; digits?: number; pct?: boolean };
-const ROWS: Row[] = [
+type PlanCol = { label: string; hint?: string; get: (k: CompareKpis) => number | null | undefined; better: "low" | "high"; digits?: number };
+const PLAN_COLS: PlanCol[] = [
   { label: "Days", get: (k) => k.days, better: "low" },
-  { label: "Complete sets", get: (k) => k.sets, better: "high" },
-  { label: "Sets / day", get: (k) => (k.days ? k.sets / k.days : null), better: "high", digits: 1 },
-  { label: "Sheets to issue", get: (k) => k.issued, better: "low" },
-  { label: "Scrap (sheets)", hint: "Empty part of the last sheet of every block (estimate)", get: (k) => k.waste, better: "low", digits: 1 },
-  { label: "Sheet use", hint: "Net ÷ issued (estimate)", get: (k) => (k.issued ? (100 * k.net) / k.issued : null), better: "high", digits: 1, pct: true },
-  { label: "Late units", get: (k) => k.late_units, better: "low" },
-  { label: "Max days late", get: (k) => k.max_late_days, better: "low" },
-  { label: "Avg set day", hint: "Average day a set completes (lower = earlier)", get: (k) => k.avg_set_day, better: "low", digits: 1 },
+  { label: "Sets / day", hint: "Complete sets per day (TN + TC + CF + CB of one unit)", get: (k) => k.complete_sets_per_day, better: "high", digits: 1 },
+  { label: "Late", hint: "Units later than their cutting due day", get: (k) => k.late_units, better: "low" },
 ];
 
-export function ObjectiveCompare({ body, blocked, value, onPick }: {
-  body: CompareStartBody | null; blocked?: string | null; value: Weights; onPick: (p: Preset) => void;
+export function MethodCompare({ body, blocked, plan, nest, onPick }: {
+  body: CompareStartBody | null; blocked?: string | null; plan: PlanMethod; nest: NestMethod; onPick: (p: PlanMethod, n: NestMethod) => void;
 }) {
   const toast = useToast();
   const [st, setSt] = useState<CompareStatus | null>(null);
@@ -51,77 +40,79 @@ export function ObjectiveCompare({ body, blocked, value, onPick }: {
   };
 
   const rows = st?.rows ?? [];
-  const best = (row: Row) => {
-    const v = rows.map((r) => (r.kpis ? row.get(r.kpis) : null)).filter((x): x is number => x !== null);
-    if (v.length < 2) return null;
-    return row.better === "low" ? Math.min(...v) : Math.max(...v);
+  const row = (p: PlanMethod) => rows.find((x) => (x.plan_method ?? x.objective) === p);
+  const all = rows.flatMap((r) => (r.nest ? Object.values(r.nest).map((t) => t.sheets) : []));
+  const bestSheets = all.length ? Math.min(...all) : null;
+  const bestCol = (c: PlanCol) => {
+    const v = rows.map((r) => (r.kpis ? c.get(r.kpis) : null)).filter((x): x is number => typeof x === "number");
+    return v.length < 2 ? null : c.better === "low" ? Math.min(...v) : Math.max(...v);
   };
-  const fmt = (row: Row, v: number | null) => (v === null ? "—" : `${num(v, row.digits ?? 0)}${row.pct ? "%" : ""}`);
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-secondary btn-sm" onClick={start} disabled={!body || !!blocked || running || starting}
-          title="Plans the same demand once per objective, in parallel, and shows the results side by side">
+          title="Plans the same demand once per plan method, in parallel, each with the rough nesting of the four nesting methods">
           {running || starting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <GitCompareArrows size={14} aria-hidden />}
-          {running ? "Comparing…" : "Compare objectives"}
+          {running ? "Comparing…" : "Compare methods (4 × 4)"}
         </button>
-        <span className="text-xs text-muted">{blocked ?? "Scheduler only, about 1–3 minutes. Sheets are the estimate before nesting."}</span>
+        <span className="text-xs text-muted">{blocked ?? "Scheduler + rough nesting, about 1–3 minutes. Sheets before the true-shape nesting."}</span>
       </div>
       {rows.length > 0 && (
         <div className="dt" dir="ltr" data-dense>
-          <table className="cmp-table" aria-label="Objectives compared">
+          <table className="cmp-table" aria-label="Plan and nesting methods compared">
             <thead>
               <tr>
-                <th className="start">Objective</th>
-                {OBJ.map((o) => {
-                  const r = rows.find((x) => x.objective === o.id);
-                  return (
-                    <th key={o.id} scope="col" title={o.title}>
-                      <span className="inline-flex items-center gap-1"><o.icon size={13} aria-hidden /><span className="cmp-name">{o.title}</span></span>
-                      {r?.running && <Loader2 size={12} className="animate-spin inline ms-1" aria-label="running" />}
-                    </th>
-                  );
-                })}
+                <th className="start" scope="col">Plan method</th>
+                {PLAN_COLS.map((c) => <th key={c.label} scope="col" title={c.hint}>{c.label}</th>)}
+                {NEST_METHODS.map((n) => (
+                  <th key={n.id} scope="col" title={`${n.title}: ${n.hint}. Sheets · scrap · programs`}>
+                    <span className="inline-flex items-center gap-1"><n.icon size={13} aria-hidden /><span className="cmp-name">{n.title}</span></span>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {ROWS.map((row) => {
-                const b = best(row);
+              {PLAN_METHODS.map((p) => {
+                const r = row(p.id);
                 return (
-                  <tr key={row.label}>
-                    <th scope="row" className="start text-muted font-semibold" title={row.hint}>{row.label}</th>
-                    {OBJ.map((o) => {
-                      const r = rows.find((x) => x.objective === o.id);
-                      const v = r?.kpis ? row.get(r.kpis) : null;
-                      const on = b !== null && v !== null && Math.abs(v - b) < 1e-9;
-                      return <td key={o.id} className={`tabnum ${on ? "cmp-best" : ""}`}>{r?.error ? <span className="text-bad-fg text-xs" title={r.error}>failed</span> : fmt(row, v)}</td>;
+                  <tr key={p.id}>
+                    <th scope="row" className="start font-semibold" title={p.hint}>
+                      <span className="inline-flex items-center gap-1"><p.icon size={13} aria-hidden />{p.title}</span>
+                      {r?.running && <Loader2 size={12} className="animate-spin inline ms-1" aria-label="running" />}
+                    </th>
+                    {PLAN_COLS.map((c) => {
+                      const v = r?.kpis ? c.get(r.kpis) : null, b = bestCol(c);
+                      const on = typeof v === "number" && b !== null && Math.abs(v - b) < 1e-9;
+                      return <td key={c.label} className={`tabnum ${on ? "cmp-best" : ""}`}>{r?.error ? <span className="text-bad-fg text-xs" title={r.error}>failed</span> : typeof v === "number" ? num(v, c.digits ?? 0) : "—"}</td>;
+                    })}
+                    {NEST_METHODS.map((n) => {
+                      const t = r?.nest?.[n.id];
+                      const chosen = plan === p.id && nest === n.id;
+                      const best = t && bestSheets !== null && t.sheets === bestSheets;
+                      return (
+                        <td key={n.id} className={`tabnum ${best ? "cmp-best" : ""}`}>
+                          {t ? (
+                            <button type="button" className={`btn btn-sm ${chosen ? "btn-primary" : "btn-ghost"} tabnum`} aria-pressed={chosen}
+                              title={`Use ${p.title} + ${n.title}: ${t.sheets} sheets (true-area bound ${t.lower_bound}), scrap ${t.scrap_pct}%, ${t.programs} programs`}
+                              onClick={() => onPick(p.id, n.id)}>
+                              {chosen && <Check size={12} aria-hidden />}{t.sheets}<span className="text-muted font-normal">· {num(t.scrap_pct, 1)}% · {t.programs}p</span>
+                            </button>
+                          ) : r?.error ? "" : "—"}
+                        </td>
+                      );
                     })}
                   </tr>
                 );
               })}
             </tbody>
-            <tfoot>
-              <tr>
-                <th className="start" />
-                {OBJ.map((o) => {
-                  const r = rows.find((x) => x.objective === o.id);
-                  const on = value === o.id;
-                  return (
-                    <td key={o.id}>
-                      <button type="button" className={`btn btn-sm ${on ? "btn-primary" : "btn-secondary"}`} disabled={!r?.kpis} onClick={() => onPick(o.id)} aria-pressed={on}>
-                        {on ? <><Check size={13} aria-hidden />Chosen</> : "Use"}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            </tfoot>
           </table>
         </div>
       )}
-      {rows.some((r) => r.error) && <Alert tone="bad">One objective failed to plan; hover “failed” for the log.</Alert>}
-      {rows.length > 0 && !running && <p className="text-xs text-muted">Best value per row in green. The plan build nests the chosen plan afterwards, so its final sheets can differ.</p>}
+      {rows.some((r) => r.error) && <Alert tone="bad">One plan method failed; hover “failed” for the log.</Alert>}
+      {rows.length > 0 && !running && (
+        <p className="text-xs text-muted">Cells: sheets · scrap · programs (rough rectangles; the true-shape nest is typically ~5% fewer sheets). Best in green. Click a cell to use it.</p>
+      )}
     </div>
   );
 }

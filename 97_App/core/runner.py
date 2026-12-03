@@ -871,7 +871,8 @@ def plan_nest_preview(cfg, rel):
     if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
         raise FileNotFoundError(rel)
     f = os.path.join(os.path.dirname(xl), 'nest_preview.json')
+    days = [dict(day=d, date=x) for d, x in built_days(os.path.dirname(xl))]      # D082: the days Generate nesting can take
     if not os.path.exists(f):
-        return dict(available=False)
-    out = json.load(open(f, encoding='utf-8')); out['available'] = True
+        return dict(available=False, days=days)
+    out = json.load(open(f, encoding='utf-8')); out['available'] = True; out['days'] = days
     return out
