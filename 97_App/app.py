@@ -109,9 +109,36 @@ class H(BaseHTTPRequestHandler):
             raise FileNotFoundError(rel)
         return p
 
+    MAX_BODY = 200 * 1024 * 1024        # the largest upload (an Excel workbook) is far below this
+
     def _body(self):
-        n = int(self.headers.get('Content-Length') or 0)
-        return self.rfile.read(n) if n else b''
+        """the request body: Content-Length, or Transfer-Encoding: chunked (a proxy may stream it, 03-12: the PC proxy
+        sent chunked bodies and the planner read 0 bytes). Read once; a second call returns the same bytes."""
+        if getattr(self, '_body_cache', None) is not None:
+            return self._body_cache
+        if 'chunked' in (self.headers.get('Transfer-Encoding') or '').lower():
+            parts, size = [], 0
+            while True:
+                line = self.rfile.readline(1024)
+                if not line:
+                    raise ValueError('Request body ended inside a chunk')
+                n = int(line.split(b';', 1)[0].strip() or b'0', 16)
+                if n == 0:
+                    while self.rfile.readline(1024) not in (b'\r\n', b'\n', b''):   # trailer headers, if any
+                        pass
+                    break
+                size += n
+                if size > self.MAX_BODY:
+                    raise ValueError('Request body too large')
+                parts.append(self.rfile.read(n)); self.rfile.readline(1024)          # the CRLF after the chunk
+            body = b''.join(parts)
+        else:
+            n = int(self.headers.get('Content-Length') or 0)
+            if n > self.MAX_BODY:
+                raise ValueError('Request body too large')
+            body = self.rfile.read(n) if n > 0 else b''
+        self._body_cache = body
+        return body
 
     def _unprefix(self):
         """D084: take the /planning prefix off the request path; self.prefix = the prefix the browser sees"""
@@ -208,6 +235,7 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
+        self._body_cache = None             # one handler can serve several requests on a kept-alive connection
         self._unprefix()
         u = urllib.parse.urlparse(self.path)
         try:

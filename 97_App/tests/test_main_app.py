@@ -132,5 +132,27 @@ class MainAppTest(unittest.TestCase):
             s.shutdown(); s.server_close()
 
 
+class ChunkedBodyTest(unittest.TestCase):
+    """03-12: a proxy may send the body chunked (no Content-Length); the planner must read it"""
+    def test_chunked_post(self):
+        import http.client
+        s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); threading.Thread(target=s.serve_forever, daemon=True).start()
+        env = os.environ.pop('PLANNING_SHARED_KEY', None)
+        try:
+            body = json.dumps({'path': '90_Plans/none/x.xlsx', 'cuts': []}).encode()
+            c = http.client.HTTPConnection('127.0.0.1', s.server_address[1], timeout=10)
+            c.putrequest('POST', '/api/plan/actuals'); c.putheader('Transfer-Encoding', 'chunked'); c.putheader('Content-Type', 'application/json')
+            c.endheaders()
+            for i in range(0, len(body), 7):
+                part = body[i:i + 7]; c.send(b'%x\r\n%s\r\n' % (len(part), part))
+            c.send(b'0\r\n\r\n')
+            r = c.getresponse(); out = json.loads(r.read())
+            self.assertEqual(r.status, 404, out)      # the body was read: the unknown plan path, not a missing 'path' key
+            self.assertNotIn("'path'", out.get('error', ''))
+        finally:
+            if env is not None: os.environ['PLANNING_SHARED_KEY'] = env
+            s.shutdown(); s.server_close()
+
+
 if __name__ == '__main__':
     unittest.main()
