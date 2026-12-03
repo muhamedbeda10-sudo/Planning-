@@ -12,7 +12,7 @@
 #   S4 check   : inside the sheet minus edge, gap kept (gap 0: no overlap > nest_sparrow.OVERLAP_TOL = 0.01 mm2 between
 #                the true outlines incl. holes, D068), every piece placed.
 # Deterministic (D035): fixed seed, Nestbolt --repeatable work budget (a run that hits the wall-clock safety limit
-# is rejected), every sort has a full tie-break. Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
+# NR35 raises NestTimeout, D102: never retried with another budget, never cached), every sort has a full tie-break. Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
 import os, json, math, shutil, subprocess, tempfile, time
 import numpy as np
 import shapely
@@ -35,11 +35,35 @@ def _find_exe():
 
 
 EXE = _find_exe()
-TL_X = float(os.environ.get('NB_TL_X', 4))
+
+
+def _nr(param, default):
+    """a parameter of tx_nest_rules.csv (built-in default if the row or the file is missing)."""
+    import csv
+    try:
+        import clroot as _CLR
+        with open(os.path.join(_CLR.CL, '10_TX_Library', 'nesting', 'tx_nest_rules.csv'), encoding='utf-8') as f:
+            v = next((r['value'] for r in csv.DictReader(f) if r['parameter'] == param), None)
+        return float(v) if v not in (None, '') else default
+    except (OSError, ImportError, ValueError):
+        return default
+
+
+# NR35 (D102, determinism): the wall-clock SAFETY limit of a Nestbolt run = NR22 seconds x this. The search itself is a
+# repeatable work budget (same inputs + seed = same layout); only a run that cannot finish its work inside the safety limit
+# differs, so the limit is far above any normal run (a busy PC once hit 4 x 30 s and got another layout).
+TL_X = float(os.environ.get('NB_TL_X', _nr('nestbolt_time_limit_x', 20)))
+
+
+class NestTimeout(Exception):
+    """D102: a Nestbolt run hit the wall-clock safety limit. Not a RuntimeError on purpose: no retry with another budget
+    (that layout would depend on the machine's load); the block is drawn with rectangles and flagged for review, and
+    nothing is cached."""
 MAX_COPIES = 10000
 # Pipeline revision, part of the hybrid cache key (nest_sparrow_adapter): a layout cached by an older revision is solved again.
 # 'D068': part-in-hole places with no overlap (nest_sparrow.PLACE_TOL), S4 overlap tolerance 0.01 mm2.
-VERSION = 'D068'
+# 'D102': a layout made after a hit of the old 4 x safety limit (another budget) may be cached: solved again once.
+VERSION = 'D102'
 
 
 class Cfg:
@@ -227,7 +251,7 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
         if r.returncode: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
         rep = json.load(open(os.path.join(d, 'out', 'report.json'))); m = rep['validation']['metrics']
         if not rep.get('repeatable'): raise RuntimeError('not repeatable')
-        if rep.get('elapsed_s', 0) >= seconds * TL_X - 0.5: raise RuntimeError('hit the time limit')
+        if rep.get('elapsed_s', 0) >= seconds * TL_X - 0.5: raise NestTimeout(f'Nestbolt hit the safety time limit {seconds * TL_X:g} s (NR35)')
         if not rep['validation']['valid']: raise RuntimeError('not valid')
         if mode == 'all' and m['placed_parts'] != m['requested_parts']: raise RuntimeError('not complete')
         lay = json.load(open(os.path.join(d, 'out', 'layout.json')))
