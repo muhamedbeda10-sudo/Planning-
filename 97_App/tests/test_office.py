@@ -1,5 +1,5 @@
 """Laptop test 03-12: Excel COM 'Server execution failed' after a killed build -> retry once, then LibreOffice, else a clear message."""
-import filecmp, importlib.util, os, sys, tempfile, types, unittest
+import filecmp, importlib.util, os, sys, tempfile, time, types, unittest
 from unittest import mock
 
 PB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'plan_build')
@@ -70,13 +70,13 @@ class OfficeTest(unittest.TestCase):
             self.assertIsInstance(self.o.excel(), FakeXl)
         self.assertEqual(len(calls), 2)
 
-    def _windows(self, tasklists, born=None, created=None):
-        """a fake Windows: 'powershell' starts Excel 4242, 'tasklist' gives the next list of Excel ids (None = it fails),
-        'taskkill' is noted. born = {process id: start time; None = gone}, default 'T<id>'."""
-        ran, lists = [], list(tasklists)
+    def _windows(self, tasklists, born=None, created=None, starts=()):
+        """a fake Windows: 'powershell' starts Excel 4242 (or the next id of starts), 'tasklist' gives the next list of
+        Excel ids (None = it fails), 'taskkill' is noted. born = {process id: start time; None = gone}, default 'T<id>'."""
+        ran, lists, starts = [], list(tasklists), list(starts)
         def run(cmd, **k):
             ran.append(' '.join(cmd[:3]) if cmd[0] == 'taskkill' else cmd[0])
-            out = '4242\n' if cmd[0] == 'powershell' else ''
+            out = f'{starts.pop(0) if starts else 4242}\n' if cmd[0] == 'powershell' else ''
             if cmd[0] == 'tasklist':
                 ids = lists.pop(0)
                 if ids is None: raise OSError('tasklist timed out')
@@ -142,6 +142,95 @@ class OfficeTest(unittest.TestCase):
                 with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches):
                     self.assertTrue(self.o._start_helper())
                     self.assertEqual(self.o.helpers(pidfile), want)
+
+    def test_excel_that_ends_by_itself_is_started_again(self):
+        """laptop 03-12: the first Excel start after a long idle ends by itself (no Excel after the wait) and the build
+        failed. It is started again, up to HELPER_TRIES starts, with a pause between; the one that stays is the helper."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            ran, patches = self._windows([[7], [7], [7]], born={4242: None}, starts=[4242, 4343])
+            with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches) as st:
+                self.assertTrue(self.o._start_helper())
+                self.assertEqual(ran, ['tasklist', 'powershell', 'tasklist', 'tasklist', 'powershell'])
+                self.assertEqual(self.o.helpers(pidfile), [(4343, 'T4343')])
+                sleeps = [c.args[0] for c in self.o.time.sleep.call_args_list]
+                self.assertEqual(sleeps, [self.o.HELPER_WAIT, self.o.HELPER_RETRY_WAIT, self.o.HELPER_WAIT])
+        with tempfile.TemporaryDirectory() as tmp:          # it never stays: three starts, then the caller is told
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            ran, patches = self._windows([[7]] * 6, born={4242: None})
+            with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches):
+                self.assertFalse(self.o._start_helper())
+                self.assertEqual((ran.count('powershell'), self.o.helpers(pidfile)), (self.o.HELPER_TRIES, []))
+
+    def test_app_start_warms_excel_and_the_app_closes_it(self):
+        """the app starts Excel once when it starts (the pid file is the app's, not the environment's); it is recorded as
+        a helper, so a build that starts meanwhile uses it and end_helpers closes it. Not with LibreOffice."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            ran, patches = self._windows([[7]])
+            with self._run(patches):
+                self.assertTrue(self.o.warm(pidfile))
+                self.assertEqual((ran, self.o.helpers(pidfile), self.o._helper), (['tasklist', 'powershell'], [(4242, 'T4242')], []))
+                self.assertFalse(self.o.warm(pidfile))                  # one runs already
+                self.assertEqual(self.o.end_helpers(pidfile), 1)
+            ran, patches = self._windows([[7]])
+            with self._run(patches), mock.patch.object(self.o, 'backend', return_value='soffice'):
+                self.assertFalse(self.o.warm(pidfile))
+                self.assertEqual(ran, [])
+
+    def test_warm_up_never_records_an_excel_it_did_not_start(self):
+        """review 03-12: the warm-up runs at every app start; when its own Excel is gone and another one appeared, that
+        may be the user's (opened meanwhile): not recorded, so never asked to close, and no second start. Where the
+        processes cannot be followed nothing is started at all (it could not be closed again)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            ran, patches = self._windows([[7], [7, 9]], born={4242: None})
+            with self._run(patches):
+                self.assertTrue(self.o.warm(pidfile))
+                self.assertEqual((ran, self.o.helpers(pidfile), self.o.end_helpers(pidfile)), (['tasklist', 'powershell', 'tasklist'], [], 0))
+            ran, patches = self._windows([[7]], born={os.getpid(): None})
+            with self._run(patches):
+                self.assertFalse(self.o.warm(pidfile))
+                self.assertEqual((ran, os.listdir(tmp)), ([], []))
+
+    def test_one_process_starts_the_helper_at_a_time(self):
+        """review 03-12: while one process repeats the start (the app's warm-up), a build's engine process waits for it
+        instead of opening a second window, and the app does not close what is being started; the marker of a process
+        that is gone is taken over. A recorded helper that ended is replaced. The app's own warm-up does not stop the
+        app from closing its window (app exit)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt'); mark = pidfile + '.helper.starting'
+            def marker(owner, age=0):
+                with open(mark, 'w') as f: f.write(f'{owner}\tT{owner}\n')
+                os.utime(mark, (time.time() - age,) * 2)
+            ran, patches = self._windows([[7], [7]], born={555: None}, starts=[4242, 4343])
+            with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches):
+                marker(77)                                           # process 77 is starting it
+                with open(pidfile + '.helper', 'w') as f: f.write('4242\tT4242\n')
+                self.assertEqual(self.o.end_helpers(pidfile), 0)     # not closed under its hands
+                marker(os.getpid())                                  # this app's own warm-up: the app may close it (exit)
+                self.assertEqual(self.o.end_helpers(pidfile), 1)
+                marker(77)
+                with open(pidfile + '.helper', 'w') as f: f.write('4242\tT4242\n')
+                for x in os.listdir(tmp):
+                    if x != os.path.basename(mark): os.remove(os.path.join(tmp, x))
+                del ran[:]
+                self.assertFalse(self.o._start_helper())
+                self.assertEqual((ran, os.path.exists(mark)), ([], True))
+                marker(77, age=self.o.MARK_MAX + 60)                 # older than any start: no longer counts
+                self.assertEqual(self.o._held(mark), [])
+                marker(555, age=60)                                  # its process is gone: the turn is free
+                self.assertTrue(self.o._start_helper())
+                self.assertEqual((ran, self.o.helpers(pidfile), os.path.exists(mark)), (['tasklist', 'powershell'], [(4242, 'T4242')], False))
+                self.born[4242] = None; del ran[:]                   # that helper ended: the next process starts its own
+                self.assertTrue(self.o._start_helper())
+                self.assertEqual((ran, self.o.helpers(pidfile)), (['tasklist', 'powershell'], [(4343, 'T4343')]))
+        with tempfile.TemporaryDirectory() as tmp:          # the warm-up: one start, even when it ends by itself
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            ran, patches = self._windows([[7]] * 3, born={4242: None})
+            with self._run(patches):
+                self.assertFalse(self.o.warm(pidfile))
+                self.assertEqual((ran.count('powershell'), os.listdir(tmp)), (1, []))
 
     def test_helper_not_closed_while_a_build_uses_it_or_when_its_id_is_another_process(self):
         with tempfile.TemporaryDirectory() as tmp:
