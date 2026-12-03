@@ -3,7 +3,7 @@
 # compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (nest_modes.plan_repeat K=1), edge NR23 on every block, no pull-ahead
+#   operator    = unit-repeat kits (kit size K searched per block, D091), edge NR23 on every block, no pull-ahead
 #   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the nearest
 #                 later days of the week (bigger first); pulled pieces leave their own day (that day's nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
@@ -77,9 +77,14 @@ def _hybrid(R, SW, SH):
 
 
 def _repeat(R, SW, SH):
-    P = NM.plan_repeat(R.to_dict('records'), 1)
-    if not P['kits']: return N._rect(R, SW, SH)
-    return NM.compose(P, lambda pcs, k: N._rect(N._sub(R, pcs, k), SW, SH), N._relabel)
+    """D091: the kit size K is searched as in the build (nest_modes.search_kit), rectangles."""
+    rows = R.to_dict('records')
+
+    def layout(k):
+        bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: N._rect(N._sub(R, pcs, kk), SW, SH), N._relabel)
+        return dict(k=k, sheets=len(bins), programs=len({_sig(b) for b in bins}), bins=bins)
+    best, _ = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout)
+    return best['bins'] if best else N._rect(R, SW, SH)
 
 
 def _sig(b):

@@ -358,24 +358,34 @@ def _measure(name, bins, R, lib, short):
 
 def _repeat(lib, d, R, SW, SH, edge, bins):
     """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts (nest_modes.plan_repeat for K in NM_KS) of the block.
+    D091: NM_KS = (BEST,) -> the kit size K is searched (nest_modes.kit_sizes, lowest sheet bound first; a K whose bound is
+    above the best layout found is not nested) and only the best repeat layout (nest_modes.best_kit) is a candidate.
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
-    base = _measure('hybrid', bins, R, lib, short); cands, err = [], []
+    base = _measure('hybrid', bins, R, lib, short); cands, err, tried = [], [], []
     cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
-    for k in NM_KS:
-        P = NM.plan_repeat(R.to_dict('records'), k)
-        if not P['kits']: continue
+    rows = R.to_dict('records')
+
+    def layout(k):
+        P = NM.plan_repeat(rows, k)
+        if not P['kits']: return None
         try:
             sb = NM.compose(P, lambda pcs, kk: _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge), _relabel)
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
-            err.append(f'unit_repeat_{k} failed ({type(e).__name__}: {str(e)[:60]})'); continue
-        c = _measure(f'unit_repeat_{k}', sb, R, lib, short); c['kits'] = len(P['kits']); cands.append(c)
+            err.append(f'unit_repeat_{k} failed ({type(e).__name__}: {str(e)[:60]})'); return None
+        c = _measure(f'unit_repeat_{k}', sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k; return c
+
+    if NM_KS == (NM.BEST,):
+        best, tried = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout)
+        cands = [best] if best else []
+    else:
+        cands = [c for c in (layout(k) for k in NM_KS) if c]
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
     note = why or ('hybrid' if cands else 'hybrid (no whole units to repeat)')
     if err: note += ' [' + '; '.join(err) + ']'
     ch = dict(layout=c['name'], sheets=c['sheets'], programs=c['programs'], sheets_hybrid=base['sheets'], programs_hybrid=base['programs'],
               net_mm=c['net_mm'], net_mm_hybrid=base['net_mm'], note=note,
-              cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in cands))
+              cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in (tried or cands)))
     return c['bins'], ch
 
 
@@ -413,6 +423,9 @@ def _want_sparrow(d, R, SW, SH, n_rect, fast=False):
     return not (SKIP_AT_BOUND and n_rect <= max(lb, 1))
 
 
+PREFETCH_KITS = 2      # D091: kit sizes per block solved ahead in parallel (the lowest sheet bounds)
+
+
 def _prefetch(lib, d, groups):
     """D058: the Sparrow solves of one day's blocks are independent -> run them in parallel worker processes first
     (nest_worker.py; results land in the content-hash cache NEST_CACHE); the sequential build then reads the same results
@@ -427,7 +440,10 @@ def _prefetch(lib, d, groups):
         finally: ne.MARGIN = m0
         frames = [(R, nr)]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
-            for k in NM_KS:
+            ks = NM_KS
+            if NM_KS == (NM.BEST,):              # D091: the first kit sizes of the search (most blocks stop there)
+                ks = [k for _, k in NM.kit_order(R.to_dict('records'), dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH)[:PREFETCH_KITS]]
+            for k in ks:
                 P = NM.plan_repeat(R.to_dict('records'), k)
                 if not P['kits']: continue
                 for pcs, kk in [(x['canon'], k) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
