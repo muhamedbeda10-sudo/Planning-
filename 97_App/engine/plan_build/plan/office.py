@@ -38,8 +38,9 @@ def _hresult(e):
 
 
 def excel():
-    """Excel through COM (every Excel start goes through here); 'Server execution failed' after a killed build: wait 5 s
-    and try once more."""
+    """Excel through COM (every Excel start goes through here). When it does not start: Microsoft 365 Click-to-Run does not
+    register with DCOM in /automation mode (DCOM 10010, laptop 03-12) and a killed build can leave Excel half open, so
+    start a normal minimized Excel ('excel /x', our own: closed when this process ends) and try once more."""
     try:
         import win32com.client as wc
     except ImportError as e:
@@ -57,8 +58,35 @@ def excel():
                 try: quit_excel(xl)
                 except Exception: pass
             if _hresult(e) == _NOT_INSTALLED: raise ExcelStartError(NO_EXCEL.format(err=e)) from e
-            if k == 0: time.sleep(5)
+            if k == 0: time.sleep(8 if _start_helper() else 5)
     raise ExcelStartError(EXCEL_HELP.format(err=err)) from err
+
+
+_helper = []          # the normal Excel we started so DispatchEx works (Click-to-Run): (process id, start time)
+
+
+def _start_helper():
+    """start 'excel /x' minimized (Windows); -> True when it runs. Not in the reap file: it is a normal Excel window
+    the user may open a workbook in, so only this process closes it (at exit), never a later build."""
+    if _helper or os.name != 'nt': return bool(_helper)
+    try:
+        r = subprocess.run(['powershell', '-NoProfile', '-Command',
+                            "(Start-Process excel -ArgumentList '/x' -WindowStyle Minimized -PassThru).Id"],
+                           capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        pid = int(r.stdout.strip())
+    except Exception:
+        return False
+    _helper.append((pid, _start_time(pid)))
+    return True
+
+
+def _end_helper():
+    """close the Excel we started, if it is still that process (same id + start time); a polite close, no force: an
+    Excel the user opened a workbook in asks to save, it is not killed"""
+    while _helper:
+        pid, born = _helper.pop()
+        if born and _start_time(pid) == born:
+            subprocess.run(['taskkill', '/PID', str(pid)], capture_output=True)
 
 
 # A build that is cut off must not leave a hidden EXCEL.EXE behind (PC 03-12): every Excel this process starts is quit at
@@ -72,6 +100,7 @@ def _quit_all():
     for xl in list(_opened):
         try: quit_excel(xl)
         except Exception: pass
+    _end_helper()                 # kept for the whole run: every later Excel start of this process needs it too
 
 
 def _open_process(pid, terminate=False):

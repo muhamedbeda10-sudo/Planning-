@@ -357,6 +357,12 @@ def main():
     try:
         class Srv(ThreadingHTTPServer):    # Windows: SO_REUSEADDR lets a 2nd copy bind the same port and serve old code
             allow_reuse_address = False
+
+            def handle_error(self, request, client_address):   # a browser that closed its tab is not an error
+                e = sys.exc_info()[1]
+                if isinstance(e, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError)):
+                    print(f'{client_address[0]} closed the connection ({type(e).__name__})'); return
+                super().handle_error(request, client_address)
         srv = Srv((host, port), H)
     except OSError:
         try:   # already running -> open it, but only if it is THIS copy (audit 03-12: an old copy from E:\CL held the port)

@@ -43,6 +43,9 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
   an outline of another part name is used only as Medium with a note. requirements: matplotlib + pillow.
 - Start_App: if the port is held by ANOTHER copy of the app (an old E:\CL copy did), it says so and does not open it
   (`/api/ping` returns the app folder). Nestbolt is found in `engine/nestbolt` (it fell back to rectangles before).
+- P1 verification matrix: `engine/scheduler/verify_plan.py <plan folder>[::<demand file>] ...` checks every plan method x
+  order priority x backlog on a plan folder's inputs against the hard rules and each method's promise; a pass / fail table
+  and `--out verify_report.json` (nothing in the plan folder changes). Heavy: run on the laptop / PC.
 - Tests: `tests/test_backlog.py`, `test_capacity.py`, `test_runner_audit.py`, `test_app_ping.py`,
   `engine/scheduler/tests/test_audit_fixes.py`, `engine/plan_build/tests/test_audit_nesting.py` (+ the existing suites).
 

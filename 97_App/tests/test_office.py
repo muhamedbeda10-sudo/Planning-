@@ -15,6 +15,8 @@ def _load(path):
 class FakeXl:
     Visible = DisplayAlerts = None
 
+    def Quit(self): pass
+
 
 class BusyXl:
     """started, but busy on a first-start window: setting a property is rejected"""
@@ -58,6 +60,28 @@ class OfficeTest(unittest.TestCase):
         with mock.patch.dict(sys.modules, mods), mock.patch('time.sleep'):
             self.assertIsInstance(self.o.excel(), FakeXl)
         self.assertEqual(len(calls), 2)
+
+    def test_click_to_run_starts_a_normal_excel_then_closes_it(self):
+        mods, calls = _fake_com(1)
+        ran = []
+        def run(cmd, **k):
+            ran.append(cmd[0]); return types.SimpleNamespace(stdout='4242\n', returncode=0)
+        with mock.patch.dict(sys.modules, mods), mock.patch('time.sleep'), mock.patch.object(self.o.os, 'name', 'nt'), \
+                mock.patch.object(self.o.subprocess, 'run', side_effect=run), mock.patch.object(self.o, '_start_time', return_value='T'):
+            xl = self.o.excel()
+            self.assertEqual((len(calls), ran, self.o._helper), (2, ['powershell'], [(4242, 'T')]))
+            self.o.quit_excel(xl)
+            self.assertEqual(ran, ['powershell'])           # kept for the next Excel start of this run
+            self.o._quit_all()
+        self.assertEqual((ran, self.o._helper), (['powershell', 'taskkill'], []))    # closed when the process ends
+
+    def test_helper_not_closed_when_its_id_is_another_process_now(self):
+        ran = []
+        self.o._helper.append((4242, 'T'))
+        with mock.patch.object(self.o.subprocess, 'run', side_effect=lambda cmd, **k: ran.append(cmd)), \
+                mock.patch.object(self.o, '_start_time', return_value='OTHER'):
+            self.o._end_helper()
+        self.assertEqual((ran, self.o._helper), ([], []))
 
     def test_not_installed_no_retry(self):
         mods, calls = _fake_com(9, code=self.o._NOT_INSTALLED)
