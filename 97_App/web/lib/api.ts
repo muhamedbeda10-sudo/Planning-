@@ -230,10 +230,14 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
+/** D084: the pages and the API live under this prefix (/planning); "" = served at the root */
+export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const at = (url: string) => (url.startsWith("/") ? BASE + url : url);
+
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, { cache: "no-store", ...init });
+    r = await fetch(at(url), { cache: "no-store", ...init });
   } catch {
     throw new ApiError("The app server is not running or not responding (127.0.0.1:8765). Run Start_App.bat", 0);
   }
@@ -313,9 +317,9 @@ export const api = {
 
 /** URLs the browser opens itself (downloads, images). */
 export const urls = {
-  download: (path: string) => `/api/download?path=${q(path)}`,
-  dayExcel: (path: string, day: string) => `/api/day_excel?path=${q(path)}&day=${q(day)}`,
-  image: (path: string) => `/api/image?path=${q(path)}`,
+  download: (path: string) => `${BASE}/api/download?path=${q(path)}`,
+  dayExcel: (path: string, day: string) => `${BASE}/api/day_excel?path=${q(path)}&day=${q(day)}`,
+  image: (path: string) => `${BASE}/api/image?path=${q(path)}`,
 };
 
 /** Fetch a file and hand it to the browser as a download (keeps the page; reports the server's error). */

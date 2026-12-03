@@ -33,6 +33,9 @@ for _e, _m in (('.js', 'text/javascript'), ('.css', 'text/css'), ('.svg', 'image
                ('.woff2', 'font/woff2'), ('.txt', 'text/plain'), ('.json', 'application/json')):
     mimetypes.add_type(_m, _e)
 VERSION = '2.0'
+# D084 one link: the screens are built under this prefix (web/next.config.ts BASE_PATH). The server's proxy strips it
+# (atc.bedaaps.tech/planning -> here, header X-Forwarded-Prefix); on the PC the requests carry it and it is taken off here.
+BASE_PATH = (os.environ.get('ATC_BASE_PATH', '/planning') or '').rstrip('/')
 
 
 class H(BaseHTTPRequestHandler):
@@ -84,7 +87,7 @@ class H(BaseHTTPRequestHandler):
         if os.path.isdir(p):
             if not path.endswith('/'):
                 q = urllib.parse.urlparse(self.path).query
-                return self._send(308, b'', 'text/plain', {'Location': path + '/' + ('?' + q if q else '')})
+                return self._send(308, b'', 'text/plain', {'Location': self.prefix + path + '/' + ('?' + q if q else '')})
             if os.path.isfile(os.path.join(p, 'index.html')):
                 return self._file(os.path.join(p, 'index.html'))
         if os.path.isfile(p + '.html'):
@@ -110,8 +113,21 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         return self.rfile.read(n) if n else b''
 
+    def _unprefix(self):
+        """D084: take the /planning prefix off the request path; self.prefix = the prefix the browser sees"""
+        u = urllib.parse.urlparse(self.path)
+        if BASE_PATH and (u.path == BASE_PATH or u.path.startswith(BASE_PATH + '/')):
+            self.prefix = BASE_PATH
+            self.path = (u.path[len(BASE_PATH):] or '/') + ('?' + u.query if u.query else '')
+        else:
+            self.prefix = (self.headers.get('X-Forwarded-Prefix') or '').rstrip('/')
+
     def do_GET(self):
+        self._unprefix()
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if BASE_PATH and not self.prefix and not u.path.startswith('/api/'):
+            # the screens are built for the prefix: the PC's http://127.0.0.1:8765/ opens .../planning/
+            return self._send(308, b'', 'text/plain', {'Location': BASE_PATH + u.path + ('?' + u.query if u.query else '')})
         try:
             if u.path == '/api/ping':
                 return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR)))   # root: which copy answers
@@ -183,6 +199,7 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
+        self._unprefix()
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == '/api/demand/upload':
@@ -263,7 +280,7 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(os.environ.get('ATC_PORT') or CFG['port']); url = f'http://127.0.0.1:{port}/'
+    port = int(os.environ.get('ATC_PORT') or CFG['port']); url = f'http://127.0.0.1:{port}{BASE_PATH}/'
     # the PC: 127.0.0.1 only. The server container (Dockerfile) sets ATC_HOST=0.0.0.0 and sits behind the login proxy
     host = os.environ.get('ATC_HOST') or '127.0.0.1'
     try:

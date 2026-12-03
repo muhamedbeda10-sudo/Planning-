@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Database, FolderKanban, LayoutDashboard, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trapTab } from "@/components/Modal";
-import { api } from "@/lib/api";
+import { api, BASE } from "@/lib/api";
 import { usePoll } from "@/lib/useApi";
 
 // The app's frame (Production-Control components/AppNav): a dark sidebar that
@@ -116,9 +116,9 @@ export function AppNav() {
       >
         <Link href="/" className="side-brand" aria-label="ATC — Home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/atc-logo-horizontal-white.svg" alt="ATC — Arabian Transformers Co." className="side-logo-full" />
+          <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC — Arabian Transformers Co." className="side-logo-full" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/atc_white.svg" alt="" aria-hidden className="side-logo-mark" />
+          <img src={`${BASE}/brand/atc_white.svg`} alt="" aria-hidden className="side-logo-mark" />
         </Link>
         <nav className="side-nav" aria-label="Pages"><NavList onPick={() => setPeek(false)} /></nav>
         <div className="side-foot">
@@ -151,7 +151,7 @@ export function AppNav() {
           <div ref={drawerRef} className="drawer-panel">
             <div className="flex items-center justify-between h-12 px-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/atc-logo-horizontal-white.svg" alt="ATC" className="h-5 w-auto" />
+              <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC" className="h-5 w-auto" />
               <button type="button" className="top-icon !text-[var(--nav-fg)]" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={18} aria-hidden /></button>
             </div>
             <nav className="overflow-y-auto" aria-label="Pages"><NavList onPick={() => setDrawer(false)} /></nav>
