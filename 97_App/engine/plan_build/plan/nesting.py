@@ -361,14 +361,15 @@ def _patterns_first(lib, R, SW, SH, edge, alone, rest):
     once again with only the programs whose sheet is filled at least as well as `alone` fills its sheets on average
     (the operator's last sheet with a few pieces is not a program to repeat). rest = _engine in the build, rectangles
     in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
-    fill = float((R.area * R.qty).sum()) / (len(alone) * SW * SH) if alone else 0.0
-    for least in (0.0, fill):
+    least = 0.0
+    for _ in range(2):
         pb, S = _covered(lib, R, SW, SH, edge, least)
         if not pb: break
         if _can_win(pb, S, SW, SH, len(alone)):
             bins = pb + (rest(S) if S is not None else [])
             if len(bins) <= len(alone): return bins
-        if min(b.fill for b in pb) >= fill: break               # nothing to leave out
+        least = float((R.area * R.qty).sum()) / (len(alone) * SW * SH) if alone else 0.0
+        if min(b.fill for b in pb) >= least: break              # nothing to leave out
     return alone
 
 

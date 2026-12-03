@@ -130,13 +130,13 @@ def _assign(prog, rows, left, outlines):
 
 def cover(R, SW, SH, edge, gap=None, path=None, outlines=None, min_fill=0.0):
     """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id),
-    .program_n (its piece count), .fill (area of its pieces / sheet area) and .hairline (NR40, how far its pieces may
+    .program_n (its piece count), .fill (true area of its pieces / sheet area) and .hairline (NR40, how far its pieces may
     enter each other); each piece .angle. R = block rows (rid, L, W, qty, outline, thk); outlines = the library outlines
     (lib.O); min_fill (D111): a program whose sheet is filled less is not reused. Nothing reused -> ([], all pieces)."""
     import copy
     from nest_sparrow_adapter import check, to_bin
     rows = [dict(r, rid=int(r['rid'])) for r in R.to_dict('records') if int(r['qty']) > 0]
-    left = {r['rid']: int(r['qty']) for r in rows}
+    left = {r['rid']: int(r['qty']) for r in rows}; area = {r['rid']: r.get('area') for r in rows}     # true area of one piece
     thk = float(rows[0]['thk']) if rows and rows[0].get('thk') is not None else None
     bins = []
     fits = lambda a, b: -SHEET_OVER_MM <= b - a <= SHEET_MM       # program side a on block side b (NR39)
@@ -146,7 +146,8 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None, min_fill=0.0):
         while True:     # again while it gives copies: the row nearest to a piece may run out before another row of its shape
             pieces = _assign(prog, rows, left, outlines or {})
             if not pieces: break
-            need = Counter(x[0] for x in pieces); fill = sum(x[1].area for x in pieces) / (SW * SH)
+            need = Counter(x[0] for x in pieces)
+            fill = sum(a if a and a > 0 else x[1].area for x, a in ((x, area.get(x[0])) for x in pieces)) / (SW * SH)
             if fill < min_fill: break
             one = to_bin([x[:2] for x in pieces], SW, SH, edge)
             one.program, one.program_n, one.fill, one.hairline = prog['id'], len(pieces), fill, HAIRLINE_MM

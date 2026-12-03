@@ -102,11 +102,19 @@ class KitSizes(unittest.TestCase):
                                 area={0: 0.45, 1: 0.05})
         self.assertEqual(seen[:2], [2, 4]); self.assertEqual((best['k'], best['sheets']), (4, 3))
         self.assertNotIn(6, seen)                                # bound 3 again; with the strip it needs 4: cannot beat 3
-        # NR34: the search nests `tries` kit sizes at most, and K = 1 of `always` only if the search did not have it
-        seen.clear(); NM.search_kit(rows[:1], 1.0, lambda kmap, k: seen.append(k) or dict(k=k, sheets=9, programs=k), area={0: 0.45}, tries=2)
-        self.assertEqual(seen, [2, 4])
-        seen.clear(); NM.search_kit(rows[:1], 1.0, lambda kmap, k: seen.append(k) or dict(k=k, sheets=9, programs=k), area={0: 0.45}, tries=2, always=(1,))
-        self.assertEqual(seen, [2, 4, 1])
+        # NR34: `tries` kit sizes at most; the D097 kit sizes (one per bound: 2, 3, 1) keep their places, a same-bound
+        # kit takes a place they leave; K = 1 of `always` only if the search did not have it
+        nine = lambda kmap, k: seen.append(k) or dict(k=k, sheets=9, programs=k)
+        seen.clear(); NM.search_kit(rows[:1], 1.0, nine, area={0: 0.45}, tries=2)
+        self.assertEqual(seen, [2, 3])
+        seen.clear(); NM.search_kit(rows[:1], 1.0, nine, area={0: 0.45}, tries=4)
+        self.assertEqual(seen, [2, 4, 3, 1])
+        seen.clear(); NM.search_kit(rows[:1], 1.0, nine, area={0: 0.45}, tries=2, always=(1,))
+        self.assertEqual(seen, [2, 3, 1])
+        # a same-bound kit above the cap is not nested and takes no place (as D097: 29 units of 0.4 sheet, cap 10.5)
+        r29 = [dict(rid=0, model='M', mo='MO1', units=29, qty=29, pull_from='', assy='TC', part='p')]
+        seen.clear(); best, _ = NM.search_kit(r29, 1.0, lambda kmap, k: seen.append(k) or dict(k=k, sheets=17, programs=1), area={0: 0.4}, cap=10.5)
+        self.assertEqual((seen, best['k']), ([5], 5))
 
     def test_search_opts(self):
         self.assertEqual(NM.search_opts(dict(nest_mode='unit_repeat_best'), 10), {})
