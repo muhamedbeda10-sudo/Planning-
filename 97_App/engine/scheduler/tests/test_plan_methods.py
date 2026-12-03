@@ -70,7 +70,7 @@ def past_due_week_rows_after_backlog():
     sets = S.make_sets(O, {}, [], 4, True)
     for m in S.PLAN_METHODS:
         Pr = S.Problem(sets, S.set_vectors(sets, rate), D0, S.weights_of({}), method=m)
-        days = Pr.fill(S.optimise(Pr, lambda *a: None, 1)['order'])
+        days = S.optimise(Pr, lambda *a: None, 1)['days']
         got = {Pr.S[s]['model']: [] for s in range(len(sets))}
         for d, ss in enumerate(days):
             for s in ss: got[Pr.S[s]['model']].append(d)
@@ -83,8 +83,91 @@ def past_due_week_rows_after_backlog():
     print('past-due week rows after the backlog: PASS')
 
 
+def weeks(n=6):
+    """n made-up weeks (fixed random seeds): balances, week rows already past due, on-time rows, mixed assemblies, models
+    that share sheet blocks, sometimes a holiday and a sheet that arrives late -> Problems of every method x priority"""
+    import random
+    for seed in range(n):
+        R = random.Random(seed); O = []; models = [f'M{i}' for i in range(8)]
+        for i in range(R.randint(14, 22)):
+            m = R.choice(models); kind = R.choice(['balance wk47', 'balance wk48', 'day', 'day', 'day'])
+            due = D0 + dt.timedelta(days=R.randint(-6, -1) if kind != 'day' else R.randint(-2, 9))
+            O.append(dict(model=m, so=f'S{i}', mo=f'MO{i}', open={a: R.randint(3, 28) for a in R.sample(S.ASSY, R.randint(1, 4))},
+                          due_given=due, kind=kind, src='test', row=i + 1))
+        blocks = [f'MS HR|{th}|1220x2440' for th in (2.0, 3.0, 4.0, 5.0, 6.0)]
+        rate = {(m, a): {b: round(R.uniform(0.02, 0.3), 3) for b in R.sample(blocks, R.randint(1, 3))} for m in models for a in S.ASSY}
+        sets = S.make_sets(O, {}, [], 4, True); vec = S.set_vectors(sets, rate)
+        cap = {D0 + dt.timedelta(days=2): {a: 0 for a in S.ASSY}} if seed % 3 == 1 else {}
+        short = [(blocks[0], D0 + dt.timedelta(days=3))] if seed % 3 == 2 else []
+        for prio in S.WEEK_PRIORITY:
+            yield seed, prio, {m: S.Problem(sets, vec, D0, S.weights_of({'plan_method': m}), cap, short,
+                                            week_end=D0 + dt.timedelta(days=6), week_priority=prio, method=m) for m in S.PLAN_METHODS}
+
+
+def plain_fill(P, order, pack):
+    """the D079 guarded fill written the plain way (every tier rebuilt every day): the reference of the fast one"""
+    pos = {s: k for k, s in enumerate(order)}
+    rem = sorted(order, key=lambda s: (P.okey[s][0], pos[s])); days, d = [], 0
+    while rem and d < P.max_days:
+        U = P.day_units(d); cnt = {a: 0 for a in S.ASSY}; took = set()
+        ontime = sorted([s for s in rem if P.LF[s] <= d and s not in P.late_set], key=lambda s: (P.LF[s], P.okey[s], s))
+        backlog = [s for s in rem if P.LF[s] > d and P.is_first(s)]
+        cannot = [s for s in rem if s in P.late_set]
+        rest = [s for s in rem if P.LF[s] > d and not P.is_first(s)] if pack else []
+        for s in ontime + backlog + cannot + rest:
+            if not P.allowed(s, d) or any(cnt[a] >= U[a] for a in P.SA[s]): continue
+            took.add(s)
+            for a in P.SA[s]: cnt[a] += 1
+        days.append([s for s in rem if s in took]); rem = [s for s in rem if s not in took]; d += 1
+    while days and not days[-1]: days.pop()
+    return days
+
+
+def fast_fill_is_the_plain_fill():
+    """D106: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
+    on the order inside the groups the search moves (_segments)"""
+    import random
+    R = random.Random(1); n = 0
+    for seed, prio, Ps in weeks():
+        for m, P in Ps.items():
+            orders = list(S.method_seeds(P).values()) + [P.method_order()]
+            for _ in range(6): o = list(range(len(P.S))); R.shuffle(o); orders.append(o)
+            for o in orders:
+                for pack in (None, False):
+                    want = plain_fill(P, o, m != 'as_file' if pack is None else pack)
+                    assert P.fill(o, pack) == want, (seed, prio, m, pack)
+                fixed, segs = S._segments(P, o)
+                again = P.fill(fixed + [s for g in segs for c in g for s in c])
+                assert [sorted(x) for x in again] == [sorted(x) for x in P.fill(o)], (seed, prio, m, 'segments')
+                n += 1
+    print(f'fast fill = plain fill ({n} orders): PASS')
+
+
+def best_on_its_own_measure():
+    """Beda 03-12 (D106): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
+    methods, on every week and priority (laptop: least_scrap was 101.19 against 99.69) - whatever the search budget,
+    because both pick from one pool that holds the other methods' plans; and the plan does not depend on the number of
+    worker processes"""
+    budget, S.MAX_EVALS = S.MAX_EVALS, 40          # a short search: the rule must hold without a lucky long one
+    try:
+        for seed, prio, Ps in weeks(3):
+            res = {m: S.optimise(P, lambda *a: None, 1) for m, P in Ps.items()}
+            obj = {m: Ps[m].objectives(r['days']) for m, r in res.items()}
+            for m, k in (('complete_sets', 1), ('least_scrap', 2)):
+                assert obj[m][k] <= min(o[k] for o in obj.values()) + 1e-6, (seed, prio, m, {x: round(o[k], 3) for x, o in obj.items()})
+                S.hard_checks(Ps[m], res[m]['days'])
+    finally: S.MAX_EVALS = budget
+    O, rate = case(); sets = S.make_sets(O, {}, [], 4, True)          # worker processes: the full budget (a small week)
+    for m in ('complete_sets', 'least_scrap'):
+        P = S.Problem(sets, S.set_vectors(sets, rate), D0, S.weights_of({'plan_method': m}), method=m)
+        assert S.optimise(P, lambda *a: None, 1)['days'] == S.optimise(P, lambda *a: None, 2)['days'], (m, 'workers change the plan')
+    print('complete_sets / least_scrap best on their own measure, same plan with 1 or 2 workers: PASS')
+
+
 def main():
     backlog_first()
+    fast_fill_is_the_plain_fill()
+    best_on_its_own_measure()
     late_sets_follow_the_method()
     past_due_week_rows_after_backlog()
     for m in S.PLAN_METHODS:
