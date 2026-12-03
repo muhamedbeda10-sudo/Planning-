@@ -122,8 +122,40 @@ def lead_value(v):
     return int(x)
 
 
-def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days=4, weekly_plan_file=None, per_day_units=None):
-    """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets]."""
+# D079 plan methods / D080 nesting methods (Beda 03-12): one fixed choice each, explicit engine logic (scheduler.py
+# PLAN_METHODS, nest_modes.NEST_METHODS); these lists are the app's copy of the names, checked against the engine at start.
+PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
+NEST_METHODS = ('operator', 'repeat_fill', 'hybrid', 'auto')
+DEFAULT_PLAN_METHOD, DEFAULT_NEST_METHOD = 'by_model', 'repeat_fill'
+
+
+def plan_method_value(v):
+    v = v or DEFAULT_PLAN_METHOD
+    if v not in PLAN_METHODS: raise ValueError(f'Unknown plan method {v!r} (one of {", ".join(PLAN_METHODS)})')
+    return v
+
+
+def nest_method_value(v):
+    v = v or DEFAULT_NEST_METHOD
+    if v not in NEST_METHODS: raise ValueError(f'Unknown nesting method {v!r} (one of {", ".join(NEST_METHODS)})')
+    return v
+
+
+def nest_method_env(cfg, method):
+    """D080: the build's env switches of a nesting method, from the engine (nest_modes.method_env), never a second copy."""
+    import importlib.util, sys
+    pdir = os.path.join(cfg['engine_dir'], 'plan_build', 'plan')
+    if pdir not in sys.path: sys.path.insert(0, pdir)
+    spec = importlib.util.spec_from_file_location('_nest_modes_app', os.path.join(pdir, 'nest_modes.py'))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    if tuple(m.NEST_METHODS) != NEST_METHODS: raise RuntimeError('nesting methods of the app and the engine differ')
+    return m.method_env(method)
+
+
+def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days=4, weekly_plan_file=None, per_day_units=None,
+                 plan_method=None):
+    """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
+    plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset)."""
     if isinstance(weights, str):
         if weights not in ('balanced', 'delivery', 'sets', 'sheets'):
             raise ValueError('unknown objective preset')
@@ -135,6 +167,7 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
     return dict(demand_file='input/pLAN 1.xlsx', tracker_file=tracker_file, start_date=start_date, weights=weights, lead_days=lead_days,
                 priority_first=first, so_fix=cfg.get('so_fix') or {}, scenario=scenario or {},
                 weekly_plan_file=weekly_plan_file,       # D068: weekly plan = demand + due dates (tracker not needed)
+                plan_method=plan_method_value(plan_method),
                 **({'per_day_units': day_units(per_day_units)} if day_units(per_day_units) else {}))
 
 
@@ -273,7 +306,8 @@ def _write_demand(did, pv, dest):
 _SIM = dict(proc=None, id=None, folder=None, started=None)
 
 
-def _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units=None):
+def _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units=None,
+                plan_method=None, nest_method=None, nest_preview=None):
     """one simulate.py work folder: input/pLAN 1.xlsx (+ weekly plan, tracker) and sched_params.json"""
     os.makedirs(os.path.join(folder, 'input'))
     _write_demand(did, pv, os.path.join(folder, 'input', 'pLAN 1.xlsx'))
@@ -283,9 +317,10 @@ def _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, sc
     tf = None
     if tracker_id:
         shutil.copy(_tracker_path(cfg, tracker_id), os.path.join(folder, 'input', 'tracker.xlsx')); tf = 'input/tracker.xlsx'
-    P = sched_params(cfg, start_date, first, weights, tf, scenario, lead_days, wpf, per_day_units)
+    P = sched_params(cfg, start_date, first, weights, tf, scenario, lead_days, wpf, per_day_units, plan_method)
     if wpf: P['weekly_sheet'] = pv['weekly']['sheet']
-    P.update(demand_id=did, tracker_id=tracker_id)
+    P.update(demand_id=did, tracker_id=tracker_id, nest_method=nest_method_value(nest_method))
+    if nest_preview: P['nest_preview'] = nest_preview          # D081 rough nesting preview: 'all' (compare) or the method
     _write_backlog(folder)                     # audit 03-12: the what-if takes the same open backlog as a build
     json.dump(P, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
     return P
@@ -338,7 +373,8 @@ def _sim_check(cfg, did, start_date, first, sheet):
     return pv, [m for m in first if m in models]
 
 
-def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, scenario=None, lead_days=4, sheet=None, per_day_units=None):
+def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, scenario=None, lead_days=4, sheet=None, per_day_units=None,
+             plan_method=None, nest_method=None):
     """99_Scripts/tx/scheduler/simulate.py in 97_App/data/sims/<id>: base plan vs the what-if (urgent order, lower
     capacity / machine down, material shortage). Writes simulation.json; nothing in the library or 90_Plans."""
     with _LOCK:
@@ -348,20 +384,21 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
         pv, first = _sim_check(cfg, did, start_date, first, sheet)
         sid = 'S' + dt.datetime.now().strftime('%Y%m%d-%H%M%S')
         folder = os.path.join(DATA_DIR, 'sims', sid)
-        _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units)
+        _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units, plan_method, nest_method)
         proc = _sim_proc(cfg, folder)
         _SIM.update(proc=proc, id=sid, folder=folder, started=dt.datetime.now().isoformat(timespec='seconds'))
         return dict(sim_id=sid)
 
 
-# ---------------- compare the planning objectives (Beda 03-12: which goal gives what) ----------------
-OBJECTIVES = ('balanced', 'delivery', 'sets', 'sheets')
+# ---------------- compare plan methods x nesting methods (Beda 03-12, D079 / D080 / D081) ----------------
+OBJECTIVES = PLAN_METHODS        # one compare folder per plan method; each also previews the four nesting methods
 _CMP = dict(id=None, procs={})
 
 
-def compare_objectives(cfg, did, start_date, first, tracker_id=None, lead_days=4, sheet=None, per_day_units=None):
-    """The same demand planned once per objective preset, the four in parallel (scheduler only, no nesting, no Excel):
-    97_App/data/compares/<id>/<preset>/simulation.json. Nothing in the library or 90_Plans."""
+def compare_objectives(cfg, did, start_date, first, tracker_id=None, lead_days=4, sheet=None, per_day_units=None, nest_method=None):
+    """The same demand planned once per plan method, the four in parallel (scheduler + fast rough nesting preview of the
+    four nesting methods, no Excel): 97_App/data/compares/<id>/<plan method>/simulation.json -> 16 combinations.
+    Nothing in the library or 90_Plans."""
     with _LOCK:
         if any(p.poll() is None for p in _CMP['procs'].values()):
             raise RuntimeError('a comparison is already running')
@@ -370,7 +407,8 @@ def compare_objectives(cfg, did, start_date, first, tracker_id=None, lead_days=4
         root = os.path.join(DATA_DIR, 'compares', cid)
         procs = {}
         for w in OBJECTIVES:
-            _sim_folder(cfg, did, pv, os.path.join(root, w), start_date, first, w, tracker_id, None, lead_days, per_day_units)
+            _sim_folder(cfg, did, pv, os.path.join(root, w), start_date, first, 'balanced', tracker_id, None, lead_days, per_day_units,
+                        w, nest_method, 'all')
         for w in OBJECTIVES:
             procs[w] = _sim_proc(cfg, os.path.join(root, w))
         _CMP.update(id=cid, procs=procs)
@@ -389,11 +427,16 @@ def compare_status(cid=None):
         f = os.path.join(root, w)
         p = _CMP['procs'].get(w) if _CMP['id'] == cid else None
         running = p is not None and p.poll() is None
-        r = dict(objective=w, running=running)
+        r = dict(objective=w, plan_method=w, running=running)
         js = os.path.join(f, 'simulation.json')
         if not running and os.path.exists(js):
-            base = json.load(open(js, encoding='utf-8'))['base']
-            r.update(kpis=base.get('kpis'), per_day=base.get('per_day'), score=base.get('score'), seed=base.get('seed'))
+            J = json.load(open(js, encoding='utf-8')); base = J['base']
+            k = dict(base.get('kpis') or {})
+            pdays = base.get('per_day') or []
+            k['complete_sets_total'] = sum(int(x.get('complete_sets') or 0) for x in pdays)
+            k['complete_sets_per_day'] = round(k['complete_sets_total'] / max(len(pdays), 1), 1)
+            r.update(kpis=k, per_day=pdays, score=base.get('score'), seed=base.get('seed'), nest=J.get('nest_compare'),
+                     seconds=J.get('seconds'), nest_seconds=J.get('nest_preview_seconds'))
         elif not running:
             lg = os.path.join(f, 'sim.log')
             r['error'] = open(lg, encoding='utf-8', errors='replace').read()[-800:] if os.path.exists(lg) else 'not found'
@@ -448,7 +491,8 @@ def status():
 
 
 def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced', tracker_id=None, scenario=None,
-          nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None):
+          nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
+          plan_method=None, nest_method=None):
     """mode 'auto' (default in the app) = the scheduler decides the days (delivery dates / complete sets / sheet use,
     Beda 02-12 11:35); 'sets' / 'sheets' = the fixed per-day split of the demand-file runner. snapshot_from = the
     preview folder whose backlog files and pinned scheduler this build reuses (Generate nesting)."""
@@ -468,6 +512,9 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         if sd.weekday() == 4:
             raise ValueError('The first plan day is a Friday (day off). Pick another day')
         per_day = int(per_day or 0) if mode != 'auto' else 0
+        plan_method = plan_method_value(plan_method) if mode == 'auto' else None
+        nest_method = nest_method_value(nest_method)
+        nenv = nest_method_env(cfg, nest_method)
         if mode not in ('auto', 'sets', 'sheets') or (mode != 'auto' and (per_day <= 0 or per_day > 1000)):
             raise ValueError('Invalid mode or per-day number')
         models = {r['model'] for r in pv['rows'] if r['sets'] > 0}
@@ -505,7 +552,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             wpf = None
             if pv.get('kind') == 'weekly_plan':
                 wpf = 'input/weekly_plan.xlsx'; shutil.copy(_demand_path(did), os.path.join(folder, wpf))
-            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units)
+            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method)
             if wpf: SP['weekly_sheet'] = pv['weekly']['sheet']        # the week sheet Beda picked (D069)
             json.dump(SP, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
             # release item 6: the day target is the scheduler's planned complete sets of that day (not a fixed 30)
@@ -534,12 +581,15 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             daytxt = f"{days[0]:%a %d-%b-%Y}" + (f" to {days[-1]:%a %d-%b-%Y}" if len(days) > 1 else '')
         else:
             daytxt = f"from {sd:%a %d-%b-%Y}"
-        wtag = weights if isinstance(weights, str) else 'mix'
-        name = (f"{stem}_auto-{wtag}" if mode == 'auto' else f"{stem}_{per_day}{'sets' if mode == 'sets' else 'sheets'}") + ('_nest' if nesting else '')
+        wtag = plan_method
+        name = (f"{stem}_{wtag}-{nest_method}" if mode == 'auto' else f"{stem}_{per_day}{'sets' if mode == 'sets' else 'sheets'}") + ('_nest' if nesting else '')
         env = dict(os.environ, PLAN_NAME=name, PLAN_DAYTXT=daytxt, NEST='1' if nesting else '0',
                    PULL_AHEAD='1' if nesting else '0', PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
                    PYTHONHASHSEED='0')   # same inputs = same plan: ties between MOs of equal length were broken by the string hash
         env.pop('SHEETS_PER_DAY', None)
+        for k_ in ('NEST_MODE', 'NEST_EDGE', 'REPEAT_EXTRA_MAX'): env.pop(k_, None)
+        if nesting: env.update(nenv)                   # D080: the nesting method's engine switches (env > nest_settings.json)
+        env['NEST_METHOD'] = nest_method               # D081: the preview build's rough nest uses the same method
         if mode == 'sheets':
             env['SHEETS_PER_DAY'] = str(per_day)
         from . import nest_settings
@@ -547,7 +597,8 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
                        tracker=tracker_id if mode == 'auto' else None, scenario=scenario if mode == 'auto' else None,
                        start_date=start_date, priority_first=first, nesting=bool(nesting), plan_name=name, day_text=daytxt,
                        runner_source=os.path.relpath(src_dir, cfg['library_root']), created=now.isoformat(timespec='seconds'),
-                       demand_id=did, lead_days=lead_days, sheet=sheet, per_day_units=per_day_units, nest_vals=nest_vals),
+                       demand_id=did, lead_days=lead_days, sheet=sheet, per_day_units=per_day_units, nest_vals=nest_vals,
+                       plan_method=plan_method, nest_method=nest_method, nest_env=nenv if nesting else None),
                   open(os.path.join(folder, 'app_run_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
         # rolling carry-over (Beda 03-12): open units of older plans. A failure stops the build (a plan without its
         # backlog would lose units); Generate nesting reuses the preview's files and pinned scheduler (audit 03-12)
@@ -676,7 +727,7 @@ def save_actuals(cfg, rel, cuts, conn):
     return backlog.set_actuals(conn, rid, cuts or [])
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     Until the engine's nest_plan.py lands this is a full rebuild with NEST=1."""
@@ -691,9 +742,12 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None):
         raise ValueError('This plan already has nesting')
     if not p.get('demand_id'):
         raise ValueError('This plan was built before the two-step flow; build it again from New plan')
+    if (p.get('mode') or 'auto') == 'auto' and not p.get('plan_method'):
+        raise ValueError('This plan was built before the plan methods (D079); build it again from New plan')
     return start(cfg, p['demand_id'], p.get('mode') or 'auto', p.get('per_day'), p['start_date'], p.get('priority_first') or [], True,
                  p.get('weights') or 'balanced', p.get('tracker'), p.get('scenario'), nest_vals or p.get('nest_vals'), db_conn,
-                 p.get('lead_days', 4), p.get('sheet'), p.get('per_day_units'), snapshot_from=os.path.dirname(xl))
+                 p.get('lead_days', 4), p.get('sheet'), p.get('per_day_units'), snapshot_from=os.path.dirname(xl),
+                 plan_method=p.get('plan_method'), nest_method=nest_method or p.get('nest_method'))
 
 
 # ---------------- one-day Excel ----------------
@@ -721,4 +775,18 @@ def day_excel(cfg, rel, day):
                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode != 0 or not os.path.exists(out):
         raise RuntimeError('Could not make the one-day sheet: ' + (r.stderr or r.stdout)[-400:])
+    return out
+
+
+# ---------------- D081 rough nesting preview of a built plan ----------------
+def plan_nest_preview(cfg, rel):
+    """nest_preview.json of an app plan folder (written by run_thu.py for a preview build): per expected sheet the day,
+    machine, material + thk + size, contents and approx utilization, plus the totals and the expected gap to the final nest."""
+    xl = os.path.join(cfg['library_root'], rel)
+    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
+        raise FileNotFoundError(rel)
+    f = os.path.join(os.path.dirname(xl), 'nest_preview.json')
+    if not os.path.exists(f):
+        return dict(available=False)
+    out = json.load(open(f, encoding='utf-8')); out['available'] = True
     return out

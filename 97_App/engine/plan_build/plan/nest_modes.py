@@ -96,6 +96,39 @@ def limit_ok(n, base, lim):
     return n <= base * (1 + float(m.group(1)) / 100.0) + 1e-9
 
 
+# D080 nesting METHODS (Beda 03-12): one fixed choice per plan, each = explicit engine switches (env of the build, applied by
+# the app runner; env beats nest_settings.json, nest_modes.settings order). edge = the plate margin of every block (mm): None =
+# library rule NR02 (3 mm, NR23 1.5 mm only for a block that needs it); 'NR23' = the operator's 1.5 mm on every block.
+#   operator    = pure unit-repeat like CypNest: one unit's parts nested once per thickness and repeated, gap 0 (NR01),
+#                 edge 1.5 mm (NR23), no pull-ahead
+#   repeat_fill = unit-repeat + the free space of every sheet filled with same material + thk + sheet size parts pulled from
+#                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
+#                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
+#   hybrid      = full mixed D060 hybrid per block (fewest sheets), pull-ahead on
+#   auto        = per block: the repeat layout when it adds <= max(1 sheet, 3%) over the hybrid and has fewer programs,
+#                 else the hybrid (D072 hybrid_repeat), pull-ahead on
+NEST_METHODS = {
+    'operator':    dict(nest_mode='unit_repeat_1', pull=False, edge='NR23', repeat_extra_max=None),
+    'repeat_fill': dict(nest_mode='unit_repeat_1', pull=True, edge=None, repeat_extra_max=None),
+    'hybrid':      dict(nest_mode='hybrid', pull=True, edge=None, repeat_extra_max=None),
+    'auto':        dict(nest_mode='hybrid_repeat', pull=True, edge=None, repeat_extra_max='max(1,3%)'),
+}
+DEFAULT_NEST_METHOD = 'repeat_fill'
+
+
+def method_env(method, rules=None):
+    """D080: env switches of a nesting method for the build: NEST_MODE, PULL_AHEAD, NEST_EDGE, REPEAT_EXTRA_MAX."""
+    if method not in NEST_METHODS: raise ValueError(f'nest method {method!r}: not one of {tuple(NEST_METHODS)}')
+    m = NEST_METHODS[method]; env = dict(NEST_MODE=m['nest_mode'], PULL_AHEAD='1' if m['pull'] else '0', NEST_METHOD=method)
+    if m['edge'] == 'NR23':
+        if rules is None:
+            import pandas as pd
+            rules = pd.read_csv(os.path.join(NEST, 'tx_nest_rules.csv')).set_index('rule_id').value
+        env['NEST_EDGE'] = str(float(rules['NR23']))
+    if m['repeat_extra_max']: env['REPEAT_EXTRA_MAX'] = m['repeat_extra_max']
+    return env
+
+
 def repeat_ks(mode):
     return {'hybrid': (), 'hybrid_repeat': (1, 2), 'unit_repeat_1': (1,), 'unit_repeat_2': (2,)}[mode]
 

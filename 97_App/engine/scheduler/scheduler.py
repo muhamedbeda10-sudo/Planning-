@@ -20,7 +20,7 @@
 # any day in the same order as its unit; CF / TC / TN of a unit stay one set, TN + TC paired.
 # A set = one unit of an order whose open assemblies are cut together (make_demand.py rule: set k needs every assembly
 # with open units >= k). Deterministic: fixed seeds, fixed move order, work budget (no clock) -> same inputs, same plan.
-import datetime as dt, json, math, os
+import bisect, datetime as dt, json, math, os
 from collections import defaultdict
 from tracker_due import read_tracker, unit_dues, LEAD_DAYS
 
@@ -33,6 +33,19 @@ MAX_PASSES = 6
 WINDOW = 15                # D069: move range of a chunk in big plans (see _search)
 BIG = 80                   # D069: chunks above which the move range is limited
 PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .01), 'sheets': (.01, .01, 1)}
+# D079 plan methods (Beda 03-12, sched_params plan_method). Hard rules for every method: at most per_day_units of each
+# assembly per day, no set later than its cut due date when the capacity allows it (deadline guard below), TN + TC of one
+# line on the same day (pair_tn_tc, AR with TC, MB with TN through the plan groups), one-week horizon (week_end, overflow
+# reported), backlog first (oldest first). The methods differ only in which sets fill the free capacity:
+#   as_file       = day by day as the weekly plan file: every set on its cut due day (oven day - lead days); earlier only
+#                   when that day is full (latest feasible day), never later; days are NOT packed
+#   by_model      = batch by model across the week: the days are packed full, the sets of one model together, models in
+#                   the order of their earliest due date
+#   complete_sets = days packed full, the search orders the sets for the most complete sets earliest (preset 'sets')
+#   least_scrap   = days packed full, the search orders the sets for the least sheet scrap (preset 'sheets')
+# No plan_method = the D075 scheduler as before (reproduces older plan folders).
+PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
+METHOD_WEIGHTS = {'complete_sets': 'sets', 'least_scrap': 'sheets'}
 
 
 def is_off(d): return d.weekday() == 4          # Friday off (Sat-Thu week)
@@ -167,7 +180,7 @@ def set_vectors(sets, rate):
 # ---------------------------------------------------------------- core
 class Problem:
     def __init__(self, sets, vec, start, weights, cap=None, shortage=None, max_days=200, per_day_units=None, week_end=None,
-                 week_priority='backlog_first'):
+                 week_priority='backlog_first', method=None):
         """cap = capacity_overrides {date: {assy: units}} (0 = holiday; an omitted assembly uses per_day_units).
         per_day_units = {assy: units} (D074: the ONLY day limit, 30 of each assembly; no sheets / hours limit)."""
         self.S, self.V, self.start, self.max_days = sets, vec, start, max_days
@@ -186,6 +199,9 @@ class Problem:
         self.cap = cap or {}                     # date -> {assy: units} for that day (what-if / holiday)
         self.short = shortage or []              # [(block, available_from_date)]
         self.dates = work_days_from(start, max_days)
+        if method is not None and method not in PLAN_METHODS: raise SystemExit(f'plan_method must be one of {PLAN_METHODS}, got {method!r}')
+        self.method = method
+        if method: self.LF, self.alap_late = self._latest_days(); self.late_set = set(self.alap_late)
 
     def day_units(self, d):
         """units per assembly on day d: the date's override, else per_day_units (D074)."""
@@ -196,11 +212,76 @@ class Problem:
         dd = self.dates[d]
         return not any(b in self.V[s] and dd < frm for b, frm in self.short)
 
+    # ------------------------------------------------ D079 plan methods: latest feasible day + guarded fill
+    def due_index(self, due):
+        """index of the last working day <= due (-1 = before the first plan day); None = no due date."""
+        if due is None: return None
+        return bisect.bisect_right(self.dates, due) - 1
+
+    def _latest_days(self):
+        """-> (LF {set: latest day index}, sets that cannot be on time). The first class (backlog first, D069; the week's own
+        demand with week_first) is placed packed from day 0 in its order; every other set as LATE as its due day allows
+        (latest due first), on the latest day <= its due with capacity for all its assemblies. A set with no due date gets the
+        week end (else day 0). A set that fits no day <= its due is late: LF = 0 (cut as early as possible, reported)."""
+        n = len(self.S); use = defaultdict(lambda: {a: 0 for a in ASSY}); LF = {}; late = []
+        fits = lambda s, d: self.allowed(s, d) and all(use[d][a] < self.day_units(d)[a] for a in self.SA[s])
+        first = sorted([s for s in range(n) if self.okey[s][0][0] == 0], key=lambda s: (self.okey[s], s))
+        d = 0
+        for s in first:                                       # packed forward from day 0, in order (never reordered)
+            while d < self.max_days - 1 and not fits(s, d): d += 1
+            LF[s] = d
+            for a in self.SA[s]: use[d][a] += 1
+        we = self.due_index(self.week_end) if self.week_end else None
+        def di(s):
+            x = self.due_index(self.S[s]['due_min'])
+            return (we if we is not None else 0) if x is None else x
+        rest = sorted([s for s in range(n) if s not in LF], key=lambda s: (di(s), self.okey[s], s), reverse=True)
+        for s in rest:
+            top = min(di(s), self.max_days - 1); d = top
+            while d >= 0 and not fits(s, d): d -= 1
+            if d < 0: LF[s] = 0; late.append(s); continue
+            LF[s] = d
+            for a in self.SA[s]: use[d][a] += 1
+        return LF, late
+
+    def method_order(self):
+        """the fixed preference order of as_file / by_model (no search)."""
+        S = self.S; far = dt.date.max
+        if self.method == 'by_model':
+            first_due = {}
+            for s in range(len(S)): first_due[S[s]['model']] = min(first_due.get(S[s]['model'], far), S[s]['due_min'] or far)
+            return sorted(range(len(S)), key=lambda s: (self.okey[s][0], first_due[S[s]['model']], S[s]['model'],
+                                                         S[s]['due_min'] or far, S[s]['order'], S[s]['k'], s))
+        return sorted(range(len(S)), key=lambda s: (self.LF[s], self.okey[s], s))
+
+    def _fill_method(self, order):
+        """D079 guarded fill: day d takes first every set whose latest feasible day is d (or earlier) - so no set is later than
+        its due when the capacity allows it - then (all methods but as_file) packs the free capacity with the other sets in
+        the method's order, the first class (backlog) before the rest. Same per-day units limit as fill()."""
+        pos = {s: k for k, s in enumerate(order)}
+        rem = sorted(order, key=lambda s: (self.okey[s][0], pos[s]))
+        pack = self.method != 'as_file'; SA = self.SA
+        days, d = [], 0
+        while rem and d < self.max_days:
+            U = self.day_units(d); cnt = {a: 0 for a in ASSY}; took = set()
+            # on-time sets first (latest feasible day reached), then the sets that cannot be on time (as early as possible,
+            # never taking the room an on-time set needs), then the packing
+            must = sorted([s for s in rem if self.LF[s] <= d], key=lambda s: (s in self.late_set, self.LF[s], self.okey[s], s))
+            for s in must + ([s for s in rem if self.LF[s] > d] if pack else []):
+                if not self.allowed(s, d) or any(cnt[a] >= U[a] for a in SA[s]): continue
+                took.add(s)
+                for a in SA[s]: cnt[a] += 1
+            days.append([s for s in rem if s in took]); rem = [s for s in rem if s not in took]; d += 1
+        while days and not days[-1]: days.pop()
+        if rem: raise RuntimeError(f'{len(rem)} sets could not be placed in {self.max_days} days (shortage / capacity)')
+        return days
+
     def fill(self, order):
         """D074 / D074: each day takes the sets in priority order while every assembly of the set stays <= its day units
         (30 of each of CF / TC / TN / CB); a set that would pass one waits for the next day and the sets behind it fill the
         day; a TN + TC pair counts on both, so pairs per day <= min(TN, TC). The day closes when every assembly is at its
         units or has nothing left. Weekly-plan balances (D069) go first, oldest week first. No sheets or hours limit."""
+        if self.method: return self._fill_method(order)       # D079 plan methods
         rem = sorted(order, key=lambda s: self.okey[s])          # D075: backlog oldest first, then due date (stable)
         SA, left = self.SA, {a: 0 for a in ASSY}
         for s in rem:
@@ -291,6 +372,11 @@ def optimise(P, log=print, workers=None):
     sd = seeds(P)
     r0 = P.objectives(P.fill(sd['due date']))
     ref = (max(r0[0], 1.0), max(r0[1], 1.0), max(r0[2], 1e-6))      # reference plan = due-date order
+    if P.method in ('as_file', 'by_model'):        # D079: a fixed order, no search (the method IS the order)
+        order = P.method_order(); o = P.objectives(P.fill(order))
+        sc = sum(w * x / r for w, x, r in zip(P.W, o, ref))
+        log(f"  method {P.method}: score {sc:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}")
+        return dict(score=sc, order=order, obj=o, seed=P.method, ref=ref)
     names = list(sd)
     if workers == 1:
         res = [_search(P, n, sd[n], ref) for n in names]
@@ -361,7 +447,8 @@ def report(P, days, orders, obj, mo_of):
              units_without_due=sum(1 for s in S for d in s['due'].values() if not d),
              avg_set_day=round(sum((d + 1) * len(ss) for d, ss in enumerate(days)) / max(1, len(S)), 2),
              obj_delivery=round(obj[0], 2), obj_sets=round(obj[1], 2), obj_sheets=round(obj[2], 2),
-             week_priority=P.week_priority, per_day_units=P.U, capacity_overrides={str(k): v for k, v in sorted(P.cap.items())}, tn_tc_joined=sum(s.get('paired', 0) for s in S))
+             week_priority=P.week_priority, plan_method=P.method or 'legacy (D075)',
+             due_infeasible_sets=len(getattr(P, 'alap_late', []) or []), per_day_units=P.U, capacity_overrides={str(k): v for k, v in sorted(P.cap.items())}, tn_tc_joined=sum(s.get('paired', 0) for s in S))
     k.update(week_report(P, days))
     ov = defaultdict(int)
     if P.week_end:
@@ -377,6 +464,20 @@ def report(P, days, orders, obj, mo_of):
     return dict(kpis=k, per_day=per_day, sched=sched, sets_plan=sets_plan, late=late_rows, overflow=overflow)
 
 
+def hard_checks(P, days):
+    """D079 hard rules on the final days (every method): units of each assembly per day <= the day's units; a TN + TC pair
+    is one set (placed whole, pair_tn_tc), so it is never split; with a plan method no set is later than its latest feasible
+    day (= on time unless the capacity before its due is short, then counted in due_infeasible_sets)."""
+    for d, ss in enumerate(days):
+        U = P.day_units(d)
+        for a in ASSY:
+            n = sum(1 for s in ss if a in P.SA[s])
+            if n > U[a]: raise AssertionError(f'day {d}: {a} {n} units > limit {U[a]}')
+    if P.method:
+        late = [s for d, ss in enumerate(days) for s in ss if d > P.LF[s] and s not in P.alap_late]
+        if late: raise AssertionError(f'{len(late)} sets after their latest feasible day ({P.method})')
+
+
 def week_report(P, days):
     """D075: the week's capacity (working days start..week_end x day units) against what was planned."""
     if not P.week_end: return dict(week_end=None)
@@ -388,12 +489,15 @@ def week_report(P, days):
 
 
 def solve(orders, need, rate, start, weights, priority_first=(), cap=None, shortage=None, mo_of=lambda m, s: '-', log=print,
-          lead_days=LEAD_DAYS, per_day_units=None, workers=None, week_end=None, week_priority='backlog_first', cb_own=True):
+          lead_days=LEAD_DAYS, per_day_units=None, workers=None, week_end=None, week_priority='backlog_first', cb_own=True,
+          plan_method=None):
     sets = make_sets(orders, need, priority_first, lead_days, cb_own)
     vec = set_vectors(sets, rate)
-    P = Problem(sets, vec, start, weights, cap, shortage, per_day_units=per_day_units, week_end=week_end, week_priority=week_priority)
+    P = Problem(sets, vec, start, weights, cap, shortage, per_day_units=per_day_units, week_end=week_end, week_priority=week_priority,
+                method=plan_method)
     res = optimise(P, log, workers)
     days = P.fill(res['order'])
+    hard_checks(P, days)
     rep = report(P, days, orders, res['obj'], mo_of)
     rep.update(seed=res['seed'], score=round(res['score'], 4), weights=list(weights))
     # check: every open unit planned exactly once
@@ -516,7 +620,8 @@ def capacity_of(P):
     """D074: the day limit for solve(): per_day_units (dict per assembly). D075: week_end = sched_params week_end, else the
     weekly plan's last oven day (load_inputs must have run), else None (no week check)."""
     return dict(per_day_units=per_day_units_of(P.get('per_day_units')), week_end=week_end_of(P),
-                week_priority=P.get('week_priority') or 'backlog_first', cb_own=bool(P.get('cb_own_days', True)))
+                week_priority=P.get('week_priority') or 'backlog_first', cb_own=bool(P.get('cb_own_days', True)),
+                plan_method=P.get('plan_method') or None)
 
 
 def week_end_of(P):
@@ -525,5 +630,5 @@ def week_end_of(P):
 
 
 def weights_of(P):
-    w = P.get('weights') or 'balanced'
+    w = METHOD_WEIGHTS.get(P.get('plan_method')) or P.get('weights') or 'balanced'      # D079: the method sets the preset
     return tuple(PRESETS[w]) if isinstance(w, str) else tuple(float(x) for x in w)

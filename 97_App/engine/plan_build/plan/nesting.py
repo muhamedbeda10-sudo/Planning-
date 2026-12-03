@@ -27,6 +27,11 @@ ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
 # D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 1.5 mm
 # only for a block with a part that does not fit the sheet with the NR02 edge (as the operator does, #140).
 EDGE_MIN = float(_NR['NR23']) if 'NR23' in _NR.index else ne.MARGIN
+# D080 nesting method 'operator': NEST_EDGE = one plate margin for every block (the operator's 1.5 mm = NR23); never below NR23
+if os.environ.get('NEST_EDGE', '').strip():
+    _e = float(os.environ['NEST_EDGE'])
+    if _e < EDGE_MIN - 1e-9: raise SystemExit(f'NEST_EDGE {_e} mm is below the library edge_min NR23 = {EDGE_MIN} mm')
+    ne.MARGIN = _e; EDGE_MIN = min(EDGE_MIN, _e)
 
 
 def _edge_for(R, SW, SH):

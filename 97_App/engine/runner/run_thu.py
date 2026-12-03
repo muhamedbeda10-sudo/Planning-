@@ -21,10 +21,17 @@ def run(args, cwd=PLAN, out=None):
 
 if run([os.path.join(HERE, 'make_demand.py'), 'rates'], cwd=HERE): sys.exit('demand (rates) failed')
 if run(['plan.py']): sys.exit('plan.py (rates) failed')                     # sheets per unit per block for the day grouping
+shutil.copy(os.path.join(PLAN, 'L.pkl'), os.path.join(PLAN, 'L_rates.pkl'))   # D081: the rough nesting preview needs the rates rows
 with open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), 'w', encoding='utf-8', newline='\n') as f:
     if run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f): sys.exit('demand failed')
 print(open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), encoding='utf-8').read())
 if run(['plan.py']): sys.exit('plan.py failed')
+if os.environ.get('NEST', '0') != '1':          # D081 preview build: fast rough nesting per expected sheet (no drawing)
+    with open(os.path.join(HERE, 'nest_preview.log'), 'w', encoding='utf-8', newline='\n') as f:
+        if run(['nest_preview.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'),
+                os.environ.get('NEST_METHOD') or 'repeat_fill', os.path.join(HERE, 'nest_preview.json')], out=f):
+            print('rough nesting preview failed (plan is still built): see nest_preview.log')
+    print(open(os.path.join(HERE, 'nest_preview.log'), encoding='utf-8', errors='replace').read().strip()[-400:])
 json.dump([], open(os.path.join(PLAN, 'moves.json'), 'w'))      # quantities only: balance.py (Bodor hours) is not run -> no moves
 if run(['nonest.py', 'build_xlsx3.py']): sys.exit('build_xlsx3 failed')
 sys.path.insert(0, PLAN); os.environ.update(env)

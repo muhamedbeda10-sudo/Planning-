@@ -1,0 +1,214 @@
+# D081 fast rough nesting preview (Beda 03-12: "the preview needs no exact drawing"). Gives, in seconds, per expected sheet:
+# day, machine, material + thk + sheet size, contents (model, assembly, part, pieces), approx utilization, and the totals the
+# compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
+# real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
+# D080) are applied the same way the build applies them:
+#   operator    = unit-repeat kits (nest_modes.plan_repeat K=1), edge NR23 on every block, no pull-ahead
+#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the nearest
+#                 later days of the week (bigger first); pulled pieces leave their own day (that day's nest is reduced)
+#   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
+#   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
+# Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
+# preview sheets; the final true-shape nest falls between the two (median sheet gap of rectangles vs true shapes ~5.5%).
+# Deterministic: fixed row order, no clock, no randomness.
+import copy, math, os
+import pandas as pd
+import nesting as N
+import nest_engine as ne
+import nest_modes as NM
+
+METHODS = tuple(NM.NEST_METHODS)
+TYPICAL_GAP_PCT = 5.5          # median sheet gap rectangles -> true shapes (D058 bench, coordinator 03-12)
+
+
+def day_rows(L, sched):
+    """L = rates rows of plan.py (day 'RATES': model, so, mo, assy, units of the order line, qty for all its units, sheets...);
+    sched = {day: [dict(model, so, mo, assy, units)]} of the scheduler. -> plan rows per day (qty = pieces per unit x units of
+    the day, sheets likewise), in day order, Bodor rows only (what the nest covers)."""
+    L = L[L.machine.astype(str).str.startswith('Bodor') & (L.qty > 0) & (L.units > 0)].copy()
+    by_line = {k: g for k, g in L.groupby(['model', 'so', 'mo', 'assy'], sort=False)}
+    by_ma = {k: g for k, g in L.groupby(['model', 'assy'], sort=False)}
+    out = []
+    for day, us in sched.items():
+        for u in us:
+            g = by_line.get((u['model'], u['so'], u['mo'], u['assy']))
+            if g is None:
+                g = by_ma.get((u['model'], u['assy']))
+                if g is None: continue
+                g = g[g.so == g.so.iloc[0]]                              # one order line of the model as the unit pattern
+            for r in g.itertuples(index=False):
+                pcs = r.qty / r.units
+                q = int(round(pcs * u['units']))
+                if q <= 0: continue
+                d = r._asdict(); d.update(day=day, so=u['so'], mo=u['mo'], units=int(u['units']), qty=q,
+                                          sheets=round(float(r.sheets) / r.units * u['units'], 4))
+                out.append(d)
+    D = pd.DataFrame(out)
+    if len(D):
+        D['o'] = D.mat.map(N.ORDER_M).fillna(9)
+        D = D.reset_index(drop=True)
+    return D
+
+
+class _Lib:
+    """nesting.Library with shape() memoised per part pattern (the preview asks the same part thousands of times; the answer
+    depends only on these fields, so the result is identical and the preview ~5x faster)."""
+    def __init__(self, lib=None):
+        self.lib = lib or N.Library(); self.O = self.lib.O; self._c = {}
+
+    def util(self, *a): return self.lib.util(*a)
+
+    def shape(self, r, g):
+        g_ = (lambda k: getattr(r, k, None)) if not isinstance(r, pd.Series) else r.get
+        q = max(int(g_('qty') or 1), 1)
+        k = (g_('model'), N.base_part(g_('part')), float(g_('thk')), g_('L'), g_('W'), g, g_('size'),
+             round(float(g_('sheets') or 0) / q, 6), g_('pc_area'))
+        k = tuple(None if (isinstance(x, float) and x != x) else x for x in k)
+        if k not in self._c: self._c[k] = self.lib.shape(r, g)
+        return self._c[k]
+
+
+def _rows(lib, blk, t):
+    return pd.DataFrame([N._row(lib, r, t) for r in blk.itertuples()])
+
+
+def _hybrid(R, SW, SH):
+    return N._rect(R, SW, SH)
+
+
+def _repeat(R, SW, SH):
+    P = NM.plan_repeat(R.to_dict('records'), 1)
+    if not P['kits']: return N._rect(R, SW, SH)
+    return NM.compose(P, lambda pcs, k: N._rect(N._sub(R, pcs, k), SW, SH), N._relabel)
+
+
+def _sig(b):
+    return tuple(sorted((round(p.x), round(p.y), round(p.w), round(p.h)) for p in b.placed))
+
+
+def _nest_block(R, SW, SH, method, edge):
+    m0 = ne.MARGIN; ne.MARGIN = edge
+    try:
+        if method == 'hybrid': return _hybrid(R, SW, SH), 'hybrid'
+        if method in ('operator', 'repeat_fill'): return _repeat(R, SW, SH), 'repeat'
+        h = _hybrid(R, SW, SH); r = _repeat(R, SW, SH)                  # auto
+        ph, pr = len({_sig(b) for b in h}), len({_sig(b) for b in r})
+        al = NM.allowance('max(1,3%)', len(h))
+        if len(r) <= len(h) + al + 1e-9 and (len(r) < len(h) or pr < ph): return r, 'repeat'
+        return h, 'hybrid'
+    finally:
+        ne.MARGIN = m0
+
+
+def _pull(lib, bins, D, di, days, key, t, done):
+    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week (nearest
+    day first, bigger parts first); D rows of the source days lose those pieces. -> {rid: pcs} placed (rid = source row)."""
+    mt, sz = key
+    src = D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]
+    if not len(src): return {}
+    cand = []
+    for r in src.itertuples():
+        s_ = lib.shape(r, N.group_of(r)); cand.append((days.index(r.day), -(s_['L'] * s_['W']), r.Index, s_))
+    got = {}
+    for _, _, ix, s_ in sorted(cand, key=lambda c: c[:3]):
+        q = int(D.at[ix, 'qty'])
+        order = sorted(range(len(bins)), key=lambda i: (bins[i].used(), i))
+        n = 0
+        while n < q:
+            placed = False
+            for i in order:
+                f = bins[i].find(s_['L'] + ne.GAP, s_['W'] + ne.GAP)
+                if f:
+                    bins[i].put(-1 - ix, *f[1:]); placed = True; break
+            if not placed: break
+            n += 1
+        if n:
+            D.at[ix, 'qty'] = q - n; D.at[ix, 'sheets'] = float(D.at[ix, 'sheets']) * (q - n) / q
+            D.at[ix, 'pulled'] = int(D.at[ix, 'pulled']) + n
+            got[ix] = n
+    return got
+
+
+def preview(L, sched, method, lib=None, keep_sheets=True):
+    """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`."""
+    if method not in METHODS: raise ValueError(f'nest method {method!r}: not one of {METHODS}')
+    lib = lib if isinstance(lib, _Lib) else _Lib(lib)
+    D = day_rows(L, sched)
+    if not len(D):
+        return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0), sheets=[], blocks=[])
+    D['pulled'] = 0
+    days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
+    edge_all = float(N._NR['NR23']) if NM.NEST_METHODS[method]['edge'] == 'NR23' else None
+    sheets, blocks = [], []
+    T = dict(sheets=0, lower_bound=0, area=0.0, sheet_area=0.0, programs=0, pulled_pcs=0)
+    for di, d in enumerate(days):
+        G = D[(D.day == d) & (D.qty > 0)]
+        for (mch, o_, mt, t, sz), blk in G.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True):
+            SW, SH = [int(x) for x in sz.split('x')]
+            R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
+            edge = edge_all if edge_all is not None else N._edge_for(R, SW, SH)
+            bins, lay = _nest_block(R, SW, SH, method, edge)
+            got = {}
+            if pull:
+                m0 = ne.MARGIN; ne.MARGIN = edge
+                try: got = _pull(lib, bins, D, di, days, (mt, sz), t, None)
+                finally: ne.MARGIN = m0
+            # contents per sheet: own rows (rid = D index) and pulled pieces (key = -1 - source index)
+            area = {int(x.rid): float(x.area) for x in R.itertuples()}
+            for ix in got:
+                s_ = lib.shape(D.loc[ix], N.group_of(D.loc[ix])); area[-1 - ix] = float(s_['area'])
+            sa = SW * SH; prog = len({_sig(b) for b in bins})
+            lb = math.ceil(sum(area[int(p.key)] for b in bins for p in b.placed) / sa - 1e-9) if bins else 0
+            T['sheets'] += len(bins); T['lower_bound'] += lb; T['programs'] += prog; T['pulled_pcs'] += sum(got.values())
+            T['sheet_area'] += len(bins) * sa
+            blocks.append(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, edge=edge, layout=lay, sheets=len(bins),
+                               lower_bound=lb, programs=prog, pulled_pcs=sum(got.values())))
+            for k, b in enumerate(bins, 1):
+                a = sum(area[int(p.key)] for p in b.placed); T['area'] += a
+                if not keep_sheets: continue
+                cont = {}
+                for p in b.placed:
+                    key = int(p.key); src = D.loc[-1 - key] if key < 0 else D.loc[key]
+                    c = (src.model, src.assy, N.base_part(src.part), (src.day if key < 0 else ''))
+                    cont[c] = cont.get(c, 0) + 1
+                sheets.append(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, n=k, of=len(bins), layout=lay,
+                                   util=round(a / sa * 100, 1),
+                                   parts=[dict(model=m, assy=a_, part=pt, qty=q, pulled_from=pf) for (m, a_, pt, pf), q in cont.items()]))
+    scrap = 100.0 * (1 - T['area'] / T['sheet_area']) if T['sheet_area'] else 0.0
+    gap = T['sheets'] - T['lower_bound']
+    totals = dict(sheets=T['sheets'], lower_bound=T['lower_bound'], scrap_pct=round(scrap, 1), programs=T['programs'],
+                  pulled_pcs=T['pulled_pcs'], util_pct=round(100 - scrap, 1),
+                  expected_gap=dict(sheets_over_bound=gap, pct_over_bound=round(100.0 * gap / max(T['sheets'], 1), 1),
+                                    typical_pct=TYPICAL_GAP_PCT,
+                                    note=f"rectangles; the final true-shape nest is expected between {T['lower_bound']} (true-area bound) "
+                                         f"and {T['sheets']} sheets, typically ~{TYPICAL_GAP_PCT:g}% fewer than this preview"))
+    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks)
+
+
+def _one(a):
+    L, sched, m, keep = a
+    return m, preview(L, sched, m, None, keep_sheets=keep)
+
+
+def compare(L, sched, selected=None, workers=None):
+    """the four nesting methods on one schedule, each in its own process (Beda: use the cores). -> (totals per method,
+    the full preview of `selected`). Deterministic: every method is computed on its own, in a fixed order of results."""
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [(L, sched, m, m == selected) for m in METHODS]
+    if workers == 1:
+        res = dict(map(_one, jobs))
+    else:
+        with ProcessPoolExecutor(max_workers=workers or len(jobs)) as ex:
+            res = dict(ex.map(_one, jobs))
+    return {m: res[m]['totals'] for m in METHODS}, (res[selected] if selected else None)
+
+
+if __name__ == '__main__':          # run_thu.py (preview build): python nest_preview.py L_rates.pkl sched.json <method> <out.json>
+    import json, sys, time
+    t0 = time.time()
+    L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
+    out = preview(L_, S_, sys.argv[3])
+    out['seconds'] = round(time.time() - t0, 1)
+    json.dump(out, open(sys.argv[4], 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False, default=str)
+    t = out['totals']; print(f"rough nesting preview ({sys.argv[3]}): {t['sheets']} sheets (true-area bound {t['lower_bound']}), "
+                            f"scrap {t['scrap_pct']}%, {t['programs']} programs, {out['seconds']} s")

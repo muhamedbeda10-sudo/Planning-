@@ -161,6 +161,8 @@ class H(BaseHTTPRequestHandler):
                 s_ = backlog.summary(conn())
                 for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
                 return self._send(200, s_)
+            if u.path == '/api/plan/nest_preview':       # D081 rough nesting preview of a plan (no drawing)
+                return self._send(200, runner.plan_nest_preview(CFG, q['path']))
             if u.path == '/api/compares':
                 return self._send(200, runner.list_compares())
             if u.path == '/api/download':
@@ -191,7 +193,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.start(CFG, b['demand_id'], b.get('mode') or 'auto', b.get('per_day'), b['start_date'],
                                                     b.get('first') or [], bool(b.get('nesting')), b.get('weights') or 'balanced',
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
-                                                    b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+                                                    b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
+                                                    plan_method=b.get('plan_method'), nest_method=b.get('nest_method')))
             if u.path == '/api/nest_settings':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
@@ -207,14 +210,16 @@ class H(BaseHTTPRequestHandler):
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.simulate(CFG, b['demand_id'], b['start_date'], b.get('first') or [],
                                                        b.get('weights') or 'balanced', b.get('tracker_id'), b.get('scenario'),
-                                                       b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+                                                       b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
+                                                       b.get('plan_method'), b.get('nest_method')))
             if u.path == '/api/compare/start':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.compare_objectives(CFG, b['demand_id'], b['start_date'], b.get('first') or [],
-                                                                 b.get('tracker_id'), b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+                                                                 b.get('tracker_id'), b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
+                                                                 b.get('nest_method')))
             if u.path == '/api/plan/nest':          # Beda 03-12: plan first, then 'Generate nesting' on it
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings')))
+                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('nest_method')))
             if u.path == '/api/backlog/resolve':    # Beda chooses on a workbook-vs-backlog conflict
                 from core import backlog
                 b = json.loads(self._body() or b'{}')

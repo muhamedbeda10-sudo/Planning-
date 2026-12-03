@@ -1,0 +1,45 @@
+# D079 plan methods (scheduler.py plan_method): as_file / by_model / complete_sets / least_scrap.
+# Every method: <= 30 of each assembly per day, TN + TC of one line on the same day, no set later than its due when the
+# capacity allows, backlog first, same inputs = same plan. as_file cuts on the due day (earlier only when that day is full);
+# by_model keeps a model's sets together.        python tests/test_plan_methods.py   (exit 0 = pass)
+import datetime as dt, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
+import scheduler as S
+from test_scheduler_rules import case, per_day_units, D0
+
+
+def run(method, params=None):
+    O, rate = case(); P = dict(params or {}, plan_method=method)
+    cap, short = S.scenario_args(P)
+    return S.solve(O, {}, rate, D0, S.weights_of(P), (), cap, short, lambda m, s: '-', lambda *a: None, 4, workers=1, **S.capacity_of(P))
+
+
+def main():
+    for m in S.PLAN_METHODS:
+        r = run(m); k = r['kpis']
+        U = per_day_units(r['sched'])
+        for day, c in U.items(): assert max(c.values()) <= 30, (m, day, c)
+        # TN + TC of M1 / MO1 (given on different days) on the same day
+        for day, v in r['sched'].items():
+            tn = sum(u['units'] for u in v if u['model'] == 'M1' and u['assy'] == 'TN')
+            tc = sum(u['units'] for u in v if u['model'] == 'M1' and u['assy'] == 'TC')
+            assert tn == tc, (m, day, tn, tc)
+        # backlog (M3 balance TC) on the first day
+        first = list(r['sched'])[0]
+        assert any(u['model'] == 'M3' and u['assy'] == 'TC' for u in r['sched'][first]), (m, 'balance not first')
+        assert k['plan_method'] == m
+        # no late unit where the capacity allows (this case has room)
+        assert k['due_infeasible_sets'] == 0 and k['late_units'] == 0, (m, k['late_units'], k['due_infeasible_sets'])
+        assert run(m)['sched'] == r['sched'], (m, 'not deterministic')
+        print(f"{m:14s} days {k['days']}  late {k['late_units']}  issued {k['issued']}  waste {k['waste']}  avg set day {k['avg_set_day']}")
+    # as_file: nothing earlier than needed -> its average set day is the latest; packed methods start day 1 full
+    a, b = run('as_file')['kpis'], run('by_model')['kpis']
+    assert a['avg_set_day'] >= b['avg_set_day'], (a['avg_set_day'], b['avg_set_day'])
+    # legacy (no plan_method) unchanged path still works
+    O, rate = case(); r0 = S.solve(O, {}, rate, D0, (1, 1, 1), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1)
+    assert r0['kpis']['plan_method'] == 'legacy (D075)'
+    print('plan methods: PASS')
+
+
+if __name__ == '__main__':
+    main()

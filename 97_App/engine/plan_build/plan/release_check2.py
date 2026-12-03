@@ -354,6 +354,7 @@ def pair_violation(gap, tol, a, b, ga=None, gb=None):
 #      size, issued sheets >= drawn sheets per block, no pull into a raised block
 NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index('rule_id').value
 GAP_, EDGE_ = float(NR['NR01']), float(NR['NR02'])
+if os.environ.get('NEST_EDGE', '').strip(): EDGE_ = float(os.environ['NEST_EDGE'])     # D080 operator method: one edge for all blocks
 EDGE_MIN_ = float(NR['NR23']) if 'NR23' in NR.index else EDGE_            # D061: 1.5 mm only for a block that needs it
 OVL_TOL_ = 0.01                                                            # D061 gap 0: touching allowed; D068: overlap <= 0.01 mm2 only (was 0.5)
 NB = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_blocks.csv'

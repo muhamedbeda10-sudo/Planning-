@@ -42,6 +42,21 @@ def main():
         s = {(u['model'], u['so'], u['assy'], d): u['units'] for d, v in out['scenario']['sched'].items() for u in v}
         out['moved'] = [dict(model=k[0], so=k[1], assy=k[2], day=k[3], base=b.get(k, 0), scenario=s.get(k, 0))
                         for k in sorted(set(b) | set(s), key=lambda k: (k[3][3:6], k[3][:2], k[0], k[2])) if b.get(k, 0) != s.get(k, 0)]
+    # D081 fast rough nesting preview of the base schedule (rectangles, seconds): sched_params nest_preview = 'all' -> totals of
+    # the four nesting methods (compare) + the sheets of nest_method; = a method name -> that method only
+    NPV = P.get('nest_preview')
+    if NPV:
+        t1 = time.time(); os.environ['CL_ROOT'] = CL; sys.path.insert(0, PLAN); cwd = os.getcwd(); os.chdir(PLAN)
+        try:
+            import pandas as pd, nest_preview as NV
+            L = pd.read_pickle(os.path.join(PLAN, 'L.pkl')); lib = NV.N.Library(); sel = P.get('nest_method') or NV.NM.DEFAULT_NEST_METHOD
+            out['nest_preview'] = NV.preview(L, out['base']['sched'], sel, lib)
+            if NPV == 'all':
+                out['nest_compare'] = {m: (out['nest_preview']['totals'] if m == sel else NV.preview(L, out['base']['sched'], m, lib, keep_sheets=False)['totals'])
+                                       for m in NV.METHODS}
+        finally:
+            os.chdir(cwd)
+        out['nest_preview_seconds'] = round(time.time() - t1, 1)
     for v in (out['base'], out['scenario']):
         if v: v.pop('sched', None)
     out['open_demand'] = od_info
