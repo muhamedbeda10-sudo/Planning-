@@ -29,8 +29,11 @@ def want():
     return ('linux',), ('x86_64', 'x64', 'amd64'), 'nestbolt'
 
 
-def get(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'atc-planner-setup', 'Accept': 'application/octet-stream'})
+API_JSON = 'application/vnd.github+json'      # the releases API answers 415 to an octet-stream Accept (laptop test 03-12)
+
+
+def get(url, accept='application/octet-stream'):
+    req = urllib.request.Request(url, headers={'User-Agent': 'atc-planner-setup', 'Accept': accept})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
@@ -41,7 +44,7 @@ def main():
     if os.path.isfile(out) and '--force' not in sys.argv:
         print('Nestbolt already here:', out); return 0
     tag = version()
-    rel = json.loads(get(f'https://api.github.com/repos/{REPO}/releases/tags/{tag}'))
+    rel = json.loads(get(f'https://api.github.com/repos/{REPO}/releases/tags/{tag}', API_JSON))
     assets = rel.get('assets') or []
     pick = [a for a in assets if any(k in a['name'].lower() for k in osk) and any(k in a['name'].lower() for k in archk)
             and a['name'].lower().endswith(('.zip', '.tar.gz', '.tgz', '.tar.xz'))]
@@ -81,4 +84,9 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:            # network / HTTP / archive error: say it and fail, so Setup stops here
+        print('Nestbolt download failed:', e, file=sys.stderr)
+        print(f'Download it by hand from https://github.com/{REPO}/releases and put it in {DEST}', file=sys.stderr)
+        sys.exit(1)
