@@ -228,8 +228,8 @@ class Problem:
         (latest due first), on the latest day <= its due with capacity for all its assemblies. A set with no due date gets the
         week end (else day 0). A set that fits no day <= its due is late: LF = 0 (cut as early as possible, reported)."""
         n = len(self.S); use = defaultdict(lambda: {a: 0 for a in ASSY}); LF = {}; late = []
-        UD = [self.day_units(d) for d in range(self.max_days)]
-        fits = lambda s, d: self.allowed(s, d) and all(use[d][a] < UD[d][a] for a in self.SA[s])
+        units = [self.day_units(d) for d in range(self.max_days)]
+        fits = lambda s, d: self.allowed(s, d) and all(use[d][a] < units[d][a] for a in self.SA[s])
         first = sorted([s for s in range(n) if self.is_first(s)], key=lambda s: (self.okey[s], s))
         for s in first:            # in order, each on the earliest day with room (first fit): an older set is never later
             d = 0                  # because of a newer one, and no room is left for the week's demand to take before them
@@ -261,8 +261,9 @@ class Problem:
 
     def _fill_method(self, order):
         """D079 guarded fill: day d takes first every set whose latest feasible day is d (or earlier) - so no set is later than
-        its due when the capacity allows it - then (all methods but as_file) packs the free capacity with the other sets in
-        the method's order, the first class (backlog) before the rest. Same per-day units limit as fill()."""
+        its due when the capacity allows it - then the rest of the first class (backlog, D089: every method, as_file too,
+        as early as its first-fit day), then the sets that cannot be on time, then (all methods but as_file) packs the free
+        capacity with the other sets in the method's order. Same per-day units limit as fill()."""
         pos = {s: k for k, s in enumerate(order)}
         rem = sorted(order, key=lambda s: (self.okey[s][0], pos[s]))
         pack = self.method != 'as_file'; SA = self.SA
@@ -274,9 +275,9 @@ class Problem:
             # takes the backlog's room), 3 the sets that cannot be on time, as early as possible, 4 the packing
             ontime = sorted([s for s in rem if self.LF[s] <= d and s not in self.late_set], key=lambda s: (self.LF[s], self.okey[s], s))
             backlog = [s for s in rem if self.LF[s] > d and self.is_first(s)]
-            unfit = sorted([s for s in rem if s in self.late_set], key=lambda s: (self.okey[s], s))
+            cannot = sorted([s for s in rem if s in self.late_set], key=lambda s: (self.okey[s], s))
             rest = [s for s in rem if self.LF[s] > d and not self.is_first(s)] if pack else []
-            for s in ontime + backlog + unfit + rest:
+            for s in ontime + backlog + cannot + rest:
                 if not self.allowed(s, d) or any(cnt[a] >= U[a] for a in SA[s]): continue
                 took.add(s)
                 for a in SA[s]: cnt[a] += 1

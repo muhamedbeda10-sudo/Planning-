@@ -100,7 +100,7 @@ class OfficeTest(unittest.TestCase):
         H = lambda pid: types.SimpleNamespace(pid=pid, Close=lambda: closed.append(pid))
         api = types.SimpleNamespace(TerminateProcess=lambda h, c: ended.append(h.pid))
         with mock.patch.object(self.o, '_start_time', side_effect=lambda pid: now.get(pid)), \
-                mock.patch.object(self.o, '_started', side_effect=lambda pid, terminate=False: (H(pid), now[pid]) if now.get(pid) else (None, None)), \
+                mock.patch.object(self.o, '_open_process', side_effect=lambda pid, terminate=False: (H(pid), now[pid]) if now.get(pid) else (None, None)), \
                 mock.patch.dict(sys.modules, {'win32api': api}):
             self.assertEqual(self.o.reap(f), 1)
         self.assertEqual((ended, closed), ([11], [11, 22]))          # every handle opened is closed

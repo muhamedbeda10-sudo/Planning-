@@ -373,8 +373,8 @@ def main():
     try:
         n = runner.reap_excel(CFG)          # hidden EXCEL.EXE a killed build of the last session left (Windows)
         if n: print(f'Closed {n} hidden Excel left by a stopped build')
-    except Exception:
-        pass
+    except Exception as e:
+        print('Excel cleanup failed:', e)
     r = db_sync()
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
     if r.get('conflicts'):

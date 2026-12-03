@@ -24,13 +24,14 @@ def backlog_first():
     o('B2', {'CF': 10, 'TN': 10, 'TC': 10}, D0 - dt.timedelta(days=5), 'balance wk47')  # waits for day 2 (TN full)
     o('B3', {'CF': 30}, D0 - dt.timedelta(days=3), 'balance wk48')                      # fits day 1 (CF free)
     o('W1', {'CF': 30}, D0 + dt.timedelta(days=6), 'day')                               # the week's own CF
-    rate = {(m, a): {'MS HR|3.0|1220x2440': 0.1} for m in ('B1', 'B2', 'B3', 'W1') for a in S.ASSY}
+    o('W2', {'CF': 5}, D0 - dt.timedelta(days=1), 'day')        # week CF already past its due: late anyway, after backlog
+    rate = {(m, a): {'MS HR|3.0|1220x2440': 0.1} for m in ('B1', 'B2', 'B3', 'W1', 'W2') for a in S.ASSY}
     for m in S.PLAN_METHODS:
         r = S.solve(O, {}, rate, D0, S.weights_of({}), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1, plan_method=m)
         day = {d: k for k, d in enumerate(r['sched'])}
         cf = [(day[d], u['model'], u['units']) for d, v in r['sched'].items() for u in v if u['assy'] == 'CF']
-        last_b = max(k for k, mdl, _ in cf if mdl != 'W1')
-        early = sum(n for k, mdl, n in cf if mdl == 'W1' and k < last_b)
+        last_b = max(k for k, mdl, _ in cf if mdl.startswith('B'))
+        early = sum(n for k, mdl, n in cf if mdl.startswith('W') and k < last_b)
         assert early == 0, (m, 'week CF before the balances', cf)
         assert last_b == 1, (m, 'balances not packed', cf)
     print('backlog first (first fit): PASS')

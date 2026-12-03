@@ -480,7 +480,7 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
     capacity / machine down, material shortage). Writes simulation.json; nothing in the library or 90_Plans."""
     with _LOCK:
         p = _SIM['proc']
-        if p is not None and p.poll() is None:
+        if _alive(p):
             raise RuntimeError('a simulation is already running')
         pv, first = _sim_check(cfg, did, start_date, first, sheet)
         sid = 'S' + dt.datetime.now().strftime('%Y%m%d-%H%M%S')
@@ -527,7 +527,7 @@ def compare_status(cid=None):
     for w in OBJECTIVES:
         f = os.path.join(root, w)
         p = _CMP['procs'].get(w) if _CMP['id'] == cid else None
-        running = p is not None and p.poll() is None
+        running = _alive(p)
         r = dict(objective=w, plan_method=w, running=running)
         js = os.path.join(f, 'simulation.json')
         if not running and os.path.exists(js):
@@ -597,7 +597,7 @@ def busy():
 
 def status():
     p = _STATE['proc']
-    running = p is not None and p.poll() is None
+    running = _alive(p)
     log = ''
     if _STATE['log'] and os.path.exists(_STATE['log']):
         log = open(_STATE['log'], encoding='utf-8', errors='replace').read()[-15000:]
@@ -612,10 +612,10 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
     preview folder whose backlog files and pinned scheduler this build reuses (Generate nesting)."""
     with _LOCK:
         p = _STATE['proc']
-        if p is not None and p.poll() is None:
+        if _alive(p):
             raise RuntimeError('A plan is being built now; wait until it finishes')
         try: reap_excel(cfg)
-        except Exception: pass          # a cleanup: never stops a build
+        except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
             wait = pending_actuals()
             if wait:

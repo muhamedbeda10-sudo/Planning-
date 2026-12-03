@@ -74,7 +74,7 @@ def _quit_all():
         except Exception: pass
 
 
-def _started(pid, terminate=False):
+def _open_process(pid, terminate=False):
     """-> (handle, creation time) of a live process (Windows), else (None, None). The caller closes the handle."""
     try:
         import win32api, win32con, win32process
@@ -85,7 +85,7 @@ def _started(pid, terminate=False):
 
 
 def _start_time(pid):
-    h, t = _started(pid)
+    h, t = _open_process(pid)
     if h is not None: h.Close()
     return t
 
@@ -97,9 +97,9 @@ def _record(xl):
     try:
         import win32process
         pid = win32process.GetWindowThreadProcessId(xl.Hwnd)[1]
-        t, me = _start_time(pid), os.getpid()
-        if t:
-            with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{pid}\t{t}\t{me}\t{_start_time(me)}\n')
+        born, me = _start_time(pid), os.getpid()
+        if born:
+            with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{pid}\t{born}\t{me}\t{_start_time(me)}\n')
     except Exception:
         pass
 
@@ -119,13 +119,13 @@ def reap(pidfile):
         parts = line.split('\t')
         if len(parts) != 4: continue
         try:
-            pid, t, owner, ot = int(parts[0]), parts[1], int(parts[2]), parts[3]
+            pid, born, owner, owner_born = int(parts[0]), parts[1], int(parts[2]), parts[3]
         except ValueError:
             continue
-        if _start_time(owner) == ot: keep.append(line); continue    # its build still runs (an orphan of a closed app window)
-        h, now = _started(pid, terminate=True)
+        if _start_time(owner) == owner_born: keep.append(line); continue    # its build still runs (an orphan of a closed app window)
+        h, now = _open_process(pid, terminate=True)
         try:
-            if now == t:                                            # same process (not gone, id not reused)
+            if now == born:                                         # same process (not gone, id not reused)
                 import win32api; win32api.TerminateProcess(h, 1); n += 1
         except Exception:
             keep.append(line)
