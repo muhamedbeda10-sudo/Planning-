@@ -104,22 +104,21 @@ class Builder(unittest.TestCase):
         hole = [(100, 100), (140, 100), (140, 140), (100, 140)]
         rings, left = self.B.stitch([hole], chains)
         self.assertEqual(left, [[(5000, 0), (5000, 9)]])
-        shapes, exact = self.B.piece_shapes(rings, W * H - 1600)
-        self.assertEqual(len(shapes), 1); self.assertTrue(exact)
-        self.assertAlmostEqual(Polygon(shapes[0][0]).area, W * H, places=0); self.assertEqual(len(shapes[0][1]), 1)
-        self.assertFalse(self.B.piece_shapes([hole], W * H - 1600)[1])       # only the hole read: not exact, never reused
+        outer, holes, exact = self.B.piece_shape(rings, W * H - 1600)
+        self.assertAlmostEqual(Polygon(outer).area, W * H, places=0)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertFalse(self.B.piece_shape([hole], W * H - 1600)[2])        # only the hole read: not exact, never reused
 
-    def test_part_inside_a_hole_is_its_own_piece(self):
-        # the operator draws the parts cut inside a top plate hole into the plate's drawing (CypNest area = even-odd)
+    def test_double_contour_and_duplicate_dropped(self):
         outer = [(0, 0), (500, 0), (500, 500), (0, 500)]
         hole = [(100, 100), (400, 100), (400, 400), (100, 400)]
-        island = [(200, 200), (300, 200), (300, 300), (200, 300)]
-        pin = [(240, 240), (260, 240), (260, 260), (240, 260)]
-        shapes, exact = self.B.piece_shapes([outer, hole, list(hole), island, pin], 500 * 500 - 300 * 300 + 100 * 100 - 400)
-        self.assertTrue(exact); self.assertEqual(len(shapes), 2)
-        self.assertEqual([len(h) for _, h, _ in shapes], [1, 1])            # the duplicate hole is dropped
-        self.assertAlmostEqual(shapes[1][2], 100 * 100 - 400, places=0)
-        self.assertTrue(all(Polygon(o, h).is_valid for o, h, _ in shapes))
+        inner = [(200, 200), (300, 200), (300, 300), (200, 300)]            # a second contour inside the hole
+        o, holes, exact = self.B.piece_shape([outer, hole, list(hole), inner], 500 * 500 - 300 * 300)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertTrue(Polygon(o, holes).is_valid)
+        # CypNest does not take the small holes off its part area (top plates): still the right outline
+        small = [(10, 10), (20, 10), (20, 20), (10, 20)]
+        self.assertTrue(self.B.piece_shape([outer, hole, small], 500 * 500 - 300 * 300)[2])
 
     def test_polyline_flags(self):
         import struct

@@ -17,7 +17,7 @@ RXM = re.compile(r'(?<![\dA-Za-z])(\d{5})\s*[Ee]\s*(\d{1,2})\s*[Mm]\s*(\d{1,2})'
 CHORD = 0.2                                              # mm, max distance of an arc polyline from the true arc
 JOIN = 0.05                                              # mm, end points of open contours that are the same point
 JOIN_MAX = 5.0                                           # mm, largest gap closed between the contours of one outline
-EXACT = 0.02                                             # piece polygon area vs CypNest's stored part area
+EXACT = 0.02                                             # tolerance of the polygon area vs CypNest's stored part area
 
 
 def models_in(rel):
@@ -85,12 +85,12 @@ def stitch(closed, chains):
     return rings, open_
 
 
-def piece_shapes(rings, area):
-    """rings of one CypNest part -> ([(outer, holes)], exact). Even-odd nesting: a ring inside no other ring is an outer,
-    the rings directly inside it are its holes, and a ring inside a hole is another piece (the operator draws the parts
-    cut inside a top plate hole into the plate's drawing) with its own holes. Duplicate contours are dropped. exact = the
-    pieces' total area is within EXACT of CypNest's stored part area (a program with a piece that is not exact is never
-    reused: nest_patterns)."""
+def piece_shape(rings, area):
+    """rings of one CypNest part -> (outer, holes, exact) or None. outer = the biggest ring; holes = the rings directly
+    inside it; a ring inside a hole (double contour of a slot) and duplicate contours are dropped. exact = CypNest's stored
+    part area lies between the polygon's net area and its outer area (CypNest does not take every small hole off its
+    part area: top plates), within EXACT: a wrong outer ring fails it. A program with a piece that is not exact is never
+    reused (nest_patterns)."""
     P, seen = [], set()
     for r in rings:
         g = Polygon(r).buffer(0)
@@ -98,16 +98,14 @@ def piece_shapes(rings, area):
         if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda x: x.area)
         sig = tuple(round(v, 1) for v in g.bounds) + (round(g.area, 0),)
         if sig not in seen: seen.add(sig); P.append(Polygon(g.exterior.coords))
+    if not P: return None
     P.sort(key=lambda g: (-g.area, g.bounds))
     inside = [[j for j in range(i) if P[j].contains(g.representative_point())] for i, g in enumerate(P)]
-    out, total = [], 0.0
-    for i, g in enumerate(P):
-        if len(inside[i]) % 2: continue                    # odd depth: a hole of its parent
-        holes = [h for k, h in enumerate(P) if inside[k] and inside[k][-1] == i]
-        q = Polygon(g.exterior.coords, [h.exterior.coords for h in holes]).buffer(0)
-        total += q.area
-        out.append(([tuple(c) for c in g.exterior.coords[:-1]], [[tuple(c) for c in h.exterior.coords[:-1]] for h in holes], q.area))
-    return out, bool(out) and area > 0 and abs(total - area) <= EXACT * area
+    holes = [h for k, h in enumerate(P) if inside[k] == [0]]
+    net = Polygon(P[0].exterior.coords, [h.exterior.coords for h in holes]).buffer(0).area
+    exact = area > 0 and net - EXACT * area <= area <= P[0].area + EXACT * area
+    ring = lambda g: [tuple(c) for c in g.exterior.coords[:-1]]
+    return ring(P[0]), [ring(h) for h in holes], exact
 
 
 def programs_of(path, rel):
@@ -130,14 +128,14 @@ def programs_of(path, rel):
                 if ct: (closed if ct[0] else chains).append([f(x, y) for x, y in ct[1]])
             rings, _ = stitch(closed, chains)                # chains left open (marking lines): not a cut contour
             p = part.get(s.get('PartHandle'), {})
-            shapes, exact = piece_shapes(rings, float(p.get('area') or 0))
+            sh = piece_shape(rings, float(p.get('area') or 0))
+            if sh is None: continue
+            outer, holes, exact = sh
+            xs = [x for x, _ in outer]; ys = [y for _, y in outer]
             rd = lambda rg: [[round(x, 1), round(y, 1)] for x, y in rg]
-            for k, (outer, holes, a) in enumerate(shapes):   # k > 0: a part cut inside a hole of the first piece
-                xs = [x for x, _ in outer]; ys = [y for _, y in outer]
-                pcs.append(dict(name=(p.get('name') or '') + (f' /in hole {k}' if k else ''),
-                                area=round(float(p.get('area') or a) if len(shapes) == 1 else a, 1),
-                                bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer),
-                                holes=[rd(h) for h in holes], exact=exact))
+            pcs.append(dict(name=p.get('name') or '', area=round(Polygon(outer, holes).buffer(0).area, 1),
+                            bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer),
+                            holes=[rd(h) for h in holes], exact=exact))
         if pcs:
             out.append(dict(id=f"{rel}#{r['index']}", file=rel, idx=r['index'], models=models_in(rel), mat=mat, thk=thk,
                             W=round(W, 1), H=round(H, 1), plan=int(r['plan']), util=round(float(r['util'] or 0), 2), pieces=pcs))
@@ -162,7 +160,7 @@ def main(root, dst):
                                  errors=errs), separators=(',', ':'), sort_keys=True))
     pcs = [q for p in progs for q in p['pieces']]; bad = [p['id'] for p in progs if not all(q['exact'] for q in p['pieces'])]
     print(f'{len(files)} nsds, {len(seen)} unique, {len(progs)} programs, {sum(p["plan"] for p in progs)} sheets, {len(errs)} errors -> {dst}')
-    print(f'{len(pcs)} pieces, {sum(not q["exact"] for q in pcs)} not exact (polygon area off CypNest\'s part area by > {EXACT:.0%}) '
+    print(f'{len(pcs)} pieces, {sum(not q["exact"] for q in pcs)} not exact (CypNest\'s part area not between the polygon\'s net and outer area) '
           f'in {len(bad)} programs: never reused')
     for b in bad[:10]: print('  not exact:', b)
     for e in errs[:10]: print('  ', e)
