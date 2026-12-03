@@ -27,7 +27,8 @@ Update later: `git pull` in the folder (run Setup again only if `requirements.tx
 
 ## Run
 
-Mac: double-click `Start_App.command` (or `./Start_App.command`). Windows: double-click `Start_App.bat`. The app opens in the browser at http://127.0.0.1:8765 . Keep the black window open
+Mac: double-click `Start_App.command` (or `./Start_App.command`). Windows: double-click `Start_App.bat`. The screens are at
+http://127.0.0.1:8765/planning/ (the root opens it; D084). The app opens in the browser at http://127.0.0.1:8765 . Keep the black window open
 while you work. Starting it a second time just opens the browser again.
 
 ## Use
@@ -59,7 +60,9 @@ Settings: `97_App/config.json` (all paths relative to `97_App`).
 ## Server (Hostinger VPS, D083)
 
 The same app runs on the server in one container (`Dockerfile`), behind the login proxy (Authelia), so it is never
-open to the internet without a login. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`).
+open to the internet without a login. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`). It is published at
+`atc.bedaaps.tech/planning` behind Production-Control's login: the proxy strips `/planning` (stripPrefix) and the
+screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PATH`, default `/planning`).
 
 - Volumes (survive a redeploy): `/app/97_App/data` (database, uploads, nest cache), `/app/90_Plans`, `/app/98_Backup`.
 - First start on an empty data volume: `atc.db` is created from `deploy/seed_atc.db` (the library, no plans or backlog).

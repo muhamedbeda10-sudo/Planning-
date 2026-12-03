@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { Info, Monitor, Moon, Palette, Server, Sun } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, BASE } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { setTheme } from "@/components/ThemeToggle";
 import { Badge } from "@/components/Badge";
@@ -21,7 +21,7 @@ export default function Settings() {
     try { const s = localStorage.getItem("theme"); if (s === "light" || s === "dark") t = s; } catch { /* storage blocked */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only values, read once after mount
     setT(t);
-    setOrigin(window.location.origin);
+    setOrigin(window.location.origin + BASE);
   }, []);
   const pick = (t: Theme) => { setT(t); setTheme(t); };
 
@@ -29,7 +29,7 @@ export default function Settings() {
     ["App (server)", ping.error ? <Badge tone="danger">Not running</Badge> : ping.data ? <><Badge tone="success">Running</Badge> <Ltr className="ms-2">{ping.data.app} v{ping.data.version}</Ltr></> : "…"],
     ["Web UI", <Ltr key="w">web v{WEB_VERSION} · Next.js 16 · React 19</Ltr>],
     ["Page address", <Ltr key="o">{origin}</Ltr>],
-    ["API", <Ltr key="a">127.0.0.1:8765/api</Ltr>],
+    ["API", <Ltr key="a">{origin}/api</Ltr>],
     ["Database", db.data ? <Ltr>{db.data.path}</Ltr> : db.error ? <span className="text-muted">{db.error}</span> : "…"],
   ];
 
