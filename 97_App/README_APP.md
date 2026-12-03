@@ -9,8 +9,9 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
   `library.py` (library CSV tables), `db.py` (SQLite, D066), `common.py`.
 - **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each 'auto' plan folder;
   `simulate.py` runs what-ifs in `data/sims/<id>`.
-- **Database** `data/atc.db` (D066): `db/migrations/*.sql`; at start every library CSV is synced (import if changed outside
-  the app; export after app edits in the exact CSV format; a table changed in both places = conflict for Beda). CLI
+- **Database** `data/atc.db` (D066, D105): `db/migrations/*.sql`; at start every library CSV is synced (taken in if it
+  changed alone, e.g. a git pull; export after app edits in the exact CSV format; same rows = in sync, line endings are
+  not a change; a table changed in both places with different rows = conflict for Beda). CLI
   `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
 - **UI** `web/` (Next.js static export, design + components from Beda's repo, read-only reference clone in
   `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/` (the v1 page in `static/` is shown only when `web/out` was never built; no second UI).

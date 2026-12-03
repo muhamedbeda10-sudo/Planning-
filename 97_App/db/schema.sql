@@ -53,6 +53,14 @@ CREATE TABLE csv_sync (
     format_json    TEXT                 -- {"bom", "eol", "final_newline", "quoting", "header_fmt"}
 );
 
+-- 0005: the CSV contents a database edit replaced (a CSV that goes back to one of them is older, not a pull to take in)
+CREATE TABLE csv_superseded (
+    table_name TEXT NOT NULL,       -- lib_tables.table_id
+    sha256     TEXT NOT NULL,       -- of the CSV bytes with LF line endings
+    ts         TEXT NOT NULL,       -- UTC ISO time the database export replaced it
+    PRIMARY KEY (table_name, sha256)
+);
+
 -- Demand files received by the app (97_App/data/demand_inbox).
 CREATE TABLE demand_files (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -355,6 +363,7 @@ CREATE TABLE app_runs (
     "release" TEXT NOT NULL DEFAULT '',
     _ord INTEGER NOT NULL,   -- row position in the CSV file
     _fmt TEXT,               -- NULL, or JSON {q, eol} when the row is quoted / ended unlike the file
+    "error" TEXT NOT NULL DEFAULT '',   -- 0004: the end of the log of a failed build (runner RUN_COLS)
     PRIMARY KEY ("run_id")
 );
 CREATE UNIQUE INDEX ux_app_runs_ord ON app_runs(_ord);
