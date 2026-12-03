@@ -10,6 +10,15 @@ class Determinism(unittest.TestCase):
         # every retry / fallback in nest_hybrid catches RuntimeError only: NestTimeout must pass through them
         self.assertFalse(issubclass(NH.NestTimeout, RuntimeError))
 
+    def test_hybrid_cache_tag(self):
+        # review 03-12: the D102 simplify dropped nest_hybrid.VERSION / MAX_COPIES; every hybrid nest then raised
+        # AttributeError in the cache key and was drawn with rectangles (laptop bench: 75 sheets vs the operator's 50)
+        import nest_sparrow_adapter as nsa
+        nb = nsa.nestbolt_version; nsa.nestbolt_version = lambda: 'test'
+        try: self.assertEqual(nsa._hyb_ver(), f'hybrid test {NH.VERSION}')
+        finally: nsa.nestbolt_version = nb
+        self.assertGreater(NH.MAX_COPIES, 0)
+
     def test_report_timeout(self):
         self.assertFalse(NH.timed_out(dict(elapsed_s=30, repeatable=True), 600))      # a normal run
         self.assertTrue(NH.timed_out(dict(elapsed_s=600, repeatable=True), 600))
