@@ -92,9 +92,9 @@ def test_choose():
     assert NM.choose(base, [c1], dict(s, nest_mode='hybrid'))[0]['name'] == 'hybrid'
 
 
-def test_choose_repeat_hybrid():
+def test_choose_repeat_first():
     # D112 (Beda 04-12): the default method keeps the repeat layout unless the hybrid needs fewer sheets with not more programs
-    s = dict(nest_mode='repeat_hybrid', repeat_extra_max='max(1,3%)', cut_path='off', sheet_limit='none')
+    s = dict(nest_mode='repeat_first', repeat_extra_max='max(1,3%)', cut_path='off', sheet_limit='none')
     base = dict(name='hybrid', sheets=26, programs=2, net_mm=None)
     rep = lambda sheets, programs: dict(name='unit_repeat_3', sheets=sheets, programs=programs, net_mm=None)
     c, why = NM.choose(base, [rep(41, 4)], s)                                   # order H2: 41 sheets / 4 programs vs 26 / 2

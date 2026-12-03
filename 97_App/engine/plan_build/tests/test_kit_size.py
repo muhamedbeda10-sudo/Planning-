@@ -127,32 +127,34 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(NM.repeat_ks('hybrid_repeat'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('unit_repeat_1'), (1,))
         self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'unit_repeat_best')
-        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_hybrid')        # D112
-        self.assertEqual(NM.repeat_ks('repeat_hybrid'), (NM.BEST,))
-        self.assertEqual(NM.search_opts(dict(nest_mode='repeat_hybrid'), 10), {})
-        self.assertEqual(NM.method_env('repeat_fill')['NEST_MODE'], 'repeat_hybrid')
+        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D112
+        self.assertEqual(NM.repeat_ks('repeat_first'), (NM.BEST,))
+        self.assertEqual(NM.OPTIONS['nest_mode'], tuple(NM.REPEAT_KS))                      # one list of the modes
+        self.assertEqual(NM.search_opts(dict(nest_mode='repeat_first'), 10), {})
+        self.assertEqual(NM.method_env('repeat_fill')['NEST_MODE'], 'repeat_first')
         self.assertEqual(NM.method_env('operator')['NEST_MODE'], 'unit_repeat_best')
+
+
+def nest_block(mode, rows):
+    """nesting._nest of one block of `rows` (their Library rows by rid) under nest_mode `mode`, by rectangles (fast, no
+    Nestbolt); the mode is patched on the module only for the call, so the other tests keep the default settings."""
+    import nesting
+    keep = (nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET, nesting._row)
+    nesting.TRUE_SHAPES, nesting.NM_KS = False, NM.repeat_ks(mode)
+    nesting.NSET = dict(nesting.NSET, nest_mode=mode)
+    nesting._row = lambda lib, r, t: rows[int(r.rid)]
+    try:
+        return nesting._nest(nesting.Library(), 'D1', 'Bodor', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': list(range(len(rows)))}))
+    finally:
+        nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET, nesting._row = keep
 
 
 class BlockSeam(unittest.TestCase):
     """nesting._nest on a block of 6 units, one 1200 x 780 piece per unit: one unit per sheet = 6 sheets,
     3 units stacked fill a 1220 x 2440 sheet -> 2 sheets with a kit of 3 units."""
     def test_block_picks_three_units(self):
-        import nesting
-        # rectangles (fast, no Nestbolt) and nest_mode unit_repeat_best, patched on the module only for this test so the
-        # other tests in the run keep the default settings
-        keep_mode = (nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET)
-        nesting.TRUE_SHAPES, nesting.NM_KS = False, NM.repeat_ks('unit_repeat_best')
-        nesting.NSET = dict(nesting.NSET, nest_mode='unit_repeat_best')
-        rows = {0: dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x780)', units=6, qty=6,
-                        sheets=6.0, filler=False, pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test')}
-        keep = nesting._row
-        nesting._row = lambda lib, r, t: rows[int(r.rid)]
-        try:
-            bk = nesting._nest(nesting.Library(), 'D1', 'Bodor', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': [0]}))
-        finally:
-            nesting._row = keep
-            nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET = keep_mode
+        bk = nest_block('unit_repeat_best', [dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x780)', units=6, qty=6,
+                                                  sheets=6.0, filler=False, pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test')])
         self.assertEqual(len(bk['bins']), 2)
         self.assertEqual(bk['nest_choice']['layout'], 'unit_repeat_3')
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 6)
@@ -177,25 +179,14 @@ class MixedWhenCheaper(unittest.TestCase):
             dict(rid=1, model='M', so='S', mo='MO2', assy='TC', grp='TC', part='plate (1200x900)', units=2, qty=2, sheets=1.0,
                  filler=False, pull_from='D2', L=1200.0, W=900.0, area=1200.0 * 900, outline=None, conf='High', src='test')]
 
-    def block(self, mode):
-        import nesting
-        keep = (nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET, nesting._row)
-        nesting.TRUE_SHAPES, nesting.NM_KS = False, NM.repeat_ks(mode)
-        nesting.NSET = dict(nesting.NSET, nest_mode=mode, sheet_limit='none')
-        nesting._row = lambda lib, r, t: self.ROWS[int(r.rid)]
-        try:
-            return nesting._nest(nesting.Library(), 'D1', 'Bodor', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': [0, 1]}))
-        finally:
-            nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET, nesting._row = keep
-
     def test_default_method_takes_the_mixed_layout(self):
-        bk = self.block('repeat_hybrid'); ch = bk['nest_choice']
+        bk = nest_block('repeat_first', self.ROWS); ch = bk['nest_choice']
         self.assertEqual((len(bk['bins']), ch['layout'], ch['sheets'], ch['programs']), (2, 'hybrid', 2, 1))
         self.assertIn('D112', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
     def test_operator_method_keeps_the_repeat(self):
-        bk = self.block('unit_repeat_best')
+        bk = nest_block('unit_repeat_best', self.ROWS)
         self.assertEqual(len(bk['bins']), 3); self.assertTrue(bk['nest_choice']['layout'].startswith('unit_repeat_'))
 
     def test_preview_follows_the_build(self):
