@@ -69,6 +69,54 @@ def legacy_main(P, RUNPLAN):
     print(pd.DataFrame(rep['sets_plan']).pivot_table(index='model', columns='day', values='sets', aggfunc='sum', sort=False).fillna(0).astype(int).to_string())
 
 
+BUILD_DAY_MODES = ('week', 'all', 'first', 'dates')
+
+
+def build_days_of(P):
+    """D082 the days a build makes, from sched_params 'build_days': {'mode': 'week'} (default: the plan week, D075) |
+    {'mode': 'all'} (every scheduled day, the overflow too) | {'mode': 'first', 'n': N} (the first N working days of
+    the week) | {'mode': 'dates', 'dates': ['YYYY-MM-DD', ...]} (chosen days). The schedule itself is always solved for
+    the whole demand, so a range build has the same days and units as the full plan (same inputs = same plan)."""
+    BD = dict(P.get('build_days') or {'mode': 'week'})
+    m = BD.get('mode') or 'week'
+    if m not in BUILD_DAY_MODES: sys.exit(f'build_days mode must be one of {BUILD_DAY_MODES}, got {m!r}')
+    if m == 'first':
+        n = int(BD.get('n') or 0)
+        if n < 1: sys.exit('build_days first: n must be 1 or more')
+        return dict(mode=m, n=n)
+    if m == 'dates':
+        ds = sorted({str(x) for x in BD.get('dates') or []})
+        if not ds: sys.exit('build_days dates: no day given')
+        return dict(mode=m, dates=ds)
+    return dict(mode=m)
+
+
+def workshop_days(rep, DATE, BD):
+    """the scheduled days (in order) that go into this build's workshop file"""
+    days = list(rep['sched'])
+    wk = rep['kpis'].get('week_end')
+    inweek = [d for d in days if not wk or DATE[d] <= wk]
+    if BD['mode'] == 'all': return days
+    if BD['mode'] == 'first': return inweek[:BD['n']]
+    if BD['mode'] == 'dates': return [d for d in days if DATE[d] in set(BD['dates'])]
+    return inweek
+
+
+def not_built(rep, DATE, built):
+    """overflow.csv: the units scheduled on days this build does not make. They stay open demand of the plan. demand =
+    'backlog' / 'this week' after the week end (as the scheduler reports them), 'outside the chosen days' inside it."""
+    wk = rep['kpis'].get('week_end')
+    lab = {(r['model'], r['so'], r['mo'], r['assy']): r['demand'] for r in rep.get('overflow') or []}
+    acc = {}
+    for d, units in rep['sched'].items():
+        if d in built: continue
+        for u in units:
+            k = (u['model'], u['so'], u['mo'], u['assy'])
+            c = lab.get(k, 'this week') if wk and DATE[d] > wk else 'outside the chosen days'
+            acc[k + (c,)] = acc.get(k + (c,), 0) + int(u['units'])
+    return [dict(model=m, so=so, mo=mo, assy=a, demand=c, units=n) for (m, so, mo, a, c), n in sorted(acc.items())]
+
+
 def main():
     P = json.load(open(os.path.join(HERE, 'sched_params.json'), encoding='utf-8-sig'))
     RUNPLAN = os.path.join(HERE, '_run', 'plan')
@@ -105,17 +153,20 @@ def main():
     # Build info (build_xlsx3.py reads _run/plan/capacity.json): the day limits this plan was made with
     json.dump(dict(per_day_units=CAP['per_day_units'], capacity_overrides=[dict(date=str(k), units=v) for k, v in sorted(cap.items())],
                    sched_mode='default', tn_tc_same_day=True, week_priority=CAP['week_priority'], cb_own_days=CAP['cb_own'], sheets_per_day_limit=None, bodor_hours_limit=None, inputs_fingerprint=INP['fingerprint'],
-                   week_end=rep['kpis'].get('week_end'), week_capacity=rep['kpis'].get('week_capacity'), overflow_units=rep['kpis'].get('overflow_units')),
+                   week_end=rep['kpis'].get('week_end'), week_capacity=rep['kpis'].get('week_capacity'), overflow_units=rep['kpis'].get('overflow_units'), build_days=build_days_of(P)),
               open(os.path.join(RUNPLAN, 'capacity.json'), 'w', newline='\n'), indent=1)
     os.makedirs(RUNPLAN, exist_ok=True)
     # audit 03-12 (Beda: overflow stays OUT of the workshop file): the build gets only the days up to the week end; the
     # units scheduled after it are listed in overflow.csv and stay open demand of this plan (backlog after the actual cuts)
     DATE = {x['day']: x['date'] for x in rep['per_day']}
     wk = rep['kpis'].get('week_end')
-    inweek = [d for d in rep['sched'] if not wk or DATE[d] <= wk]
-    if not inweek: sys.exit(f'Nothing is scheduled on or before the week end {wk}: check the first day and the week sheet')
-    pd.DataFrame(rep.get('overflow') or [], columns=['model', 'so', 'mo', 'assy', 'demand', 'units']).to_csv(
+    BD = build_days_of(P)
+    inweek = workshop_days(rep, DATE, BD)       # D082: the days this build makes (default: the whole week)
+    if not inweek: sys.exit(f'No scheduled day is in the chosen build days {BD} (week end {wk}): check the days and the week sheet')
+    over = not_built(rep, DATE, inweek)
+    pd.DataFrame(over, columns=['model', 'so', 'mo', 'assy', 'demand', 'units']).to_csv(
         os.path.join(HERE, 'overflow.csv'), index=False, lineterminator='\n')
+    rep['build_days'] = BD
     json.dump({d: rep['sched'][d] for d in inweek}, open(os.path.join(RUNPLAN, 'sched.json'), 'w', newline='\n'), indent=1)
     SPr = [x for x in rep['sets_plan'] if x['day'] in inweek]
     SP = (pd.DataFrame(SPr).groupby(['model', 'day'], sort=False).sets.sum().reset_index() if SPr

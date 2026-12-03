@@ -194,7 +194,8 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('first') or [], bool(b.get('nesting')), b.get('weights') or 'balanced',
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
-                                                    plan_method=b.get('plan_method'), nest_method=b.get('nest_method')))
+                                                    plan_method=b.get('plan_method'), nest_method=b.get('nest_method'),
+                                                    build_days=b.get('build_days')))
             if u.path == '/api/nest_settings':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
@@ -219,7 +220,7 @@ class H(BaseHTTPRequestHandler):
                                                                  b.get('nest_method')))
             if u.path == '/api/plan/nest':          # Beda 03-12: plan first, then 'Generate nesting' on it
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('nest_method')))
+                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('nest_method'), b.get('days')))
             if u.path == '/api/backlog/resolve':    # Beda chooses on a workbook-vs-backlog conflict
                 from core import backlog
                 b = json.loads(self._body() or b'{}')

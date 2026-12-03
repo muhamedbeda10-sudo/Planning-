@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
 import { ArrowDownToLine, ChevronLeft, ChevronRight, Cpu, Flag, Image as ImageIcon, Layers, Shapes, TriangleAlert } from "lucide-react";
 import { api, urls, type NestBlock, type NestDay, type NestPull } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
@@ -32,8 +33,11 @@ export function PlanNesting({ path }: { path: string }) {
   if (!n) return <TableSkeleton rows={6} cols={8} />;
   if (!n.available) {
     return (
+      <div className="space-y-4">
+      <NestPreviewCard path={path} />
       <div className="card">
         <EmptyState icon={Shapes} warn title="No nesting for this plan" hint={<><span className="block">{n.reason}</span>{n.engine && <span className="block mt-1 ltr">engine: {n.engine}</span>}</>} />
+      </div>
       </div>
     );
   }

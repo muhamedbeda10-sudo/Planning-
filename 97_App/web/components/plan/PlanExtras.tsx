@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { BadgeCheck, Check, GitCompareArrows, Loader2, Shapes } from "lucide-react";
-import { api, type BacklogConflict, type NestValues } from "@/lib/api";
+import { api, type BacklogConflict, type NestMethod, type NestValues } from "@/lib/api";
+import { NEST_METHODS } from "@/components/planner/Methods";
 import { useApi } from "@/lib/useApi";
 import { Badge } from "@/components/Badge";
 import { Ltr } from "@/components/primitives";
@@ -13,27 +14,53 @@ import { Modal } from "@/components/Modal";
 // the backlog conflicts the engine found (the workbook and the backlog give different units) for Beda to choose.
 
 /** Shown only while the plan has no nesting. The server refuses (400 + message) a plan not built by the app,
- *  built before today, or already nested: that message is shown as it is. */
-export function GenerateNesting({ path, nestVals, label = "Generate nesting", className = "btn btn-secondary" }: { path: string; nestVals?: NestValues | null; label?: string; className?: string }) {
+ *  built before today, or already nested: that message is shown as it is. D082: nest all the plan's days or only the
+ *  chosen ones (lighter run); pull-ahead fills only from the chosen days. D080: the nesting method (picked here when
+ *  the page does not give one). */
+export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate nesting", className = "btn btn-secondary" }: { path: string; nestVals?: NestValues | null; nestMethod?: NestMethod; label?: string; className?: string }) {
   const nest = useApi(`nest:${path}`, () => api.nesting(path));
+  const pv = useApi(`nprev:${path}`, () => api.planNestPreview(path));
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);          // [] = every day of the plan
+  const [own, setOwn] = useState<NestMethod>(pv.data?.method ?? "repeat_fill");
   if (!nest.data || nest.data.available) return null;
   if (started) return <span className="pill pill-info" role="status"><Loader2 size={12} className="animate-spin" aria-hidden />Nesting {started}</span>;
+  const days = pv.data?.days ?? [];
+  const method = nestMethod ?? own;
+  const toggle = (d: string) => setPicked((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.nestPlan(path, nestVals ?? null);
+      const sub = picked.length && picked.length < days.length ? picked : null;
+      const r = await api.nestPlan(path, nestVals ?? null, method, sub);
       setStarted(r.run_id);
-      toast(`Nesting started (${r.run_id}). About 5–15 minutes; follow it in the build log on New plan.`);
+      toast(`Nesting started (${r.run_id})${sub ? ` for ${sub.length} day${sub.length > 1 ? "s" : ""}` : ""}. Follow it in the build log on New plan.`);
     } catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
   return (
-    <button type="button" className={className} onClick={go} disabled={busy} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
-      {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Shapes size={15} aria-hidden />}{label}
-    </button>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {days.length > 1 && (
+        <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Days to nest">
+          <button type="button" className={`btn btn-sm ${picked.length === 0 ? "btn-primary" : "btn-ghost"}`} aria-pressed={picked.length === 0} onClick={() => setPicked([])}
+            title="Nest every day of the plan">All days</button>
+          {days.map((d) => (
+            <button key={d.date} type="button" className={`btn btn-sm tabnum ${picked.includes(d.date) ? "btn-primary" : "btn-ghost"}`} aria-pressed={picked.includes(d.date)}
+              onClick={() => toggle(d.date)} title={`Nest ${d.day} (${d.date}); pick several for a range`}>{d.day}</button>
+          ))}
+        </span>
+      )}
+      {!nestMethod && (
+        <select className="ctl" aria-label="Nesting method" value={own} onChange={(e) => setOwn(e.target.value as NestMethod)}>
+          {NEST_METHODS.map((m) => <option key={m.id} value={m.id} title={m.hint}>{m.title}</option>)}
+        </select>
+      )}
+      <button type="button" className={className} onClick={go} disabled={busy} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
+        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Shapes size={15} aria-hidden />}{label}{picked.length && picked.length < days.length ? ` (${picked.length} day${picked.length > 1 ? "s" : ""})` : ""}
+      </button>
+    </span>
   );
 }
 

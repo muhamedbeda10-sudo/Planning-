@@ -113,6 +113,24 @@ export interface CapacityChange { date: string; units: Partial<Record<Assy, numb
 export interface Shortage { material: string; thk: number; size: string; until: string }
 export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[]; shortage?: Shortage[] }
 
+// ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
+export type PlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
+/** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
+export type BuildDays = { mode: "week" } | { mode: "all" } | { mode: "first"; n: number } | { mode: "dates"; dates: string[] };
+export interface NestTotals {
+  sheets: number; lower_bound: number; scrap_pct: number; programs: number; pulled_pcs: number; util_pct: number;
+  expected_gap: { sheets_over_bound: number; pct_over_bound: number; typical_pct: number; note: string };
+}
+export interface PreviewPart { model: string; assy: string; part: string; qty: number; pulled_from: string }
+export interface PreviewSheet { day: string; machine: string; mat: string; thk: number; size: string; n: number; of: number; layout: string; util: number; parts: PreviewPart[] }
+export interface PreviewBlock { day: string; machine: string; mat: string; thk: number; size: string; edge: number; layout: string; sheets: number; lower_bound: number; programs: number; pulled_pcs: number }
+/** D081 rough nesting preview of a plan (rectangles, no drawing) + D082 the days the plan built */
+export interface NestPreview {
+  available: boolean; days: { day: string; date: string }[];
+  method?: NestMethod; totals?: NestTotals; sheets?: PreviewSheet[]; blocks?: PreviewBlock[]; seconds?: number;
+}
+
 export interface RunStartBody {
   demand_id: string; mode: "auto" | "sets"; per_day?: number; start_date: string; first: string[];
   per_day_units?: DayUnits | null;
@@ -123,6 +141,7 @@ export interface RunStartBody {
   lead_days?: number;
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
+  plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
 }
 
 // ---------------------------------------------------------------- simulation
@@ -143,9 +162,14 @@ export interface SimParams {
 export interface SimStatus { sim_id: string | null; running: boolean; result?: SimResult; params?: SimParams; error?: string }
 export interface SimStartBody { demand_id: string; start_date: string; first: string[]; weights: Weights; tracker_id?: string | null; scenario?: Scenario | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null }
 
-export interface CompareRow { objective: Preset; running: boolean; kpis?: SimKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string }
+export interface CompareKpis extends SimKpis { complete_sets_total?: number; complete_sets_per_day?: number; due_infeasible_sets?: number }
+export interface CompareRow {
+  objective: PlanMethod; plan_method: PlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
+  /** D081 rough nesting preview of the four nesting methods on this plan */
+  nest?: Record<NestMethod, NestTotals> | null; seconds?: number; nest_seconds?: number;
+}
 export interface CompareStatus { compare_id: string | null; running: boolean; rows: CompareRow[]; params?: SimParams | null }
-export interface CompareStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null }
+export interface CompareStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; nest_method?: NestMethod }
 
 // ---------------------------------------------------------------- backlog (Beda 03-12: rolling carry-over)
 /** open units of released plans that the next plan takes first */
@@ -262,7 +286,9 @@ export const api = {
   deleteRun: (run_id: string) => post<{ runs: string[] }>("/api/run/delete", { run_id }),
   deleteUpload: (kind: "demand" | "tracker", id: string) => post<{ moved_to: string[] }>("/api/upload/delete", { kind, id }),
   /** Beda 03-12 two-step flow: the plan first (scheduler only), then nesting on it. 400 + message when not possible. */
-  nestPlan: (path: string, nest_settings?: NestValues | null) => post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null }),
+  nestPlan: (path: string, nest_settings?: NestValues | null, nest_method?: NestMethod, days?: string[] | null) =>
+    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, nest_method, days: days ?? null }),
+  planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
   saveActuals: (path: string, cuts: ActualCut[]) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts }),
