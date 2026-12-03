@@ -203,6 +203,27 @@ class Preview(unittest.TestCase):
         finally:
             NP.PATH, nesting.TRUE_SHAPES = keep
 
+    def test_last_sheet_program_is_left_out_when_reuse_loses(self):
+        # D111 (order T4a): the operator's file holds a full program (3 plates) and his last sheet with one small piece
+        # (4 % filled). A block with 3 plates + 5 of that piece: every program = 1 + 5 sheets, more than the engine alone
+        # (2 sheets, 58 % filled) -> once again without the poorly filled program: 1 operator sheet + the rest = 2
+        import nesting
+        last = dict(id='op#9', W=1220, H=2440, plan=1, util=4.4, pieces=[
+            dict(name='small', area=720 * 183, outer=_rect(5, 5, 720, 183), holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1200.0, W=780.0, area=1200.0 * 780, qty=3, units=3, outline=None),
+                          dict(rid=2, L=720.0, W=183.0, area=720.0 * 183, qty=5, units=5, outline=None)])
+        lib = type('Lib', (), dict(O={}))(); asked = []
+        def rest(S): asked.append(dict(zip(S.rid, S.qty))); return ['rest sheet']
+        keep = NP.PATH, nesting.TRUE_SHAPES
+        NP.PATH, nesting.TRUE_SHAPES = _file([GOOD, last]), True
+        try:
+            alone = ['a', 'b']
+            bins = nesting._patterns_first(lib, R, 1220, 2440, 3.0, alone, rest)
+            self.assertEqual(([NP.program_of(b) for b in bins[:-1]], bins[-1], asked), (['op#1'], 'rest sheet', [{2: 5}]))
+            one = ['a']; self.assertIs(nesting._patterns_first(lib, R, 1220, 2440, 3.0, one, rest), one)   # cannot win: the engine's nest
+        finally:
+            NP.PATH, nesting.TRUE_SHAPES = keep
+
 
 class Builder(unittest.TestCase):
     """build_patterns.py (review 03-12 on the laptop library: 49 pieces had a wrong outer ring)."""

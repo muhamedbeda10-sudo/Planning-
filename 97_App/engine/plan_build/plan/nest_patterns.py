@@ -128,11 +128,11 @@ def _assign(prog, rows, left, outlines):
     return out
 
 
-def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
+def cover(R, SW, SH, edge, gap=None, path=None, outlines=None, min_fill=0.0):
     """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id),
-    .program_n (its piece count) and .hairline (NR40, how far its pieces may enter each other); each piece .angle.
-    R = block rows (rid, L, W, qty, outline, thk); outlines = the library outlines (lib.O). Nothing reused -> ([], all
-    pieces)."""
+    .program_n (its piece count), .fill (area of its pieces / sheet area) and .hairline (NR40, how far its pieces may
+    enter each other); each piece .angle. R = block rows (rid, L, W, qty, outline, thk); outlines = the library outlines
+    (lib.O); min_fill (D111): a program whose sheet is filled less is not reused. Nothing reused -> ([], all pieces)."""
     import copy
     from nest_sparrow_adapter import check, to_bin
     rows = [dict(r, rid=int(r['rid'])) for r in R.to_dict('records') if int(r['qty']) > 0]
@@ -146,8 +146,10 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
         while True:     # again while it gives copies: the row nearest to a piece may run out before another row of its shape
             pieces = _assign(prog, rows, left, outlines or {})
             if not pieces: break
-            need = Counter(x[0] for x in pieces)
-            one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.hairline = prog['id'], len(pieces), HAIRLINE_MM
+            need = Counter(x[0] for x in pieces); fill = sum(x[1].area for x in pieces) / (SW * SH)
+            if fill < min_fill: break
+            one = to_bin([x[:2] for x in pieces], SW, SH, edge)
+            one.program, one.program_n, one.fill, one.hairline = prog['id'], len(pieces), fill, HAIRLINE_MM
             for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
             if check([one], dict(need), gap, edge): break    # outside the edge / overlap / not the gap
             n = min(left[k] // q for k, q in need.items())

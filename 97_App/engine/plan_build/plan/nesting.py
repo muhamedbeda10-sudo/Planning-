@@ -341,11 +341,11 @@ def _solve(lib, d, S, SW, SH, edge):
     return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
-def _covered(lib, R, SW, SH, edge):
+def _covered(lib, R, SW, SH, edge, min_fill=0.0):
     """D098 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None). Off with
     rectangles only (no true shapes to cut) and inside the D039 loop."""
     if not TRUE_SHAPES or IN_LOOP: return [], None
-    pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O)
+    pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O, min_fill=min_fill)
     return pb, (_sub(R, rest, None) if rest else None)
 
 
@@ -357,12 +357,19 @@ def _can_win(pb, S, SW, SH, n_alone):
 
 def _patterns_first(lib, R, SW, SH, edge, alone, rest):
     """D098: the operator's programs that fit the block (nest_patterns.cover) + rest(rows the programs leave) -> sheets, if
-    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. rest = _engine in the build,
-    rectangles in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
-    pb, S = _covered(lib, R, SW, SH, edge)
-    if not pb or not _can_win(pb, S, SW, SH, len(alone)): return alone
-    bins = pb + (rest(S) if S is not None else [])
-    return bins if len(bins) <= len(alone) else alone
+    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. D111: when they need more,
+    once again with only the programs whose sheet is filled at least as well as `alone` fills its sheets on average
+    (the operator's last sheet with a few pieces is not a program to repeat). rest = _engine in the build, rectangles
+    in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
+    fill = float((R.area * R.qty).sum()) / (len(alone) * SW * SH) if alone else 0.0
+    for least in (0.0, fill):
+        pb, S = _covered(lib, R, SW, SH, edge, least)
+        if not pb: break
+        if _can_win(pb, S, SW, SH, len(alone)):
+            bins = pb + (rest(S) if S is not None else [])
+            if len(bins) <= len(alone): return bins
+        if min(b.fill for b in pb) >= fill: break               # nothing to leave out
+    return alone
 
 
 def _relabel(bins, f):
