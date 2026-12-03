@@ -219,10 +219,13 @@ export interface LibTable {
 }
 
 // ---------------------------------------------------------------- database
-export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "outside_edit" | "csv_missing" | "missing";
+/** D105 core/db.py table_state: the database and its CSV meet by themselves; only a conflict (both changed) waits for a choice */
+export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "csv_missing" | "missing";
 export interface DbTableState {
   table: string; csv_path: string; csv_sha256: string | null; synced_sha256: string | null; db_changes: number; first: boolean;
   state: DbState; rows: number; last_import_ts: string | null; last_export_ts: string | null;
+  /** db_changed: the file went back to a content the database already replaced, so it is written again */
+  csv_older?: boolean;
 }
 export interface DbSyncInfo extends Partial<DbTableState> { table: string; inserted?: number; updated?: number; deleted?: number }
 export interface DbSyncResult {

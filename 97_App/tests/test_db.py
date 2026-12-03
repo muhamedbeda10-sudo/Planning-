@@ -50,8 +50,11 @@ class DbTest(unittest.TestCase):
             src = os.path.join(REAL_ROOT, *t['csv_path'].split('/'))
             dst = os.path.join(self.root, *t['csv_path'].split('/'))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(src, dst)
-            self.orig[tid] = rd(src)
+            if tid in db.CSV_OWNED:     # the app's own file (git-ignored, absent on a clean checkout): always a fixture
+                wr(dst, (','.join(t['columns']) + '\n' + ''.join(f'RUN{i}' + ',' * (len(t['columns']) - 1) + '\n' for i in (1, 2, 3))).encode())
+            else:
+                shutil.copy2(src, dst)
+            self.orig[tid] = rd(dst)
         self.env = {k: os.environ.get(k) for k in ('ATC_DB_PATH', 'ATC_LIBRARY_ROOT')}
         os.environ['ATC_DB_PATH'] = os.path.join(self.tmp.name, 'atc.db')
         os.environ['ATC_LIBRARY_ROOT'] = self.root

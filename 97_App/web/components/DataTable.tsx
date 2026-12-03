@@ -73,6 +73,8 @@ export interface Col<T> {
   /** no search box under this head */
   noFilter?: boolean;
   title?: string;
+  /** stays in view while the sheet scrolls sideways (the first column: what the row is) */
+  pin?: boolean;
 }
 
 type Sort = { key: string; dir: 1 | -1 } | null;
@@ -83,6 +85,7 @@ const text = (v: unknown) => (v === null || v === undefined ? "" : String(v)).to
 export function DataGrid<T>({
   rows, columns, rowKey, exportName, maxHeight = "calc(100dvh - 260px)", filters = true, search = true, dense = false,
   onRowClick, rowClass, toolbarStart, toolbarEnd, emptyTitle = "No data", emptyHint, foot, limit = 300, label, cards = false,
+  fill = false, dataColumns,
 }: {
   rows: T[];
   columns: Col<T>[];
@@ -105,6 +108,10 @@ export function DataGrid<T>({
   label?: string;
   /** on a phone (< 640px) each row is a card: the first column its title, the others label: value (lists, not wide data) */
   cards?: boolean;
+  /** the sheet takes the height left in a column its parent lays out (display flex), instead of maxHeight */
+  fill?: boolean;
+  /** every column of the data, when not all of them are drawn (a folded group): what the search reads and the CSV carries */
+  dataColumns?: Col<T>[];
 }) {
   const [q, setQ] = useState("");
   const [colQ, setColQ] = useState<Record<string, string>>({});
@@ -112,15 +119,14 @@ export function DataGrid<T>({
   const [showFilters, setShowFilters] = useState(false);
   const [n, setN] = useState(limit);
 
+  const data = dataColumns ?? columns;
+  // a search typed under a column that is no longer drawn rests until the column is back
+  const active = useMemo(() => columns.map((c) => [c, (colQ[c.key] ?? "").trim().toLowerCase()] as const).filter(([, s]) => s), [columns, colQ]);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const active = Object.entries(colQ).filter(([, v]) => v.trim());
     let out = rows;
-    if (needle) out = out.filter((r) => columns.some((c) => text(raw(c, r)).includes(needle)));
-    for (const [k, v] of active) {
-      const c = columns.find((x) => x.key === k);
-      if (!c) continue;
-      const s = v.trim().toLowerCase();
+    if (needle) out = out.filter((r) => data.some((c) => text(raw(c, r)).includes(needle)));
+    for (const [c, s] of active) {
       // ">10" / "<5" on a figure column, else "contains"
       const m = c.num ? /^([<>]=?|=)\s*(-?[\d.]+)$/.exec(s) : null;
       out = out.filter((r) => {
@@ -146,22 +152,21 @@ export function DataGrid<T>({
       }
     }
     return out;
-  }, [rows, columns, q, colQ, sort]);
+  }, [rows, columns, data, q, active, sort]);
 
   const shown = filtered.length > n ? filtered.slice(0, n) : filtered;
-  const anyFilter = q.trim() !== "" || Object.values(colQ).some((v) => v.trim());
+  const anyFilter = q.trim() !== "" || active.length > 0;
   const clear = () => { setQ(""); setColQ({}); };
   const cycle = (key: string) => setSort((s) => (!s || s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : null));
 
   const exportCsv = () => {
-    const cols = columns.map((c) => c.key);
-    const out = filtered.map((r) => Object.fromEntries(columns.map((c) => [c.key, raw(c, r)])));
-    downloadCsv(out, cols, exportName!.endsWith(".csv") ? exportName! : `${exportName}.csv`);
+    const out = filtered.map((r) => Object.fromEntries(data.map((c) => [c.key, raw(c, r)])));
+    downloadCsv(out, data.map((c) => c.key), exportName!.endsWith(".csv") ? exportName! : `${exportName}.csv`);
   };
 
   const hasToolbar = search || exportName || toolbarStart || toolbarEnd || filters;
   return (
-    <div className="min-w-0">
+    <div className={fill ? "min-w-0 min-h-0 flex-1 flex flex-col" : "min-w-0"}>
       {hasToolbar && (
         <div className="flex flex-wrap items-center gap-2 mb-2">
           {toolbarStart}
@@ -190,14 +195,14 @@ export function DataGrid<T>({
           )}
         </div>
       )}
-      <TableFrame maxHeight={maxHeight} dense={dense}>
+      <TableFrame maxHeight={fill ? undefined : maxHeight} dense={dense}>
         <table aria-label={label} className={cards ? "dt-cards" : undefined}>
           <thead>
             <tr>
               {columns.map((c) => {
                 const on = sort?.key === c.key;
                 return (
-                  <th key={c.key} scope="col" className={c.start ? "start" : ""} style={c.style} title={c.title} aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}>
+                  <th key={c.key} scope="col" className={`${c.start ? "start" : ""} ${c.pin ? "pin" : ""}`} style={c.style} title={c.title} aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}>
                     <button type="button" className="dt-th-btn" data-on={on || undefined} onClick={() => cycle(c.key)}>
                       {c.label}
                       {on ? (sort!.dir === 1 ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />) : <ArrowUpDown size={11} className="opacity-35" aria-hidden />}
@@ -209,7 +214,7 @@ export function DataGrid<T>({
             {filters && showFilters && (
               <tr className="dt-filter-row">
                 {columns.map((c) => (
-                  <th key={c.key}>
+                  <th key={c.key} className={c.pin ? "pin" : undefined}>
                     {!c.noFilter && (
                       <input className="dt-filter" value={colQ[c.key] ?? ""} placeholder={c.num ? ">0" : "…"} aria-label={`Filter ${typeof c.label === "string" ? c.label : c.key}`}
                         onChange={(e) => setColQ((s) => ({ ...s, [c.key]: e.target.value }))} />
@@ -225,7 +230,7 @@ export function DataGrid<T>({
                 {columns.map((c) => {
                   const v = raw(c, r);
                   const content = c.render ? c.render(r) : v === null || v === undefined || v === "" ? <span className="cell-dim">—</span> : c.num && typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v;
-                  return <td key={c.key} data-label={cards && typeof c.label === "string" ? c.label : undefined} className={`${c.num ? "tabnum" : ""} ${c.start ? "start" : ""} ${c.className ?? ""}`}>{content}</td>;
+                  return <td key={c.key} data-label={cards && typeof c.label === "string" ? c.label : undefined} className={`${c.num ? "tabnum" : ""} ${c.start ? "start" : ""} ${c.pin ? "pin" : ""} ${c.className ?? ""}`}>{content}</td>;
                 })}
               </tr>
             ))}

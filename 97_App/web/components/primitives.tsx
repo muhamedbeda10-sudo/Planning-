@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, type ComponentType, type ReactElement, type ReactNode } from "react";
 import type { LucideProps } from "lucide-react";
 import { AlertTriangle, CircleCheck, Info, OctagonAlert } from "lucide-react";
 import { LiftedBar } from "@/components/LiftedBar";
@@ -50,13 +50,24 @@ export function Tabs({ items, value, onChange, label, className = "", end }: {
     onChange(next.id);
     (e.currentTarget.querySelector(`[data-tab="${CSS.escape(next.id)}"]`) as HTMLElement | null)?.focus();
   };
+  // a strip wider than the screen (a phone) keeps its open tab in view
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = strip.current;
+    const on = box?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(value)}"]`);
+    if (!box || !on) return;
+    const b = box.getBoundingClientRect(), o = on.getBoundingClientRect(), edge = 8;   // a little of the next tab shows
+    if (o.left < b.left) box.scrollLeft -= b.left - o.left + edge;
+    else if (o.right > b.right) box.scrollLeft += o.right - b.right + edge;
+  }, [value, items.length]);
+  const reach = items.some((t) => t.id === value) ? value : items[0]?.id;   // no tab open (an address that names none): Tab still reaches the strip
   return (
     <div className={`tab-strip flex items-center gap-1 ${className}`}>
-      <div role="tablist" aria-label={label} className="no-scrollbar flex items-center min-w-0" onKeyDown={onKey}>
+      <div ref={strip} role="tablist" aria-label={label} className="no-scrollbar flex items-center min-w-0" onKeyDown={onKey}>
         {items.map((t) => {
           const on = t.id === value;
           return (
-            <button key={t.id} data-tab={t.id} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onChange(t.id)} className={`tab ${on ? "tab-active" : ""}`} title={typeof t.label === "string" ? t.label : undefined}>
+            <button key={t.id} data-tab={t.id} type="button" role="tab" aria-selected={on} tabIndex={t.id === reach ? 0 : -1} onClick={() => onChange(t.id)} className={`tab ${on ? "tab-active" : ""}`} title={typeof t.label === "string" ? t.label : undefined}>
               {t.icon && <t.icon size={15} aria-hidden />}
               <span>{t.label}</span>
               {t.count !== undefined && <span className="tab-count">{t.count > 999 ? "999+" : t.count}</span>}
