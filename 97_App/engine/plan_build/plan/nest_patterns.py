@@ -87,9 +87,9 @@ def _same(row, pc, outlines):
 
 def _fit(pc, row, outlines):
     """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> (that placed polygon, the
-    rotation in deg), or None when the outlines differ by more than SHAPE_REL of the piece's area. Of the rotations
-    that fit, the one with the smallest difference to his piece, holes included: a rectangular plate is laid the way
-    its holes fall on the operator's holes (he nests small parts inside them)."""
+    rotation in deg, its difference to his piece in mm2, holes included), or None when the outlines differ by more than
+    SHAPE_REL of the piece's area. Of the rotations that fit, the one with the smallest difference: a rectangular plate
+    is laid the way its holes fall on the operator's holes (he nests small parts inside them)."""
     key = (id(pc),) + _key(row)
     if key not in _FIT:
         if id(pc) not in _PIECE:
@@ -101,18 +101,19 @@ def _fit(pc, row, outlines):
             c = o.centroid; move = lambda g, a: affinity.translate(affinity.rotate(g, a, origin=c), cP.x - c.x, cP.y - c.y)
             ok = [(d, a) for d, a in ((move(o, a).symmetric_difference(P).area, a) for a in (aP - fo[0] + 90 * k for k in range(4)))
                   if d <= SHAPE_REL * P.area]
-            if len(ok) > 1 and (q.interiors or pc.get('holes')):       # the whole shapes, holes included, decide
+            if ok and (q.interiors or pc.get('holes')):       # the whole shapes, holes included, decide
                 H = Polygon(pc['outer'], [h for h in pc.get('holes') or [] if len(h) > 2]).buffer(0)
                 ok = [(move(q, a).symmetric_difference(H).area, a) for _, a in ok]
             ok.sort(key=lambda c: round(c[0]))      # smallest difference; equal to the mm2 (numeric noise): the rotation order
-            if ok: best = (move(q, ok[0][1]), ok[0][1] % 360)
+            if ok: best = (move(q, ok[0][1]), ok[0][1] % 360, ok[0][0])
         _FIT[key] = best
     return _FIT[key]
 
 
 def _assign(prog, rows, left, outlines):
-    """[(rid, placed polygon, rotation deg)] of one copy of prog, or None if a piece has no row left of its shape. A
-    piece goes to the row of its shape with the most pieces left (then the lower rid)."""
+    """[(rid, placed polygon, rotation deg, difference mm2)] of one copy of prog, or None if a piece has no row left of
+    its shape. A piece goes to the row whose part is nearest to it, holes included (a plate with a window is not a
+    solid plate of the same outline), then the row with the most pieces left, then the lower rid."""
     if not all(any(_same(r, pc, outlines) for r in rows) for pc in prog['pieces']): return None     # cheap reject
     need, out = Counter(), []
     for pc in prog['pieces']:
@@ -122,7 +123,7 @@ def _assign(prog, rows, left, outlines):
                 g = _fit(pc, r, outlines)
                 if g is not None: cand.append((r['rid'],) + g)
         if not cand: return None
-        best = min(cand, key=lambda c: (-(left[c[0]] - need[c[0]]), c[0]))
+        best = min(cand, key=lambda c: (round(c[3]), -(left[c[0]] - need[c[0]]), c[0]))
         need[best[0]] += 1; out.append(best)
     return out
 
@@ -144,7 +145,7 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
-        need = Counter(rid for rid, _, _ in pieces)
+        need = Counter(x[0] for x in pieces)
         one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.hairline = prog['id'], len(pieces), HAIRLINE_MM
         for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
         if check([one], dict(need), gap, edge): continue    # outside the edge / overlap / not the gap

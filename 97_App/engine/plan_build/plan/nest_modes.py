@@ -173,14 +173,28 @@ def kit_sizes(unit_area, units, sheet_area, max_sheets=KIT_MAX_SHEETS, fill=KIT_
     sheets); lowest bound first, then the smaller K; one K per bound (the smallest: a bigger kit with the same bound only
     adds programs). K runs from 1 to the size whose pieces need `max_sheets` sheets, never above the units. A unit without
     a known area (0 / NaN) -> K = 1 only. (nest_engine.pack_kit is the older rectangles-only form of the same rule.)"""
+    return _kit_order(unit_area, units, sheet_area, max_sheets, fill)[0]
+
+
+def kit_spares(unit_area, units, sheet_area, max_sheets=KIT_MAX_SHEETS, fill=KIT_FILL_MAX):
+    """D110: the kit sizes kit_sizes leaves out (a smaller K has the same bound) -> [(bound, K)], lowest bound first, then
+    the smaller K. search_kit nests them only when the smaller kit did not reach that bound."""
+    return _kit_order(unit_area, units, sheet_area, max_sheets, fill)[1]
+
+
+def _kit_bound(k, unit_area, units, sheet_area, fill=KIT_FILL_MAX):
+    """sheets of `units` units as kits of k (+ the units left over) when every nest fills its sheets to `fill`."""
+    return (units // k) * _sheets(k, unit_area, sheet_area, fill) + _sheets(units % k, unit_area, sheet_area, fill)
+
+
+def _kit_order(unit_area, units, sheet_area, max_sheets, fill):
     units = int(units)
-    if not unit_area > 0 or units < 1: return [(units, 1)]
+    if not unit_area > 0 or units < 1: return [(units, 1)], []
     kmax = max(1, min(units, int(max_sheets * sheet_area // unit_area)))
-    out, seen = [], set()
-    for b, k in sorted(((units // k) * _sheets(k, unit_area, sheet_area, fill) + _sheets(units % k, unit_area, sheet_area, fill), k)
-                       for k in range(1, kmax + 1)):
-        if b not in seen: seen.add(b); out.append((b, k))
-    return out
+    first, spare, seen = [], [], set()
+    for b, k in sorted((_kit_bound(k, unit_area, units, sheet_area, fill), k) for k in range(1, kmax + 1)):
+        (spare if b in seen else first).append((b, k)); seen.add(b)
+    return first, spare
 
 
 def kit_floor(unit_area, units, k, sheet_area):
@@ -205,17 +219,30 @@ def kit_types(rows, area=None):
     return sorted(T, key=lambda t: (-t['units'] * t['ua'], t['model']))
 
 
-def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=()):
+def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=(), spares=True):
     """D097: the repeat layouts to nest for a block, in order -> (main unit type or None, [(k for plan_repeat, K main)]).
     ks = repeat_ks of the mode: fixed K (unit_repeat_1 / _2) -> those K for every unit type; (BEST,) -> the main unit
-    type (most units x unit area) takes its first `tries` K of kit_sizes and every other unit type its own first K of
-    kit_sizes (lowest sheet bound), as {model: K}; then each K in `always` for every unit type (K = 1: one program each)."""
+    type (most units x unit area) takes its first `tries` K of kit_sizes, then of kit_spares (D110; spares=False: without
+    them, for the prefetch: search_kit may not nest them), and every other unit type its own first K of kit_sizes
+    (lowest sheet bound), as {model: K}; then each K in `always` for every unit type (K = 1: one program each)."""
     if tuple(ks) != (BEST,): return None, [(k, k) for k in ks]
     T = kit_types(rows, area)
     if not T: return None, []
     kmap = {t['model']: kit_sizes(t['ua'], t['units'], sheet_area)[0][1] for t in reversed(T)}
-    main = T[0]; mk = [k for _, k in kit_sizes(main['ua'], main['units'], sheet_area)][:tries]
+    main = T[0]; a = (main['ua'], main['units'], sheet_area)
+    mk = [k for _, k in kit_sizes(*a) + (kit_spares(*a) if spares else [])][:tries]
     return main, [(dict(kmap, **{main['model']: k}), k) for k in mk] + [(k, k) for k in always if k not in mk]
+
+
+def others_bound(rows, sheet_area, area=None, fill=KIT_FILL_MAX):
+    """D110: sheets of everything but the main unit type when the nests fill their sheets to `fill`: every other unit type
+    at its lowest kit bound + the loose rows together. None: a loose piece has no known area."""
+    rows = [r if isinstance(r, dict) else r._asdict() for r in rows]
+    area = area if area is not None else {int(r['rid']): r.get('area') for r in rows}
+    loose = plan_repeat(rows, 1)['rest']; a = [float(area.get(r) or 0) for r in loose]
+    if not all(v > 0 for v in a): return None
+    return (sum(kit_sizes(t['ua'], t['units'], sheet_area, fill=fill)[0][0] for t in kit_types(rows, area)[1:])
+            + _sheets(1, sum(v * n for v, n in zip(a, loose.values())), sheet_area, fill))
 
 
 def search_opts(s, base_sheets):
@@ -227,13 +254,21 @@ def search_opts(s, base_sheets):
 
 def search_kit(rows, sheet_area, layout, ks=(BEST,), area=None, cap=None, always=(), tries=KIT_TRIES):
     """D097 kit size search of one block: the layouts of kit_plan in order; a searched K whose kit_floor is above `cap`
-    (default: the best layout found so far) is skipped (not nested), the next K is still tried. layout(k, k_main) -> dict(k, sheets, programs, ...) or None
+    (default: the best layout found so far) is skipped (not nested), the next K is still tried. D110: a K whose sheet
+    bound a smaller K already had (kit_spares) is nested only while no layout has reached that bound (the best so far
+    needs more sheets than the bound + others_bound): a kit that fills its sheets is not searched further, one that
+    does not (a unit just under one sheet that needs two) is. layout(k, k_main) -> dict(k, sheets, programs, ...) or None
     (that layout cannot be nested). -> (best_kit or None, [every layout nested, best first])."""
     main, plan = kit_plan(rows, sheet_area, ks, area, tries, always)
-    best, tried = None, []
+    best, tried, bounds = None, [], set()
+    oth = others_bound(rows, sheet_area, area) if main else None
     for k, km in plan:
         lim = cap if cap is not None else (best['sheets'] if best else None)
-        if main and isinstance(k, dict) and lim is not None and kit_floor(main['ua'], main['units'], km, sheet_area) > lim: continue
+        if main and isinstance(k, dict):
+            if lim is not None and kit_floor(main['ua'], main['units'], km, sheet_area) > lim: continue
+            b = _kit_bound(km, main['ua'], main['units'], sheet_area) if main['ua'] > 0 else None
+            if b in bounds and best and (oth is None or best['sheets'] <= b + oth): continue
+            bounds.add(b)
         c = layout(k, km)
         if c is None: continue
         tried.append(c); best = best_kit([x for x in (best, c) if x])

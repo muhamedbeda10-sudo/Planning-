@@ -130,6 +130,21 @@ class Cover(unittest.TestCase):
         bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'c': dict(outer=ch, holes=[])})[0]
         self.assertLess(bins[0].placed[0].geom.symmetric_difference(Polygon(op['pieces'][0]['outer'])).area, 1.0)
 
+    def test_piece_goes_to_the_row_with_its_holes(self):
+        # two rows of one outline, a solid plate and a plate with a window (tank wall HV / LV): the operator's windowed
+        # piece (a small part nested in its window) takes the windowed row, however many solid plates the block has
+        win, plate = _rect(100, 100, 300, 200), _rect(0, 0, 1000, 600)
+        sh = lambda pts: [[x + 10, y + 10] for x, y in pts]
+        op = dict(id='op#W', W=1220, H=2440, plan=1, util=30.0, pieces=[
+            dict(name='plate', area=540000, outer=sh(plate), holes=[sh(win)], exact=True),
+            dict(name='small', area=5000, outer=_rect(160, 160, 100, 50), holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=600000.0, qty=5, units=1, outline=None),
+                          dict(rid=2, L=1000.0, W=600.0, area=540000.0, qty=1, units=1, outline='plate'),
+                          dict(rid=3, L=100.0, W=50.0, area=5000.0, qty=1, units=1, outline=None)])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'plate': dict(outer=plate, holes=[win])})
+        self.assertEqual(NP.programs_in(bins), ['op#W x1'])
+        self.assertEqual((sorted(int(p.key) for p in bins[0].placed), left), ([2, 3], {1: 5}))
+
     def test_hairline_overlap_rule(self):
         # NR40: the operator's two plates enter each other by 0.04 mm (his own drawings do): 0 = not reused (D068 limit),
         # 0.05 = reused; a real overlap (1 mm) is never reused

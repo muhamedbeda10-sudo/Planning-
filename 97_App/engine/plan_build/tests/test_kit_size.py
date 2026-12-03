@@ -62,6 +62,36 @@ class KitSizes(unittest.TestCase):
         got = []; NM.search_kit(rows, 1.0, lambda kmap, k: got.append(kmap) or dict(k=k, sheets=1, programs=1), ks=(2,))
         self.assertEqual(got, [2])                               # unit_repeat_2: K = 2 for every type, no search
 
+    def test_same_bound_kits_when_bound_missed(self):
+        # D110 (12 orders bench, T2b): 81 units of 0.94 sheet. Every K has the bound 81, so D097 nested K = 1 only; its
+        # unit does not fit one sheet (2 each = 162 sheets) while the operator cuts 81. The bigger kits are tried then.
+        self.assertEqual(NM.kit_sizes(0.94, 81, 1.0), [(81, 1)])
+        self.assertEqual(NM.kit_spares(0.94, 81, 1.0), [(81, 2), (81, 3), (81, 4)])
+        self.assertEqual(NM.kit_spares(0.0, 10, 1.0), [])
+        rows = [dict(rid=0, model='M', mo='MO1', units=81, qty=81, pull_from='', assy='TC', part='p')]
+        seen = []
+        def layout(sheets):
+            return lambda kmap, k: seen.append(k) or dict(k=k, sheets=sheets[k], programs=k)
+        best, tried = NM.search_kit(rows, 1.0, layout({1: 162, 2: 121, 3: 81, 4: 81}), area={0: 0.94})
+        self.assertEqual(seen, [1, 2, 3])                        # K = 3 reaches the bound: K = 4 is not nested
+        self.assertEqual((best['k'], best['sheets']), (3, 81))
+        seen.clear()
+        best, _ = NM.search_kit(rows, 1.0, layout({1: 81}), area={0: 0.94})
+        self.assertEqual(seen, [1])                              # the first kit fills its sheets: no further search
+        # the other rows of the block count: 81 + 10 loose pieces of 0.3 sheet (4 sheets at 97 %) = 85 is the bound
+        rows2 = rows + [dict(rid=1, model='X', mo='MO9', units=0, qty=10, pull_from='', assy='TC', part='x')]
+        self.assertEqual(NM.others_bound(rows2, 1.0, {0: 0.94, 1: 0.3}), 4)
+        self.assertIsNone(NM.others_bound(rows2, 1.0, {0: 0.94, 1: 0.0}))   # a loose piece without area: unknown
+        seen.clear(); NM.search_kit(rows2, 1.0, layout({1: 85}), area={0: 0.94, 1: 0.3})
+        self.assertEqual(seen, [1])
+        seen.clear(); NM.search_kit(rows2, 1.0, layout({1: 86, 2: 85, 3: 85}), area={0: 0.94, 1: 0.3})
+        self.assertEqual(seen, [1, 2])
+        seen.clear(); NM.search_kit(rows2, 1.0, layout({1: 86}), area={0: 0.94, 1: 0.0})
+        self.assertEqual(seen, [1])                              # unknown bound of the rest: as D097, no further search
+        # the prefetch plans the kit_sizes layouts only (the search may never nest a spare)
+        self.assertEqual([k for _, k in NM.kit_plan(rows, 1.0, area={0: 0.94}, spares=False)[1]], [1])
+        self.assertEqual([k for _, k in NM.kit_plan(rows, 1.0, area={0: 0.94})[1]], [1, 2, 3, 4])
+
     def test_search_opts(self):
         self.assertEqual(NM.search_opts(dict(nest_mode='unit_repeat_best'), 10), {})
         o = NM.search_opts(dict(nest_mode='hybrid_repeat', repeat_extra_max='max(1,3%)'), 10)
