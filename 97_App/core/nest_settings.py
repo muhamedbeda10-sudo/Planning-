@@ -14,6 +14,7 @@ KNOWN = {
     'nest_mode': dict(label='Nesting method', type='choice', default='hybrid_repeat', group='Method',   # Beda 02-12 13:23
                       choices=[('hybrid_repeat', 'Hybrid, prefer repeated unit layouts (only if no extra sheets)'),
                                ('hybrid', 'Hybrid only (best utilization, D060)'),
+                               ('repeat_first', 'Repeat kit, hybrid when it needs fewer sheets and not more programs (D114)'),
                                ('unit_repeat_best', 'Repeat kit, kit size chosen (fewest sheets, like the operator)'),
                                ('unit_repeat_1', 'Repeat 1 unit (same unit layout repeated)'),
                                ('unit_repeat_2', 'Repeat 2 units together')],
