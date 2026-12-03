@@ -1,4 +1,4 @@
-# D098 / D103 / D105 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest,
+# D098 / D103 / D106 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest,
 # read from the .nsds project files by 97_App/tools/nest_patterns/build_patterns.py into 10_TX_Library/nesting/patterns/
 # tx_nest_patterns.json.gz (one record per program: sheet W x H, plan count, utilization, every piece's true placed
 # outline in the sheet frame, x along the short side as nesting.py bins).

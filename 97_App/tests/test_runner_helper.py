@@ -1,0 +1,29 @@
+"""The app closes the helper Excel of a build (office.py) only when no build and no one-day sheet runs (review 03-12)."""
+import os, sys, unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core import runner     # noqa: E402
+
+
+class HelperTest(unittest.TestCase):
+    def test_closed_only_when_no_build_and_no_day_sheet_runs(self):
+        office = mock.Mock(); office.end_helpers.return_value = 1
+        state = dict(run=True, day_sheet=False, sim=True, busy=True)
+        with mock.patch.object(runner.os, 'name', 'nt'), mock.patch.object(runner, 'busy', side_effect=lambda: dict(state)), \
+                mock.patch.object(runner, '_engine_module', return_value=office):
+            self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)      # the build still runs
+            state.update(run=False, day_sheet=True)
+            self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)      # a one-day sheet uses Excel
+            office.end_helpers.assert_not_called()
+            state.update(day_sheet=False)                                           # a simulation never uses Excel
+            self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 1)
+            office.end_helpers.assert_called_once_with(runner.EXCEL_PIDS)
+
+    def test_never_raises(self):
+        with mock.patch.object(runner.os, 'name', 'nt'), mock.patch.object(runner, 'busy', side_effect=OSError('x')):
+            self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

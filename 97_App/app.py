@@ -1,7 +1,7 @@
 """ATC cutting planning - local app (v1). Start: double-click Start_App.bat (or: E:\\CL\\.venv\\Scripts\\python app.py).
 Local only (127.0.0.1), offline, stdlib web server. Reads the library; calls the existing build scripts; never edits
 library CSVs or scripts."""
-import json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
+import atexit, json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ from core import library, plans, runner, nesting, db, nest_settings, trash, main
 
 CFG = load_config()
 _TL = threading.local()
-SYNC = dict(result=None)          # last publish DB -> CSV exports (D070 DB only)
+SYNC = dict(result=None)          # the last sync of the database with its CSVs (D105)
 
 
 def conn():
@@ -205,7 +205,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/run/status':
                 return self._send(200, runner.status())
             if u.path == '/api/db/status':
-                return self._send(200, dict(status=db.status(conn()), last_sync=SYNC['result'], path=db.db_path()))
+                # settle: a CSV a git pull changed while the app runs is taken in before the page asks about it (D105)
+                return self._send(200, dict(status=db.status(conn(), settle=True), last_sync=SYNC['result'], path=db.db_path()))
             if u.path == '/api/db/audit':
                 return self._send(200, db.audit(conn(), q.get('table'), int(q.get('limit') or 200)))
             if u.path == '/api/nest_settings':
@@ -379,12 +380,24 @@ def main():
     try:
         n = runner.reap_excel(CFG)          # hidden EXCEL.EXE a killed build of the last session left (Windows)
         if n: print(f'Closed {n} hidden Excel left by a stopped build')
+        # and the minimized Excel a build opened for Microsoft 365, if the app was killed (the start does not wait for it)
+        threading.Thread(target=runner.end_excel_helper, args=(CFG,), daemon=True).start()
+        atexit.register(runner.end_excel_helper, CFG)
     except Exception as e:
         print('Excel cleanup failed:', e)
     r = db_sync()
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
+    names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
+    pulled = [x for x in r.get('imported') or [] if not x['first'] and x['table'] not in db.CSV_OWNED]
+    if pulled:
+        print('  Library CSVs taken into the database (git pull):', names(pulled))
+    older = [x for x in r.get('exported') or [] if x.get('csv_older')]
+    if older:
+        print('  CSV went back to an older content; the database kept its rows and wrote the file again:', names(older))
     if r.get('conflicts'):
-        print('  CSV EDITED OUTSIDE THE DATABASE (not taken in; resolve in Database page):', ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in r['conflicts']))
+        print('  BOTH THE DATABASE AND THE CSV CHANGED (nothing taken in; choose in the Database page):', names(r['conflicts']))
+    if r.get('errors'):
+        print('  DATABASE SYNC ERRORS:', '; '.join(f"{x.get('table')}: {x.get('error')}" if isinstance(x, dict) else str(x) for x in r['errors']))
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
