@@ -11,7 +11,7 @@
 #                    hybrid_repeat = hybrid, plus the best unit-repeat layout (D097 kit size search; was K = 1 and 2); taken when its
 #                                    sheets <= hybrid sheets + repeat_extra_max and it has fewer unique programs (or fewer
 #                                    sheets); otherwise hybrid
-#                    repeat_first = D113 (Beda 04-12): the unit_repeat_best layout, unless the hybrid needs FEWER sheets with
+#                    repeat_first = D114 (Beda 04-12): the unit_repeat_best layout, unless the hybrid needs FEWER sheets with
 #                                    NOT MORE unique programs: then the hybrid (a repeat kit that wastes sheets and saves
 #                                    no program is not worth it). Same sheets, or a hybrid with more programs: the repeat
 #   repeat_extra_max sheets a repeat layout may add per block (machine / material / thk / sheet size / day) over the hybrid:
@@ -113,7 +113,7 @@ def limit_ok(n, base, lim):
 #   repeat_fill = unit-repeat (D097 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
 #                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
 #                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
-#                 D113 (Beda 04-12): a block whose mixed hybrid needs fewer sheets with not more programs takes the hybrid
+#                 D114 (Beda 04-12): a block whose mixed hybrid needs fewer sheets with not more programs takes the hybrid
 #                 (nest_mode repeat_first); the operator method stays the pure repeat
 #   hybrid      = full mixed D060 hybrid per block (fewest sheets), pull-ahead on
 #   auto        = per block: the repeat layout when it adds <= max(1 sheet, 3%) over the hybrid and has fewer programs,
@@ -376,9 +376,9 @@ def choose(base, cands, s):
     if mode != 'hybrid_repeat':                  # unit_repeat_*, repeat_first: the repeat layout first
         if not ok: return base, f"{mode}: over sheet_limit {s['sheet_limit']} ({cands[0]['sheets']} vs hybrid {base['sheets']}), hybrid kept"
         c = ok[0]
-        if mode == 'repeat_first' and base['sheets'] < c['sheets'] and base['programs'] <= c['programs']:        # D113
+        if mode == 'repeat_first' and base['sheets'] < c['sheets'] and base['programs'] <= c['programs']:        # D114
             return base, (f"repeat_first: hybrid {base['sheets']} sheets / {base['programs']} programs vs {c['name']} "
-                          f"{c['sheets']} / {c['programs']} (fewer sheets, not more programs, D113)")
+                          f"{c['sheets']} / {c['programs']} (fewer sheets, not more programs, D114)")
         return c, f"{mode}: {c['name']}"
     al = allowance(s['repeat_extra_max'], base['sheets'])
     ok = [c for c in ok if c['sheets'] <= base['sheets'] + al + 1e-9]

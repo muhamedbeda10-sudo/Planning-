@@ -20,7 +20,7 @@
 # any day in the same order as its unit; CF / TC / TN of a unit stay one set, TN + TC paired.
 # A set = one unit of an order whose open assemblies are cut together (make_demand.py rule: set k needs every assembly
 # with open units >= k). Deterministic: fixed seeds, fixed move order, work budget (no clock) -> same inputs, same plan.
-import bisect, datetime as dt, json, math, os
+import bisect, datetime as dt, functools, hashlib, json, math, os
 from collections import defaultdict
 from tracker_due import read_tracker, unit_dues, LEAD_DAYS
 
@@ -32,6 +32,7 @@ CHUNK = 5                  # sets moved together in the search
 MAX_PASSES = 6
 WINDOW = 15                # D069: move range of a chunk in big plans (see _search)
 BIG = 80                   # D069: chunks above which the move range is limited
+MAX_EVALS = 10000          # D113: plans one search of complete_sets / least_scrap may try (a work budget, no clock)
 PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .01), 'sheets': (.01, .01, 1)}
 # D079 plan methods (Beda 03-12, sched_params plan_method). Hard rules for every method: at most per_day_units of each
 # assembly per day, no set later than its cut due date when the capacity allows it (deadline guard below), TN + TC of one
@@ -41,8 +42,10 @@ PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .0
 #                   when that day is full (latest feasible day), never later; days are NOT packed
 #   by_model      = batch by model across the week: the days are packed full, the sets of one model together, models in
 #                   the order of their earliest due date
-#   complete_sets = days packed full, the search orders the sets for the most complete sets earliest (preset 'sets')
-#   least_scrap   = days packed full, the search orders the sets for the least sheet scrap (preset 'sheets')
+#   complete_sets = the plan with the best 'sets' score (most complete sets earliest)   } D113: both pick from ONE pool
+#   least_scrap   = the plan with the best 'sheets' score (least sheet scrap)           } of plans - as_file's plan,
+#                   every start order packed full (by_model's is one) and what the search makes of each start - so each
+#                   wins or ties on its own measure against the other three methods
 # No plan_method = the D075 scheduler as before (reproduces older plan folders).
 PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
 METHOD_WEIGHTS = {'complete_sets': 'sets', 'least_scrap': 'sheets'}
@@ -59,6 +62,7 @@ def work_days_from(start, n):
     return out
 
 
+@functools.lru_cache(maxsize=None)          # the search asks for the same pairs thousands of times
 def late_days(due, day):
     """working days the cut is after its due date (0 if on time)."""
     if due is None or day <= due: return 0
@@ -202,7 +206,19 @@ class Problem:
         self.dates = work_days_from(start, max_days)
         if method is not None and method not in PLAN_METHODS: raise SystemExit(f'plan_method must be one of {PLAN_METHODS}, got {method!r}')
         self.method = method
-        if method: self.LF, self.alap_late = self._latest_days(); self.late_set = set(self.alap_late)
+        # a Problem is not changed after it is made: these keep what the search asks for thousands of times
+        self._dues = [tuple(s['due'].values()) for s in sets]; self._loads = [tuple(v.items()) for v in vec]   # for objectives()
+        if method:
+            self.LF, self.alap_late = self._latest_days(); self.late_set = set(self.alap_late)
+            # what the method fill reads at every call, worked out once (the search fills thousands of orders)
+            self._ai = [tuple(ASSY.index(a) for a in sa) for sa in self.SA]
+            self._am = [sum(1 << k for k in ks) for ks in self._ai]; self._all = (1 << len(ASSY)) - 1      # the same as bit masks
+            rank = {c: k for k, c in enumerate(sorted({k[0] for k in self.okey}))}
+            self._cls = [rank[k[0]] for k in self.okey]                 # the class of a set, as its place in the class order
+            self._tier = [1 if s in self.late_set else 0 if self.is_first(s) else 2 for s in range(len(sets))]   # 0 first class, 1 cannot be on time, 2 the rest
+            self._bucket = defaultdict(list)             # day -> the sets whose latest feasible day it is, in tier-1 order
+            for s in self.order_as_file():
+                if s not in self.late_set: self._bucket[self.LF[s]].append(s)
 
     def is_first(self, s):
         """the set is in the first class (D069 backlog / balances; the week's own demand with week_first)"""
@@ -230,6 +246,7 @@ class Problem:
         week end (else day 0). A set that fits no day <= its due is late: LF = 0 (cut as early as possible, reported)."""
         n = len(self.S); use = defaultdict(lambda: {a: 0 for a in ASSY}); LF = {}; late = []
         units = [self.day_units(d) for d in range(self.max_days)]
+        self._units = [[u[a] for a in ASSY] for u in units]        # kept for the fill
         fits = lambda s, d: self.allowed(s, d) and all(use[d][a] < units[d][a] for a in self.SA[s])
         first = sorted([s for s in range(n) if self.is_first(s)], key=lambda s: (self.okey[s], s))
         for s in first:            # in order, each on the earliest day with room (first fit): an older set is never later
@@ -250,43 +267,66 @@ class Problem:
             for a in self.SA[s]: use[d][a] += 1
         return LF, late
 
+    def order_as_file(self):
+        """as_file's fixed order: by latest feasible day"""
+        return sorted(range(len(self.S)), key=lambda s: (self.LF[s], self.okey[s], s))
+
+    def order_by_model(self, by_assy=False):
+        """by_model's fixed order: model by model, models by their earliest due (by_assy: a model's assemblies together,
+        a start order of the D113 search)"""
+        S = self.S; far = dt.date.max; first_due = {}
+        for s in range(len(S)): first_due[S[s]['model']] = min(first_due.get(S[s]['model'], far), S[s]['due_min'] or far)
+        return sorted(range(len(S)), key=lambda s: (self.okey[s][0], first_due[S[s]['model']], S[s]['model'],
+                                                     tuple(S[s]['assy']) if by_assy else (),
+                                                     S[s]['due_min'] or far, S[s]['order'], S[s]['k'], s))
+
     def method_order(self):
         """the fixed preference order of as_file / by_model (no search)."""
-        S = self.S; far = dt.date.max
-        if self.method == 'by_model':
-            first_due = {}
-            for s in range(len(S)): first_due[S[s]['model']] = min(first_due.get(S[s]['model'], far), S[s]['due_min'] or far)
-            return sorted(range(len(S)), key=lambda s: (self.okey[s][0], first_due[S[s]['model']], S[s]['model'],
-                                                         S[s]['due_min'] or far, S[s]['order'], S[s]['k'], s))
-        return sorted(range(len(S)), key=lambda s: (self.LF[s], self.okey[s], s))
+        return self.order_by_model() if self.method == 'by_model' else self.order_as_file()
 
-    def _fill_method(self, order):
+    def _fill_method(self, order, pack):
         """D079 guarded fill: day d takes first every set whose latest feasible day is d (or earlier) - so no set is later than
         its due when the capacity allows it - then the rest of the first class (backlog, D089: every method, as_file too,
         as early as its first-fit day), then the sets that cannot be on time, then (all methods but as_file) packs the free
-        capacity with the other sets in the method's order. Same per-day units limit as fill()."""
-        pos = {s: k for k, s in enumerate(order)}
-        rem = sorted(order, key=lambda s: (self.okey[s][0], pos[s]))
-        pack = self.method != 'as_file'; SA = self.SA
-        days, d = [], 0
-        while rem and d < self.max_days:
-            U = self.day_units(d); cnt = {a: 0 for a in ASSY}; took = set()
-            # 1 on-time sets whose latest feasible day is reached (their room was kept after the first class), 2 the rest of
-            # the first class (backlog, oldest first: the hard rule, laptop test 03-12 - a set that is late anyway never
-            # takes the backlog's room), 3 the sets that cannot be on time, as early as possible IN THE METHOD'S ORDER
-            # (laptop 03-12: they were in due order for every method, so on a week with many late sets as_file and
-            # by_model made almost the same plan), 4 the packing
-            ontime = sorted([s for s in rem if self.LF[s] <= d and s not in self.late_set], key=lambda s: (self.LF[s], self.okey[s], s))
-            backlog = [s for s in rem if self.LF[s] > d and self.is_first(s)]
-            cannot = [s for s in rem if s in self.late_set]      # in the method's order (by_model: model by model)
-            rest = [s for s in rem if self.LF[s] > d and not self.is_first(s)] if pack else []
-            for s in ontime + backlog + cannot + rest:
-                if not self.allowed(s, d) or any(cnt[a] >= U[a] for a in SA[s]): continue
-                took.add(s)
-                for a in SA[s]: cnt[a] += 1
-            days.append([s for s in rem if s in took]); rem = [s for s in rem if s not in took]; d += 1
+        capacity with the other sets in the method's order. Same per-day units limit as fill().
+        Tiers of a day: 1 on-time sets whose latest feasible day is reached (their room was kept after the first class),
+        2 the rest of the first class (backlog, oldest first: the hard rule, laptop test 03-12 - a set that is late anyway
+        never takes the backlog's room), 3 the sets that cannot be on time, as early as possible IN THE METHOD'S ORDER
+        (laptop 03-12: they were in due order for every method, so on a week with many late sets as_file and by_model made
+        almost the same plan), 4 the packing (pack = False: none, as_file's plan). Written for speed (the search calls it
+        for every plan it tries): the tier lists only lose what a day took; tests/test_plan_methods.py checks it against
+        the plain version."""
+        rem = sorted(order, key=self._cls.__getitem__)          # stable: by class, then the order given
+        rank = {s: k for k, s in enumerate(rem)}
+        ai, am, short, every = self._ai, self._am, self.short, self._all
+        first, late, rest = tiers = [], [], []          # tiers 2, 3 (in the order given), 4
+        for s in rem: tiers[self._tier[s]].append(s)
+        if not pack: rest.clear()
+        left, carry, days, d, nA = len(rem), [], [], 0, len(ASSY)
+        taken = bytearray(b'\1') * len(self.S)                  # a set that is not in the order counts as taken
+        for s in rem: taken[s] = 0
+        while left and d < self.max_days:
+            U = self._units[d]; cnt = [0] * nA; took = []
+            full = sum(1 << k for k in range(nA) if U[k] <= 0)       # bit k: assembly k has no room left today
+
+            def place(s):
+                nonlocal full
+                if am[s] & full or (short and not self.allowed(s, d)): return False
+                for k in ai[s]:
+                    cnt[k] += 1
+                    if cnt[k] >= U[k]: full |= 1 << k
+                taken[s] = 1; took.append(s)
+                return True
+            carry = [s for s in carry + [x for x in self._bucket.get(d, ()) if not taken[x]] if not place(s)]
+            for tier in tiers:           # an on-time set whose latest day has come was tried above: it cannot fit now either
+                for s in tier:
+                    if full == every: break
+                    if not (taken[s] or am[s] & full): place(s)
+            took.sort(key=rank.__getitem__)
+            days.append(took); left -= len(took); d += 1
+            if took: tiers = first, late, rest = [[s for s in x if not taken[s]] for x in tiers]
         while days and not days[-1]: days.pop()
-        if rem: raise RuntimeError(f'{len(rem)} sets could not be placed in {self.max_days} days (shortage / capacity)')
+        if left: raise RuntimeError(f'{left} sets could not be placed in {self.max_days} days (shortage / capacity)')
         return days
 
     def fill(self, order):
@@ -294,7 +334,7 @@ class Problem:
         (30 of each of CF / TC / TN / CB); a set that would pass one waits for the next day and the sets behind it fill the
         day; a TN + TC pair counts on both, so pairs per day <= min(TN, TC). The day closes when every assembly is at its
         units or has nothing left. Weekly-plan balances (D069) go first, oldest week first. No sheets or hours limit."""
-        if self.method: return self._fill_method(order)       # D079 plan methods
+        if self.method: return self._fill_method(order, self.method != 'as_file')       # D079 plan methods
         rem = sorted(order, key=lambda s: self.okey[s])          # D075: backlog oldest first, then due date (stable)
         SA, left = self.SA, {a: 0 for a in ASSY}
         for s in rem:
@@ -314,28 +354,45 @@ class Problem:
 
 
     def objectives(self, days):
-        dl = st = sh = 0.0
+        dl = st = sh = 0.0; dues, loads = self._dues, self._loads
         for d, ss in enumerate(days):
-            date = self.dates[d]; load = defaultdict(float)
+            date = self.dates[d]; load = defaultdict(float); st += (d + 1) * len(ss)
             for s in ss:
-                st += d + 1
-                for a, due in self.S[s]['due'].items():
+                for due in dues[s]:
                     L = late_days(due, date); dl += L + 0.1 * L * L
-                for b, x in self.V[s].items(): load[b] += x
+                for b, x in loads[s]: load[b] += x
             sh += sum(ceil2(x) - x + BLOCK_W for x in load.values() if x > 0.004)
         return dl, st, sh
 
     def score(self, order, ref):
         o = self.objectives(self.fill(order))
-        return sum(w * x / r for w, x, r in zip(self.W, o, ref)), o
+        return _weighted(self.W, o, ref), o
+
+
+def _weighted(W, o, ref):
+    """the weighted score of objectives o against the reference plan's"""
+    return sum(w * x / r for w, x, r in zip(W, o, ref))
+
+
+def _pmap(fn, workers, *cols):
+    """fn over the columns, every call in its own process (Beda: use the PC's cores; workers = 1: in this one), results in
+    the order given -> the same whatever the number of processes"""
+    if workers == 1: return list(map(fn, *cols))
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=min(workers or os.cpu_count() or 1, len(cols[0]))) as ex:
+        return list(ex.map(fn, *cols))
+
+
+def _kind(x):
+    """sets of one order line with the same assemblies and dues are the same set to the plan"""
+    return x['order'], x['assy'], tuple(sorted(x['due'].items(), key=str))
 
 
 def _chunks(order, S):
     """consecutive identical sets (same order, assemblies, due) moved together, up to CHUNK."""
     out, cur = [], []
     for s in order:
-        if cur and (len(cur) >= CHUNK or (S[s]['order'], S[s]['assy'], tuple(sorted(S[s]['due'].items(), key=str))) !=
-                    (S[cur[-1]]['order'], S[cur[-1]]['assy'], tuple(sorted(S[cur[-1]]['due'].items(), key=str)))):
+        if cur and (len(cur) >= CHUNK or _kind(S[s]) != _kind(S[cur[-1]])):
             out.append(cur); cur = []
         cur.append(s)
     if cur: out.append(cur)
@@ -380,29 +437,92 @@ def _search(P, name, order, ref):
     return dict(name=name, score=cur, order=flat(ch), obj=o, passes=passes, evals=evals)
 
 
-def optimise(P, log=print, workers=None):
-    """every seed searched in its own process (Beda: use the PC's cores); best score wins, ties -> seed order."""
+def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
+    """-> the plan: days, objectives, score, the seed it came from. Every seed searched in its own process; best score
+    wins, ties -> seed order. max_evals: the D113 work budget of one search (complete_sets / least_scrap)."""
     sd = seeds(P)
     r0 = P.objectives(P.fill(sd['due date']))
     ref = (max(r0[0], 1.0), max(r0[1], 1.0), max(r0[2], 1e-6))      # reference plan = due-date order
     if P.method in ('as_file', 'by_model'):        # D079: a fixed order, no search (the method IS the order)
-        order = P.method_order(); o = P.objectives(P.fill(order))
-        sc = sum(w * x / r for w, x, r in zip(P.W, o, ref))
+        days = P.fill(P.method_order()); o = P.objectives(days); sc = _weighted(P.W, o, ref)
         log(f"  method {P.method}: score {sc:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}")
-        return dict(score=sc, order=order, obj=o, seed=P.method, ref=ref)
+        return dict(score=sc, obj=o, seed=P.method, ref=ref, days=days)
+    if P.method: return _optimise_method(P, ref, log, workers, max_evals)        # D113: complete_sets / least_scrap
     names = list(sd)
-    if workers == 1:
-        res = [_search(P, n, sd[n], ref) for n in names]
-    else:
-        from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=workers or len(names)) as ex:
-            res = list(ex.map(_search, [P] * len(names), names, [sd[n] for n in names], [ref] * len(names)))
+    res = _pmap(_search, workers, [P] * len(names), names, [sd[n] for n in names], [ref] * len(names))
     best = None
     for r in res:
         o = r['obj']
         log(f"  seed {r['name']:17s} score {r['score']:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}  ({r['passes']} passes, {r['evals']} plans tried)")
         if best is None or r['score'] < best['score'] - 1e-9: best = r
-    return dict(score=best['score'], order=best['order'], obj=best['obj'], seed=best['name'], ref=ref)
+    return dict(score=best['score'], obj=best['obj'], seed=best['name'], ref=ref, days=P.fill(best['order']))
+
+
+# ---------------------------------------------------------------- D113: the search of complete_sets / least_scrap
+def method_seeds(P):
+    """start orders of the method search: the four seeds + the two that keep a model together (by_model's own order, and
+    the same with a model's assemblies together): a model's sets share sheets, the best starts for least scrap."""
+    return dict(seeds(P), **{'by model': P.order_by_model(), 'model, assembly': P.order_by_model(by_assy=True)})
+
+
+def _segments(P, order):
+    """what the method fill reads from an order: the first class always lands on its first-fit day (D089) and the fill
+    sorts by class before the order, so a plan depends only on the order INSIDE each (cannot be on time or can, class)
+    group of the other sets. -> the first class in its own order, the chunks of every group (groups in fill order)."""
+    seg = defaultdict(list)
+    for s in order:
+        if not P.is_first(s): seg[(s not in P.late_set, P.okey[s][0])].append(s)
+    return sorted((s for s in order if P.is_first(s)), key=lambda s: (P.okey[s], s)), [_chunks(seg[k], P.S) for k in sorted(seg)]
+
+
+def _search_method(P, name, order, ref, preset, max_evals):
+    """first-improvement insert moves of chunks inside their own group (a move across groups cannot change the plan), at
+    most WINDOW places away, in a fixed order, until no move helps or max_evals plans were tried (a work budget, no
+    clock) -> deterministic, the same on every machine. An order that only swaps equal sets (one order line, the same
+    latest day) is a plan already tried: not filled again, not counted."""
+    W = PRESETS[preset]; fixed, segs = _segments(P, order)
+    ids = {}; kind = [ids.setdefault((_kind(x), P.LF[s]), len(ids)) for s, x in enumerate(P.S)]   # equal sets: same line AND latest day
+    flat = lambda: fixed + [s for g in segs for c in g for s in c]
+    value = lambda: _weighted(W, P.objectives(P.fill(flat())), ref)
+    look = lambda: hashlib.blake2b(repr([kind[s] for g in segs for c in g for s in c]).encode(), digest_size=16).digest()
+    cur, evals, improved, seen = value(), 1, True, {look()}
+    while improved and evals < max_evals:
+        improved = False
+        for g in segs:
+            for i in range(len(g)):
+                c = g.pop(i); moved = False
+                for j in range(max(0, i - WINDOW), min(len(g), i + WINDOW) + 1):
+                    if j == i: continue
+                    if evals >= max_evals: break
+                    g.insert(j, c); k = look()
+                    if k not in seen:
+                        seen.add(k); v = value(); evals += 1
+                        if v < cur - 1e-9: cur, improved, moved = v, True, True; break
+                    g.pop(j)
+                if not moved: g.insert(i, c)
+    return dict(name=f'{name} / {preset}', order=flat(), evals=evals)
+
+
+def _optimise_method(P, ref, log, workers, max_evals):
+    """complete_sets / least_scrap (D113). ONE pool of plans for both methods: as_file's plan, every start order (by_model's
+    plan is one of them) and what the search makes of every start under both weightings (sets, sheets), each search in
+    its own process. The method takes the plan that is best on ITS OWN measure (sets / sheets; ties -> its weighted
+    score, then the pool order). So it wins or ties on that measure against the other three methods by construction,
+    not by the luck of a search, and both methods cost the same time."""
+    sd = method_seeds(P); seen = set(); tasks = []; presets = sorted(set(METHOD_WEIGHTS.values()))
+    for n, o in sd.items():                        # two starts the fill reads the same way are searched once
+        key = repr(_segments(P, o)[1])
+        if key not in seen: seen.add(key); tasks += [(P, n, o, ref, pre, max_evals) for pre in presets]
+    res = _pmap(_search_method, workers, *zip(*tasks))
+    pool = [dict(name='as file', order=P.order_as_file(), pack=False)] + [dict(name=n, order=o) for n, o in sd.items()] + res
+    own = ('delivery', 'sets', 'sheets').index(METHOD_WEIGHTS[P.method])
+    for c in pool:
+        c['days'] = P._fill_method(c['order'], c.get('pack', True)); o = c['obj'] = P.objectives(c['days'])
+        c['score'] = _weighted(P.W, o, ref)
+        log(f"  {c['name']:26s} score {c['score']:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}" +
+            (f"  ({c['evals']} plans tried)" if 'evals' in c else ''))
+    best = min(pool, key=lambda c: (round(c['obj'][own], 6), round(c['score'], 9)))     # min is stable: ties -> the pool order
+    return dict(score=best['score'], obj=best['obj'], seed=best['name'], ref=ref, days=best['days'])
 
 # ---------------------------------------------------------------- report
 def complete_units(S, days, mo_of=lambda m, s: '-'):
@@ -509,7 +629,7 @@ def solve(orders, need, rate, start, weights, priority_first=(), cap=None, short
     P = Problem(sets, vec, start, weights, cap, shortage, per_day_units=per_day_units, week_end=week_end, week_priority=week_priority,
                 method=plan_method)
     res = optimise(P, log, workers)
-    days = P.fill(res['order'])
+    days = res['days']
     hard_checks(P, days)
     rep = report(P, days, orders, res['obj'], mo_of)
     rep.update(seed=res['seed'], score=round(res['score'], 4), weights=list(weights))

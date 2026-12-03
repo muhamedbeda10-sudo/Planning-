@@ -75,7 +75,7 @@ def solve(P, orders, need, start, rate, method, priority, workers):
     sets = S.make_sets(orders, need, P.get('priority_first') or [], int(P.get('lead_days', S.LEAD_DAYS)), C['cb_own'])
     Pr = S.Problem(sets, S.set_vectors(sets, rate), start, S.weights_of(dict(P, plan_method=method)), cap, short, per_day_units=C['per_day_units'],
                    week_end=C['week_end'], week_priority=priority, method=method)
-    days = Pr.fill(S.optimise(Pr, lambda *a: None, workers)['order'])
+    days = S.optimise(Pr, lambda *a: None, workers)['days']
     S.hard_checks(Pr, days)                   # the scheduler's own guard too (raises -> a FAIL row)
     return Pr, days
 
