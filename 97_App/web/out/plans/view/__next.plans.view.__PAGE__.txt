@@ -1,6 +1,6 @@
 1:"$Sreact.fragment"
 2:"/planning/_next/static/chunks/3qfy96eoyh-ek.js"
-3:"/planning/_next/static/chunks/01noxceosgbbi.js"
+3:"/planning/_next/static/chunks/0n0lkll3qvt2f.js"
 4:"THEME_INIT_SCRIPT"
 5:I[62474,["$2","$3"],"$4"]
 6:I[93610,["$2","$3"],"ToastProvider"]
@@ -11,8 +11,8 @@ a:"/planning/_next/static/chunks/1x9rsgbpb18po.js"
 b:I[36768,["$2","$3","$a"],"default"]
 14:I[47257,["$2","$3"],"ClientPageRoot"]
 15:"/planning/_next/static/chunks/12_x21flrgokl.js"
-16:"/planning/_next/static/chunks/2iplb-oskkylo.js"
-17:"/planning/_next/static/chunks/3kxzxz8q68vdm.js"
+16:"/planning/_next/static/chunks/3kxzxz8q68vdm.js"
+17:"/planning/_next/static/chunks/2_bvgnqbyrmpr.js"
 18:"/planning/_next/static/chunks/04nlzn2qnwadl.js"
 19:I[59502,["$2","$3","$15","$16","$17","$18"],"default"]
 1c:I[97367,["$2","$3"],"OutletBoundary"]
@@ -22,14 +22,14 @@ b:I[36768,["$2","$3","$a"],"default"]
 22:"MetadataBoundary"
 23:I[97367,["$2","$3"],"$22"]
 24:I[27201,["$2","$3"],"IconMark"]
-:HL["/planning/_next/static/chunks/2q145zerced60.css","style"]
+:HL["/planning/_next/static/chunks/2-fh5s44wzqqk.css","style"]
 d:X
 10:X
 10:C
-13:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L14",null,{"Component":"$19","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@1a","$@1b"]}}],[["$","script","script-0",{"src":"/planning/_next/static/chunks/12_x21flrgokl.js","async":true}],["$","script","script-1",{"src":"/planning/_next/static/chunks/2iplb-oskkylo.js","async":true}],["$","script","script-2",{"src":"/planning/_next/static/chunks/3kxzxz8q68vdm.js","async":true}],["$","script","script-3",{"src":"/planning/_next/static/chunks/04nlzn2qnwadl.js","async":true}]],["$","$L1c",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]]}],"p":"$@1f","v":null,"s":"$d"}}]]
+13:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L14",null,{"Component":"$19","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@1a","$@1b"]}}],[["$","script","script-0",{"src":"/planning/_next/static/chunks/12_x21flrgokl.js","async":true}],["$","script","script-1",{"src":"/planning/_next/static/chunks/3kxzxz8q68vdm.js","async":true}],["$","script","script-2",{"src":"/planning/_next/static/chunks/2_bvgnqbyrmpr.js","async":true}],["$","script","script-3",{"src":"/planning/_next/static/chunks/04nlzn2qnwadl.js","async":true}]],["$","$L1c",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]]}],"p":"$@1f","v":null,"s":"$d"}}]]
 11:[["children",{"s":"view","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@12","v":"$10","s":"$d"},"c":"$Q13"}]]
 e:[["children",{"s":"plans","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/planning/_next/static/chunks/2q145zerced60.css","precedence":"next"}],["$","script","script-0",{"src":"/planning/_next/static/chunks/3qfy96eoyh-ek.js","async":true}],["$","script","script-1",{"src":"/planning/_next/static/chunks/01noxceosgbbi.js","async":true}]],["$","html",null,{"lang":"en","dir":"ltr","className":"h-full has-side","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$5"}}]}],["$","body",null,{"className":"min-h-full flex flex-col antialiased","children":["$","$L6",null,{"children":[["$","$L7",null,{}],["$","main",null,{"className":"flex-1 w-full px-2.5 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-4","children":["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}],"notFound":[["$","$Lb",null,{}],[]]}]}]]}]}]]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#1a1f26","media":"(prefers-color-scheme: dark)"}],["$","meta","3",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Cutting Planning · ATC"}],["$","meta","1",{"name":"description","content":"ATC — Transformer steel cutting planning (local)"}],["$","meta","2",{"name":"application-name","content":"ATC Cutting Planning"}],["$","link","3",{"rel":"icon","href":"/planning/favicon.ico?favicon.3s8h71g0w4723.ico","sizes":"256x256","type":"image/x-icon"}],["$","$L24","4",{}]]}]}],null]}],null]}],"p":"$@25","v":null,"s":"$d"}},"a":"$@26","u":"$@27","b":"PW4jxQgwfL5VfOdQHcTcU"}
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/planning/_next/static/chunks/2-fh5s44wzqqk.css","precedence":"next"}],["$","script","script-0",{"src":"/planning/_next/static/chunks/3qfy96eoyh-ek.js","async":true}],["$","script","script-1",{"src":"/planning/_next/static/chunks/0n0lkll3qvt2f.js","async":true}]],["$","html",null,{"lang":"en","dir":"ltr","className":"h-full has-side Xcxr8G_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$5"}}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{if(window.self!==window.top){document.documentElement.classList.add(\"embedded\")}}catch(e){document.documentElement.classList.add(\"embedded\")}})()"}}]]}],["$","body",null,{"className":"min-h-full flex flex-col antialiased","children":["$","$L6",null,{"children":[["$","$L7",null,{}],["$","main",null,{"className":"flex-1 w-full px-2.5 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-4","children":["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}],"notFound":[["$","$Lb",null,{}],[]]}]}]]}]}]]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#1a1f26","media":"(prefers-color-scheme: dark)"}],["$","meta","3",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Cutting Planning · ATC"}],["$","meta","1",{"name":"description","content":"ATC — Transformer steel cutting planning (local)"}],["$","meta","2",{"name":"application-name","content":"ATC Cutting Planning"}],["$","link","3",{"rel":"icon","href":"/planning/favicon.ico?favicon.3s8h71g0w4723.ico","sizes":"256x256","type":"image/x-icon"}],["$","$L24","4",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@25","v":null,"s":"$d"}},"a":"$@26","u":"$@27","b":"W0IPwJkVIkkaxvtWWgUuF"}
 1a:{}
 1b:"$13:0:1:d:r:props:children:0:props:serverProvidedParams:params"
 1e:null

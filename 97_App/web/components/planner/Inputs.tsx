@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CalendarClock, FileSpreadsheet, Loader2, Scale, Truck, Package, Layers, SlidersHorizontal, Upload, X, Plus, CircleAlert } from "lucide-react";
+import { CalendarClock, CloudDownload, FileSpreadsheet, Loader2, Scale, Truck, Package, Layers, SlidersHorizontal, Upload, X, Plus, CircleAlert } from "lucide-react";
 import { api, ASSY, type Assy, type DayUnits, type DemandPreview, type Preset, type Weights } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { bytes, isFriday } from "@/lib/format";
@@ -34,15 +34,30 @@ export function DemandPicker({ value, onChange }: { value: string; onChange: (id
   const list = useApi("demand", api.demand);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const ping = useApi("ping", api.ping);
+  const connected = !!ping.data?.connected;
+  const [taking, setTaking] = useState(false);
   const up = async (f: File) => {
     setBusy(true);
     try { const r = await api.uploadDemand(f); list.reload(); onChange(r.id); toast(`File ${f.name} uploaded`); }
     catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
+  // D087 the week's plan comes from Production Control; the file upload stays as the fallback
+  const take = async () => {
+    setTaking(true);
+    try { const r = await api.demandFromMainApp(); list.reload(); onChange(r.id); toast(r.new ? `Weekly plan taken from Production Control (${r.rows ?? 0} rows)` : "Same weekly plan as before: using it"); }
+    catch (e) { toast((e as Error).message, true); }
+    setTaking(false);
+  };
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <UploadButton label="Upload Excel file" onFile={up} busy={busy} />
+      {connected && (
+        <button type="button" className="btn btn-primary" onClick={take} disabled={taking} title="The week's plan (oven loading days, quantities and balances) as entered in Production Control">
+          {taking ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <CloudDownload size={15} aria-hidden />}Take the weekly plan from Production Control
+        </button>
+      )}
+      <UploadButton label={connected ? "Or upload an Excel file" : "Upload Excel file"} onFile={up} busy={busy} />
       <Field label="Or pick a file uploaded before" htmlFor="demand-sel" className="min-w-[18rem] flex-1 max-w-xl">
         <select id="demand-sel" className="ctl" value={value} onChange={(e) => onChange(e.target.value)} disabled={!list.data}>
           <option value="">{list.data ? (list.data.length ? "— Select —" : "No files yet") : "Loading…"}</option>

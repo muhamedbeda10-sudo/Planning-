@@ -118,7 +118,7 @@ html.dark {
   --color-info-bg: var(--info-bg);
   --color-info-fg: var(--info-fg);
   --color-zebra: var(--zebra);
-  --font-sans: "Segoe UI", "Segoe UI Variable", Tahoma, system-ui, sans-serif;
+  --font-sans: var(--font-sans-latin), "Segoe UI", system-ui, sans-serif;
 }
 
 @layer base {
@@ -129,12 +129,18 @@ html.dark {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Segoe UI", "Segoe UI Variable", Tahoma, system-ui, sans-serif;
+  font-family: var(--font-sans-latin), "Segoe UI", system-ui, sans-serif;   /* Production-Control's font (Inter) */
   font-size: var(--fs-md);
 }
 html, body { overflow-x: clip; }
 
 /* ---------------------------------------------------------------- shell */
+/* D088 inside Production-Control's own frame (an iframe there): its sidebar and top bar are the frame, so the planner
+   shows only the page (html.embedded is set before paint, components/AppNav EMBED_INIT_SCRIPT) */
+html.embedded { --bar-h: 0px; }
+html.embedded.has-side { --side-w: 0px; }
+html.embedded :is(.app-side, .app-top, .drawer) { display: none !important; }
+html.embedded.has-side body { padding-inline-start: 0; }
 @media (min-width: 1024px) {
   html.has-side { --side-w: var(--side-mini); }
   html.has-side body { padding-inline-start: var(--side-w); }

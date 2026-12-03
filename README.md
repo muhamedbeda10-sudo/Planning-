@@ -69,3 +69,12 @@ screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PAT
   To start from a PC's database instead, copy that `atc.db` into the data volume before the first start.
 - LibreOffice (headless) recalculates the plan Excel; Nestbolt (Linux x64) is downloaded during the image build.
 - Limit the container (for example 1.5 CPU, 4 GB) so a nesting run never slows Production-Control on the same server.
+
+### Connection to Production-Control (D085-D088)
+
+Set the same secret on both apps: `PLANNING_SHARED_KEY` (sent as `X-Planning-Key`), and on the planner `ATC_APP_URL`
+(default `http://127.0.0.1:3000`). Then Production-Control is the one source of:
+- machines: `GET /api/planning/machines` (Plant setup; `planCode` = library `machine_id`; `machines.csv` keeps the capacity),
+- the week's plan: `GET /api/planning/weekly-plan` (New plan → "Take the weekly plan from Production Control"),
+- actual cuts: it posts `POST /api/plan/actuals` with the key; the planner's Actual cuts screen is read-only.
+Without the key the planner works alone on its library files and uploads, as before.

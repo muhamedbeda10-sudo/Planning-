@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import library, plans, runner, nesting, db, nest_settings, trash
+from core import library, plans, runner, nesting, db, nest_settings, trash, main_app
 
 CFG = load_config()
 _TL = threading.local()
@@ -136,7 +136,10 @@ class H(BaseHTTPRequestHandler):
                 # main_app (D084): the pages are inside Production-Control (a proxy took /planning off, or said so in
                 # X-Forwarded-Prefix, or ATC_MAIN_APP=1), so they offer a link back to the site root
                 main = bool(os.environ.get('ATC_MAIN_APP')) or self.proxied or not self.own_prefix
-                return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main))   # root: which copy answers
+                return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main,   # root: which copy answers
+                                            connected=main_app.configured()))   # D085-D087 machines, actuals, weekly plan from Production Control
+            if u.path == '/api/main-app':
+                return self._send(200, main_app.status())
             if u.path == '/api/tables':
                 return self._send(200, library.list_tables(CFG))
             if u.path == '/api/table':
@@ -248,9 +251,17 @@ class H(BaseHTTPRequestHandler):
                 from core import backlog
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
-            if u.path == '/api/plan/actuals':       # Beda enters the actual cut units of an accepted plan
+            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan
+                # D086: with Production Control connected the cuts are recorded on the machines there and it posts them
+                # here with the shared key; the planning screen is read-only. Alone (no key set) Beda enters them here.
+                pc = main_app.configured()
+                if pc and not main_app.key_ok(self.headers.get('X-Planning-Key')):
+                    return self._send(403, dict(error='Actual cuts are recorded on the machines in Production Control'))
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
+                                                           by='Production Control (machine records)' if pc else 'Beda'))
+            if u.path == '/api/demand/main-app':    # D087 the week's plan from Production Control as a demand file
+                return self._send(200, runner.demand_from_main_app(CFG))
             if u.path == '/api/plan/accept':        # Beda accepts a nested, released plan: its open units become backlog
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.accept_plan(CFG, b['path'], conn()))
