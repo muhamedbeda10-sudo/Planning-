@@ -300,6 +300,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         bins, choice = _repeat(lib, d, R, SW, SH, edge, bins)
         if choice['sheets'] > choice['sheets_hybrid']:
             note = (note + '; ' if note else '') + f"{choice['note']}: +{choice['sheets'] - choice['sheets_hybrid']} sheet(s) over the hybrid nest for {choice['programs_hybrid'] - choice['programs']} fewer cutting programs (D072)"
+        if choice.get('flag'): note = (note + '; ' if note else '') + choice['flag']
     if edge != ne.MARGIN: note = (note + '; ' if note else '') + f'sheet edge {edge:g} mm (NR23): a part does not fit with {ne.MARGIN:g} mm (D061)'
     return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, engine_note=note, edge=edge, nest_choice=choice))
 
@@ -380,16 +381,23 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
         if not P['kits']: return None
         try:
             sb = NM.compose(P, solve, _relabel)
+        except NM.NestTimeout: raise             # D102: voids the whole search (below)
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
             err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
         c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
 
-    _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
+    flag = ''
+    try:
+        _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
+    except NM.NestTimeout:                       # D102: a kit that timed out may have won on an idle PC: no load-dependent
+        cands = []                               # choice, the hybrid layout is kept and the block is flagged (-> Review)
+        flag = 'Nestbolt safety time limit in the kit search (D102): repeat layouts dropped, re-run on an idle PC'
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
-    note = why or ('hybrid' if cands else 'hybrid (no whole units to repeat)')
+    note = why or ('hybrid (kit search voided, D102)' if flag else 'hybrid' if cands else 'hybrid (no whole units to repeat)')
     if err: note += ' [' + '; '.join(err) + ']'
     ch = dict(layout=c['name'], sheets=c['sheets'], programs=c['programs'], sheets_hybrid=base['sheets'], programs_hybrid=base['programs'],
               net_mm=c['net_mm'], net_mm_hybrid=base['net_mm'], note=note,
+              flag=flag,
               cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in cands))
     return c['bins'], ch
 

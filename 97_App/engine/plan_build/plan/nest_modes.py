@@ -139,20 +139,27 @@ def repeat_ks(mode):
     return {'hybrid': (), 'hybrid_repeat': (BEST,), 'unit_repeat_best': (BEST,), 'unit_repeat_1': (1,), 'unit_repeat_2': (2,)}[mode]
 
 
-def _kit_rule(param, default):
-    """D097 kit search rules NR32-NR34 of tx_nest_rules.csv (built-in default if the row is missing)."""
+def rule(param, default):
+    """a parameter of tx_nest_rules.csv as the type of `default` (the default if the row, the value or the file is
+    missing). Kit search NR32-NR34 (D097), Nestbolt safety limit NR35 (D102)."""
     import csv
     try:
         with open(os.path.join(NEST, 'tx_nest_rules.csv'), encoding='utf-8') as f:
-            v = next((r['value'] for r in csv.DictReader(f) if r['parameter'] == param), None)
+            v = next((r.get('value') for r in csv.DictReader(f) if r.get('parameter') == param), None)
         return type(default)(float(v)) if v not in (None, '') else default
-    except OSError:
+    except (OSError, ValueError):
         return default
 
 
-KIT_FILL_MAX = _kit_rule('kit_fill_max', 0.97)     # NR32: no operator sheet is filled above ~97 % (308 layouts)
-KIT_MAX_SHEETS = _kit_rule('kit_max_sheets', 4.0)  # NR33: kits up to about 4 sheets of pieces are tried
-KIT_TRIES = _kit_rule('kit_tries', 6)              # NR34: kit sizes of the main unit type nested per block at most
+class NestTimeout(Exception):
+    """D102: a Nestbolt run hit the wall-clock safety limit (NR35). Not a RuntimeError on purpose: nest_hybrid retries
+    RuntimeErrors with another budget, and that layout would depend on the PC's load. Never cached; nesting.py draws the
+    block with rectangles (or drops the kit search) and flags it for review."""
+
+
+KIT_FILL_MAX = rule('kit_fill_max', 0.97)     # NR32: no operator sheet is filled above ~97 % (308 layouts)
+KIT_MAX_SHEETS = rule('kit_max_sheets', 4.0)  # NR33: kits up to about 4 sheets of pieces are tried
+KIT_TRIES = rule('kit_tries', 6)              # NR34: kit sizes of the main unit type nested per block at most
 
 
 def _sheets(n, unit_area, sheet_area, fill):
