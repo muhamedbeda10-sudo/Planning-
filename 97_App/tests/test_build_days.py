@@ -1,0 +1,36 @@
+# D082 day-range selection: build days values, the nesting range check and the preview comparison
+import json, os, tempfile, unittest
+from core import runner as R
+
+
+class BuildDays(unittest.TestCase):
+    def test_values(self):
+        self.assertEqual(R.build_days_value(None), {'mode': 'week'})
+        self.assertEqual(R.build_days_value({'mode': 'first', 'n': '3'}), {'mode': 'first', 'n': 3})
+        self.assertEqual(R.build_days_value({'mode': 'dates', 'dates': ['2026-12-07', '2026-12-05', '2026-12-07']}),
+                         {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07']})
+        for bad in ({'mode': 'month'}, {'mode': 'first', 'n': 0}, {'mode': 'dates', 'dates': []}, {'mode': 'dates', 'dates': ['5-Dec']}):
+            with self.assertRaises(ValueError): R.build_days_value(bad)
+
+    def test_tag(self):
+        self.assertEqual(R.build_days_tag({'mode': 'week'}), '')
+        self.assertEqual(R.build_days_tag({'mode': 'first', 'n': 2}), '_d2')
+        self.assertEqual(R.build_days_tag({'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07']}), '_2d1205')
+
+    def test_same_days_and_nest_days(self):
+        d = tempfile.mkdtemp()
+        pv, own = os.path.join(d, 'pv.json'), os.path.join(d, 'own.json')
+        json.dump({'05-Dec Sat': [{'u': 1}], '07-Dec Mon': [{'u': 2}]}, open(pv, 'w'))
+        json.dump({'07-Dec Mon': [{'u': 2}]}, open(own, 'w'))
+        self.assertTrue(R._same_days(pv, own))
+        json.dump({'07-Dec Mon': [{'u': 3}]}, open(own, 'w'))
+        self.assertFalse(R._same_days(pv, own))
+        json.dump({'per_day': [{'day': '05-Dec Sat', 'date': '2026-12-05'}, {'day': '07-Dec Mon', 'date': '2026-12-07'}],
+                   'workshop_days': ['05-Dec Sat', '07-Dec Mon']}, open(os.path.join(d, 'schedule_report.json'), 'w'))
+        self.assertEqual(R._nest_days(d, {'mode': 'week'}, None), {'mode': 'week'})
+        self.assertEqual(R._nest_days(d, {'mode': 'first', 'n': 2}, None), {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07']})
+        self.assertEqual(R._nest_days(d, None, ['2026-12-07']), {'mode': 'dates', 'dates': ['2026-12-07']})
+
+
+if __name__ == '__main__':
+    unittest.main()

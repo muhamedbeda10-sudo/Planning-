@@ -141,6 +141,44 @@ def nest_method_value(v):
     return v
 
 
+BUILD_DAY_MODES = ('week', 'all', 'first', 'dates')
+NEST_CACHE_DIR = os.path.join(DATA_DIR, 'nest_cache')      # D082 shared content-hash nest cache: a later range reuses finished blocks
+
+
+def build_days_value(v):
+    """D082 the days a build makes: None / {'mode': 'week'} = the plan week (default) | {'mode': 'all'} = the whole
+    quantity (overflow days too) | {'mode': 'first', 'n': N} | {'mode': 'dates', 'dates': [ISO dates]}"""
+    v = dict(v or {'mode': 'week'})
+    m = v.get('mode') or 'week'
+    if m not in BUILD_DAY_MODES: raise ValueError(f'Unknown build days {m!r} (one of {", ".join(BUILD_DAY_MODES)})')
+    if m == 'first':
+        n = int(v.get('n') or 0)
+        if not 1 <= n <= 31: raise ValueError('Number of days must be 1 to 31')
+        return dict(mode=m, n=n)
+    if m == 'dates':
+        ds = sorted({dt.date.fromisoformat(str(x)).isoformat() for x in v.get('dates') or []})
+        if not ds or len(ds) > 31: raise ValueError('Pick 1 to 31 days')
+        return dict(mode=m, dates=ds)
+    return dict(mode=m)
+
+
+def build_days_tag(v):
+    """plan name suffix of the build days ('' = the week)"""
+    if not v or v['mode'] == 'week': return ''
+    if v['mode'] == 'all': return '_all'
+    if v['mode'] == 'first': return f"_d{v['n']}"
+    return f"_{len(v['dates'])}d{v['dates'][0][5:].replace('-', '')}"
+
+
+def built_days(folder):
+    """[(day label, ISO date)] of the days a plan folder's build made (schedule_report.json workshop_days)"""
+    f = os.path.join(folder, 'schedule_report.json')
+    if not os.path.exists(f): return []
+    r = json.load(open(f, encoding='utf-8'))
+    w = set(r.get('workshop_days') or [x['day'] for x in r['per_day']])
+    return [(x['day'], str(x['date'])) for x in r['per_day'] if x['day'] in w]
+
+
 def nest_method_env(cfg, method):
     """D080: the build's env switches of a nesting method, from the engine (nest_modes.method_env), never a second copy."""
     import importlib.util, sys
@@ -153,7 +191,7 @@ def nest_method_env(cfg, method):
 
 
 def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days=4, weekly_plan_file=None, per_day_units=None,
-                 plan_method=None):
+                 plan_method=None, build_days=None):
     """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
     plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset)."""
     if isinstance(weights, str):
@@ -168,6 +206,7 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
                 priority_first=first, so_fix=cfg.get('so_fix') or {}, scenario=scenario or {},
                 weekly_plan_file=weekly_plan_file,       # D068: weekly plan = demand + due dates (tracker not needed)
                 plan_method=plan_method_value(plan_method),
+                build_days=build_days_value(build_days),        # D082
                 **({'per_day_units': day_units(per_day_units)} if day_units(per_day_units) else {}))
 
 
@@ -492,7 +531,7 @@ def status():
 
 def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced', tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
-          plan_method=None, nest_method=None):
+          plan_method=None, nest_method=None, build_days=None):
     """mode 'auto' (default in the app) = the scheduler decides the days (delivery dates / complete sets / sheet use,
     Beda 02-12 11:35); 'sets' / 'sheets' = the fixed per-day split of the demand-file runner. snapshot_from = the
     preview folder whose backlog files and pinned scheduler this build reuses (Generate nesting)."""
@@ -515,6 +554,12 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         plan_method = plan_method_value(plan_method) if mode == 'auto' else None
         nest_method = nest_method_value(nest_method)
         nenv = nest_method_env(cfg, nest_method)
+        build_days = build_days_value(build_days) if mode == 'auto' else None
+        if snapshot_from and build_days and build_days != build_days_value(None):
+            # D082: a nesting range = days the preview built (never a day the preview does not have)
+            have = {d for _, d in built_days(snapshot_from)}
+            if build_days['mode'] != 'dates' or not set(build_days['dates']) <= have:
+                raise ValueError('Nesting days must be days of the plan: ' + ', '.join(sorted(have)))
         if mode not in ('auto', 'sets', 'sheets') or (mode != 'auto' and (per_day <= 0 or per_day > 1000)):
             raise ValueError('Invalid mode or per-day number')
         models = {r['model'] for r in pv['rows'] if r['sets'] > 0}
@@ -552,7 +597,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             wpf = None
             if pv.get('kind') == 'weekly_plan':
                 wpf = 'input/weekly_plan.xlsx'; shutil.copy(_demand_path(did), os.path.join(folder, wpf))
-            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method)
+            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method, build_days)
             if wpf: SP['weekly_sheet'] = pv['weekly']['sheet']        # the week sheet Beda picked (D069)
             json.dump(SP, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
             # release item 6: the day target is the scheduler's planned complete sets of that day (not a fixed 30)
@@ -582,13 +627,15 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         else:
             daytxt = f"from {sd:%a %d-%b-%Y}"
         wtag = plan_method
-        name = (f"{stem}_{wtag}-{nest_method}" if mode == 'auto' else f"{stem}_{per_day}{'sets' if mode == 'sets' else 'sheets'}") + ('_nest' if nesting else '')
+        name = (f"{stem}_{wtag}-{nest_method}{build_days_tag(build_days)}" if mode == 'auto' else f"{stem}_{per_day}{'sets' if mode == 'sets' else 'sheets'}") + ('_nest' if nesting else '')
         env = dict(os.environ, PLAN_NAME=name, PLAN_DAYTXT=daytxt, NEST='1' if nesting else '0',
                    PULL_AHEAD='1' if nesting else '0', PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
                    PYTHONHASHSEED='0')   # same inputs = same plan: ties between MOs of equal length were broken by the string hash
         env.pop('SHEETS_PER_DAY', None)
         for k_ in ('NEST_MODE', 'NEST_EDGE', 'REPEAT_EXTRA_MAX'): env.pop(k_, None)
         if nesting: env.update(nenv)                   # D080: the nesting method's engine switches (env > nest_settings.json)
+        if nesting and not os.environ.get('NEST_CACHE'):
+            os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
         env['NEST_METHOD'] = nest_method               # D081: the preview build's rough nest uses the same method
         if mode == 'sheets':
             env['SHEETS_PER_DAY'] = str(per_day)
@@ -598,7 +645,8 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
                        start_date=start_date, priority_first=first, nesting=bool(nesting), plan_name=name, day_text=daytxt,
                        runner_source=os.path.relpath(src_dir, cfg['library_root']), created=now.isoformat(timespec='seconds'),
                        demand_id=did, lead_days=lead_days, sheet=sheet, per_day_units=per_day_units, nest_vals=nest_vals,
-                       plan_method=plan_method, nest_method=nest_method, nest_env=nenv if nesting else None),
+                       plan_method=plan_method, nest_method=nest_method, nest_env=nenv if nesting else None, build_days=build_days,
+                       snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None),
                   open(os.path.join(folder, 'app_run_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
         # rolling carry-over (Beda 03-12): open units of older plans. A failure stops the build (a plan without its
         # backlog would lose units); Generate nesting reuses the preview's files and pinned scheduler (audit 03-12)
@@ -637,6 +685,15 @@ def _sha(p):
     return hashlib.sha256(open(p, 'rb').read()).hexdigest() if p and os.path.exists(p) else None
 
 
+def _same_days(preview_sched, own_sched):
+    """D082: every day of the nested build is scheduled exactly as in its preview (a nesting range = some of its days)"""
+    try:
+        pv, own = json.load(open(preview_sched, encoding='utf-8')), json.load(open(own_sched, encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+    return bool(own) and all(d in pv and pv[d] == own[d] for d in own)
+
+
 def finish_status(rc, xl, ck, log, preview_sched=None, own_sched=None):
     """-> (status, error, release line) of a finished build (audit 03-12: a release check that stopped left 'done').
     done = plan file + a release verdict that is OK; release_failed = the verdict is not OK, or the check gave none;
@@ -651,7 +708,7 @@ def finish_status(rc, xl, ck, log, preview_sched=None, own_sched=None):
         return 'release_failed', f'the release check gave no verdict: {tail}', ''
     if 'OK' not in rel or 'BLOCKED' in rel:
         return 'release_failed', rel, rel
-    if preview_sched and _sha(preview_sched) and _sha(own_sched) != _sha(preview_sched):
+    if preview_sched and _sha(preview_sched) and not _same_days(preview_sched, own_sched):
         return 'release_failed', 'the nested plan is not scheduled like its preview (same inputs must give the same days)', rel
     return 'done', '', rel
 
@@ -671,6 +728,11 @@ def accept_plan(cfg, rel, conn):
     p = json.load(open(pj, encoding='utf-8'))
     if not p.get('nesting'):
         raise ValueError('Generate nesting first: a plan without nesting is a preview and is never accepted')
+    if p.get('snapshot_from'):
+        # D082: several nested builds (day ranges) of one preview; their units are the same plan, so only one is accepted
+        for q in _siblings(cfg, p['snapshot_from'], p['run_id']):
+            if conn.execute('SELECT 1 FROM open_demand WHERE plan_id=? LIMIT 1', (q,)).fetchone():
+                raise ValueError(f'Plan {q} of the same preview is already accepted: its actual cuts cover these days too')
     if (p.get('mode') or 'auto') != 'auto':
         raise ValueError('Only a plan built by the scheduler (auto) can be accepted')
     m = re.fullmatch(r'Cutting_Plan_TX_(.+)\.xlsx', os.path.basename(xl))
@@ -680,6 +742,20 @@ def accept_plan(cfg, rel, conn):
         raise ValueError(f'The release check is not OK ({rel_line or "no check"})')
     src = (p.get('demand') or '') + (f" / {p['sheet']}" if p.get('sheet') else '')
     return backlog.after_release(conn, p['run_id'], folder, src)
+
+
+def _siblings(cfg, snap_rel, run_id):
+    """run ids of the other nested builds made from the same preview folder"""
+    root = os.path.join(cfg['library_root'], '90_Plans'); out = []
+    for n in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        f = os.path.join(root, n, 'app_run_params.json')
+        if not os.path.exists(f): continue
+        try:
+            q = json.load(open(f, encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if q.get('snapshot_from') == snap_rel and q.get('run_id') != run_id: out.append(q.get('run_id'))
+    return out
 
 
 def _accepted(cfg, rel):
@@ -727,10 +803,11 @@ def save_actuals(cfg, rel, cuts, conn):
     return backlog.set_actuals(conn, rid, cuts or [])
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days=None):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
-    Until the engine's nest_plan.py lands this is a full rebuild with NEST=1."""
+    Until the engine's nest_plan.py lands this is a full rebuild with NEST=1. days (D082) = ISO dates of the plan to
+    nest (default: every day the preview built); pull-ahead fills only from those days."""
     xl = os.path.join(cfg['library_root'], rel)
     if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
         raise FileNotFoundError(rel)
@@ -747,7 +824,15 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None):
     return start(cfg, p['demand_id'], p.get('mode') or 'auto', p.get('per_day'), p['start_date'], p.get('priority_first') or [], True,
                  p.get('weights') or 'balanced', p.get('tracker'), p.get('scenario'), nest_vals or p.get('nest_vals'), db_conn,
                  p.get('lead_days', 4), p.get('sheet'), p.get('per_day_units'), snapshot_from=os.path.dirname(xl),
-                 plan_method=p.get('plan_method'), nest_method=nest_method or p.get('nest_method'))
+                 plan_method=p.get('plan_method'), nest_method=nest_method or p.get('nest_method'),
+                 build_days=_nest_days(os.path.dirname(xl), p.get('build_days'), days))
+
+
+def _nest_days(folder, preview_days, days):
+    """D082 build days of a Generate nesting: the chosen dates, else every day the preview built"""
+    if days: return {'mode': 'dates', 'dates': list(days)}
+    if (preview_days or {}).get('mode') in (None, 'week'): return preview_days
+    return {'mode': 'dates', 'dates': [d for _, d in built_days(folder)]}
 
 
 # ---------------- one-day Excel ----------------

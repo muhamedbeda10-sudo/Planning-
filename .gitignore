@@ -30,3 +30,4 @@ __pycache__/
 97_App/web/tsconfig.tsbuildinfo
 .DS_Store
 97_App/engine/plan_build/plan/nest_cache/
+97_App/data/nest_cache/
