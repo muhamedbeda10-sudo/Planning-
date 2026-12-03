@@ -15,7 +15,8 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
   `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
 - **UI** `web/` (Next.js static export, design + components from Beda's repo, read-only reference clone in
   `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/` (the v1 page in `static/` is shown only when `web/out` was never built; no second UI).
-  Portable Node in `tools/node` (`tools/get_node.ps1`).
+  Portable Node in `tools/node` (`tools/get_node.ps1`). Checks in `web/`: `npm run typecheck`, `npm run lint`, `npm test`
+  (node --test, Node 22.18+; no test library).
 
 ## Screens (one workflow, Beda 03-12: no duplicate screens)
 1. **New plan**: demand file -> objective, dates, day limit, priority -> the **preview** builds by itself (scheduler, no
