@@ -242,7 +242,7 @@ def expected_sheets(parts, SW, SH, U):
 def _row(lib, r, t):
     g = group_of(r); s_ = lib.shape(r, g)
     return dict(rid=int(r.rid), model=r.model, so=r.so, mo=r.mo, assy=r.assy, grp=g, part=r.part, units=int(r.units), qty=int(r.qty),
-                sheets=float(r.sheets), filler=is_filler(g, t), pull_from=r.pull_from, **s_)
+                sheets=float(r.sheets), filler=is_filler(g, t), pull_from=r.pull_from, thk=float(t), **s_)
 
 
 def _finish(bk):

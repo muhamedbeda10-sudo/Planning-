@@ -36,7 +36,7 @@ A sheet layout the operator really cut in CypNest for a model and thickness: whi
 _Avoid_: old nest, template
 
 **Pattern library**:
-All **Operator patterns** kept by model, thickness and **Sheet size**, used as the starting point when the same or a similar model is nested again.
+All **Operator patterns**, found by **Sheet size** and thickness. A pattern is reused as it is when all its pieces are the same parts (same size and shape, any model) as parts to be cut now; for a new model the nearest model's pattern is the target to match.
 _Avoid_: nest library (that name is the index of operator nest files)
 
 **Filler**:

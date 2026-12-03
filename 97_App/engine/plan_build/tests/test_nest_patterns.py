@@ -42,7 +42,6 @@ class Cover(unittest.TestCase):
         self.assertEqual(NP.cover(self.rows(6), 1500, 3000, 3.0, 0.0, p)[0], [])                 # another sheet size
         self.assertEqual(NP.cover(self.rows(6), 1220, 2440, 3.0, 0.0, '/nonexistent.json.gz')[0], [])
 
-
     def test_mirror_is_not_reused(self):
         # an L-shaped part: the operator cut the right hand, the block has the left hand (same bbox and area)
         L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
@@ -57,8 +56,12 @@ class Cover(unittest.TestCase):
         self.assertLess(bins[0].placed[0].geom.symmetric_difference(Polygon([[x + 10, y + 10] for x, y in L_])).area, 1.0)
 
     def test_plan_size_is_cut(self):
-        # the operator cut the plate 1190 long (old drawing); the plan says 1200: our 1200 plate is placed, not 1190
-        op = dict(GOOD, id='op#S', pieces=[dict(p, bw=1190, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
+        # the operator's plate is 1199.5 long (DXF rounding); the plan says 1200: our 1200 plate is placed, not 1199.5;
+        # a plate 10 mm shorter (old drawing) is another part: not reused (D103: same part, same size)
+        old = dict(GOOD, id='op#O', pieces=[dict(p, bw=1190, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
+                                             for i, p in enumerate(GOOD['pieces'])])
+        self.assertEqual(NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([old]))[0], [])
+        op = dict(GOOD, id='op#S', pieces=[dict(p, bw=1199.5, area=1199.5 * 780, outer=_rect(10, 5 + 800 * i, 1199.5, 780))
                                             for i, p in enumerate(GOOD['pieces'])])
         bins = NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([op]))[0]
         self.assertEqual(len(bins), 1)
@@ -66,14 +69,23 @@ class Cover(unittest.TestCase):
         self.assertAlmostEqual(max(x1 - x0, y1 - y0), 1200.0, places=1)
 
     def test_piece_matching_two_rows(self):
-        # piece A fits rows 1 and 2, piece B only row 1 (review 03-12: _need and _sheet assigned differently -> crash)
+        # piece A fits rows 1 and 2, piece B only row 1 (review 03-12: one assignment for the count and the sheet)
         R = pd.DataFrame([dict(rid=1, L=1200.0, W=780.0, area=1200.0 * 780, qty=1, units=1, outline=None),
-                          dict(rid=2, L=1190.0, W=780.0, area=1190.0 * 780, qty=5, units=5, outline=None)])
-        op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], bw=1195, area=1195 * 780, outer=_rect(10, 5, 1195, 780)),
-                                           dict(GOOD['pieces'][1], bw=1210, area=1210 * 780, outer=_rect(5, 805, 1210, 780))])
+                          dict(rid=2, L=1199.2, W=780.0, area=1199.2 * 780, qty=5, units=5, outline=None)])
+        op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], bw=1199.6, area=1199.6 * 780, outer=_rect(10, 5, 1199.6, 780)),
+                                           dict(GOOD['pieces'][1], bw=1200.5, area=1200.5 * 780, outer=_rect(10, 805, 1200.5, 780))])
         bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
         self.assertEqual(NP.programs_in(bins), ['op#2 x1'])
         self.assertEqual(sorted(int(p.key) for p in bins[0].placed), [1, 2])
+
+    def test_thickness_and_switch(self):
+        p = _file([dict(GOOD, thk=3.0)])
+        R5 = self.rows(6).assign(thk=5.0)
+        self.assertEqual(NP.cover(R5, 1220, 2440, 3.0, 0.0, p)[0], [])                         # a 3 mm program, 5 mm block
+        self.assertEqual(len(NP.cover(R5.assign(thk=3.0), 1220, 2440, 3.0, 0.0, p)[0]), 2)
+        on = NP.ON; NP.ON = False                                                              # NR36 = 0: off
+        try: self.assertEqual(NP.cover(R5.assign(thk=3.0), 1220, 2440, 3.0, 0.0, p)[0], [])
+        finally: NP.ON = on
 
 
 if __name__ == '__main__':
