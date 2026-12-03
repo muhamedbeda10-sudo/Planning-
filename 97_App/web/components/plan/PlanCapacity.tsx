@@ -93,7 +93,7 @@ function CapacityBody({ cap }: { cap: Cap }) {
         </TableFrame>
       </SectionCard>
 
-      <SectionCard title="Day by day" description="Use of each resource per working day (load ÷ capacity)">
+      <SectionCard title="Capacity use per day" description="Use of each resource per working day (load ÷ capacity)">
         <TableFrame dense maxHeight="460px" label="Capacity use per day">
           <table aria-label="Capacity use per day">
             <thead>
@@ -140,7 +140,7 @@ function CapacityBody({ cap }: { cap: Cap }) {
 
       {cap.notes.length > 0 && cap.notes.map((n) => <Alert key={n} tone="warn">{n}</Alert>)}
       <p className="text-xs text-muted flex items-start gap-1.5"><Info size={12} className="mt-0.5 shrink-0" aria-hidden />
-        Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes on this tab.</p>
+        Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here.</p>
     </div>
   );
 }

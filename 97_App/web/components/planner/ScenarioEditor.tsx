@@ -54,15 +54,15 @@ function Block({ icon: I, title, hint, onAdd, addLabel, count, children }: {
   icon: typeof Siren; title: string; hint: string; onAdd: () => void; addLabel: string; count: number; children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border bg-surface">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b">
+    <div className="border-b last:border-b-0">
+      <div className="flex flex-wrap items-center gap-2 py-2">
         <I size={16} className="text-brand-ink" aria-hidden />
         <h4 className="font-bold text-sm">{title}</h4>
         {count > 0 && <span className="pill pill-brand">{count}</span>}
         <span className="text-xs text-muted">{hint}</span>
         <button type="button" className="btn btn-secondary btn-sm ms-auto" onClick={onAdd}><Plus size={14} aria-hidden />{addLabel}</button>
       </div>
-      {count > 0 && <div className="p-2">{children}</div>}
+      {count > 0 && <div className="pb-2">{children}</div>}
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function ScenarioEditor({ value, onChange, models, start, dayUnits }: { v
   const rm = <K extends keyof ScenarioDraft>(k: K, i: number) => set(k, value[k].filter((_, j) => j !== i) as ScenarioDraft[K]);
 
   return (
-    <div className="space-y-3">
+    <div>
       <datalist id="sim-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
 
       <Block icon={Siren} title="Urgent orders" hint="A new order added on top of the demand file" count={value.urgent.length} addLabel="Add order"

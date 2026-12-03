@@ -2,21 +2,16 @@
 
 import { CircleCheck, CircleX, ClipboardCheck, Download } from "lucide-react";
 import { urls, type Plan } from "@/lib/api";
-import { ReleaseBadge } from "@/components/Badge";
-import { EmptyState, Ltr, SectionCard } from "@/components/primitives";
+import { EmptyState } from "@/components/primitives";
 
-/** The plan's release check (release_check.txt), item by item, the failures first. */
+/** The plan's release check (release_check.txt), item by item, the failures first: the body of the dialog the
+ *  plan's release badge opens (components/plan/PlanView). */
 export function CheckList({ plan }: { plan: Plan }) {
   const c = plan.check;
-  if (!c.total) return <div className="card"><EmptyState icon={ClipboardCheck} warn title="No check file for this plan" hint="This plan was built without a release_check.txt next to it." /></div>;
+  if (!c.total) return <EmptyState icon={ClipboardCheck} warn title="No check file for this plan" hint="This plan was built without a release_check.txt next to it." />;
   const items = [...c.items].sort((a, b) => (a.status === b.status ? a.n - b.n : a.status === "FAIL" ? -1 : 1));
   return (
-    <SectionCard
-      icon={ClipboardCheck} tone={c.verdict && /OK/.test(c.verdict) ? 1 : 8}
-      title={<span className="inline-flex items-center gap-2">Release check <ReleaseBadge verdict={c.verdict} passed={c.passed} total={c.total} /></span>}
-      description={c.verdict ? <Ltr>{c.verdict}</Ltr> : undefined}
-      end={plan.check_path ? <a className="btn btn-secondary btn-sm" href={urls.download(plan.check_path)} download><Download size={14} aria-hidden />Check file</a> : undefined}
-    >
+    <div className="space-y-3">
       <ol className="divide-y border rounded-lg overflow-hidden" dir="ltr">
         {items.map((i) => (
           <li key={i.n} className={`flex gap-3 px-3 py-2.5 ${i.status === "FAIL" ? "bg-[color-mix(in_srgb,var(--bad-bg)_55%,transparent)]" : ""}`}>
@@ -29,6 +24,7 @@ export function CheckList({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ol>
-    </SectionCard>
+      {plan.check_path && <a className="btn btn-secondary btn-sm" href={urls.download(plan.check_path)} download><Download size={14} aria-hidden />Check file</a>}
+    </div>
   );
 }

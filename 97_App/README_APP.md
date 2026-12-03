@@ -23,10 +23,13 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
    nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage tried on the
    same inputs and the same backlog, then "Use in the plan" rebuilds the preview with it) -> **Generate nesting** (step 6:
    the same plan with drawings; it reuses the preview's backlog files and pinned scheduler, so the days are the same).
-2. **Plan** (Plans -> a plan): Overview, **Capacity** (library machines 02_Machines vs this plan: Bodor hours of the engine (= release check info) vs 22 h,
-   fin machine by kVA, Hegstar frame sets, units of each assembly vs the day limit; bottleneck; units outside the week),
-   Days, Nesting, Release check, **Accept**, **Actual cuts** (after the week: units really cut per Bom/SO/MO/assembly;
-   planned - cut = the next plan's backlog; the next plan is not built until they are entered).
+2. **Plan** (Plans -> a plan), three tabs (D112): **Overview** (sets and sheets per day, then the plan's **capacity**:
+   library machines 02_Machines vs this plan — Bodor hours of the engine (= release check info) vs 22 h, fin machine by
+   kVA, Hegstar frame sets, units of each assembly vs the day limit; bottleneck; units outside the week), **Days**,
+   **Nesting** (Generate nesting on top while the plan has none). The **release badge** in the bar opens the release
+   check; **Accept** is in the bar. **Actual cuts** (after the week: units really cut per Bom/SO/MO/assembly; planned -
+   cut = the next plan's backlog; the next plan is not built until they are entered) is a fourth tab only when the app
+   is not connected to Production Control (connected, the cuts are recorded there, D086; `?tab=actuals` still opens it).
 3. Dashboard, Library, Database (sync state, conflicts, audit log), Settings. `/simulate/` now opens New plan step 5.
 
 ## Audit fixes 03-12 (ATC_Planner_Full_Audit.pdf)
