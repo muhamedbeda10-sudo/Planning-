@@ -1,8 +1,10 @@
-"""D098 operator pattern library: an operator program whose pieces are in the block is reused (same shapes, any model);
-a program that breaks the edge is skipped; no file = no reuse. Usage: python tests/test_nest_patterns.py"""
+"""D098 operator pattern library: an operator program whose pieces are in the block is reused (same shapes, any model),
+with OUR part at the plan size at the operator's place; a program that breaks the edge, a mirrored or resized piece and
+a piece matching two rows are handled; no file = no reuse. Usage: python tests/test_nest_patterns.py"""
 import gzip, json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
 import pandas as pd
+from shapely.geometry import Polygon
 import nest_patterns as NP
 
 
@@ -23,7 +25,7 @@ BAD = dict(GOOD, id='op#0', util=99.0, pieces=[dict(GOOD['pieces'][0], outer=_re
 
 class Cover(unittest.TestCase):
     def rows(self, qty):
-        return pd.DataFrame([dict(rid=7, L=1200.0, W=780.0, area=1200.0 * 780, qty=qty, units=qty)])
+        return pd.DataFrame([dict(rid=7, L=1200.0, W=780.0, area=1200.0 * 780, qty=qty, units=qty, outline=None)])
 
     def test_reuse(self):
         p = _file([BAD, GOOD])
@@ -36,10 +38,43 @@ class Cover(unittest.TestCase):
 
     def test_other_shape_or_no_file(self):
         p = _file([GOOD])
-        R = pd.DataFrame([dict(rid=1, L=1200.0, W=700.0, area=1200.0 * 700, qty=6, units=6)])   # another plate
+        R = pd.DataFrame([dict(rid=1, L=1200.0, W=700.0, area=1200.0 * 700, qty=6, units=6, outline=None)])   # another plate
         self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, p)[0], [])
         self.assertEqual(NP.cover(self.rows(6), 1500, 3000, 3.0, 0.0, p)[0], [])                 # another sheet size
         self.assertEqual(NP.cover(self.rows(6), 1220, 2440, 3.0, 0.0, '/nonexistent.json.gz')[0], [])
+
+
+    def test_mirror_is_not_reused(self):
+        # an L-shaped part: the operator cut the right hand, the block has the left hand (same bbox and area)
+        L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
+        M_ = [[600 - x, y] for x, y in L_][::-1]
+        op = lambda pts: dict(id='op#L', W=1220, H=2440, plan=1, util=50.0, pieces=[
+            dict(name='L', area=Polygon(pts).area, bw=600, bh=700, outer=[[x + 10, y + 10] for x, y in pts], holes=[])])
+        O = {'left': dict(outer=L_, holes=[])}
+        R = pd.DataFrame([dict(rid=3, L=700.0, W=600.0, area=Polygon(L_).area, qty=2, units=2, outline='left')])
+        self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op(M_)]), O)[0], [])        # other hand: no reuse
+        bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op(L_)]), O)[0]                       # same hand: reused
+        self.assertEqual(len(bins), 2)
+        self.assertLess(bins[0].placed[0].geom.symmetric_difference(Polygon([[x + 10, y + 10] for x, y in L_])).area, 1.0)
+
+    def test_plan_size_is_cut(self):
+        # the operator cut the plate 1190 long (old drawing); the plan says 1200: our 1200 plate is placed, not 1190
+        op = dict(GOOD, id='op#S', pieces=[dict(p, bw=1190, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
+                                            for i, p in enumerate(GOOD['pieces'])])
+        bins = NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([op]))[0]
+        self.assertEqual(len(bins), 1)
+        x0, y0, x1, y1 = bins[0].placed[0].geom.bounds
+        self.assertAlmostEqual(max(x1 - x0, y1 - y0), 1200.0, places=1)
+
+    def test_piece_matching_two_rows(self):
+        # piece A fits rows 1 and 2, piece B only row 1 (review 03-12: _need and _sheet assigned differently -> crash)
+        R = pd.DataFrame([dict(rid=1, L=1200.0, W=780.0, area=1200.0 * 780, qty=1, units=1, outline=None),
+                          dict(rid=2, L=1190.0, W=780.0, area=1190.0 * 780, qty=5, units=5, outline=None)])
+        op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], bw=1195, area=1195 * 780, outer=_rect(10, 5, 1195, 780)),
+                                           dict(GOOD['pieces'][1], bw=1210, area=1210 * 780, outer=_rect(5, 805, 1210, 780))])
+        bins, left, used = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
+        self.assertEqual(used, ['op#2 x1'])
+        self.assertEqual(sorted(int(p.key) for p in bins[0].placed), [1, 2])
 
 
 if __name__ == '__main__':
