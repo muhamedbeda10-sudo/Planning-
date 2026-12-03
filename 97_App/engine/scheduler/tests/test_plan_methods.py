@@ -124,7 +124,7 @@ def plain_fill(P, order, pack):
 
 
 def fast_fill_is_the_plain_fill():
-    """D106: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
+    """D112: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
     on the order inside the groups the search moves (_segments)"""
     import random
     R = random.Random(1); n = 0
@@ -133,9 +133,9 @@ def fast_fill_is_the_plain_fill():
             orders = list(S.method_seeds(P).values()) + [P.method_order()]
             for _ in range(6): o = list(range(len(P.S))); R.shuffle(o); orders.append(o)
             for o in orders:
-                for pack in (None, False):
-                    want = plain_fill(P, o, m != 'as_file' if pack is None else pack)
-                    assert P.fill(o, pack) == want, (seed, prio, m, pack)
+                for pack in (True, False):
+                    assert P._fill_method(o, pack) == plain_fill(P, o, pack), (seed, prio, m, pack)
+                assert P.fill(o) == plain_fill(P, o, m != 'as_file'), (seed, prio, m)
                 fixed, segs = S._segments(P, o)
                 again = P.fill(fixed + [s for g in segs for c in g for s in c])
                 assert [sorted(x) for x in again] == [sorted(x) for x in P.fill(o)], (seed, prio, m, 'segments')
@@ -144,23 +144,24 @@ def fast_fill_is_the_plain_fill():
 
 
 def best_on_its_own_measure():
-    """Beda 03-12 (D106): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
+    """Beda 03-12 (D112): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
     methods, on every week and priority (laptop: least_scrap was 101.19 against 99.69) - whatever the search budget,
     because both pick from one pool that holds the other methods' plans; and the plan does not depend on the number of
     worker processes"""
-    budget, S.MAX_EVALS = S.MAX_EVALS, 40          # a short search: the rule must hold without a lucky long one
-    try:
-        for seed, prio, Ps in weeks(3):
-            res = {m: S.optimise(P, lambda *a: None, 1) for m, P in Ps.items()}
-            obj = {m: Ps[m].objectives(r['days']) for m, r in res.items()}
-            for m, k in (('complete_sets', 1), ('least_scrap', 2)):
-                assert obj[m][k] <= min(o[k] for o in obj.values()) + 1e-6, (seed, prio, m, {x: round(o[k], 3) for x, o in obj.items()})
-                S.hard_checks(Ps[m], res[m]['days'])
-    finally: S.MAX_EVALS = budget
-    O, rate = case(); sets = S.make_sets(O, {}, [], 4, True)          # worker processes: the full budget (a small week)
-    for m in ('complete_sets', 'least_scrap'):
-        P = S.Problem(sets, S.set_vectors(sets, rate), D0, S.weights_of({'plan_method': m}), method=m)
-        assert S.optimise(P, lambda *a: None, 1)['days'] == S.optimise(P, lambda *a: None, 2)['days'], (m, 'workers change the plan')
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import verify_plan as V
+    quiet = lambda *a: None
+    for seed, prio, Ps in weeks(3):
+        res = {m: S.optimise(P, quiet, 1, max_evals=40) for m, P in Ps.items()}    # a short search: no lucky long one
+        peers = {m: dict(obj=Ps[m].objectives(r['days'])) for m, r in res.items()}
+        for m in ('complete_sets', 'least_scrap'):
+            assert V.c_method(Ps[m], res[m]['days'], peers) == [], (seed, prio, m, V.c_method(Ps[m], res[m]['days'], peers))
+            S.hard_checks(Ps[m], res[m]['days'])
+            if seed == 0:          # searches stopped by the budget, in worker processes
+                assert S.optimise(Ps[m], quiet, 2, max_evals=40)['days'] == res[m]['days'], (prio, m, 'workers change the plan')
+    O, rate = case(); sets = S.make_sets(O, {}, [], 4, True)          # and searches that run to their end (a small week)
+    P = S.Problem(sets, S.set_vectors(sets, rate), D0, S.weights_of({'plan_method': 'least_scrap'}), method='least_scrap')
+    assert S.optimise(P, quiet, 1)['days'] == S.optimise(P, quiet, 2)['days'], 'workers change the plan'
     print('complete_sets / least_scrap best on their own measure, same plan with 1 or 2 workers: PASS')
 
 
@@ -185,7 +186,7 @@ def main():
         assert k['plan_method'] == m
         # no late unit where the capacity allows (this case has room)
         assert k['due_infeasible_sets'] == 0 and k['late_units'] == 0, (m, k['late_units'], k['due_infeasible_sets'])
-        assert run(m)['sched'] == r['sched'], (m, 'not deterministic')
+        if m not in S.METHOD_WEIGHTS: assert run(m)['sched'] == r['sched'], (m, 'not deterministic')   # the search: above
         print(f"{m:14s} days {k['days']}  late {k['late_units']}  issued {k['issued']}  waste {k['waste']}  avg set day {k['avg_set_day']}")
     # as_file: nothing earlier than needed -> its average set day is the latest; packed methods start day 1 full
     a, b = run('as_file')['kpis'], run('by_model')['kpis']
