@@ -15,7 +15,6 @@ import gzip, json, math, os
 from collections import Counter
 from shapely import affinity
 from shapely.geometry import Polygon
-import nest_engine as ne
 import clroot as _CLR
 
 PATH = os.environ.get('NEST_PATTERNS') or os.path.join(_CLR.CL, '10_TX_Library', 'nesting', 'patterns', 'tx_nest_patterns.json.gz')
@@ -55,81 +54,71 @@ def _axis(g):
 def _ours(row, outlines):
     """our part as cut: the library outline scaled to the plan size (D073) with its holes, else the L x W rectangle."""
     from nest_sparrow_adapter import _part
+    from nest_hybrid import solid
     o = outlines.get(row.get('outline')) if isinstance(row.get('outline'), str) else None
-    pt = _part(o, float(row['L']), float(row['W']), str(row['rid']))
-    return Polygon(pt.poly.exterior.coords, [h.exterior.coords for h in pt.holes]) if pt.holes else pt.poly
+    return solid(_part(o, float(row['L']), float(row['W']), str(row['rid'])))
 
 
-def _fit(q, pc):
-    """our part q laid on the operator's piece pc by a rotation (no mirror) -> that placed polygon, or None when the shapes
-    differ by more than SHAPE_REL of the piece's area."""
-    P = Polygon(pc['outer'], pc.get('holes') or []).buffer(0)
-    if P.is_empty or P.area <= 0: return None
-    a0, best = _axis(P) - _axis(q), None
-    for k in range(4):
-        g = affinity.rotate(q, a0 + 90 * k, origin='centroid')
-        g = affinity.translate(g, P.centroid.x - g.centroid.x, P.centroid.y - g.centroid.y)
-        d = g.symmetric_difference(P).area
-        if best is None or d < best[0] - 1e-6: best = (d, g)
-    return best[1] if best[0] <= SHAPE_REL * P.area else None
+_PIECE, _FIT = {}, {}      # per library piece (polygon, axis, centroid) / per piece x part: the placed polygon or None
 
 
-def _assign(prog, rows, left, match):
+def _fit(pc, row, outlines):
+    """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> that placed polygon, or None
+    when the shapes differ by more than SHAPE_REL of the piece's area. Memo for the life of the library (same inputs)."""
+    key = (id(pc), row.get('outline') if isinstance(row.get('outline'), str) else None, float(row['L']), float(row['W']))
+    if key in _FIT: return _FIT[key]
+    if id(pc) not in _PIECE:
+        P = Polygon(pc['outer'], pc.get('holes') or []).buffer(0)
+        _PIECE[id(pc)] = (P, _axis(P), P.centroid) if not P.is_empty and P.area > 0 else None
+    best = None
+    if _PIECE[id(pc)]:
+        P, aP, cP = _PIECE[id(pc)]; q = _ours(row, outlines); a0, c = aP - _axis(q), q.centroid
+        for k in range(4):
+            g = affinity.rotate(q, a0 + 90 * k, origin=c)
+            g = affinity.translate(g, cP.x - c.x, cP.y - c.y)      # rotation about the centroid keeps it in place
+            d = g.symmetric_difference(P).area
+            if best is None or d < best[0] - 1e-6: best = (d, g)
+        best = best[1] if best[0] <= SHAPE_REL * P.area else None
+    _FIT[key] = best
+    return best
+
+
+def _assign(prog, rows, left, outlines):
     """[(rid, placed polygon)] of one copy of prog, or None if a piece has no row left of its shape. A piece goes to the
     row of its shape with the most pieces left (then the lower rid)."""
+    if not all(any(_same(r, pc) for r in rows) for pc in prog['pieces']): return None     # cheap reject, no shapely
     need, out = Counter(), []
-    for i, pc in enumerate(prog['pieces']):
-        cand = [(int(r['rid']), g) for r in rows if left[int(r['rid'])] - need[int(r['rid'])] > 0
-                for g in [match(i, pc, r)] if g is not None]
+    for pc in prog['pieces']:
+        cand = []
+        for r in rows:
+            if left[r['rid']] - need[r['rid']] > 0 and _same(r, pc):
+                g = _fit(pc, r, outlines)
+                if g is not None: cand.append((r['rid'], g))
         if not cand: return None
         rid, g = min(cand, key=lambda c: (-(left[c[0]] - need[c[0]]), c[0]))
         need[rid] += 1; out.append((rid, g))
     return out
 
 
-def _sheet(prog, pieces, SW, SH, edge):
-    """one bin of prog: our part of each block row at the operator's place; .program names the program."""
-    from nest_sparrow_adapter import SBin
-    b = SBin(SW, SH, m=edge); b.program = prog['id']
-    for rid, g in pieces:
-        x0, y0, x1, y1 = g.bounds
-        b.put(rid, x0 - b.m, y0 - b.m, (x1 - x0) + ne.GAP, (y1 - y0) + ne.GAP, False); b.placed[-1].geom = g
-    b.program_n = len(b.placed)
-    return b
-
-
 def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
-    """-> (bins of the operator programs reused, {rid: pieces left for the engine}, [program ids used]).
-    R = block rows (rid, L, W, area, qty, outline); outlines = the library outlines (lib.O). Nothing reused ->
-    ([], all pieces, [])."""
+    """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id)
+    and .program_n (its piece count). R = block rows (rid, L, W, area, qty, outline); outlines = the library outlines
+    (lib.O). Nothing reused -> ([], all pieces)."""
     import copy
-    from nest_sparrow_adapter import check
-    rows = [r for r in R.to_dict('records') if int(r['qty']) > 0]
-    left = {int(r['rid']): int(r['qty']) for r in rows}
-    ours, fits = {}, {}
-
-    def match(i, pc, r):                         # our part of row r laid on piece pc, or None (memo per piece x row)
-        key = (id(pc), int(r['rid']))
-        if key not in fits:
-            g = None
-            if _same(r, pc):
-                if int(r['rid']) not in ours: ours[int(r['rid'])] = _ours(r, outlines or {})
-                g = _fit(ours[int(r['rid'])], pc)
-            fits[key] = g
-        return fits[key]
-
-    bins, used = [], []
+    from nest_sparrow_adapter import check, to_bin
+    rows = [dict(r, rid=int(r['rid'])) for r in R.to_dict('records') if int(r['qty']) > 0]
+    left = {r['rid']: int(r['qty']) for r in rows}
+    bins = []
     for prog in library(path).get((int(SW), int(SH)), []):
-        pieces = _assign(prog, rows, left, match)
+        pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
         need = Counter(rid for rid, _ in pieces)
-        n = min(left[k] // q for k, q in need.items())
-        one = _sheet(prog, pieces, SW, SH, edge)
+        one = to_bin(pieces, SW, SH, edge); one.program, one.program_n = prog['id'], len(pieces)
         if check([one], dict(need), gap, edge): continue    # outside the edge / overlap / not the gap
+        n = min(left[k] // q for k, q in need.items())
         bins += [copy.deepcopy(one) for _ in range(n)]
         for k, q in need.items(): left[k] -= q * n
-        used.append(f"{prog['id']} x{n}")
-    return bins, {k: v for k, v in left.items() if v > 0}, used
+    return bins, {k: v for k, v in left.items() if v > 0}
 
 
 def programs_in(bins):

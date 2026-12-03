@@ -29,10 +29,9 @@ class Cover(unittest.TestCase):
 
     def test_reuse(self):
         p = _file([BAD, GOOD])
-        bins, left, used = NP.cover(self.rows(7), 1220, 2440, 3.0, 0.0, p)
+        bins, left = NP.cover(self.rows(7), 1220, 2440, 3.0, 0.0, p)
         self.assertEqual(len(bins), 2)                     # 2 copies of the 3-plate program, BAD skipped (edge)
         self.assertEqual(left, {7: 1})                     # 1 plate left for the engine
-        self.assertEqual(used, ['op#1 x2'])
         self.assertTrue(all(int(pl.key) == 7 and pl.geom is not None for b in bins for pl in b.placed))
         self.assertEqual(NP.programs_in(bins + [object()]), ['op#1 x2'])     # engine sheets carry no program
 
@@ -72,8 +71,8 @@ class Cover(unittest.TestCase):
                           dict(rid=2, L=1190.0, W=780.0, area=1190.0 * 780, qty=5, units=5, outline=None)])
         op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], bw=1195, area=1195 * 780, outer=_rect(10, 5, 1195, 780)),
                                            dict(GOOD['pieces'][1], bw=1210, area=1210 * 780, outer=_rect(5, 805, 1210, 780))])
-        bins, left, used = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
-        self.assertEqual(used, ['op#2 x1'])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
+        self.assertEqual(NP.programs_in(bins), ['op#2 x1'])
         self.assertEqual(sorted(int(p.key) for p in bins[0].placed), [1, 2])
 
 

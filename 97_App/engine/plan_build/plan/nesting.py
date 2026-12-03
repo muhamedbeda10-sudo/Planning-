@@ -296,9 +296,9 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         ne.MARGIN = m0
     if sp is not None:                           # best of both, deterministic: fewer sheets wins, tie -> true shapes
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
-    if TRUE_SHAPES and not fast and not IN_LOOP:  # D098: the operator's own programs first, kept if no more sheets
+    if not fast:                                 # D098: the operator's own programs first, kept if no more sheets
         try:
-            bins = _patterns_first(lib, R, SW, SH, edge, lambda X: _solve(lib, d, X, SW, SH, edge, patterns=False), bins)
+            bins = _patterns_first(lib, d, R, SW, SH, edge, bins)
         except NM.NestTimeout:                   # D102: no load-dependent choice: the engine nest stays, flagged (-> Review)
             note = (note + '; ' if note else '') + 'Nestbolt safety time limit in the operator pattern reuse (D102): re-run on an idle PC'
         except Exception as e:
@@ -321,33 +321,45 @@ def _sub(R, pcs, k):
     return S.reset_index(drop=True)
 
 
-def _solve(lib, d, S, SW, SH, edge, patterns=True):
-    """Same per-block rule as _nest: rectangles vs true shapes (hybrid), fewer sheets wins, tie -> true shapes; D098 the
-    operator's programs first when that needs no more sheets (patterns=True). Errors raise."""
-    def engine(X):
-        m0 = ne.MARGIN; ne.MARGIN = edge
-        try:
-            b = _rect(X, SW, SH); sp = None
-            if _want_sparrow(d, X, SW, SH, len(b)): sp = nsa.nest_rows(X, SW, SH, lib.O, _cfg(edge))
-        finally:
-            ne.MARGIN = m0
-        return sp if sp is not None and len(sp) <= len(b) else b
-    alone = engine(S)
-    return _patterns_first(lib, S, SW, SH, edge, engine, alone) if patterns and TRUE_SHAPES else alone
+def _nrect(S, SW, SH, edge):
+    """rectangle nest of rows S with the block's edge (ne.MARGIN restored)."""
+    m0 = ne.MARGIN; ne.MARGIN = edge
+    try: return _rect(S, SW, SH)
+    finally: ne.MARGIN = m0
+
+
+def _engine(lib, d, S, SW, SH, edge):
+    """Same per-block rule as _nest: rectangles vs true shapes (hybrid), fewer sheets wins, tie -> true shapes. Errors raise."""
+    b = _nrect(S, SW, SH, edge); sp = None
+    if _want_sparrow(d, S, SW, SH, len(b)): sp = nsa.nest_rows(S, SW, SH, lib.O, _cfg(edge))
+    return sp if sp is not None and len(sp) <= len(b) else b
+
+
+def _solve(lib, d, S, SW, SH, edge):
+    """_engine, with the D098 operator programs first when that needs no more sheets."""
+    return _patterns_first(lib, d, S, SW, SH, edge, _engine(lib, d, S, SW, SH, edge))
 
 
 def _covered(lib, R, SW, SH, edge):
-    """D098 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None)."""
-    pb, rest, _ = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O)
+    """D098 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None). Off with
+    rectangles only (no true shapes to cut) and inside the D039 loop."""
+    if not TRUE_SHAPES or IN_LOOP: return [], None
+    pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O)
     return pb, (_sub(R, rest, None) if rest else None)
 
 
-def _patterns_first(lib, R, SW, SH, edge, engine, alone):
-    """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by engine(rows), if that needs no
-    more sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv)."""
+def _can_win(pb, S, SW, SH, n_alone):
+    """the program sheets + an area lower bound of the rest can still need no more sheets than the engine alone."""
+    rest = 0 if S is None else math.ceil(float((S.area * S.qty).sum()) / (SW * SH) - 1e-6)
+    return len(pb) + rest <= n_alone
+
+
+def _patterns_first(lib, d, R, SW, SH, edge, alone):
+    """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by _engine, if that needs no more
+    sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv)."""
     pb, S = _covered(lib, R, SW, SH, edge)
-    if not pb: return alone
-    bins = pb + (engine(S) if S is not None else [])
+    if not pb or not _can_win(pb, S, SW, SH, len(alone)): return alone
+    bins = pb + (_engine(lib, d, S, SW, SH, edge) if S is not None else [])
     return bins if len(bins) <= len(alone) else alone
 
 
@@ -476,9 +488,7 @@ def _prefetch(lib, d, groups):
     for (mch, o_, mt, t, sz), blk in groups:
         SW, SH = [int(x) for x in sz.split('x')]
         R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
-        edge = _edge_for(R, SW, SH); m0 = ne.MARGIN; ne.MARGIN = edge
-        try: nr = len(_rect(R, SW, SH))
-        finally: ne.MARGIN = m0
+        edge = _edge_for(R, SW, SH); nr = len(_nrect(R, SW, SH, edge))
         frames = [(R, nr)]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
             rows = R.to_dict('records')
@@ -487,15 +497,11 @@ def _prefetch(lib, d, groups):
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
                 for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
-                    S = _sub(R, pcs, kk); m0 = ne.MARGIN; ne.MARGIN = edge
-                    try: frames.append((S, len(_rect(S, SW, SH))))
-                    finally: ne.MARGIN = m0
-        for S, _ in list(frames):                # D098: the rest after the operator programs is nested too (_patterns_first)
-            pb, S = _covered(lib, S, SW, SH, edge) if not IN_LOOP else ([], None)
-            if pb and S is not None:
-                m0 = ne.MARGIN; ne.MARGIN = edge
-                try: frames.append((S, len(_rect(S, SW, SH))))
-                finally: ne.MARGIN = m0
+                    S = _sub(R, pcs, kk); frames.append((S, len(_nrect(S, SW, SH, edge))))
+        for F, n_ in list(frames):               # D098: the rest after the operator programs, when _patterns_first will nest it
+            pb, S = _covered(lib, F, SW, SH, edge)
+            if pb and S is not None and _can_win(pb, S, SW, SH, n_):
+                frames.append((S, len(_nrect(S, SW, SH, edge))))
         for S, n_ in frames:
             if _want_sparrow(d, S, SW, SH, n_) and not nsa.cached(S, SW, SH, lib.O, _cfg(edge)):
                 pth = nsa._key(S, SW, SH, lib.O, _cfg(edge), nsa._hyb_ver() if ENGINE == 'hybrid' else None)[2]
