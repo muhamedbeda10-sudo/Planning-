@@ -50,7 +50,7 @@ def main():
         try:
             import pandas as pd, nest_preview as NV
             L = pd.read_pickle(os.path.join(PLAN, 'L.pkl')); lib = NV.N.Library(); sel = P.get('nest_method') or NV.NM.DEFAULT_NEST_METHOD
-            out['nest_preview'] = NV.preview(L, out['base']['sched'], sel, lib)
+            out['nest_preview'] = NV.preview(L, out['base']['sched'], sel, lib, rects=False)   # pictures: a plan's own preview only
             if NPV == 'all':
                 out['nest_compare'] = {m: (out['nest_preview']['totals'] if m == sel else NV.preview(L, out['base']['sched'], m, lib, keep_sheets=False)['totals'])
                                        for m in NV.METHODS}

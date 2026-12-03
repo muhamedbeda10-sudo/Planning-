@@ -123,12 +123,18 @@ export interface NestTotals {
   expected_gap: { sheets_over_bound: number; pct_over_bound: number; typical_pct: number; note: string };
 }
 export interface PreviewPart { model: string; assy: string; part: string; qty: number; pulled_from: string }
-export interface PreviewSheet { day: string; machine: string; mat: string; thk: number; size: string; n: number; of: number; layout: string; util: number; parts: PreviewPart[] }
+export interface PreviewSheet {
+  day: string; machine: string; mat: string; thk: number; size: string; n: number; of: number; layout: string; util: number; parts: PreviewPart[];
+  /** the pieces as rectangles [x, y, w, h, index in parts] (mm, origin bottom-left) for the sheet picture; missing on older previews */
+  rects?: [number, number, number, number, number][];
+}
 export interface PreviewBlock { day: string; machine: string; mat: string; thk: number; size: string; edge: number; layout: string; sheets: number; lower_bound: number; programs: number; pulled_pcs: number }
 /** D081 rough nesting preview of a plan (rectangles, no drawing) + D082 the days the plan built */
 export interface NestPreview {
   available: boolean; days: { day: string; date: string }[];
   method?: NestMethod; totals?: NestTotals; sheets?: PreviewSheet[]; blocks?: PreviewBlock[]; seconds?: number;
+  /** the sheets carry their piece rectangles (pictures); can_draw = an older preview whose pictures can still be drawn */
+  pictures?: boolean; can_draw?: boolean;
 }
 
 export interface RunStartBody {
@@ -300,6 +306,7 @@ export const api = {
   nestPlan: (path: string, nest_settings?: NestValues | null, nest_method?: NestMethod, days?: string[] | null) =>
     post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, nest_method, days: days ?? null }),
   planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
+  drawNestPreview: (path: string) => post<{ redrawn: boolean; sheets?: number }>("/api/plan/nest_preview/draw", { path }),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
   saveActuals: (path: string, cuts: ActualCut[]) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts }),
