@@ -15,7 +15,8 @@ from shapely.geometry import Polygon
 
 RXM = re.compile(r'(?<![\dA-Za-z])(\d{5})\s*[Ee]\s*(\d{1,2})\s*[Mm]\s*(\d{1,2})')
 CHORD = 0.2                                              # mm, max distance of an arc polyline from the true arc
-JOIN = 0.05                                              # mm, end points of open contours joined into one ring
+JOIN = 0.05                                              # mm, end points of open contours that are the same point
+JOIN_MAX = 5.0                                           # mm, largest gap closed between the contours of one outline
 EXACT = 0.02                                             # piece polygon area vs CypNest's stored part area
 
 
@@ -55,7 +56,7 @@ def contour(g):
         return True, [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
     if g[0] == 'P' and g[2]:
         pts, out = g[2], []
-        seg = len(pts) if g[1] else len(pts) - 1
+        seg = len(pts) if g[1] else len(pts) - 1           # g[1] = closed (flags bit 0, nsds.decode)
         for i in range(seg):
             nx = pts[(i + 1) % len(pts)]; out += _arc(pts[i][:2], nx[:2], pts[i][2])
         if not g[1]: out.append(pts[-1][:2])
@@ -67,43 +68,46 @@ def contour(g):
     return None
 
 
-def _near(a, b): return math.dist(a, b) <= JOIN
-
-
 def stitch(closed, chains):
-    """join open chains end to end (ends within JOIN mm, deterministic order) into rings; -> (rings, chains left open).
+    """join open chains end to end into rings, in a fixed order: the end of the running chain goes to the nearest free end
+    (its own start included) within JOIN mm; when nothing is that near, to the nearest within JOIN_MAX mm (operator
+    drawings leave gaps of a few mm between the contours of one outline). -> (rings, chains left open).
     Review 03-12: outlines drawn as several open LwPolylines / Lines lost their real outer ring."""
-    rings, left = list(closed), [list(c) for c in chains]
+    rings, left, open_ = list(closed), [list(c) for c in chains if len(c) > 1], []
     while left:
         cur = left.pop(0)
-        while not (len(cur) > 2 and _near(cur[0], cur[-1])):
-            k = next((i for i, c in enumerate(left) if _near(cur[-1], c[0]) or _near(cur[-1], c[-1])), None)
-            if k is None: break
-            c = left.pop(k); cur += (c if _near(cur[-1], c[0]) else c[::-1])[1:]
-        if len(cur) > 2 and _near(cur[0], cur[-1]): rings.append(cur[:-1])
-        else: return rings, [cur] + left
-    return rings, []
+        while True:
+            ends = sorted((math.dist(cur[-1], c[e]), i, e) for i, c in enumerate(left) for e in (0, -1))
+            d0 = math.dist(cur[-1], cur[0]) if len(cur) > 2 else float('inf')
+            if d0 <= JOIN or (d0 <= JOIN_MAX and (not ends or ends[0][0] > d0)): rings.append(cur); break
+            if not ends or ends[0][0] > JOIN_MAX: open_.append(cur); break
+            _, i, e = ends[0]; c = left.pop(i); cur += c if e == 0 else c[::-1]
+    return rings, open_
 
 
-def piece_shape(rings, area):
-    """rings of one part -> (outer, holes, exact). outer = the biggest ring not inside another; holes = rings directly inside
-    it (depth 1; islands inside holes and duplicate contours dropped). exact = the polygon area is within EXACT of CypNest's
-    stored part area (a piece that is not exact is never reused: nest_patterns)."""
+def piece_shapes(rings, area):
+    """rings of one CypNest part -> ([(outer, holes)], exact). Even-odd nesting: a ring inside no other ring is an outer,
+    the rings directly inside it are its holes, and a ring inside a hole is another piece (the operator draws the parts
+    cut inside a top plate hole into the plate's drawing) with its own holes. Duplicate contours are dropped. exact = the
+    pieces' total area is within EXACT of CypNest's stored part area (a program with a piece that is not exact is never
+    reused: nest_patterns)."""
     P, seen = [], set()
     for r in rings:
         g = Polygon(r).buffer(0)
         if g.is_empty or g.area < 1e-6: continue
         if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda x: x.area)
         sig = tuple(round(v, 1) for v in g.bounds) + (round(g.area, 0),)
-        if sig not in seen: seen.add(sig); P.append((g, r))
-    if not P: return None
-    P.sort(key=lambda t: -t[0].area)
-    depth = [sum(1 for h, _ in P[:i] if h.contains(g.representative_point())) for i, (g, _) in enumerate(P)]
-    outer = P[0]
-    holes = [list(g.exterior.coords[:-1]) for g, d in zip((g for g, _ in P), depth) if d == 1 and outer[0].contains(g.representative_point())]
-    poly = Polygon(outer[0].exterior.coords, holes).buffer(0)
-    exact = area > 0 and abs(poly.area - area) <= EXACT * area
-    return [tuple(c) for c in outer[0].exterior.coords[:-1]], holes, exact
+        if sig not in seen: seen.add(sig); P.append(Polygon(g.exterior.coords))
+    P.sort(key=lambda g: (-g.area, g.bounds))
+    inside = [[j for j in range(i) if P[j].contains(g.representative_point())] for i, g in enumerate(P)]
+    out, total = [], 0.0
+    for i, g in enumerate(P):
+        if len(inside[i]) % 2: continue                    # odd depth: a hole of its parent
+        holes = [h for k, h in enumerate(P) if inside[k] and inside[k][-1] == i]
+        q = Polygon(g.exterior.coords, [h.exterior.coords for h in holes]).buffer(0)
+        total += q.area
+        out.append(([tuple(c) for c in g.exterior.coords[:-1]], [[tuple(c) for c in h.exterior.coords[:-1]] for h in holes], q.area))
+    return out, bool(out) and area > 0 and abs(total - area) <= EXACT * area
 
 
 def programs_of(path, rel):
@@ -126,14 +130,14 @@ def programs_of(path, rel):
                 if ct: (closed if ct[0] else chains).append([f(x, y) for x, y in ct[1]])
             rings, _ = stitch(closed, chains)                # chains left open (marking lines): not a cut contour
             p = part.get(s.get('PartHandle'), {})
-            sh = piece_shape(rings, float(p.get('area') or 0))
-            if sh is None: continue
-            outer, holes, exact = sh
-            xs = [x for x, _ in outer]; ys = [y for _, y in outer]
+            shapes, exact = piece_shapes(rings, float(p.get('area') or 0))
             rd = lambda rg: [[round(x, 1), round(y, 1)] for x, y in rg]
-            pcs.append(dict(name=p.get('name') or '', area=round(float(p.get('area') or Polygon(outer, holes).area), 1),
-                            bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer), holes=[rd(h) for h in holes],
-                            exact=bool(exact)))
+            for k, (outer, holes, a) in enumerate(shapes):   # k > 0: a part cut inside a hole of the first piece
+                xs = [x for x, _ in outer]; ys = [y for _, y in outer]
+                pcs.append(dict(name=(p.get('name') or '') + (f' /in hole {k}' if k else ''),
+                                area=round(float(p.get('area') or a) if len(shapes) == 1 else a, 1),
+                                bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer),
+                                holes=[rd(h) for h in holes], exact=exact))
         if pcs:
             out.append(dict(id=f"{rel}#{r['index']}", file=rel, idx=r['index'], models=models_in(rel), mat=mat, thk=thk,
                             W=round(W, 1), H=round(H, 1), plan=int(r['plan']), util=round(float(r['util'] or 0), 2), pieces=pcs))

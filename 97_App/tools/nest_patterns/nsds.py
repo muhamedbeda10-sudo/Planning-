@@ -34,8 +34,9 @@ def decode(name, body):
         cx, cy, r = struct.unpack_from('<ddd', body, off)
         return ('C', cx, cy, r)
     if name == 'LwPolyline':
-        # 8 bytes zero?, closed int, count int, then verts: idx int, int, x, y, bulge
-        closed, n = struct.unpack_from('<ii', body, 8)
+        # 8 bytes zero?, flags int (bit 0 = closed; 4 / 6 are open contours, review 03-12), count int, then verts:
+        # idx int, int, x, y, bulge
+        flags, n = struct.unpack_from('<ii', body, 8); closed = flags & 1
         pts = []
         p = 16
         for k in range(n):

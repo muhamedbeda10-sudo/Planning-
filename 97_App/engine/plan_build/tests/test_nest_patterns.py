@@ -97,24 +97,34 @@ class Builder(unittest.TestCase):
         cls.B, cls.N = build_patterns, nsds
 
     def test_open_polylines_make_one_outer(self):
-        # a 1026 x 955 plate drawn as 4 open polylines (one reversed) + a 40 x 40 closed hole
+        # a 1026 x 955 plate drawn as 4 open polylines (one reversed, 3 mm gaps between two of them) + a 40 x 40 closed
+        # hole + a stray marking line far away
         W, H = 1026.0, 955.0
-        chains = [[(0, 0), (W, 0)], [(W, H), (W, 0)], [(W, H), (0, H)], [(0, H), (0, 0)]]
+        chains = [[(0, 0), (W, 0)], [(W, H), (W, 3)], [(W, H), (0, H)], [(0, H), (0, 0)], [(5000, 0), (5000, 9)]]
         hole = [(100, 100), (140, 100), (140, 140), (100, 140)]
         rings, left = self.B.stitch([hole], chains)
-        self.assertEqual(left, [])
-        outer, holes, exact = self.B.piece_shape(rings, W * H - 1600)
-        self.assertAlmostEqual(Polygon(outer).area, W * H, places=0)
-        self.assertEqual(len(holes), 1); self.assertTrue(exact)
-        self.assertFalse(self.B.piece_shape([hole], W * H - 1600)[2])        # only the hole read: not exact, never reused
+        self.assertEqual(left, [[(5000, 0), (5000, 9)]])
+        shapes, exact = self.B.piece_shapes(rings, W * H - 1600)
+        self.assertEqual(len(shapes), 1); self.assertTrue(exact)
+        self.assertAlmostEqual(Polygon(shapes[0][0]).area, W * H, places=0); self.assertEqual(len(shapes[0][1]), 1)
+        self.assertFalse(self.B.piece_shapes([hole], W * H - 1600)[1])       # only the hole read: not exact, never reused
 
-    def test_island_and_duplicate_dropped(self):
+    def test_part_inside_a_hole_is_its_own_piece(self):
+        # the operator draws the parts cut inside a top plate hole into the plate's drawing (CypNest area = even-odd)
         outer = [(0, 0), (500, 0), (500, 500), (0, 500)]
         hole = [(100, 100), (400, 100), (400, 400), (100, 400)]
         island = [(200, 200), (300, 200), (300, 300), (200, 300)]
-        o, holes, exact = self.B.piece_shape([outer, hole, list(hole), island], 500 * 500 - 300 * 300)
-        self.assertEqual(len(holes), 1); self.assertTrue(exact)
-        self.assertTrue(Polygon(o, holes).is_valid)
+        pin = [(240, 240), (260, 240), (260, 260), (240, 260)]
+        shapes, exact = self.B.piece_shapes([outer, hole, list(hole), island, pin], 500 * 500 - 300 * 300 + 100 * 100 - 400)
+        self.assertTrue(exact); self.assertEqual(len(shapes), 2)
+        self.assertEqual([len(h) for _, h, _ in shapes], [1, 1])            # the duplicate hole is dropped
+        self.assertAlmostEqual(shapes[1][2], 100 * 100 - 400, places=0)
+        self.assertTrue(all(Polygon(o, h).is_valid for o, h, _ in shapes))
+
+    def test_polyline_flags(self):
+        import struct
+        body = lambda flags: struct.pack('<qii', 0, flags, 2) + b''.join(struct.pack('<idddi', k, x, y, 0.0, 0) for k, (x, y) in enumerate([(0, 0), (9, 0)]))
+        self.assertEqual([self.N.decode('LwPolyline', body(f))[1] for f in (0, 1, 4, 6)], [0, 1, 0, 0])   # 4 / 6 = open
 
     def test_line_and_bezier_decode(self):
         import struct
