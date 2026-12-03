@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Check, GitCompareArrows, Loader2, Shapes } from "lucide-react";
+import { BadgeCheck, Check, GitCompareArrows, Hourglass, Loader2, Shapes } from "lucide-react";
 import { api, type BacklogConflict, type NestMethod, type NestValues } from "@/lib/api";
 import { NEST_METHODS } from "@/components/planner/Methods";
 import { useApi } from "@/lib/useApi";
@@ -17,12 +17,17 @@ import { Modal } from "@/components/Modal";
  *  built before today, or already nested: that message is shown as it is. D082: nest all the plan's days or only the
  *  chosen ones (lighter run); pull-ahead fills only from the chosen days. D080: the nesting method (picked here when
  *  the page does not give one). */
-export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate nesting", className = "btn btn-secondary" }: { path: string; nestVals?: NestValues | null; nestMethod?: NestMethod; label?: string; className?: string }) {
+export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate nesting", className = "btn btn-secondary", run, onRun }: {
+  path: string; nestVals?: NestValues | null; nestMethod?: NestMethod; label?: string; className?: string;
+  /** The run this started, kept by the page when this is drawn in one of its tabs (it is forgotten with the tab otherwise). */
+  run?: string | null; onRun?: (runId: string) => void;
+}) {
   const nest = useApi(`nest:${path}`, () => api.nesting(path));
   const pv = useApi(`nprev:${path}`, () => api.planNestPreview(path));
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [started, setStarted] = useState<string | null>(null);
+  const [ownRun, setOwnRun] = useState<string | null>(null);
+  const started = run ?? ownRun;
   const [picked, setPicked] = useState<string[]>([]);          // [] = every day of the plan
   const [own, setOwn] = useState<NestMethod>(pv.data?.method ?? "repeat_fill");
   if (!nest.data || nest.data.available) return null;
@@ -35,7 +40,7 @@ export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate 
     try {
       const sub = picked.length && picked.length < days.length ? picked : null;
       const r = await api.nestPlan(path, nestVals ?? null, method, sub);
-      setStarted(r.run_id);
+      (onRun ?? setOwnRun)(r.run_id);
       toast(`Nesting started (${r.run_id})${sub ? ` for ${sub.length} day${sub.length > 1 ? "s" : ""}` : ""}. Follow it in the build log on New plan.`);
     } catch (e) { toast((e as Error).message, true); }
     setBusy(false);
@@ -66,14 +71,21 @@ export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate 
 
 /** Shown on a plan that has nesting and passed release. Accepting records the plan's open units as backlog for the
  *  next plan (server: 400 + message when it can't be accepted, 409 when already accepted). */
-export function AcceptPlan({ path, releaseOk, onAccepted }: { path: string; releaseOk: boolean; onAccepted?: () => void }) {
+export function AcceptPlan({ path, releaseOk, cutsHere = true, onAccepted }: {
+  path: string; releaseOk: boolean;
+  /** The actual cuts are typed in this app (its Actual cuts tab); false when Production Control records them (D086). */
+  cutsHere?: boolean;
+  onAccepted?: () => void;
+}) {
   const nest = useApi(`nest:${path}`, () => api.nesting(path));
   const act = useApi(`act:${path}`, () => api.planActuals(path));
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   if (act.data?.accepted) {
-    return <span className={`pill ${act.data.entered ? "pill-ok" : "pill-warn"}`} role="status"><BadgeCheck size={12} aria-hidden />{act.data.entered ? "Accepted · actual cuts entered" : "Accepted · actual cuts to enter"}</span>;
+    const pill = act.data.entered ? { tone: "pill-ok", Icon: BadgeCheck, short: "cuts in", cuts: "actual cuts entered" }
+      : { tone: "pill-warn", Icon: Hourglass, short: "cuts due", cuts: cutsHere ? "actual cuts to enter" : "actual cuts not recorded yet" };
+    return <span className={`pill ${pill.tone}`} role="status" title={`Accepted · ${pill.cuts}`}><pill.Icon size={12} aria-hidden />Accepted · {pill.short}</span>;
   }
   if (!releaseOk || !nest.data?.available) return null;
   const go = async () => {
@@ -81,7 +93,7 @@ export function AcceptPlan({ path, releaseOk, onAccepted }: { path: string; rele
     try {
       const r = await api.acceptPlan(path);
       setOpen(false); act.reload();
-      toast(`Plan accepted: ${r.recorded} rows recorded, ${r.carried} carried from backlog${r.conflicts ? `, ${r.conflicts} conflicts to decide` : ""}. After the week, enter the actual cuts.`);
+      toast(`Plan accepted: ${r.recorded} rows recorded, ${r.carried} carried from backlog${r.conflicts ? `, ${r.conflicts} conflicts to decide` : ""}.${cutsHere ? " After the week, enter the actual cuts." : ""}`);
       onAccepted?.();
     } catch (e) { toast((e as Error).message, true); setOpen(false); }
     setBusy(false);
@@ -101,7 +113,9 @@ export function AcceptPlan({ path, releaseOk, onAccepted }: { path: string; rele
           </>}>
           <div className="space-y-2 text-sm">
             <p>This plan becomes the one being cut. Its units are recorded as open.</p>
-            <p>After the week, enter the <b>actual cuts</b> (tab Actual cuts): what was not cut becomes <b>backlog</b>, and the next plan cuts it first. The next plan waits for these figures.</p>
+            {cutsHere
+              ? <p>After the week, enter the <b>actual cuts</b> (tab Actual cuts): what was not cut becomes <b>backlog</b>, and the next plan cuts it first. The next plan waits for these figures.</p>
+              : <p>The <b>actual cuts</b> are recorded on the machines in Production Control and arrive here by themselves: what was not cut becomes <b>backlog</b>, and the next plan cuts it first.</p>}
             <p className="text-muted">Recorded in the change history. A plan is accepted once.</p>
           </div>
         </Modal>
