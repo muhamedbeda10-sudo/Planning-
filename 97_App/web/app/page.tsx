@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, CalendarDays, Clock, FlaskConical, FolderKanban, History, Layers, Library, Package, Percent, PlusCircle, Shapes, TriangleAlert } from "lucide-react";
 import { api, type RunRow } from "@/lib/api";
-import { useApi } from "@/lib/useApi";
+import { useApi, usePoll } from "@/lib/useApi";
 import { fromEpoch, modeText, num, pct, planLabel, stamp } from "@/lib/format";
 import { dayStats, planHref, planKpis } from "@/lib/plan";
 import { ReleaseBadge, RunBadge } from "@/components/Badge";
@@ -20,6 +21,16 @@ export default function Dashboard() {
   const plan = useApi(latest ? `plan:${latest.path}` : null, () => api.plan(latest!.path));
   const nest = useApi(latest ? `nest:${latest.path}` : null, () => api.nesting(latest!.path));
   const runs = useApi("runs", api.runStatus);
+  // laptop test 03-12: a finished build kept showing "Running" until F5. Poll the builds (often while one runs, else
+  // now and then, so a build started in another tab shows up too); when a build ends, load the plans again.
+  const busy = !!runs.data && (runs.data.running || runs.data.runs.some((r) => r.status === "running"));
+  usePoll(runs.reload, busy ? 4000 : 20000, !!runs.data);
+  const wasBusy = useRef(busy);
+  const reloadPlans = plans.reload;
+  useEffect(() => {
+    if (wasBusy.current && !busy) reloadPlans();
+    wasBusy.current = busy;
+  }, [busy, reloadPlans]);
   const lastSim = useApi("lastsim", async () => {
     const ids = await api.sims();
     return ids.length ? api.simStatus(ids[0]) : null;
