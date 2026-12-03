@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftToLine, Database, FolderKanban, LayoutDashboard, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftToLine, Database, FolderKanban, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trapTab } from "@/components/Modal";
 import { api, BASE } from "@/lib/api";
@@ -20,9 +20,8 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Planning",
     items: [
-      { href: "/", label: "Home", icon: LayoutDashboard, hint: "Latest plan and its results" },
-      { href: "/plans/", label: "Plans", icon: FolderKanban, hint: "All plans built so far" },
-      { href: "/new/", label: "New plan", icon: PlusCircle, hint: "Build a plan from a demand file" },
+      { href: "/", label: "Plans", icon: FolderKanban, hint: "The latest plan in figures and every plan" },
+      { href: "/new/", label: "New plan", icon: PlusCircle, hint: "Build a plan from the week's plan" },
     ],
   },
   {
