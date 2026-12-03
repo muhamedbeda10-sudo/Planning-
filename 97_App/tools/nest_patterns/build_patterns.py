@@ -3,8 +3,8 @@
 
     python build_patterns.py <CypNest folder> <out.json.gz> [--root-label TX]
 
-Out: {"version": 1, "programs": [{id, file, idx, models, mat, thk, W, H, plan, util, pieces: [{name, area, bw, bh,
-outer [[x, y], ...], holes [[[x, y], ...]], exact}]}]} - W = short side, H = long side (x along the short side, as nesting.py
+Out: {"version": 2, "programs": [{id, file, idx, models, mat, thk, W, H, plan, util, pieces: [{name, area, bw, bh,
+outer [[x, y], ...], holes [[[x, y], ...]], exact, open}]}]} - W = short side, H = long side (x along the short side, as nesting.py
 bins); coordinates in mm, rounded to 0.1, arcs as polylines (chord error <= 0.2 mm). Same files -> same output (sorted
 paths, duplicate files by content hash skipped). Read-only on the CypNest folder."""
 import gzip, hashlib, json, math, os, re, sys, zipfile
@@ -17,6 +17,7 @@ RXM = re.compile(r'(?<![\dA-Za-z])(\d{5})\s*[Ee]\s*(\d{1,2})\s*[Mm]\s*(\d{1,2})'
 CHORD = 0.2                                              # mm, max distance of an arc polyline from the true arc
 JOIN = 0.05                                              # mm, end points of open contours that are the same point
 JOIN_MAX = 5.0                                           # mm, largest gap closed between the contours of one outline
+VERSION = 2                                              # file format: 2 = pieces carry `exact` (nest_patterns needs it)
 EXACT = 0.02                                             # tolerance of the polygon area vs CypNest's stored part area
 
 
@@ -40,8 +41,9 @@ def _arc(p0, p1, bulge):
 def _bezier(cp):
     """points of one cubic Bezier (end point excluded), chord error about CHORD."""
     (x0, y0), (x1, y1), (x2, y2), (x3, y3) = cp
-    c = math.hypot(x3 - x0, y3 - y0) or 1e-9
-    d = max(abs((x3 - x0) * (y0 - y) - (x0 - x) * (y3 - y0)) / c for x, y in ((x1, y1), (x2, y2)))
+    c = math.hypot(x3 - x0, y3 - y0)                      # a loop (start = end): distance from the start point instead
+    d = max((abs((x3 - x0) * (y0 - y) - (x0 - x) * (y3 - y0)) / c) if c > 1e-6 else math.hypot(x - x0, y - y0)
+            for x, y in ((x1, y1), (x2, y2)))
     n = 1 if d < CHORD else min(64, math.ceil(2 * math.sqrt(d / CHORD)))
     return [((1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3 * x3,
              (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3 * y3) for t in (k / n for k in range(n))]
@@ -100,10 +102,12 @@ def piece_shape(rings, area):
         if sig not in seen: seen.add(sig); P.append(Polygon(g.exterior.coords))
     if not P: return None
     P.sort(key=lambda g: (-g.area, g.bounds))
+    twin = lambda g: g.area >= 0.98 * P[0].area and all(abs(a - b) <= 1.0 for a, b in zip(g.bounds, P[0].bounds))
+    P = P[:1] + [g for g in P[1:] if not twin(g)]          # the outer contour drawn twice is not a hole
     inside = [[j for j in range(i) if P[j].contains(g.representative_point())] for i, g in enumerate(P)]
     holes = [h for k, h in enumerate(P) if inside[k] == [0]]
     net = Polygon(P[0].exterior.coords, [h.exterior.coords for h in holes]).buffer(0).area
-    exact = area > 0 and net - EXACT * area <= area <= P[0].area + EXACT * area
+    exact = bool(area > 0 and net - EXACT * area <= area <= P[0].area + EXACT * area)
     ring = lambda g: [tuple(c) for c in g.exterior.coords[:-1]]
     return ring(P[0]), [ring(h) for h in holes], exact
 
@@ -126,16 +130,14 @@ def programs_of(path, rel):
                 g = n.geom(c.get('Handle'))
                 ct = contour(g[0]) if g else None
                 if ct: (closed if ct[0] else chains).append([f(x, y) for x, y in ct[1]])
-            rings, _ = stitch(closed, chains)                # chains left open (marking lines): not a cut contour
+            rings, open_ = stitch(closed, chains)            # chains left open: marking lines, or an outline not closed
             p = part.get(s.get('PartHandle'), {})
-            sh = piece_shape(rings, float(p.get('area') or 0))
-            if sh is None: continue
-            outer, holes, exact = sh
-            xs = [x for x, _ in outer]; ys = [y for _, y in outer]
+            outer, holes, exact = piece_shape(rings, float(p.get('area') or 0)) or ([], [], False)
+            xs = [x for x, _ in outer] or [0]; ys = [y for _, y in outer] or [0]    # no ring read: kept, not exact
             rd = lambda rg: [[round(x, 1), round(y, 1)] for x, y in rg]
-            pcs.append(dict(name=p.get('name') or '', area=round(Polygon(outer, holes).buffer(0).area, 1),
+            pcs.append(dict(name=p.get('name') or '', area=round(Polygon(outer, holes).buffer(0).area, 1) if outer else 0.0,
                             bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer),
-                            holes=[rd(h) for h in holes], exact=exact))
+                            holes=[rd(h) for h in holes], exact=exact, open=len(open_)))
         if pcs:
             out.append(dict(id=f"{rel}#{r['index']}", file=rel, idx=r['index'], models=models_in(rel), mat=mat, thk=thk,
                             W=round(W, 1), H=round(H, 1), plan=int(r['plan']), util=round(float(r['util'] or 0), 2), pieces=pcs))
@@ -156,13 +158,15 @@ def main(root, dst):
         except Exception as e: errs.append(f'{rel}: {type(e).__name__}: {e}')
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     with gzip.open(dst, 'wt', encoding='utf-8', compresslevel=9) as fh:
-        fh.write(json.dumps(dict(version=1, source=os.path.basename(os.path.normpath(root)), files=len(seen), programs=progs,
+        fh.write(json.dumps(dict(version=VERSION, source=os.path.basename(os.path.normpath(root)), files=len(seen), programs=progs,
                                  errors=errs), separators=(',', ':'), sort_keys=True))
     pcs = [q for p in progs for q in p['pieces']]; bad = [p['id'] for p in progs if not all(q['exact'] for q in p['pieces'])]
     print(f'{len(files)} nsds, {len(seen)} unique, {len(progs)} programs, {sum(p["plan"] for p in progs)} sheets, {len(errs)} errors -> {dst}')
     print(f'{len(pcs)} pieces, {sum(not q["exact"] for q in pcs)} not exact (CypNest\'s part area not between the polygon\'s net and outer area) '
           f'in {len(bad)} programs: never reused')
     for b in bad[:10]: print('  not exact:', b)
+    print(f'{sum(not q["outer"] for q in pcs)} pieces with no outline read, {sum(q["open"] > 0 for q in pcs)} pieces with contours left open '
+          f'(marking lines or gaps > {JOIN_MAX:g} mm)')
     for e in errs[:10]: print('  ', e)
 
 

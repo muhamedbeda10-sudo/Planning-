@@ -25,6 +25,9 @@ def parse_geo(g, addr):
     body = blk[p:]
     return name, body
 
+MARK = b'\x10\x00\x02\x00'      # precedes every point of a Line / PolyBezier record
+
+
 def decode(name, body):
     if name == 'Circle':
         # int,int? then cx,cy,r
@@ -45,14 +48,17 @@ def decode(name, body):
         return ('P', closed, pts)
     if name == 'Line':
         # marker 0x00020010, x0, y0, marker, x1, y1 (review 03-12: 182 Line contours were not read)
+        if body[0:4] != MARK or body[20:24] != MARK: return ('?', name, body[:64].hex())
         x0, y0 = struct.unpack_from('<dd', body, 4); x1, y1 = struct.unpack_from('<dd', body, 24)
         return ('L', [(x0, y0), (x1, y1)])
     if name == 'PolyBezier':
         # 8 zero bytes, int, int, int n segments; each: int index, 4 control points (marker + x, y), int 0 (cubic)
         n = struct.unpack_from('<i', body, 16)[0]; p = 20; segs = []
+        if n < 1 or 20 + 88 * n > len(body): return ('?', name, body[:64].hex())       # another record layout
         for k in range(n):
             p += 4; cp = []
             for j in range(4):
+                if body[p:p + 4] != MARK: return ('?', name, body[:64].hex())
                 cp.append(struct.unpack_from('<dd', body, p + 4)); p += 20
             p += 4; segs.append(cp)
         return ('B', segs)
@@ -103,7 +109,8 @@ class Nsds:
         if not t or t[2] < 0: return None
         r = parse_geo(self.g, t[2])
         if not r: return None
-        return decode(*r), t[1]
+        try: return decode(*r), t[1]
+        except struct.error: return ('?', r[0], 'short record'), t[1]      # one bad record never loses the file
 
     def part_geom(self, part):
         out = []

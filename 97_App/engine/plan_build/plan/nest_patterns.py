@@ -11,9 +11,10 @@
 # contour is always the drawing's at the plan size. Each program is checked once (inside the sheet minus the block's
 # edge, gap NR01, no overlap: nest_sparrow_adapter.check) and skipped if it fails. The pieces left go to the engine as
 # before; nesting.py keeps the result only if it needs no more sheets than the engine alone.
+# A program with a piece whose outline the builder could not read right (piece `exact` false) is never reused.
 # Deterministic: programs in a fixed order (utilization, then id), pieces to rows by a fixed rule. No file or NR36 = 0:
 # no reuse.
-import gzip, json, math, os
+import gzip, json, math, os, sys
 from collections import Counter
 from shapely import affinity
 from shapely.geometry import Polygon
@@ -26,6 +27,7 @@ DIM_MM = NM.rule('pattern_size_mm', 1.0)              # NR37: bbox of the operat
 SHAPE_REL = NM.rule('pattern_shape_rel', 0.01)        # NR38: shape difference allowed, share of the piece's area
 AREA_REL = 0.03                                       # fast filter only (the shape check is stricter)
 THK_MM = 0.01
+FILE_VERSION = 2                                      # build_patterns.VERSION: pieces carry `exact`
 _LIB = {}
 
 
@@ -37,6 +39,9 @@ def library(path=None):
         if os.path.exists(path):
             with gzip.open(path, 'rt', encoding='utf-8') as f:
                 D = json.load(f)
+            if D.get('version') != FILE_VERSION:           # an older build read some outlines wrong: rebuild it
+                print(f'nest_patterns: {path} is version {D.get("version")}, needs {FILE_VERSION} (build_patterns.py): no reuse', file=sys.stderr)
+                D = {}
             for p in sorted(D.get('programs', []), key=lambda p: (-float(p.get('util') or 0), p['id'])):
                 if p.get('pieces'): lib.setdefault((round(p['W']), round(p['H'])), []).append(p)
         _LIB[path] = lib
@@ -122,7 +127,7 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     bins = []
     for prog in (library(path).get((int(SW), int(SH)), []) if ON else []):
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
-        if not all(pc.get('exact', True) for pc in prog['pieces']): continue     # a piece outline not read right: never reused
+        if not all(pc.get('exact') for pc in prog['pieces']): continue     # a piece outline not read right: never reused
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
         need = Counter(rid for rid, _ in pieces)

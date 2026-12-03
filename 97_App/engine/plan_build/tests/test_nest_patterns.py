@@ -13,13 +13,13 @@ def _rect(x, y, w, h): return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
 
 def _file(progs):
     d = tempfile.mkdtemp(); p = os.path.join(d, 'pat.json.gz')
-    with gzip.open(p, 'wt', encoding='utf-8') as f: json.dump(dict(version=1, programs=progs), f)
+    with gzip.open(p, 'wt', encoding='utf-8') as f: json.dump(dict(version=2, programs=progs), f)
     return p
 
 
 # the operator's program: 3 plates 1200 x 780 stacked on a 1220 x 2440 sheet, 3 mm edge
 GOOD = dict(id='op#1', W=1220, H=2440, plan=2, util=94.2, pieces=[
-    dict(name='plate', area=1200 * 780, bw=1200, bh=780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[]) for i in range(3)])
+    dict(name='plate', area=1200 * 780, bw=1200, bh=780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[], exact=True) for i in range(3)])
 BAD = dict(GOOD, id='op#0', util=99.0, pieces=[dict(GOOD['pieces'][0], outer=_rect(0, 0, 1200, 780))] * 3)   # inside the 3 mm edge
 
 
@@ -47,7 +47,7 @@ class Cover(unittest.TestCase):
         L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
         M_ = [[600 - x, y] for x, y in L_][::-1]
         op = lambda pts: dict(id='op#L', W=1220, H=2440, plan=1, util=50.0, pieces=[
-            dict(name='L', area=Polygon(pts).area, bw=600, bh=700, outer=[[x + 10, y + 10] for x, y in pts], holes=[])])
+            dict(name='L', area=Polygon(pts).area, bw=600, bh=700, outer=[[x + 10, y + 10] for x, y in pts], holes=[], exact=True)])
         O = {'left': dict(outer=L_, holes=[])}
         R = pd.DataFrame([dict(rid=3, L=700.0, W=600.0, area=Polygon(L_).area, qty=2, units=2, outline='left')])
         self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op(M_)]), O)[0], [])        # other hand: no reuse
@@ -141,6 +141,22 @@ class Builder(unittest.TestCase):
         bad = dict(GOOD, id='op#X', pieces=[dict(p, exact=(i > 0)) for i, p in enumerate(GOOD['pieces'])])
         R = pd.DataFrame([dict(rid=7, L=1200.0, W=780.0, area=1200.0 * 780, qty=6, units=6, outline=None)])
         self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([bad]))[0], [])
+        old = dict(GOOD, id='op#V1', pieces=[{k: v for k, v in p.items() if k != 'exact'} for p in GOOD['pieces']])
+        self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([old]))[0], [])       # no `exact` key: not trusted
+
+    def test_old_file_version_is_not_used(self):
+        import gzip as gz, json as js, tempfile as tf
+        p = os.path.join(tf.mkdtemp(), 'v1.json.gz')
+        with gz.open(p, 'wt', encoding='utf-8') as f: js.dump(dict(version=1, programs=[GOOD]), f)
+        self.assertEqual(NP.library(p), {})
+
+    def test_outer_drawn_twice_and_bezier_loop(self):
+        sq = [(0, 0), (500, 0), (500, 500), (0, 500)]
+        o, holes, exact = self.B.piece_shape([sq, [(0.06, 0), (500, 0), (500, 500), (0.06, 500)]], 250000)
+        self.assertEqual(holes, []); self.assertTrue(exact)
+        closed, pts = self.B.contour(('B', [[(0, 0), (50, 50), (-50, 50), (0, 0)]]))    # one cubic that returns to its start
+        self.assertGreater(len(pts), 4)
+        self.assertEqual(self.N.decode('Line', b'\0' * 40)[0], '?')                    # another record layout: not read
 
 
 if __name__ == '__main__':
