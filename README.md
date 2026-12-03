@@ -55,3 +55,14 @@ Rebuild the screens after a change in `97_App/web`: `97_App/tools/build_web.cmd`
 
 `.gitignore` keeps the factory data out of a repository: the database, uploads, plans and backups.
 Settings: `97_App/config.json` (all paths relative to `97_App`).
+
+## Server (Hostinger VPS, D083)
+
+The same app runs on the server in one container (`Dockerfile`), behind the login proxy (Authelia), so it is never
+open to the internet without a login. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`).
+
+- Volumes (survive a redeploy): `/app/97_App/data` (database, uploads, nest cache), `/app/90_Plans`, `/app/98_Backup`.
+- First start on an empty data volume: `atc.db` is created from `deploy/seed_atc.db` (the library, no plans or backlog).
+  To start from a PC's database instead, copy that `atc.db` into the data volume before the first start.
+- LibreOffice (headless) recalculates the plan Excel; Nestbolt (Linux x64) is downloaded during the image build.
+- Limit the container (for example 1.5 CPU, 4 GB) so a nesting run never slows Production-Control on the same server.
