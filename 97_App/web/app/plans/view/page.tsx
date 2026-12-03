@@ -12,7 +12,7 @@ function Inner() {
   const sp = useSearchParams();
   const path = sp.get("path");
   if (!path) {
-    return <EmptyState icon={FileQuestion} title="No plan selected" hint="Pick a plan from the plans list." action={<Link href="/plans/" className="btn btn-primary btn-sm">Plans</Link>} />;
+    return <EmptyState icon={FileQuestion} title="No plan selected" hint="Pick a plan from the plans list." action={<Link href="/" className="btn btn-primary btn-sm">Plans</Link>} />;
   }
   return <PlanView key={path} path={path} initialTab={sp.get("tab") ?? undefined} initialDay={sp.get("day") ?? undefined} />;
 }

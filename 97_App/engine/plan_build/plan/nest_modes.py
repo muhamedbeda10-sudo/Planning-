@@ -5,10 +5,10 @@
 #                    unit_repeat_K = the parts of K units of each unit type (same model + same parts per unit, any MO)
 #                                    nested once and that nest repeated units // K times (one cutting program); the units left
 #                                    over and the loose rows (pull-ahead rows, rows that are not whole units) in one mixed nest
-#                    unit_repeat_best = D091 (Beda 03-12): the kit size K (units per repeat kit) is searched per block, the one
+#                    unit_repeat_best = D097 (Beda 03-12): the kit size K (units per repeat kit) is searched per block, the one
 #                                    with the fewest sheets wins (then fewest programs, then the smaller K), as the operator
 #                                    cuts 3 units per 3 mm sheet or 3 units on two 5 mm sheets (kit_sizes / best_kit)
-#                    hybrid_repeat = hybrid, plus the best unit-repeat layout (D091 kit size search; was K = 1 and 2); taken when its
+#                    hybrid_repeat = hybrid, plus the best unit-repeat layout (D097 kit size search; was K = 1 and 2); taken when its
 #                                    sheets <= hybrid sheets + repeat_extra_max and it has fewer unique programs (or fewer
 #                                    sheets); otherwise hybrid
 #   repeat_extra_max sheets a repeat layout may add per block (machine / material / thk / sheet size / day) over the hybrid:
@@ -102,9 +102,9 @@ def limit_ok(n, base, lim):
 # D080 nesting METHODS (Beda 03-12): one fixed choice per plan, each = explicit engine switches (env of the build, applied by
 # the app runner; env beats nest_settings.json, nest_modes.settings order). edge = the plate margin of every block (mm): None =
 # library rule NR02 (3 mm, NR23 1.5 mm only for a block that needs it); 'NR23' = the operator's 1.5 mm on every block.
-#   operator    = pure unit-repeat like CypNest: the parts of K units (D091: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
-#                 edge NR02 3 mm like the operator (D094; was NR23 1.5 mm), no pull-ahead
-#   repeat_fill = unit-repeat (D091 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
+#   operator    = pure unit-repeat like CypNest: the parts of K units (D097: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
+#                 edge NR02 3 mm like the operator (D100; was NR23 1.5 mm), no pull-ahead
+#   repeat_fill = unit-repeat (D097 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
 #                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
 #                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
 #   hybrid      = full mixed D060 hybrid per block (fewest sheets), pull-ahead on
@@ -132,7 +132,7 @@ def method_env(method, rules=None):
     return env
 
 
-BEST = 'best'          # repeat_ks value: the kit size is searched per block (D091)
+BEST = 'best'          # repeat_ks value: the kit size is searched per block (D097)
 
 
 def repeat_ks(mode):
@@ -140,7 +140,7 @@ def repeat_ks(mode):
 
 
 def _kit_rule(param, default):
-    """D091 kit search rules NR32-NR34 of tx_nest_rules.csv (built-in default if the row is missing)."""
+    """D097 kit search rules NR32-NR34 of tx_nest_rules.csv (built-in default if the row is missing)."""
     import csv
     try:
         with open(os.path.join(NEST, 'tx_nest_rules.csv'), encoding='utf-8') as f:
@@ -161,7 +161,7 @@ def _sheets(n, unit_area, sheet_area, fill):
 
 
 def kit_sizes(unit_area, units, sheet_area, max_sheets=KIT_MAX_SHEETS, fill=KIT_FILL_MAX):
-    """D091: kit sizes K to try for `units` units of one unit type of `unit_area` each -> [(bound, K)] in the order to try:
+    """D097: kit sizes K to try for `units` units of one unit type of `unit_area` each -> [(bound, K)] in the order to try:
     bound = sheets of the repeat layout if every kit and the rest fill their sheets to `fill` (copies x kit sheets + rest
     sheets); lowest bound first, then the smaller K; one K per bound (the smallest: a bigger kit with the same bound only
     adds programs). K runs from 1 to the size whose pieces need `max_sheets` sheets, never above the units. A unit without
@@ -177,17 +177,17 @@ def kit_sizes(unit_area, units, sheet_area, max_sheets=KIT_MAX_SHEETS, fill=KIT_
 
 
 def kit_floor(unit_area, units, k, sheet_area):
-    """D091: sheets the kit copies of K units cannot go below (each copy on its own sheets, filled 100 %)."""
+    """D097: sheets the kit copies of K units cannot go below (each copy on its own sheets, filled 100 %)."""
     return (int(units) // k) * _sheets(k, unit_area, sheet_area, 1.0) if unit_area > 0 else 0
 
 
 def best_kit(cands):
-    """D091: fewest sheets, then fewest cutting programs, then the smaller kit. cands = [dict(k, sheets, programs)]."""
+    """D097: fewest sheets, then fewest cutting programs, then the smaller kit. cands = [dict(k, sheets, programs)]."""
     return min(cands, key=lambda c: (c['sheets'], c['programs'], c['k'])) if cands else None
 
 
 def kit_types(rows, area=None):
-    """D091: the unit types of a block -> [dict(model, units, ua = true area of one unit)], biggest (units x ua) first.
+    """D097: the unit types of a block -> [dict(model, units, ua = true area of one unit)], biggest (units x ua) first.
     rows = block rows (as plan_repeat) with their `area` (true area of one piece), or `area` = {rid: area}."""
     rows = [r if isinstance(r, dict) else r._asdict() for r in rows]
     area = area if area is not None else {int(r['rid']): r.get('area') for r in rows}
@@ -199,7 +199,7 @@ def kit_types(rows, area=None):
 
 
 def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=()):
-    """D091: the repeat layouts to nest for a block, in order -> (main unit type or None, [(k for plan_repeat, K main)]).
+    """D097: the repeat layouts to nest for a block, in order -> (main unit type or None, [(k for plan_repeat, K main)]).
     ks = repeat_ks of the mode: fixed K (unit_repeat_1 / _2) -> those K for every unit type; (BEST,) -> the main unit
     type (most units x unit area) takes its first `tries` K of kit_sizes and every other unit type its own first K of
     kit_sizes (lowest sheet bound), as {model: K}; then each K in `always` for every unit type (K = 1: one program each)."""
@@ -212,14 +212,14 @@ def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=()
 
 
 def search_opts(s, base_sheets):
-    """D091: kit search options of the nest settings `s` for a block whose hybrid needs base_sheets: hybrid_repeat weighs
+    """D097: kit search options of the nest settings `s` for a block whose hybrid needs base_sheets: hybrid_repeat weighs
     every layout up to the hybrid + repeat_extra_max (the same allowance as choose) and always K = 1 (one program)."""
     if s['nest_mode'] != 'hybrid_repeat': return {}
     return dict(cap=base_sheets + allowance(s['repeat_extra_max'], base_sheets), always=(1,))
 
 
 def search_kit(rows, sheet_area, layout, ks=(BEST,), area=None, cap=None, always=(), tries=KIT_TRIES):
-    """D091 kit size search of one block: the layouts of kit_plan in order; a searched K whose kit_floor is above `cap`
+    """D097 kit size search of one block: the layouts of kit_plan in order; a searched K whose kit_floor is above `cap`
     (default: the best layout found so far) is skipped (not nested), the next K is still tried. layout(k, k_main) -> dict(k, sheets, programs, ...) or None
     (that layout cannot be nested). -> (best_kit or None, [every layout nested, best first])."""
     main, plan = kit_plan(rows, sheet_area, ks, area, tries, always)
@@ -235,7 +235,7 @@ def search_kit(rows, sheet_area, layout, ks=(BEST,), area=None, cap=None, always
 
 # ------------------------------------------------------------------ unit kits
 def plan_repeat(rows, k):
-    """k = units per kit: one K for every unit type, or {model: K} (D091; a model not in it: 1).
+    """k = units per kit: one K for every unit type, or {model: K} (D097; a model not in it: 1).
     rows = iterable of dicts / namedtuples with rid, model, mo, units, qty, pull_from, assy, part (block rows).
     A unit = the rows of one model + MO + units count whose pieces are whole units (pull-ahead rows and rows that are not
     whole units are loose). Units of the same model with the same parts and pieces per unit are the same unit type, whatever

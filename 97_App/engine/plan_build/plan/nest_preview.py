@@ -3,9 +3,9 @@
 # compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (kit size K searched per block, D091), edge NR02 3 mm (D094), no pull-ahead
+#   operator    = unit-repeat kits (kit size K searched per block, D097), edge NR02 3 mm (D100), no pull-ahead
 #   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the later
-#                 days of the week: a model already on that sheet first, then fillers (D095 / NR31); pulled pieces leave their
+#                 days of the week: a model already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their
 #                 own day (that day's nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
 #   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
@@ -78,7 +78,7 @@ def _hybrid(R, SW, SH):
 
 
 def _repeat_layouts(R, SW, SH, opts=None):
-    """D091: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
+    """D097: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
     def layout(k, k_main):
         bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: N._rect(N._sub(R, pcs, kk), SW, SH), N._relabel)
         return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}),
@@ -101,7 +101,7 @@ def _nest_block(R, SW, SH, method, edge):
     try:
         if method == 'hybrid': return _hybrid(R, SW, SH), 'hybrid'
         if method in ('operator', 'repeat_fill'): return _repeat(R, SW, SH), 'repeat'
-        h = _hybrid(R, SW, SH)                                          # auto = hybrid_repeat, as the build (D091)
+        h = _hybrid(R, SW, SH)                                          # auto = hybrid_repeat, as the build (D097)
         s = dict(nest_mode='hybrid_repeat', repeat_extra_max=NM.NEST_METHODS['auto']['repeat_extra_max'], cut_path='off',
                  sheet_limit='none')
         base = dict(name='hybrid', sheets=len(h), programs=len({_sig(b) for b in h}), net_mm=None, bins=h)
@@ -113,7 +113,7 @@ def _nest_block(R, SW, SH, method, edge):
 
 def _pull(lib, bins, D, di, days, key, t, done):
     """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week; D rows
-    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D095) =
+    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D101) =
     a model already on that sheet first, then fillers on any sheet, nearest day first, bigger first; any = D045 (any model,
     nearest day first, bigger first). -> {rid: pcs} placed (rid = source row)."""
     mt, sz = key

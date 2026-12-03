@@ -1,4 +1,4 @@
-"""D091 kit size (Beda 03-12, Q2): the unit repeat chooses how many units one repeat kit holds, the size that needs the
+"""D097 kit size (Beda 03-12, Q2): the unit repeat chooses how many units one repeat kit holds, the size that needs the
 fewest sheets (the operator cuts 3 units per 3 mm sheet, 3 units on two 5 mm sheets). Block-level test with the rectangle
 engine (seconds, no Nestbolt). Usage: python tests/test_kit_size.py   (exit code 0 = pass)"""
 import os, sys, math, unittest

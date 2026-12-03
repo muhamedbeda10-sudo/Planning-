@@ -27,7 +27,7 @@ ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
 # D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 1.5 mm
 # only for a block with a part that does not fit the sheet with the NR02 edge (as the operator does, #140).
 EDGE_MIN = float(_NR['NR23']) if 'NR23' in _NR.index else ne.MARGIN
-# D080 nesting methods: NEST_EDGE = one plate margin for every block (method edge 'NR23'; none uses it since D094); never below NR23
+# D080 nesting methods: NEST_EDGE = one plate margin for every block (method edge 'NR23'; none uses it since D100); never below NR23
 if os.environ.get('NEST_EDGE', '').strip():
     _e = float(os.environ['NEST_EDGE'])
     if _e < EDGE_MIN - 1e-9: raise SystemExit(f'NEST_EDGE {_e} mm is below the library edge_min NR23 = {EDGE_MIN} mm')
@@ -88,7 +88,7 @@ _CAPJ = json.load(open('capacity.json', encoding='utf-8')) if os.path.exists('ca
 BODOR_MIN = 22 * 60 if _CAPJ.get('sched_mode') == 'legacy' else float('inf')
 # NR18 pull_horizon (D049, Beda 02-12): pull-ahead takes parts from the REST OF THE WEEK's plan ('week'), or from the next N days
 _PH = str(_NRP.get('pull_horizon', 'week')).strip().lower()
-# NR31 pull_scope (D095, Beda 03-12 'same model, then fillers only'): same_model_fillers = a sheet's free space takes later-day
+# NR31 pull_scope (D101, Beda 03-12 'same model, then fillers only'): same_model_fillers = a sheet's free space takes later-day
 # pieces of a model already on THAT sheet first, then fillers (is_filler) on any sheet; no other model (one model per sheet,
 # like the operator). any = the D045 order (standard/shared, same model, any other model).
 PULL_SCOPE = str(_NRP.get('pull_scope', 'same_model_fillers')).strip().lower()
@@ -362,7 +362,7 @@ def _measure(name, bins, R, lib, short):
 
 def _repeat(lib, d, R, SW, SH, edge, bins):
     """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts of the block (nest_modes.search_kit: fixed K of
-    unit_repeat_1 / _2, or D091 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts).
+    unit_repeat_1 / _2, or D097 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts).
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
     base = _measure('hybrid', bins, R, lib, short); err, solved = [], {}
@@ -375,7 +375,7 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
         return solved[key]
 
     def layout(k, k_main):
-        """k = units per kit (int, or {model: K} of the D091 search); k_main = the main unit type's K (its name)."""
+        """k = units per kit (int, or {model: K} of the D097 search); k_main = the main unit type's K (its name)."""
         name = f'unit_repeat_{k_main}'; P = NM.plan_repeat(rows, k)
         if not P['kits']: return None
         try:
@@ -428,7 +428,7 @@ def _want_sparrow(d, R, SW, SH, n_rect, fast=False):
     return not (SKIP_AT_BOUND and n_rect <= max(lb, 1))
 
 
-PREFETCH_KITS = 2      # D091: searched kit sizes per block solved ahead in parallel (unit_repeat_best; hybrid_repeat: all)
+PREFETCH_KITS = 2      # D097: searched kit sizes per block solved ahead in parallel (unit_repeat_best; hybrid_repeat: all)
 
 
 def _prefetch(lib, d, groups):
@@ -447,7 +447,7 @@ def _prefetch(lib, d, groups):
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
             rows = R.to_dict('records')
             _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()))
-            for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D091: as _repeat will nest them
+            for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D097: as _repeat will nest them
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
                 for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
@@ -505,7 +505,7 @@ def _final(net, drawn):
 def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     """D045 (Beda 01-12, replaces the 'last sheet only' part of D036): the FREE SPACE of every drawn sheet of the day
     (all blocks of that material + thk + sheet size, emptiest sheets first) takes parts of the same material + thk + sheet
-    size from the rest of the week (D049 / NR18). Which pieces (NR31 pull_scope, D095): same model on the same sheet first,
+    size from the rest of the week (D049 / NR18). Which pieces (NR31 pull_scope, D101): same model on the same sheet first,
     then fillers; or (any) standard/shared design, then the same models, then any other model, earlier day first; bigger parts first. A piece moves only if it fits in the free space, the day's sheets to issue do not go up
     (issue = max(ceil(net), drawn)), Bodor stays <= 22 h and its own day keeps >= its net area. Pulled pieces are a
     'pull-ahead from <day>' row, deducted from their own day."""
@@ -536,7 +536,7 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
 
 
 def pull_rank(model, grp, t, block_models, std=False):
-    """D095 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
+    """D101 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
     3 other model, 4 filler (lower first), or None = not pulled. same_model_fillers: a model of the block (2, only into a
     sheet that holds that model: needs_sheet) or a filler (4, any sheet, whatever its model); any: the D045 order 1 / 2 / 3."""
     if PULL_SCOPE == 'any': return 1 if std else (2 if model in block_models else 3)
@@ -544,7 +544,7 @@ def pull_rank(model, grp, t, block_models, std=False):
 
 
 def needs_sheet(rank):
-    """D095: a same-model pull goes only into a sheet that already holds that model (one model per sheet)."""
+    """D101: a same-model pull goes only into a sheet that already holds that model (one model per sheet)."""
     return rank == 2 and PULL_SCOPE != 'any'
 
 
@@ -563,7 +563,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
             nm_ = norm(re.sub(r'\s*\(\d+(?:\.\d+)?×\d+(?:\.\d+)?\)$', '', base_part(r.part)))
             k = pull_rank(r.model, g_, t, models, (r.model, r.assy, nm_) in STD)
             if k is None: continue
-            sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D095): same model first
+            sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D101): same model first
             key = (days.index(r.day), k) if PULL_SCOPE == 'any' else (k, days.index(r.day))
             cl.append((key + (-(sh['L'] * sh['W']), int(r.rid)), r, k, sh))
         for _, r, k, s_ in sorted(cl, key=lambda x: x[0]):
@@ -573,7 +573,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                 sh0 = float(W.at[i0, 'sheets']); share = sh0 / q0; mpp = float(W.at[i0, 'min'] or 0) / q0 if 'min' in W.columns else 0.0
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net_pc = float(W.at[i0, 'net']) / q0 if has_net else 0.0
                 order = sorted(range(len(bk['bins'])), key=lambda i: (bk['bins'][i].used(), i))
-                if needs_sheet(k):                   # D095: only the sheets that hold this model
+                if needs_sheet(k):                   # D101: only the sheets that hold this model
                     R_ = bk['rows']; mo_ = dict(zip(R_.rid.astype(int), R_.model)); fl_ = dict(zip(R_.rid.astype(int), R_.filler))
                     on_ = sheet_models(bk['bins'], lambda key: mo_.get(int(key)), lambda key: not fl_.get(int(key), True))
                     order = [i for i in order if r.model in on_[i]]
