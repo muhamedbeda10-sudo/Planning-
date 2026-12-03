@@ -288,6 +288,9 @@ class H(BaseHTTPRequestHandler):
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
                                                            by='Production Control (machine records)' if pc else 'Beda'))
+            if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.redraw_nest_preview(CFG, b['path']))
             if u.path == '/api/demand/main-app':    # D087 the week's plan from Production Control as a demand file
                 return self._send(200, runner.demand_from_main_app(CFG))
             if u.path == '/api/plan/accept':        # Beda accepts a nested, released plan: its open units become backlog

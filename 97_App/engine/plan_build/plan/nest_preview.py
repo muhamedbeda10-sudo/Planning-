@@ -129,8 +129,10 @@ def _pull(lib, bins, D, di, days, key, t, done):
     return got
 
 
-def preview(L, sched, method, lib=None, keep_sheets=True):
-    """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`."""
+def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
+    """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`; rects = the
+    piece rectangles per sheet for its picture (a plan's own preview; not needed by simulate / compare)."""
+    rects_on = keep_sheets and rects
     if method not in METHODS: raise ValueError(f'nest method {method!r}: not one of {METHODS}')
     lib = lib if isinstance(lib, _Lib) else _Lib(lib)
     D = day_rows(L, sched)
@@ -166,14 +168,18 @@ def preview(L, sched, method, lib=None, keep_sheets=True):
             for k, b in enumerate(bins, 1):
                 a = sum(area[int(p.key)] for p in b.placed); T['area'] += a
                 if not keep_sheets: continue
-                cont = {}
+                cont, idx, rects = {}, {}, []
                 for p in b.placed:
                     key = int(p.key); src = D.loc[-1 - key] if key < 0 else D.loc[key]
                     c = (src.model, src.assy, N.base_part(src.part), (src.day if key < 0 else ''))
                     cont[c] = cont.get(c, 0) + 1
-                sheets.append(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, n=k, of=len(bins), layout=lay,
-                                   util=round(a / sa * 100, 1),
-                                   parts=[dict(model=m, assy=a_, part=pt, qty=q, pulled_from=pf) for (m, a_, pt, pf), q in cont.items()]))
+                    # Beda 03-12 "I want pictures here": the rectangle of each piece (mm, sheet origin bottom-left) and
+                    # the index of its row in parts, so the screen can draw the sheet (a sketch, not the true shapes)
+                    if rects_on: rects.append([round(float(p.x)), round(float(p.y)), round(float(p.w)), round(float(p.h)), idx.setdefault(c, len(idx))])
+                sh = dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, n=k, of=len(bins), layout=lay, util=round(a / sa * 100, 1),
+                          parts=[dict(model=m, assy=a_, part=pt, qty=q, pulled_from=pf) for (m, a_, pt, pf), q in cont.items()])
+                if rects_on: sh['rects'] = rects
+                sheets.append(sh)
     scrap = 100.0 * (1 - T['area'] / T['sheet_area']) if T['sheet_area'] else 0.0
     gap = T['sheets'] - T['lower_bound']
     totals = dict(sheets=T['sheets'], lower_bound=T['lower_bound'], scrap_pct=round(scrap, 1), programs=T['programs'],
@@ -182,7 +188,7 @@ def preview(L, sched, method, lib=None, keep_sheets=True):
                                     typical_pct=TYPICAL_GAP_PCT,
                                     note=f"rectangles; the final true-shape nest is expected between {T['lower_bound']} (true-area bound) "
                                          f"and {T['sheets']} sheets, typically ~{TYPICAL_GAP_PCT:g}% fewer than this preview"))
-    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks)
+    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks, pictures=rects_on)
 
 
 def _one(a):
@@ -209,6 +215,7 @@ if __name__ == '__main__':          # run_thu.py (preview build): python nest_pr
     L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
     out = preview(L_, S_, sys.argv[3])
     out['seconds'] = round(time.time() - t0, 1)
-    json.dump(out, open(sys.argv[4], 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False, default=str)
+    with open(sys.argv[4], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
+        json.dump(out, f_, ensure_ascii=False, separators=(',', ':'), default=str)
     t = out['totals']; print(f"rough nesting preview ({sys.argv[3]}): {t['sheets']} sheets (true-area bound {t['lower_bound']}), "
                             f"scrap {t['scrap_pct']}%, {t['programs']} programs, {out['seconds']} s")

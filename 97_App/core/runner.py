@@ -17,6 +17,26 @@ _STATE = dict(run_id=None, proc=None, log=None, started=None, folder=None)
 _LOCK = threading.Lock()
 
 
+# ---------------- shared helpers ----------------
+def plan_file(cfg, rel):
+    """the absolute path of a plan Excel under 90_Plans (the one path gate of the plan calls), else FileNotFoundError"""
+    xl = os.path.join(cfg['library_root'], rel)
+    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
+        raise FileNotFoundError(rel)
+    return xl
+
+
+ENGINE_SWITCHES = ('NEST_MODE', 'NEST_EDGE', 'REPEAT_EXTRA_MAX', 'SHEETS_PER_DAY')   # only a nesting method / build sets these
+
+
+def engine_env(**extra):
+    """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
+    were broken by the string hash), and none of the app's own nesting switches leaking in"""
+    env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', **extra)
+    for k in ENGINE_SWITCHES: env.pop(k, None)
+    return env
+
+
 # ---------------- demand file ----------------
 def inbox():
     d = os.path.join(DATA_DIR, 'demand_inbox'); os.makedirs(d, exist_ok=True)
@@ -418,7 +438,7 @@ def pending_actuals():
 def _sim_proc(cfg, folder):
     lf = open(os.path.join(folder, 'sim.log'), 'w', encoding='utf-8')
     proc = subprocess.Popen([cfg['python'], '-u', os.path.join(cfg['scheduler_dir'], 'simulate.py'), folder], cwd=folder,
-                            env=dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0'), stdout=lf, stderr=subprocess.STDOUT,
+                            env=engine_env(), stdout=lf, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     threading.Thread(target=lambda: (proc.wait(), lf.close()), daemon=True).start()
     return proc
@@ -650,11 +670,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             daytxt = f"from {sd:%a %d-%b-%Y}"
         wtag = plan_method
         name = (f"{stem}_{wtag}-{nest_method}{build_days_tag(build_days)}" if mode == 'auto' else f"{stem}_{per_day}{'sets' if mode == 'sets' else 'sheets'}") + ('_nest' if nesting else '')
-        env = dict(os.environ, PLAN_NAME=name, PLAN_DAYTXT=daytxt, NEST='1' if nesting else '0',
-                   PULL_AHEAD='1' if nesting else '0', PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
-                   PYTHONHASHSEED='0')   # same inputs = same plan: ties between MOs of equal length were broken by the string hash
-        env.pop('SHEETS_PER_DAY', None)
-        for k_ in ('NEST_MODE', 'NEST_EDGE', 'REPEAT_EXTRA_MAX'): env.pop(k_, None)
+        env = engine_env(PLAN_NAME=name, PLAN_DAYTXT=daytxt, NEST='1' if nesting else '0', PULL_AHEAD='1' if nesting else '0')
         if nesting: env.update(nenv)                   # D080: the nesting method's engine switches (env > nest_settings.json)
         if nesting and not os.environ.get('NEST_CACHE'):
             os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
@@ -740,9 +756,7 @@ def accept_plan(cfg, rel, conn):
     Only an app plan WITH nesting whose release check is OK (a preview / scheduler-only build never records,
     whatever its release says). One accepted record per plan."""
     from . import backlog
-    xl = os.path.join(cfg['library_root'], rel)
-    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
-        raise FileNotFoundError(rel)
+    xl = plan_file(cfg, rel)
     folder = os.path.dirname(xl)
     pj = os.path.join(folder, 'app_run_params.json')
     if not os.path.exists(pj):
@@ -782,9 +796,7 @@ def _siblings(cfg, snap_rel, run_id):
 
 def _accepted(cfg, rel):
     """(plan folder, run id) of an app plan, from its Excel path"""
-    xl = os.path.join(cfg['library_root'], rel)
-    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
-        raise FileNotFoundError(rel)
+    xl = plan_file(cfg, rel)
     pj = os.path.join(os.path.dirname(xl), 'app_run_params.json')
     if not os.path.exists(pj):
         raise ValueError('Only a plan built by the app has actual cuts')
@@ -830,9 +842,7 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     Until the engine's nest_plan.py lands this is a full rebuild with NEST=1. days (D082) = ISO dates of the plan to
     nest (default: every day the preview built); pull-ahead fills only from those days."""
-    xl = os.path.join(cfg['library_root'], rel)
-    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
-        raise FileNotFoundError(rel)
+    xl = plan_file(cfg, rel)
     pj = os.path.join(os.path.dirname(xl), 'app_run_params.json')
     if not os.path.exists(pj):
         raise ValueError('This plan was not built by the app, so its inputs are unknown')
@@ -886,15 +896,72 @@ def day_excel(cfg, rel, day):
 
 
 # ---------------- D081 rough nesting preview of a built plan ----------------
+_REDRAW = threading.Lock()
+
+
+def _preview_inputs(folder):
+    pl = os.path.join(folder, '_run', 'plan')
+    return pl, all(os.path.exists(os.path.join(pl, n)) for n in ('L_rates.pkl', 'sched.json'))
+
+
+def redraw_nest_preview(cfg, rel):
+    """Beda 03-12 'pictures here': a preview made before the sheet pictures existed has no piece rectangles. Run the rough
+    preview again on the plan's own inputs (_run/plan/L_rates.pkl + sched.json, same method, the build's env) and take
+    over only the rectangles, when every sheet is the same as before (~20 s, one at a time)."""
+    from .db import _atomic_write
+    folder = os.path.dirname(plan_file(cfg, rel)); f = os.path.join(folder, 'nest_preview.json')
+    if not os.path.exists(f):
+        raise ValueError('This plan has no rough nesting preview')
+    with open(f, encoding='utf-8') as fh:
+        old = json.load(fh)
+    if old.get('pictures'):
+        return dict(redrawn=False)
+    pl, ok = _preview_inputs(folder)
+    if not ok:
+        raise ValueError('The plan inputs are not kept; build the plan again to see the sheets')
+    if not _REDRAW.acquire(blocking=False):
+        raise RuntimeError('Another sheet drawing is running; try again in a minute')
+    tmp = f + '.redraw.tmp'
+    try:
+        script = os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'nest_preview.py')
+        try:
+            r = subprocess.run([cfg['python'], script, os.path.join(pl, 'L_rates.pkl'), os.path.join(pl, 'sched.json'), old['method'], tmp],
+                               cwd=pl, capture_output=True, text=True, timeout=900, env=engine_env(CL_ROOT=cfg['library_root']),
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except subprocess.TimeoutExpired:
+            raise RuntimeError('Drawing the sheets took more than 15 minutes and was stopped')
+        if r.returncode or not os.path.exists(tmp):
+            raise RuntimeError('Drawing the sheets failed: ' + ((r.stdout or '') + (r.stderr or '')).strip()[-400:])
+        with open(tmp, encoding='utf-8') as fh:
+            new = json.load(fh)
+        # the picture must be of THIS preview: every sheet the same (day, machine, sheet, number, contents); only the piece
+        # rectangles are taken over, the stored table stays as it was built
+        ident = lambda x: {k: x[k] for k in ('day', 'machine', 'mat', 'thk', 'size', 'n', 'of', 'parts')}
+        os_, ns_ = old.get('sheets') or [], new.get('sheets') or []
+        if len(os_) != len(ns_) or any(ident(a) != ident(b) for a, b in zip(os_, ns_)):
+            raise ValueError('The engine gives a different preview now than when this plan was built; build the plan again to see the sheets')
+        for a, b in zip(os_, ns_):
+            a['rects'] = b['rects']
+        old['pictures'] = True
+        _atomic_write(f, json.dumps(old, ensure_ascii=False, separators=(',', ':'), default=str).encode('utf-8'))
+        return dict(redrawn=True, sheets=len(os_))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        _REDRAW.release()
+
+
 def plan_nest_preview(cfg, rel):
     """nest_preview.json of an app plan folder (written by run_thu.py for a preview build): per expected sheet the day,
     machine, material + thk + size, contents and approx utilization, plus the totals and the expected gap to the final nest."""
-    xl = os.path.join(cfg['library_root'], rel)
-    if not inside(os.path.join(cfg['library_root'], '90_Plans'), xl) or not os.path.isfile(xl):
-        raise FileNotFoundError(rel)
+    xl = plan_file(cfg, rel)
     f = os.path.join(os.path.dirname(xl), 'nest_preview.json')
     days = [dict(day=d, date=x) for d, x in built_days(os.path.dirname(xl))]      # D082: the days Generate nesting can take
     if not os.path.exists(f):
         return dict(available=False, days=days)
-    out = json.load(open(f, encoding='utf-8')); out['available'] = True; out['days'] = days
+    with open(f, encoding='utf-8') as fh:
+        out = json.load(fh)
+    out.update(available=True, days=days)
+    if not out.get('pictures'):         # an older preview: its pictures can be drawn while its inputs are kept
+        out['can_draw'] = _preview_inputs(os.path.dirname(xl))[1]
     return out
