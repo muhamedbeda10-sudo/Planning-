@@ -145,6 +145,15 @@ class Cover(unittest.TestCase):
         self.assertEqual(NP.programs_in(bins), ['op#W x1'])
         self.assertEqual((sorted(int(p.key) for p in bins[0].placed), left), ([2, 3], {1: 5}))
 
+    def test_program_reused_again_when_the_nearest_row_runs_out(self):
+        # the operator's 3-plate program; the block has 1 plate of 1200.0 (his size) and 8 of 1200.5 (NR37: the same
+        # piece): the nearest row gives one piece, the program is assigned again from the other row -> 3 sheets, 9 pieces
+        op = dict(id='op#A', W=1220, H=2440, plan=2, util=94.2, pieces=[
+            dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[], exact=True) for i in range(3)])
+        R = pd.DataFrame([dict(rid=r, L=L, W=780.0, area=L * 780, qty=q, units=1, outline=None) for r, L, q in ((1, 1200.0, 1), (2, 1200.5, 8))])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
+        self.assertEqual((NP.programs_in(bins), left), (['op#A x3'], {}))
+
     def test_hairline_overlap_rule(self):
         # NR40: the operator's two plates enter each other by 0.04 mm (his own drawings do): 0 = not reused (D068 limit),
         # 0.05 = reused; a real overlap (1 mm) is never reused
