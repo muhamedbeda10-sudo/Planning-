@@ -50,7 +50,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
   return (
     <div className="space-y-3 sm:space-y-4">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted min-w-0">
-        <Link href="/plans/" className="hover:text-foreground hover:underline shrink-0">Plans</Link>
+        <Link href="/" className="hover:text-foreground hover:underline shrink-0">Plans</Link>
         <ChevronRight size={12} className="shrink-0" aria-hidden />
         <Ltr className="truncate min-w-0">{p.name}</Ltr>
       </nav>
@@ -70,7 +70,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
           <GenerateNesting path={p.path} />
           <button type="button" className="btn btn-secondary" onClick={openFolder} title="Open the plan folder in Windows"><FolderOpen size={15} aria-hidden />Folder</button>
           <DeleteButton what={p.name} detail="This plan file, with its release check and flags (the whole folder when it holds no other plan)." className="!h-[34px]"
-            onDelete={() => api.deletePlan(p.path)} onDone={() => router.push("/plans/")} />
+            onDelete={() => api.deletePlan(p.path)} onDone={() => router.push("/")} />
         </div>
       </div>
 
