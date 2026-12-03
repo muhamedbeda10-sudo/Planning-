@@ -3,8 +3,8 @@
 
     python build_patterns.py <CypNest folder> <out.json.gz> [--root-label TX]
 
-Out: {"version": 2, "programs": [{id, file, idx, models, mat, thk, W, H, plan, util, pieces: [{name, area, bw, bh,
-outer [[x, y], ...], holes [[[x, y], ...]], exact, open}]}]} - W = short side, H = long side (x along the short side, as nesting.py
+Out: {"version": 2, "programs": [{id, file, idx, models, mat, thk, W, H, plan, util, pieces: [{name, area (net), size
+[long, short side of the minimum rotated rectangle], outer [[x, y], ...], holes [[[x, y], ...]], exact, open}]}]} - W = short side, H = long side (x along the short side, as nesting.py
 bins); coordinates in mm, rounded to 0.1, arcs as polylines (chord error <= 0.2 mm). Same files -> same output (sorted
 paths, duplicate files by content hash skipped). Read-only on the CypNest folder."""
 import gzip, hashlib, json, math, os, re, sys, zipfile
@@ -15,8 +15,7 @@ from shapely.geometry import Polygon
 
 RXM = re.compile(r'(?<![\dA-Za-z])(\d{5})\s*[Ee]\s*(\d{1,2})\s*[Mm]\s*(\d{1,2})')
 CHORD = 0.2                                              # mm, max distance of an arc polyline from the true arc
-JOIN = 0.05                                              # mm, end points of open contours that are the same point
-JOIN_MAX = 5.0                                           # mm, largest gap closed between the contours of one outline
+JOIN = 5.0                                               # mm, largest gap closed between the contours of one outline
 VERSION = 2                                              # file format: 2 = pieces carry `exact` (nest_patterns needs it)
 EXACT = 0.02                                             # tolerance of the polygon area vs CypNest's stored part area
 
@@ -72,44 +71,49 @@ def contour(g):
 
 def stitch(closed, chains):
     """join open chains end to end into rings, in a fixed order: the end of the running chain goes to the nearest free end
-    (its own start included) within JOIN mm; when nothing is that near, to the nearest within JOIN_MAX mm (operator
-    drawings leave gaps of a few mm between the contours of one outline). -> (rings, chains left open).
+    within JOIN mm, its own start included (a tie closes the ring). Operator drawings leave gaps of a few mm between the
+    contours of one outline. -> (rings, chains left open).
     Review 03-12: outlines drawn as several open LwPolylines / Lines lost their real outer ring."""
     rings, left, open_ = list(closed), [list(c) for c in chains if len(c) > 1], []
     while left:
         cur = left.pop(0)
         while True:
-            ends = sorted((math.dist(cur[-1], c[e]), i, e) for i, c in enumerate(left) for e in (0, -1))
+            d, i, e = min(((math.dist(cur[-1], c[e]), i, e) for i, c in enumerate(left) for e in (0, -1)), default=(float('inf'), 0, 0))
             d0 = math.dist(cur[-1], cur[0]) if len(cur) > 2 else float('inf')
-            if d0 <= JOIN or (d0 <= JOIN_MAX and (not ends or ends[0][0] > d0)): rings.append(cur); break
-            if not ends or ends[0][0] > JOIN_MAX: open_.append(cur); break
-            _, i, e = ends[0]; c = left.pop(i); cur += c if e == 0 else c[::-1]
+            if d0 <= JOIN and d0 <= d: rings.append(cur); break
+            if d > JOIN: open_.append(cur); break
+            c = left.pop(i); cur += c if e == 0 else c[::-1]
     return rings, open_
 
 
+def _twin(a, b):
+    """two rings that are the same contour drawn twice (bounds within 1 mm, area within 2 %)."""
+    return all(abs(x - y) <= 1.0 for x, y in zip(a.bounds, b.bounds)) and abs(a.area - b.area) <= 0.02 * b.area
+
+
 def piece_shape(rings, area):
-    """rings of one CypNest part -> (outer, holes, exact) or None. outer = the biggest ring; holes = the rings directly
-    inside it; a ring inside a hole (double contour of a slot) and duplicate contours are dropped. exact = CypNest's stored
-    part area lies between the polygon's net area and its outer area (CypNest does not take every small hole off its
-    part area: top plates), within EXACT: a wrong outer ring fails it. A program with a piece that is not exact is never
-    reused (nest_patterns)."""
-    P, seen = [], set()
-    for r in rings:
-        g = Polygon(r).buffer(0)
-        if g.is_empty or g.area < 1e-6: continue
-        if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda x: x.area)
-        sig = tuple(round(v, 1) for v in g.bounds) + (round(g.area, 0),)
-        if sig not in seen: seen.add(sig); P.append(Polygon(g.exterior.coords))
+    """rings of one CypNest part -> (outer, holes, net area, exact) or None. outer = the biggest ring; holes = the rings
+    directly inside it; a ring inside a hole (double contour of a slot) and a contour drawn twice are dropped. exact =
+    CypNest's stored part area lies between the polygon's net area and its outer area (CypNest does not take every small
+    hole off its part area: top plates), within EXACT: a wrong outer ring fails it. A program with a piece that is not
+    exact is never reused (nest_patterns)."""
+    P = []
+    for g in sorted((Polygon(r).buffer(0) for r in rings), key=lambda g: (-g.area, g.bounds)):
+        if g.geom_type != 'Polygon': g = max(g.geoms, key=lambda x: x.area, default=g)
+        if g.area > 1e-6 and not any(_twin(g, k) for k in P): P.append(Polygon(g.exterior.coords))
     if not P: return None
-    P.sort(key=lambda g: (-g.area, g.bounds))
-    twin = lambda g: g.area >= 0.98 * P[0].area and all(abs(a - b) <= 1.0 for a, b in zip(g.bounds, P[0].bounds))
-    P = P[:1] + [g for g in P[1:] if not twin(g)]          # the outer contour drawn twice is not a hole
     inside = [[j for j in range(i) if P[j].contains(g.representative_point())] for i, g in enumerate(P)]
     holes = [h for k, h in enumerate(P) if inside[k] == [0]]
     net = Polygon(P[0].exterior.coords, [h.exterior.coords for h in holes]).buffer(0).area
     exact = bool(area > 0 and net - EXACT * area <= area <= P[0].area + EXACT * area)
     ring = lambda g: [tuple(c) for c in g.exterior.coords[:-1]]
-    return ring(P[0]), [ring(h) for h in holes], exact
+    return ring(P[0]), [ring(h) for h in holes], net, exact
+
+
+def size_of(g):
+    """[long side, short side] of g's minimum rotated rectangle: the size of a shape whatever angle it is placed at."""
+    c = list(g.minimum_rotated_rectangle.exterior.coords)
+    return sorted((math.dist(c[0], c[1]), math.dist(c[1], c[2])), reverse=True)
 
 
 def programs_of(path, rel):
@@ -132,12 +136,10 @@ def programs_of(path, rel):
                 if ct: (closed if ct[0] else chains).append([f(x, y) for x, y in ct[1]])
             rings, open_ = stitch(closed, chains)            # chains left open: marking lines, or an outline not closed
             p = part.get(s.get('PartHandle'), {})
-            outer, holes, exact = piece_shape(rings, float(p.get('area') or 0)) or ([], [], False)
-            xs = [x for x, _ in outer] or [0]; ys = [y for _, y in outer] or [0]    # no ring read: kept, not exact
-            rd = lambda rg: [[round(x, 1), round(y, 1)] for x, y in rg]
-            pcs.append(dict(name=p.get('name') or '', area=round(Polygon(outer, holes).buffer(0).area, 1) if outer else 0.0,
-                            bw=round(max(xs) - min(xs), 1), bh=round(max(ys) - min(ys), 1), outer=rd(outer),
-                            holes=[rd(h) for h in holes], exact=exact, open=len(open_)))
+            outer, holes, net, exact = piece_shape(rings, float(p.get('area') or 0)) or ([], [], 0.0, False)
+            rd = lambda rg: [[round(x, 1), round(y, 1)] for x, y in rg]         # no ring read: kept, not exact
+            pcs.append(dict(name=p.get('name') or '', area=round(net, 1), size=[round(v, 1) for v in size_of(Polygon(outer))] if outer else [0, 0],
+                            outer=rd(outer), holes=[rd(h) for h in holes], exact=exact, open=len(open_)))
         if pcs:
             out.append(dict(id=f"{rel}#{r['index']}", file=rel, idx=r['index'], models=models_in(rel), mat=mat, thk=thk,
                             W=round(W, 1), H=round(H, 1), plan=int(r['plan']), util=round(float(r['util'] or 0), 2), pieces=pcs))
@@ -167,7 +169,7 @@ def main(root, dst):
           f'in {len(bad)} programs: never reused')
     for b in bad[:10]: print('  not exact:', b)
     print(f'{sum(not q["outer"] for q in pcs)} pieces with no outline read, {sum(q["open"] > 0 for q in pcs)} pieces with contours left open '
-          f'(marking lines or gaps > {JOIN_MAX:g} mm)')
+          f'(marking lines or gaps > {JOIN:g} mm)')
     for e in errs[:10]: print('  ', e)
 
 

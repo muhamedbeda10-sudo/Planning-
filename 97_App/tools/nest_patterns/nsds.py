@@ -28,6 +28,11 @@ def parse_geo(g, addr):
 MARK = b'\x10\x00\x02\x00'      # precedes every point of a Line / PolyBezier record
 
 
+def _pt(body, p):
+    """the point (x, y) of a Line / PolyBezier record at offset p (marker + 2 doubles), or None."""
+    return struct.unpack_from('<dd', body, p + 4) if body[p:p + 4] == MARK else None
+
+
 def decode(name, body):
     if name == 'Circle':
         # int,int? then cx,cy,r
@@ -46,23 +51,18 @@ def decode(name, body):
             idx, x, y, b, t = struct.unpack_from('<idddi', body, p); p += 32
             pts.append((x, y, b))
         return ('P', closed, pts)
+    unread = ('?', name, body[:64].hex())                      # another record layout: not read, never garbage
     if name == 'Line':
-        # marker 0x00020010, x0, y0, marker, x1, y1 (review 03-12: 182 Line contours were not read)
-        if body[0:4] != MARK or body[20:24] != MARK: return ('?', name, body[:64].hex())
-        x0, y0 = struct.unpack_from('<dd', body, 4); x1, y1 = struct.unpack_from('<dd', body, 24)
-        return ('L', [(x0, y0), (x1, y1)])
+        # point, point (review 03-12: 182 Line contours were not read)
+        a, b = _pt(body, 0), _pt(body, 20)
+        return ('L', [a, b]) if a and b else unread
     if name == 'PolyBezier':
-        # 8 zero bytes, int, int, int n segments; each: int index, 4 control points (marker + x, y), int 0 (cubic)
-        n = struct.unpack_from('<i', body, 16)[0]; p = 20; segs = []
-        if n < 1 or 20 + 88 * n > len(body): return ('?', name, body[:64].hex())       # another record layout
-        for k in range(n):
-            p += 4; cp = []
-            for j in range(4):
-                if body[p:p + 4] != MARK: return ('?', name, body[:64].hex())
-                cp.append(struct.unpack_from('<dd', body, p + 4)); p += 20
-            p += 4; segs.append(cp)
-        return ('B', segs)
-    return ('?', name, body[:64].hex())
+        # 8 zero bytes, int, int, int n segments; each: int index, 4 control points, int 0 (cubic)
+        n = struct.unpack_from('<i', body, 16)[0]
+        if n < 1 or 20 + 88 * n > len(body): return unread
+        segs = [[_pt(body, 20 + 88 * k + 4 + 20 * j) for j in range(4)] for k in range(n)]
+        return ('B', segs) if all(c for cp in segs for c in cp) else unread
+    return unread
 
 class Nsds:
     def __init__(self, path):

@@ -1,18 +1,19 @@
-# D098 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest, read from the
-# .nsds project files by 97_App/tools/nest_patterns/build_patterns.py into 10_TX_Library/nesting/patterns/
+# D098 / D103 / D105 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest,
+# read from the .nsds project files by 97_App/tools/nest_patterns/build_patterns.py into 10_TX_Library/nesting/patterns/
 # tx_nest_patterns.json.gz (one record per program: sheet W x H, plan count, utilization, every piece's true placed
 # outline in the sheet frame, x along the short side as nesting.py bins).
-# cover(): before the engine nests a block, the operator's programs of the block's sheet size and thickness whose pieces
-# are all parts of the block are reused, best utilization first, as many copies as the block's pieces allow (D103). A
-# piece is a block part when its true area is within 3 % (fast filter), its size (long x short side of the minimum rotated
-# rectangle: the operator also cuts parts at odd angles) within NR37 mm, and the outline of OUR part (library outline at
-# the plan size, D073) laid on its outline by a rotation (never a mirror) differs from it by <= NR38 of its area (same part: same size, outline and hand; holes are not compared: the library keeps round holes
-# apart from the outline and CypNest drawings carry double contours; the model does not matter, a shared part is the
-# same part). The sheet then carries our part, with our holes, at the operator's place, so the cut
-# contour is always the drawing's at the plan size. Each program is checked once (inside the sheet minus the block's
-# edge, gap NR01, no overlap: nest_sparrow_adapter.check) and skipped if it fails. The pieces left go to the engine as
-# before; nesting.py keeps the result only if it needs no more sheets than the engine alone.
-# A program with a piece whose outline the builder could not read right (piece `exact` false) is never reused.
+# cover(): before the engine nests a block, the operator's programs of the block's thickness and sheet (NR39: or a sheet
+# a few mm smaller) whose pieces are all parts of the block are reused, best utilization first, as many copies as the
+# block's pieces allow. A piece is a block part when its true area is within 3 % and its size (long x short side of the
+# minimum rotated rectangle: the operator also cuts parts at odd angles) within NR37 mm of OUR part (library outline at
+# the plan size, D073), and our part's outline laid on its outline by a rotation (never a mirror) differs from it by
+# <= NR38 of its area: the same part, same size, outline and hand. Holes are not compared (the library keeps round holes
+# apart from the outline and CypNest drawings carry double contours), and the model does not matter (a shared part is
+# the same part). The sheet then carries our part, with our holes, at the operator's place, so the cut contour is always
+# the drawing's at the plan size. Each program is checked once (inside the sheet minus the block's edge, gap NR01, no
+# overlap: nest_sparrow_adapter.check) and skipped if it fails. The pieces left go to the engine as before; nesting.py
+# keeps the result only if it needs no more sheets than the engine alone.
+# A program with a piece whose outline the builder could not read right (piece `exact` false) is never loaded.
 # Deterministic: programs in a fixed order (utilization, then id), pieces to rows by a fixed rule. No file or NR36 = 0:
 # no reuse.
 import gzip, json, math, os, sys
@@ -25,92 +26,91 @@ import nest_modes as NM
 PATH = os.environ.get('NEST_PATTERNS') or os.path.join(_CLR.CL, '10_TX_Library', 'nesting', 'patterns', 'tx_nest_patterns.json.gz')
 ON = NM.rule('pattern_reuse', 1) == 1                  # NR36: operator program reuse on (1) / off (0)
 DIM_MM = NM.rule('pattern_size_mm', 1.0)              # NR37: size of the operator's piece vs our part at the plan size, mm
-SHAPE_REL = NM.rule('pattern_shape_rel', 0.01)        # NR38: shape difference allowed, share of the piece's area
+SHAPE_REL = NM.rule('pattern_shape_rel', 0.01)        # NR38: outline difference allowed, share of the piece's area
+SHEET_MM = NM.rule('pattern_sheet_under_mm', 12.0)    # NR39: a program cut on a sheet up to this much smaller per side
+SHEET_OVER_MM = 1.5                                   # ... or this much bigger (1221 x 2440) is tried on the block's sheet
 AREA_REL = 0.03                                       # fast filter only (the outline check is stricter)
-SHEET_MM = (12.0, 1.5)                                # a program cut on a sheet up to 12 mm smaller / 1.5 mm bigger per side
-                                                      # is tried on the block's sheet (operator sheets 1210 x 2430, 1221 x 2440)
 THK_MM = 0.01
-FILE_VERSION = 2                                      # build_patterns.VERSION: pieces carry `exact`
-_LIB = {}
+FILE_VERSION = 2                                      # build_patterns.VERSION: pieces carry `size` and `exact`
+_LIB, _OURS, _PIECE, _FIT = {}, {}, {}, {}            # memos for the life of the process (same inputs -> same values)
 
 
 def library(path=None):
-    """[program] of the pattern file (W = short side), best utilization first, then id; [] when there is no file."""
+    """[program] of the pattern file whose pieces were all read right, best utilization first, then id; [] when there is
+    no file or it is an older version (some outlines read wrong: rebuild it)."""
     path = path or PATH
     if path not in _LIB:
-        lib = []
+        D = {}
         if os.path.exists(path):
             with gzip.open(path, 'rt', encoding='utf-8') as f:
                 D = json.load(f)
-            if D.get('version') != FILE_VERSION:           # an older build read some outlines wrong: rebuild it
+            if D.get('version') != FILE_VERSION:
                 print(f'nest_patterns: {path} is version {D.get("version")}, needs {FILE_VERSION} (build_patterns.py): no reuse', file=sys.stderr)
                 D = {}
-            lib = [p for p in sorted(D.get('programs', []), key=lambda p: (-float(p.get('util') or 0), p['id'])) if p.get('pieces')]
-        _LIB[path] = lib
+        _LIB[path] = [p for p in sorted(D.get('programs', []), key=lambda p: (-float(p.get('util') or 0), p['id']))
+                      if p.get('pieces') and all(pc.get('exact') for pc in p['pieces'])]
     return _LIB[path]
-
-
-def _same(row, pc):
-    """fast filter: the operator's piece pc has the true area of the block row."""
-    ar = float(row.get('area') or 0)
-    return ar > 0 and abs(ar - float(pc['area'])) <= AREA_REL * ar
 
 
 def _frame(g):
     """(angle in deg of the long side, long side, short side) of g's minimum rotated rectangle: the size of a shape
-    whatever angle it is placed at (the operator also cuts parts at odd angles)."""
+    whatever angle it is placed at."""
     c = list(g.minimum_rotated_rectangle.exterior.coords)
     e = sorted(zip(c, c[1:3]), key=lambda s: -math.dist(*s))
     return (math.degrees(math.atan2(e[0][1][1] - e[0][0][1], e[0][1][0] - e[0][0][0])),) + tuple(math.dist(*x) for x in e)
 
 
-def _outline(row):
-    o = row.get('outline'); return o if isinstance(o, str) else None
+def _key(row):
+    o = row.get('outline'); return (o if isinstance(o, str) else None, float(row['L']), float(row['W']))
 
 
 def _ours(row, outlines):
-    """our part as cut: the library outline scaled to the plan size (D073) with its holes, else the L x W rectangle."""
-    from nest_sparrow_adapter import _part
-    from nest_hybrid import solid
-    return solid(_part(outlines.get(_outline(row)), float(row['L']), float(row['W']), str(row['rid'])))
+    """our part as cut -> (polygon with holes, its outline, the outline's frame): the library outline scaled to the plan
+    size (D073), else the L x W rectangle."""
+    k = _key(row)
+    if k not in _OURS:
+        from nest_sparrow_adapter import _part
+        from nest_hybrid import solid
+        q = solid(_part(outlines.get(k[0]), k[1], k[2], str(row['rid']))); o = Polygon(q.exterior)
+        _OURS[k] = (q, o, _frame(o))
+    return _OURS[k]
 
 
-_PIECE, _FIT = {}, {}      # per library piece (outline, frame, centroid) / per piece x part: the placed polygon or None
+def _same(row, pc, outlines):
+    """fast filter: the operator's piece pc has the true area and the size (NR37) of the block row's part."""
+    ar = float(row.get('area') or 0)
+    if not (ar > 0 and abs(ar - float(pc['area'])) <= AREA_REL * ar): return False
+    f = _ours(row, outlines)[2]
+    return abs(pc['size'][0] - f[1]) <= DIM_MM and abs(pc['size'][1] - f[2]) <= DIM_MM
 
 
 def _fit(pc, row, outlines):
     """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> that placed polygon, or None
-    when the sizes differ by more than DIM_MM or the outlines by more than SHAPE_REL of the piece's area. Memo for the life
-    of the library (same inputs)."""
-    key = (id(pc), _outline(row), float(row['L']), float(row['W']))
-    if key in _FIT: return _FIT[key]
-    if id(pc) not in _PIECE:
-        P = Polygon(pc['outer']).buffer(0)                  # outlines only: see the header
-        _PIECE[id(pc)] = (P, _frame(P), P.centroid) if P.geom_type == 'Polygon' and P.area > 0 else None
-    best = None
-    if _PIECE[id(pc)]:
-        P, fP, cP = _PIECE[id(pc)]; q = _ours(row, outlines); o = Polygon(q.exterior); fo = _frame(o)
-        a0, c = fP[0] - fo[0], o.centroid
-        for k in (range(4) if abs(fP[1] - fo[1]) <= DIM_MM and abs(fP[2] - fo[2]) <= DIM_MM else ()):       # NR37: same size
-            x = affinity.rotate(o, a0 + 90 * k, origin=c)           # rotation about the centroid keeps it in place
-            d = affinity.translate(x, cP.x - c.x, cP.y - c.y).symmetric_difference(P).area
-            if best is None or d < best[0] - 1e-6: best = (d, a0 + 90 * k)
-        if best and best[0] <= SHAPE_REL * P.area:
-            best = affinity.translate(affinity.rotate(q, best[1], origin=c), cP.x - c.x, cP.y - c.y)
-        else: best = None
-    _FIT[key] = best
-    return best
+    when the outlines differ by more than SHAPE_REL of the piece's area."""
+    key = (id(pc),) + _key(row)
+    if key not in _FIT:
+        if id(pc) not in _PIECE:
+            P = Polygon(pc['outer']).buffer(0)
+            _PIECE[id(pc)] = (P, _frame(P)[0], P.centroid) if P.geom_type == 'Polygon' and P.area > 0 else None
+        best = None
+        if _PIECE[id(pc)]:
+            (P, aP, cP), (q, o, fo) = _PIECE[id(pc)], _ours(row, outlines)
+            c = o.centroid; move = lambda g, a: affinity.translate(affinity.rotate(g, a, origin=c), cP.x - c.x, cP.y - c.y)
+            d, a = min((move(o, aP - fo[0] + 90 * k).symmetric_difference(P).area, aP - fo[0] + 90 * k) for k in range(4))
+            if d <= SHAPE_REL * P.area: best = move(q, a)
+        _FIT[key] = best
+    return _FIT[key]
 
 
 def _assign(prog, rows, left, outlines):
     """[(rid, placed polygon)] of one copy of prog, or None if a piece has no row left of its shape. A piece goes to the
     row of its shape with the most pieces left (then the lower rid)."""
-    if not all(any(_same(r, pc) for r in rows) for pc in prog['pieces']): return None     # cheap reject, no shapely
+    if not all(any(_same(r, pc, outlines) for r in rows) for pc in prog['pieces']): return None     # cheap reject
     need, out = Counter(), []
     for pc in prog['pieces']:
         cand = []
         for r in rows:
-            if left[r['rid']] - need[r['rid']] > 0 and _same(r, pc):
+            if left[r['rid']] - need[r['rid']] > 0 and _same(r, pc, outlines):
                 g = _fit(pc, r, outlines)
                 if g is not None: cand.append((r['rid'], g))
         if not cand: return None
@@ -129,11 +129,10 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     left = {r['rid']: int(r['qty']) for r in rows}
     thk = float(rows[0]['thk']) if rows and rows[0].get('thk') is not None else None
     bins = []
-    fits = lambda a, b: -SHEET_MM[1] <= b - a <= SHEET_MM[0]      # program side a on block side b
+    fits = lambda a, b: -SHEET_OVER_MM <= b - a <= SHEET_MM       # program side a on block side b (NR39)
     for prog in (library(path) if ON else []):
         if not (fits(prog['W'], SW) and fits(prog['H'], SH)): continue
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
-        if not all(pc.get('exact') for pc in prog['pieces']): continue     # a piece outline not read right: never reused
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
         need = Counter(rid for rid, _ in pieces)
