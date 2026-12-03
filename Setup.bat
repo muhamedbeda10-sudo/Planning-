@@ -8,6 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
   exit /b 1
 )
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+".venv\Scripts\python.exe" 97_App\tools\get_nestbolt.py
 echo.
 echo Done. Start the app with Start_App.bat
 pause

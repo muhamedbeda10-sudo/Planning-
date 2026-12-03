@@ -5,7 +5,8 @@ import os, shutil, subprocess
 
 def soffice():
     for c in (os.environ.get('SOFFICE'), shutil.which('soffice'), shutil.which('soffice.exe'),
-              r'C:\Program Files\LibreOffice\program\soffice.exe', r'C:\Program Files (x86)\LibreOffice\program\soffice.exe'):
+              r'C:\Program Files\LibreOffice\program\soffice.exe', r'C:\Program Files (x86)\LibreOffice\program\soffice.exe',
+              '/Applications/LibreOffice.app/Contents/MacOS/soffice'):          # D078 macOS
         if c and os.path.exists(c): return c
     return None
 

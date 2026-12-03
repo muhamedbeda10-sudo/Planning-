@@ -27,8 +27,9 @@ def _find_exe():
     if os.environ.get('NESTBOLT'):
         return os.environ['NESTBOLT']
     here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.path.join(here, '..', '..', 'nestbolt', 'nestbolt.exe'),
-             os.path.join(here, '..', '..', '..', '..', 'tools', 'nestbolt', 'nestbolt.exe')]
+    exe = 'nestbolt.exe' if os.name == 'nt' else 'nestbolt'      # D078: macOS / Linux build has no .exe
+    cands = [os.path.join(here, '..', '..', 'nestbolt', exe),
+             os.path.join(here, '..', '..', '..', '..', 'tools', 'nestbolt', exe)]
     cands = [os.path.normpath(c) for c in cands]
     return next((c for c in cands if os.path.isfile(c)), cands[0])
 

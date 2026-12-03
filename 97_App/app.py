@@ -236,7 +236,11 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/open_folder':
                 b = json.loads(self._body() or b'{}')
                 p = self._lib_file(b['path'])
-                os.startfile(os.path.dirname(p))
+                d = os.path.dirname(p)
+                if hasattr(os, 'startfile'): os.startfile(d)          # Windows
+                else:                                                  # D078: macOS (open) / Linux (xdg-open)
+                    import subprocess
+                    subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', d])
                 return self._send(200, dict(ok=True))
             return self._send(404, dict(error='not found'))
         except Exception as e:

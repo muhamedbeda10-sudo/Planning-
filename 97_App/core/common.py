@@ -14,13 +14,19 @@ def load_config():
         if k in c and not os.path.isabs(c[k]):
             c[k] = os.path.normpath(os.path.join(APP_DIR, c[k]))
     c.setdefault('port', 8765)
-    if not os.path.exists(c.get('python') or ''):   # no .venv next to the app: the Python that runs the app
+    if not os.path.exists(c.get('python') or ''):   # D078: Mac / Linux venv (.venv/bin/python), else the Python running the app
         import sys
-        c['python'] = sys.executable
+        alt = os.path.join(c['library_root'], '.venv', 'bin', 'python')
+        c['python'] = alt if os.name != 'nt' and os.path.exists(alt) else sys.executable
     if c.get('engine_dir'):     # D071 self-contained: the build, scheduler and What-if use 97_App/engine (not 99_Scripts)
         os.environ['ATC_ENGINE'] = c['engine_dir']
-        os.environ['NESTBOLT'] = os.path.join(c['engine_dir'], 'nestbolt', 'nestbolt.exe')
+        os.environ['NESTBOLT'] = nestbolt_path(c['engine_dir'])
     return c
+
+
+def nestbolt_path(engine_dir):
+    """D078: the Nestbolt binary of this machine (Setup downloads it): nestbolt.exe on Windows, nestbolt on macOS / Linux."""
+    return os.path.join(engine_dir, 'nestbolt', 'nestbolt.exe' if os.name == 'nt' else 'nestbolt')
 
 
 def read_csv(path):
