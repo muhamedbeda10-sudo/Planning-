@@ -25,24 +25,44 @@ def parse_geo(g, addr):
     body = blk[p:]
     return name, body
 
+MARK = b'\x10\x00\x02\x00'      # precedes every point of a Line / PolyBezier record
+
+
+def _pt(body, p):
+    """the point (x, y) of a Line / PolyBezier record at offset p (marker + 2 doubles), or None."""
+    return struct.unpack_from('<dd', body, p + 4) if body[p:p + 4] == MARK else None
+
+
 def decode(name, body):
     if name == 'Circle':
         # int,int? then cx,cy,r
         # find: 4 bytes flags(0x00020010), 4 bytes int, then doubles
-        k = body.find(b'\x10\x00\x02\x00', 0, 24)
+        k = body.find(MARK, 0, 24)
         off = k+4 if k >= 0 else 4
         cx, cy, r = struct.unpack_from('<ddd', body, off)
         return ('C', cx, cy, r)
     if name == 'LwPolyline':
-        # 8 bytes zero?, closed int, count int, then verts: idx int, int, x, y, bulge
-        closed, n = struct.unpack_from('<ii', body, 8)
+        # 8 bytes zero?, flags int (bit 0 = closed; 4 / 6 are open contours, review 03-12), count int, then verts:
+        # idx int, int, x, y, bulge
+        flags, n = struct.unpack_from('<ii', body, 8); closed = flags & 1
         pts = []
         p = 16
         for k in range(n):
             idx, x, y, b, t = struct.unpack_from('<idddi', body, p); p += 32
             pts.append((x, y, b))
         return ('P', closed, pts)
-    return ('?', name, body[:64].hex())
+    unread = ('?', name, body[:64].hex())                      # another record layout: not read, never garbage
+    if name == 'Line':
+        # point, point (review 03-12: 182 Line contours were not read)
+        a, b = _pt(body, 0), _pt(body, 20)
+        return ('L', [a, b]) if a and b else unread
+    if name == 'PolyBezier':
+        # 8 zero bytes, int, int, int n segments; each: int index, 4 control points, int 0 (cubic)
+        n = struct.unpack_from('<i', body, 16)[0]
+        if n < 1 or 20 + 88 * n > len(body): return unread
+        segs = [[_pt(body, 20 + 88 * k + 4 + 20 * j) for j in range(4)] for k in range(n)]
+        return ('B', segs) if all(c for cp in segs for c in cp) else unread
+    return unread
 
 class Nsds:
     def __init__(self, path):
@@ -89,7 +109,8 @@ class Nsds:
         if not t or t[2] < 0: return None
         r = parse_geo(self.g, t[2])
         if not r: return None
-        return decode(*r), t[1]
+        try: return decode(*r), t[1]
+        except struct.error: return ('?', r[0], 'short record'), t[1]      # one bad record never loses the file
 
     def part_geom(self, part):
         out = []

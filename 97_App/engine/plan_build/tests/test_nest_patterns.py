@@ -6,20 +6,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import pandas as pd
 from shapely.geometry import Polygon
 import nest_patterns as NP
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'nest_patterns'))
+import build_patterns as BP, nsds
 
 
 def _rect(x, y, w, h): return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
 
 
-def _file(progs):
+def _file(progs, version=2):
+    """a pattern file as build_patterns.py writes it (each piece's size = its minimum rotated rectangle)."""
+    progs = [dict(p, pieces=[dict(size=BP.size_of(Polygon(q['outer'])), **q) for q in p['pieces']]) for p in progs]
     d = tempfile.mkdtemp(); p = os.path.join(d, 'pat.json.gz')
-    with gzip.open(p, 'wt', encoding='utf-8') as f: json.dump(dict(version=1, programs=progs), f)
+    with gzip.open(p, 'wt', encoding='utf-8') as f: json.dump(dict(version=version, programs=progs), f)
     return p
 
 
 # the operator's program: 3 plates 1200 x 780 stacked on a 1220 x 2440 sheet, 3 mm edge
 GOOD = dict(id='op#1', W=1220, H=2440, plan=2, util=94.2, pieces=[
-    dict(name='plate', area=1200 * 780, bw=1200, bh=780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[]) for i in range(3)])
+    dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + 800 * i, 1200, 780), holes=[], exact=True) for i in range(3)])
 BAD = dict(GOOD, id='op#0', util=99.0, pieces=[dict(GOOD['pieces'][0], outer=_rect(0, 0, 1200, 780))] * 3)   # inside the 3 mm edge
 
 
@@ -47,7 +51,7 @@ class Cover(unittest.TestCase):
         L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
         M_ = [[600 - x, y] for x, y in L_][::-1]
         op = lambda pts: dict(id='op#L', W=1220, H=2440, plan=1, util=50.0, pieces=[
-            dict(name='L', area=Polygon(pts).area, bw=600, bh=700, outer=[[x + 10, y + 10] for x, y in pts], holes=[])])
+            dict(name='L', area=Polygon(pts).area, outer=[[x + 10, y + 10] for x, y in pts], holes=[], exact=True)])
         O = {'left': dict(outer=L_, holes=[])}
         R = pd.DataFrame([dict(rid=3, L=700.0, W=600.0, area=Polygon(L_).area, qty=2, units=2, outline='left')])
         self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op(M_)]), O)[0], [])        # other hand: no reuse
@@ -58,10 +62,10 @@ class Cover(unittest.TestCase):
     def test_plan_size_is_cut(self):
         # the operator's plate is 1199.5 long (DXF rounding); the plan says 1200: our 1200 plate is placed, not 1199.5;
         # a plate 10 mm shorter (old drawing) is another part: not reused (D103: same part, same size)
-        old = dict(GOOD, id='op#O', pieces=[dict(p, bw=1190, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
+        old = dict(GOOD, id='op#O', pieces=[dict(p, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
                                              for i, p in enumerate(GOOD['pieces'])])
         self.assertEqual(NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([old]))[0], [])
-        op = dict(GOOD, id='op#S', pieces=[dict(p, bw=1199.5, area=1199.5 * 780, outer=_rect(10, 5 + 800 * i, 1199.5, 780))
+        op = dict(GOOD, id='op#S', pieces=[dict(p, area=1199.5 * 780, outer=_rect(10, 5 + 800 * i, 1199.5, 780))
                                             for i, p in enumerate(GOOD['pieces'])])
         bins = NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([op]))[0]
         self.assertEqual(len(bins), 1)
@@ -72,11 +76,31 @@ class Cover(unittest.TestCase):
         # piece A fits rows 1 and 2, piece B only row 1 (review 03-12: one assignment for the count and the sheet)
         R = pd.DataFrame([dict(rid=1, L=1200.0, W=780.0, area=1200.0 * 780, qty=1, units=1, outline=None),
                           dict(rid=2, L=1199.2, W=780.0, area=1199.2 * 780, qty=5, units=5, outline=None)])
-        op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], bw=1199.6, area=1199.6 * 780, outer=_rect(10, 5, 1199.6, 780)),
-                                           dict(GOOD['pieces'][1], bw=1200.5, area=1200.5 * 780, outer=_rect(10, 805, 1200.5, 780))])
+        op = dict(GOOD, id='op#2', pieces=[dict(GOOD['pieces'][0], area=1199.6 * 780, outer=_rect(10, 5, 1199.6, 780)),
+                                           dict(GOOD['pieces'][1], area=1200.5 * 780, outer=_rect(10, 805, 1200.5, 780))])
         bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]))
         self.assertEqual(NP.programs_in(bins), ['op#2 x1'])
         self.assertEqual(sorted(int(p.key) for p in bins[0].placed), [1, 2])
+
+    def test_holes_are_not_compared_and_near_sheet(self):
+        # the library keeps a part's round holes apart from its outline: the operator's piece with holes is the same part;
+        # a program cut on a 1210 x 2430 sheet is tried on the 1220 x 2440 block
+        op = dict(GOOD, id='op#H', W=1210, H=2430, pieces=[dict(p, holes=[_rect(300, 105 + 800 * i, 400, 300)]) for i, p in enumerate(GOOD['pieces'])])
+        self.assertEqual(len(NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([op]))[0]), 1)
+        self.assertEqual(NP.cover(self.rows(3), 1250, 2500, 3.0, 0.0, _file([op]))[0], [])       # too far from the sheet
+
+    def test_piece_cut_at_an_odd_angle(self):
+        # the operator placed the L part turned by 30 degrees: same part (size by the minimum rotated rectangle)
+        from shapely import affinity
+        L_ = [[0, 0], [600, 0], [600, 200], [200, 200], [200, 700], [0, 700]]
+        g = affinity.translate(affinity.rotate(Polygon(L_), 30, origin=(0, 0)), 500, 100)
+        x0, y0, x1, y1 = g.bounds
+        op = dict(id='op#A', W=1220, H=2440, plan=1, util=20.0, pieces=[dict(name='L', area=g.area,
+                  outer=[list(c) for c in g.exterior.coords[:-1]], holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=3, L=700.0, W=600.0, area=Polygon(L_).area, qty=1, units=1, outline='left')])
+        bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'left': dict(outer=L_, holes=[])})[0]
+        self.assertEqual(len(bins), 1)
+        self.assertLess(bins[0].placed[0].geom.symmetric_difference(g).area, 0.01 * g.area)
 
     def test_thickness_and_switch(self):
         p = _file([dict(GOOD, thk=3.0)])
@@ -86,6 +110,78 @@ class Cover(unittest.TestCase):
         on = NP.ON; NP.ON = False                                                              # NR36 = 0: off
         try: self.assertEqual(NP.cover(R5.assign(thk=3.0), 1220, 2440, 3.0, 0.0, p)[0], [])
         finally: NP.ON = on
+
+
+class Builder(unittest.TestCase):
+    """build_patterns.py (review 03-12 on the laptop library: 49 pieces had a wrong outer ring)."""
+    B, N = BP, nsds
+
+    def test_open_polylines_make_one_outer(self):
+        # a 1026 x 955 plate drawn as 4 open polylines (one reversed, 3 mm gaps between two of them) + a 40 x 40 closed
+        # hole + a stray marking line far away
+        W, H = 1026.0, 955.0
+        chains = [[(0, 0), (W, 0)], [(W, H), (W, 3)], [(W, H), (0, H)], [(0, H), (0, 0)], [(5000, 0), (5000, 9)]]
+        hole = [(100, 100), (140, 100), (140, 140), (100, 140)]
+        rings, left = self.B.stitch([hole], chains)
+        self.assertEqual(left, [[(5000, 0), (5000, 9)]])
+        outer, holes, net, exact = self.B.piece_shape(rings, W * H - 1600)
+        self.assertAlmostEqual(Polygon(outer).area, W * H, places=0)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertFalse(self.B.piece_shape([hole], W * H - 1600)[3])        # only the hole read: not exact, never reused
+
+    def test_double_contour_and_duplicate_dropped(self):
+        outer = [(0, 0), (500, 0), (500, 500), (0, 500)]
+        hole = [(100, 100), (400, 100), (400, 400), (100, 400)]
+        inner = [(200, 200), (300, 200), (300, 300), (200, 300)]            # a second contour inside the hole
+        o, holes, net, exact = self.B.piece_shape([outer, hole, list(hole), inner], 500 * 500 - 300 * 300)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertTrue(Polygon(o, holes).is_valid)
+        # CypNest does not take the small holes off its part area (top plates): still the right outline
+        small = [(10, 10), (20, 10), (20, 20), (10, 20)]
+        self.assertTrue(self.B.piece_shape([outer, hole, small], 500 * 500 - 300 * 300)[3])
+
+    def test_polyline_flags(self):
+        import struct
+        body = lambda flags: struct.pack('<qii', 0, flags, 2) + b''.join(struct.pack('<idddi', k, x, y, 0.0, 0) for k, (x, y) in enumerate([(0, 0), (9, 0)]))
+        self.assertEqual([self.N.decode('LwPolyline', body(f))[1] for f in (0, 1, 4, 6)], [0, 1, 0, 0])   # 4 / 6 = open
+
+    def test_line_and_bezier_decode(self):
+        import struct
+        pt = lambda x, y: struct.pack('<idd', 0x00020010, x, y)
+        g = self.N.decode('Line', pt(0.01, 119.925) + pt(645.01, 119.925))
+        self.assertEqual(g, ('L', [(0.01, 119.925), (645.01, 119.925)]))
+        seg = lambda i, cps: struct.pack('<i', i) + b''.join(pt(*c) for c in cps) + struct.pack('<i', 0)
+        body = struct.pack('<qiii', 0, 1, 0, 2) + seg(1, [(0, 0), (1, 0), (2, 0), (3, 0)]) + seg(2, [(3, 0), (3, 1), (3, 2), (3, 3)])
+        g = self.N.decode('PolyBezier', body)
+        self.assertEqual(g[0], 'B'); self.assertEqual(g[1][1][3], (3.0, 3.0))
+        closed, pts = self.B.contour(g)
+        self.assertFalse(closed); self.assertEqual(pts[0], (0.0, 0.0)); self.assertEqual(pts[-1], (3.0, 3.0))
+
+    def test_program_with_a_wrong_piece_is_not_reused(self):
+        bad = dict(GOOD, id='op#X', pieces=[dict(p, exact=(i > 0)) for i, p in enumerate(GOOD['pieces'])])
+        R = pd.DataFrame([dict(rid=7, L=1200.0, W=780.0, area=1200.0 * 780, qty=6, units=6, outline=None)])
+        self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([bad]))[0], [])
+        old = dict(GOOD, id='op#V1', pieces=[{k: v for k, v in p.items() if k != 'exact'} for p in GOOD['pieces']])
+        self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([old]))[0], [])       # no `exact` key: not trusted
+
+    def test_old_file_version_is_not_used(self):
+        self.assertEqual(NP.library(_file([GOOD], version=1)), [])
+
+    def test_same_files_same_bytes(self):
+        import hashlib, tempfile as tf
+        d = tf.mkdtemp(); src = os.path.join(d, 'src'); os.makedirs(src)
+        h = []
+        for name in ('a.json.gz', 'b.json.gz'):
+            self.B.main(src, os.path.join(d, name)); h.append(hashlib.sha256(open(os.path.join(d, name), 'rb').read()).hexdigest())
+        self.assertEqual(h[0], h[1])                       # the library file hash is in Build info (D035)
+
+    def test_outer_drawn_twice_and_bezier_loop(self):
+        sq = [(0, 0), (500, 0), (500, 500), (0, 500)]
+        o, holes, net, exact = self.B.piece_shape([sq, [(0.06, 0), (500, 0), (500, 500), (0.06, 500)]], 250000)
+        self.assertEqual(holes, []); self.assertTrue(exact)
+        closed, pts = self.B.contour(('B', [[(0, 0), (50, 50), (-50, 50), (0, 0)]]))    # one cubic that returns to its start
+        self.assertGreater(len(pts), 4)
+        self.assertEqual(self.N.decode('Line', b'\0' * 40)[0], '?')                    # another record layout: not read
 
 
 if __name__ == '__main__':
