@@ -1,0 +1,15 @@
+source_id,date_received,source,type,used_for
+S001,2026-11-30,"E:\New folder (nests: CypNest .nrp/.nsds, Hegstar .zx, punch .Hnf)",Nesting examples,Layout/order learning; co-nesting by thickness; Bodor speed calibration
+S002,2026-11-30,"E:\Design (Design Confirmation Folder, General Drawings + Accessories)",Drawings + Complete Design PDFs,ERP BOM per model; drawing BOM tables; standard CB/accessory drawings
+S003,2026-11-30,Transformers plan 12-2026 (xlsx),Monthly plan,Dec demand: 51 BOMs / 703 units -> tx_models.dec_2026_qty
+S004,2026-11-30,Daily fabrication reports 23-29 Nov 2026,Daily output,"Machine rates (GR, GF, punch, Bodor calibration)"
+S005,2026-12-01,Plan Tracker weekly plan 48 (xlsx),FAB requirement per MO/day,W48 plan unit schedule
+S006,2026-12-01,Material consumption tracker (2 xlsx),Actual consumption,"Benchmark: BOM planned vs operator actual sheets per MO/part/thk (Beda 02-12); actuals are reference only: the operator sometimes cuts one material/thickness in place of another so actual rows can be booked under a different material; such rows are flagged 'material substituted (Beda 02-12)', not BOM gaps"
+S007,2026-12-01,Master_plan_shared.xlsx,Factory plan,MB/LV daily targets; TX FAB plan up to Oct
+S008,2026-12-01,MB production summary + Night shift report 30-11-2026,Daily output,Fin machine 60 panels/night; Bodor jobs; MB cutting
+S009,2026-12-01,Hegstar DAILY OUTPUT photo (23-29 Nov),Daily output,Hegstar 45-50 frame sets/day; hooks to stock
+S010,2026-12-01,Standard CB DXFs 024-00002D11/D15 00003D11/D12/D13 00005D12 00007D11/D12/D15 00009D11 00010D15 00023D11 + 118-00004D11 (E:\Design ACCESSORIES),Drawings,13 CB part lists (name/qty/thk/material/flat size) + LV bushing plate from DXF BOM table; 11 BOMs moved PARTIAL->COMPLETE
+S011,2026-12-01,Core assembly table inside each Complete Design PDF (058 rows: base foot / clamp bridge / pressing beams with thk x size),Drawings,CF part sizes: 161 table rows -> 380 part lines; remaining CF stiffeners/ribs keep labels (no size)
+S012,2026-12-01,Transformers_Production_Plan_11-2026_Rev_3.0.xlsx (monthly plan Nov),Monthly plan,"kVA for 12007E15M13 = 300, 12007E17M15 = 300, 12013E13M13 = 200 (tx_models + tx_fin_coils fin band); 14007 not in this plan"
+S013,2026-12-02,pLAN 1.xlsx (Beda; 10 BOM rows: BOM / SO / open units CF TC TN CB),Demand list,"TX cutting plan Thu 03-Dec-2026 (30 complete sets); blank = already finished; no MO in file (MO from W48 plan by model+SO, Medium); SO conflict 10017E11M11 S01328-10 vs W48 S01360-2"
+S014,2026-12-02,"WEEK - 49 PLAN.xlsx (Beda; weekly plan sheet WEEK-49: 57 MO rows, oven loading 05-10 Dec, per day CF/TC/TN/CB qty; 36 rows are balances from weeks 42-48 with no day)",Weekly plan,"W49 demand + due dates (cut due = loading date - 4 days, D067); 11 models not in tx_models (10 with no parts in the library); duplicate MO 45407-005 (2 balance rows)"

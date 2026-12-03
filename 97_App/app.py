@@ -1,0 +1,284 @@
+"""ATC cutting planning - local app (v1). Start: double-click Start_App.bat (or: E:\\CL\\.venv\\Scripts\\python app.py).
+Local only (127.0.0.1), offline, stdlib web server. Reads the library; calls the existing build scripts; never edits
+library CSVs or scripts."""
+import json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from core.common import APP_DIR, load_config, inside
+from core import library, plans, runner, nesting, db, nest_settings, trash
+
+CFG = load_config()
+_TL = threading.local()
+SYNC = dict(result=None)          # last publish DB -> CSV exports (D070 DB only)
+
+
+def conn():
+    """one SQLite connection per server thread"""
+    c = getattr(_TL, 'conn', None)
+    if c is None:
+        c = _TL.conn = db.connect()
+    return c
+
+
+def db_sync():
+    try:
+        SYNC['result'] = db.sync_all(conn())
+    except Exception as e:      # the app still works on the CSVs if the DB cannot sync
+        traceback.print_exc(); SYNC['result'] = dict(errors=[str(e)])
+    return SYNC['result']
+STATIC = os.path.join(APP_DIR, 'static')
+WEB = os.path.join(APP_DIR, 'web', 'out')          # new UI (Next.js static export)
+for _e, _m in (('.js', 'text/javascript'), ('.css', 'text/css'), ('.svg', 'image/svg+xml'), ('.ico', 'image/x-icon'),
+               ('.woff2', 'font/woff2'), ('.txt', 'text/plain'), ('.json', 'application/json')):
+    mimetypes.add_type(_m, _e)
+VERSION = '2.0'
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *a):
+        pass
+
+    def _send(self, code, body, ctype='application/json; charset=utf-8', extra=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
+        elif isinstance(body, str):
+            body = body.encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        if 'Cache-Control' not in (extra or {}):
+            self.send_header('Cache-Control', 'no-store')
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+    def _file(self, path, download_name=None, extra=None):
+        with open(path, 'rb') as f:
+            data = f.read()
+        ctype = mimetypes.guess_type(path)[0] or 'application/octet-stream'
+        if ctype.startswith('text/') or ctype in ('application/javascript',):
+            ctype += '; charset=utf-8'
+        extra = dict(extra or {})
+        if download_name:
+            q = urllib.parse.quote(download_name)
+            extra['Content-Disposition'] = f"attachment; filename*=UTF-8''{q}"
+        self._send(200, data, ctype, extra)
+
+    def _web(self, path):
+        """the Next.js static export (web/out): file, folder/index.html, 308 to the slash form, .html, else 404.html.
+        Without a build the v1 page is served."""
+        if not os.path.isdir(WEB):
+            p = os.path.join(STATIC, 'index.html') if path in ('/', '') else os.path.normpath(os.path.join(STATIC, path.lstrip('/')))
+            if inside(STATIC, p) and os.path.isfile(p):
+                return self._file(p)
+            return self._send(404, dict(error='not found'))
+        p = os.path.normpath(os.path.join(WEB, path.lstrip('/')))
+        if not (p == WEB or inside(WEB, p)):
+            return self._send(404, dict(error='not found'))
+        cache = {'Cache-Control': 'public, max-age=31536000, immutable'} if path.startswith('/_next/static/') else None
+        if os.path.isfile(p):
+            return self._file(p, extra=cache)
+        if os.path.isdir(p):
+            if not path.endswith('/'):
+                q = urllib.parse.urlparse(self.path).query
+                return self._send(308, b'', 'text/plain', {'Location': path + '/' + ('?' + q if q else '')})
+            if os.path.isfile(os.path.join(p, 'index.html')):
+                return self._file(os.path.join(p, 'index.html'))
+        if os.path.isfile(p + '.html'):
+            return self._file(p + '.html')
+        base = os.path.basename(p)              # Next prefetch asks __next.A.B.__PAGE__.txt; the export wrote __next.A/B/__PAGE__.txt
+        if base.startswith('__next.') and base.endswith('.txt'):
+            seg = base[:-4].split('.')
+            if len(seg) >= 3:
+                alt = os.path.join(os.path.dirname(p), seg[0] + '.' + seg[1], *seg[2:-1], seg[-1] + '.txt')
+                if inside(WEB, alt) and os.path.isfile(alt):
+                    return self._file(alt, extra=cache)
+        nf = os.path.join(WEB, '404.html')
+        with open(nf, 'rb') as f:
+            return self._send(404, f.read(), 'text/html; charset=utf-8')
+
+    def _lib_file(self, rel):
+        p = os.path.normpath(os.path.join(CFG['library_root'], rel))
+        if not (inside(os.path.join(CFG['library_root'], '90_Plans'), p) or inside(os.path.join(APP_DIR, 'data'), p)) or not os.path.isfile(p):
+            raise FileNotFoundError(rel)
+        return p
+
+    def _body(self):
+        n = int(self.headers.get('Content-Length') or 0)
+        return self.rfile.read(n) if n else b''
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
+        try:
+            if u.path == '/api/ping':
+                return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR)))   # root: which copy answers
+            if u.path == '/api/tables':
+                return self._send(200, library.list_tables(CFG))
+            if u.path == '/api/table':
+                return self._send(200, library.get_table(CFG, q['id']))
+            if u.path == '/api/plans':
+                return self._send(200, plans.list_plans(CFG))
+            if u.path == '/api/plan':
+                return self._send(200, plans.read_plan(CFG, q['path']))
+            if u.path == '/api/demand':
+                return self._send(200, runner.list_demand(CFG))
+            if u.path == '/api/demand/preview':
+                return self._send(200, runner.preview(CFG, q['id'], q.get('sheet')))
+            if u.path == '/api/run/status':
+                return self._send(200, runner.status())
+            if u.path == '/api/db/status':
+                return self._send(200, dict(status=db.status(conn()), last_sync=SYNC['result'], path=db.db_path()))
+            if u.path == '/api/db/audit':
+                return self._send(200, db.audit(conn(), q.get('table'), int(q.get('limit') or 200)))
+            if u.path == '/api/nest_settings':
+                return self._send(200, nest_settings.read(CFG))
+            if u.path == '/api/nesting':
+                return self._send(200, nesting.read_nesting(CFG, q['path']))
+            if u.path == '/api/image':          # nest drawings shown inline (no download header)
+                return self._file(self._lib_file(q['path']))
+            if u.path == '/api/trackers':
+                return self._send(200, runner.list_trackers(CFG))
+            if u.path == '/api/sim/status':
+                return self._send(200, runner.sim_status(q.get('id')))
+            if u.path == '/api/sims':
+                return self._send(200, runner.list_sims())
+            if u.path == '/api/compare/status':
+                return self._send(200, runner.compare_status(q.get('id')))
+            if u.path == '/api/plan/backlog_conflicts':   # engine's backlog_conflicts.csv of one plan
+                from core import backlog
+                xl = self._lib_file(q['path'])
+                return self._send(200, backlog.conflicts(os.path.dirname(xl)))
+            if u.path == '/api/plan/capacity':           # capacity of the plan: machines of the library vs the plan's load
+                from core import capacity
+                return self._send(200, capacity.plan_capacity(CFG, q['path']))
+            if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
+                return self._send(200, runner.plan_actuals(CFG, q['path'], conn()))
+            if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
+                from core import backlog
+                s_ = backlog.summary(conn())
+                for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
+                return self._send(200, s_)
+            if u.path == '/api/compares':
+                return self._send(200, runner.list_compares())
+            if u.path == '/api/download':
+                p = self._lib_file(q['path'])
+                return self._file(p, os.path.basename(p))
+            if u.path == '/api/day_excel':
+                p = runner.day_excel(CFG, q['path'], q['day'])
+                return self._file(p, os.path.basename(p))
+            if u.path.startswith('/api/'):
+                return self._send(404, dict(error='not found'))
+            # Beda 03-12 (one app, no duplicate screens): the v1 page is no longer a second UI at /legacy/; it is served
+            # only when the new screens were never built (see _web)
+            return self._web(urllib.parse.unquote(u.path))
+        except Exception as e:
+            self._err(e)
+
+    def do_HEAD(self):          # Next.js prefetch checks
+        self.do_GET()
+
+    def do_POST(self):
+        u = urllib.parse.urlparse(self.path)
+        try:
+            if u.path == '/api/demand/upload':
+                name = urllib.parse.unquote(self.headers.get('X-Filename') or 'demand.xlsx')
+                return self._send(200, dict(id=runner.save_upload(name, self._body())))
+            if u.path == '/api/run/start':
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.start(CFG, b['demand_id'], b.get('mode') or 'auto', b.get('per_day'), b['start_date'],
+                                                    b.get('first') or [], bool(b.get('nesting')), b.get('weights') or 'balanced',
+                                                    b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
+                                                    b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+            if u.path == '/api/nest_settings':
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
+            if u.path == '/api/db/sync':
+                return self._send(200, db_sync())
+            if u.path == '/api/db/resolve':        # Beda picks which side wins for a table changed in both places
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, db.resolve_conflict(conn(), b['table'], b['keep'], 'Beda (app)', b.get('note', '')))
+            if u.path == '/api/tracker/upload':
+                name = urllib.parse.unquote(self.headers.get('X-Filename') or 'tracker.xlsx')
+                return self._send(200, dict(id=runner.save_tracker(CFG, name, self._body())))
+            if u.path == '/api/sim/start':
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.simulate(CFG, b['demand_id'], b['start_date'], b.get('first') or [],
+                                                       b.get('weights') or 'balanced', b.get('tracker_id'), b.get('scenario'),
+                                                       b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+            if u.path == '/api/compare/start':
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.compare_objectives(CFG, b['demand_id'], b['start_date'], b.get('first') or [],
+                                                                 b.get('tracker_id'), b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units')))
+            if u.path == '/api/plan/nest':          # Beda 03-12: plan first, then 'Generate nesting' on it
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings')))
+            if u.path == '/api/backlog/resolve':    # Beda chooses on a workbook-vs-backlog conflict
+                from core import backlog
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
+            if u.path == '/api/plan/actuals':       # Beda enters the actual cut units of an accepted plan
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
+            if u.path == '/api/plan/accept':        # Beda accepts a nested, released plan: its open units become backlog
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, runner.accept_plan(CFG, b['path'], conn()))
+            if u.path in ('/api/plan/delete', '/api/run/delete', '/api/upload/delete'):     # Beda 03-12: moved to 98_Backup
+                b = json.loads(self._body() or b'{}')
+                st = runner._STATE; busy = st['proc'] is not None and st['proc'].poll() is None
+                if u.path == '/api/plan/delete':
+                    return self._send(200, trash.delete_plan(CFG, b['path'], conn(), st['folder'] if busy else None))
+                if u.path == '/api/run/delete':
+                    return self._send(200, trash.delete_run(CFG, b['run_id'], conn(), st['run_id'] if busy else None))
+                return self._send(200, trash.delete_upload(CFG, b['kind'], b['id'], conn()))
+            if u.path == '/api/open_folder':
+                b = json.loads(self._body() or b'{}')
+                p = self._lib_file(b['path'])
+                os.startfile(os.path.dirname(p))
+                return self._send(200, dict(ok=True))
+            return self._send(404, dict(error='not found'))
+        except Exception as e:
+            self._err(e)
+
+    def _err(self, e):
+        code = 404 if isinstance(e, (FileNotFoundError, KeyError)) else 400 if isinstance(e, ValueError) else 409 if isinstance(e, RuntimeError) else 500
+        if code == 500:
+            traceback.print_exc()
+        try:
+            self._send(code, dict(error=str(e) or e.__class__.__name__))
+        except Exception:
+            pass
+
+
+def main():
+    port = int(CFG['port']); url = f'http://127.0.0.1:{port}/'
+    try:
+        class Srv(ThreadingHTTPServer):    # Windows: SO_REUSEADDR lets a 2nd copy bind the same port and serve old code
+            allow_reuse_address = False
+        srv = Srv(('127.0.0.1', port), H)
+    except OSError:
+        try:   # already running -> open it, but only if it is THIS copy (audit 03-12: an old copy from E:\CL held the port)
+            ping = json.loads(urllib.request.urlopen(url + 'api/ping', timeout=2).read() or b'{}')
+        except Exception:
+            ping = None
+        if ping is not None:
+            if ping.get('root') == os.path.normcase(APP_DIR):
+                webbrowser.open(url); print('App is already running:', url); return
+            print(f'Port {port} is used by ANOTHER copy of the planning app ({ping.get("root") or "an older version"}), not {APP_DIR}.')
+            print('Close that copy (its black window, or Task Manager -> python), then start this app again.'); return
+        print(f'Port {port} is used by another program. Change "port" in config.json'); return
+    o = db.open_db(); o.close()
+    r = db_sync()
+    print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
+    if r.get('conflicts'):
+        print('  CSV EDITED OUTSIDE THE DATABASE (not taken in; resolve in Database page):', ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in r['conflicts']))
+    print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
+    if '--no-browser' not in sys.argv:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    srv.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

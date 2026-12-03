@@ -1,0 +1,28 @@
+{
+    "library_root": "..",
+    "python": "../.venv/Scripts/python.exe",
+    "runner_dir": "engine/runner",
+    "runner_files": [
+        "run_thu.py",
+        "make_demand.py",
+        "nonest.py",
+        "make_day.py"
+    ],
+    "default_priority_first": [
+        "44003E19M13",
+        "44008E11M11",
+        "10017E11M11",
+        "14006E15M16",
+        "44002E17M14"
+    ],
+    "port": 8765,
+    "scheduler_dir": "engine/scheduler",
+    "tracker_seed": "engine/plan_build/inputs/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912",
+    "so_fix": {
+        "10017E11M11": {
+            "from": "S01328-10",
+            "to": "S01360-2"
+        }
+    },
+    "engine_dir": "engine"
+}

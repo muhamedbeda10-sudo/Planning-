@@ -1,0 +1,78 @@
+# Rolling carry-over, engine side (D076, Beda 03-12 08:05; contract with the app 03-12 05:22, app code
+# 97_App/core/backlog.py + db/migrations/0002_open_demand.sql: the app owns the open-demand store, the engine only reads
+# the files the app writes into the plan folder and writes one file back).
+#
+# Inputs (plan folder, written by the app before the build; missing file = no backlog):
+#   backlog_in.csv          demand_all.csv layout: model, so, mo, assy, open_units, source, due, kind
+#                           (kind = "backlog <plan_id>", oldest plan first)
+#   backlog_pieces_in.csv   model, so, mo, assy, part_id, qty_cut_ahead, source_plan: pieces already cut ahead (in an
+#                           older plan) for backlog units -> not cut again (part_id = the plan's part label, as written in
+#                           pulled_ahead.csv)
+# Rules
+#   1 a backlog row is added only when the workbook does not list the same model + SO + MO + assembly (any workbook row:
+#     day quantity or balance remark); TN and TC of one SO/MO go together (if the workbook lists one of the pair, both
+#     count as listed). Listed with different units -> backlog_conflicts.csv, the WORKBOOK value is used; equal -> no
+#     duplicate, nothing written.
+#   2 one backlog order per (kind, model, SO, MO): its assemblies are cut as sets, TN + TC paired (D074); it is placed
+#     before the week's own demand (D069 / D075 class 0), oldest due first; its kind stays in demand_all.csv.
+#   3 backlog_pieces_in.csv -> _run/plan/cut_ahead.json: plan.py takes the pieces off those units' first day
+#     (cut_ahead_applied.json), release item 9: cut + pulled + carried ahead = demand.
+# Outputs: backlog_conflicts.csv (plan_id, model, so, mo, assy, backlog_units, workbook_units, note; always written, header
+# only when none); pulled_ahead.csv (model, so, mo, assy, part_id, qty_cut_ahead, qty_needed, cut_day) is written by
+# build_xlsx3.py from the pull-ahead ledger; the app records both after RELEASE OK.
+import csv, datetime as dt, os
+from collections import defaultdict
+
+ASSY = ['CF', 'TC', 'TN', 'CB']
+CONFLICT_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'backlog_units', 'workbook_units', 'note']     # app contract 03-12
+
+
+def _rows(path):
+    if not os.path.exists(path): return []
+    with open(path, encoding='utf-8-sig', newline='') as f:
+        return [{k: (v or '').strip() for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+def _date(s):
+    try: return dt.date.fromisoformat(str(s)[:10])
+    except ValueError: return None
+
+
+def backlog(here, orders, start):
+    """-> (backlog orders + orders, cut_ahead, info). orders = the week's own demand (workbook)."""
+    B = _rows(os.path.join(here, 'backlog_in.csv'))
+    wb = defaultdict(int)
+    for o in orders:
+        for a, n in o['open'].items(): wb[(o['model'], o['so'], str(o.get('mo') or ''), a)] += n
+    pair = {k[:3] for k in wb if k[3] in ('TN', 'TC')}
+    add, conflicts, same = {}, [], 0
+    for r in B:
+        k = (r['model'], r['so'], r['mo'], r['assy']); n = int(float(r.get('open_units') or 0))
+        if r['assy'] not in ASSY or n <= 0: continue
+        if k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair):
+            w = wb.get(k, 0)
+            if w != n: conflicts.append(dict(plan_id=(r.get('kind') or '').replace('backlog', '', 1).strip(), model=k[0], so=k[1], mo=k[2],
+                                             assy=k[3], backlog_units=n, workbook_units=w,
+                                             note='workbook units used for this build; stays open in the app until Beda chooses'))
+            else: same += 1
+            continue
+        kind = r.get('kind') or 'backlog'
+        o = add.setdefault((kind, k[0], k[1], k[2]), dict(model=k[0], so=k[1], mo=k[2], open={}, src='backlog', row=0,
+                                                           due_given=_date(r.get('due')) or start, kind=kind))
+        o['open'][k[3]] = o['open'].get(k[3], 0) + n
+        d = _date(r.get('due'))
+        if d and d < o['due_given']: o['due_given'] = d
+    with open(os.path.join(here, 'backlog_conflicts.csv'), 'w', encoding='utf-8', newline='') as f:
+        w = csv.DictWriter(f, CONFLICT_COLS, lineterminator='\n'); w.writeheader(); w.writerows(conflicts)
+    bo = list(add.values())                 # file order = oldest plan first (app), kept
+    live = {(o['model'], o['so'], o['mo'], a) for o in bo for a in o['open']}
+    cut_ahead = []
+    for p in _rows(os.path.join(here, 'backlog_pieces_in.csv')):
+        q = int(float(p.get('qty_cut_ahead') or 0))
+        if q > 0 and (p['model'], p['so'], p['mo'], p['assy']) in live:
+            cut_ahead.append(dict(model=p['model'], so=p['so'], mo=p['mo'], assy=p['assy'], part=p['part_id'], pieces=q,
+                                  source_plan=p.get('source_plan', '')))
+    cut_ahead.sort(key=lambda x: (x['model'], x['so'], x['mo'], x['assy'], x['part']))
+    info = dict(backlog_rows=len(B), added_units={a: sum(o['open'].get(a, 0) for o in bo) for a in ASSY},
+                listed_in_workbook_same=same, conflicts=len(conflicts), cut_ahead_pieces=sum(x['pieces'] for x in cut_ahead))
+    return bo + orders, cut_ahead, info

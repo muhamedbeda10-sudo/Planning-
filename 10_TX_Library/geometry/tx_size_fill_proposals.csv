@@ -1,0 +1,317 @@
+part_id,model_id,plan_group,part_name,thk_mm,current_L_mm,current_W_mm,current_confidence,proposed_L_mm,proposed_W_mm,proposed_area_mm2,proposed_confidence,action,method,source_file,geom_id
+10004E13M14-CB-003,10004E13M14,CB,Gland plate 1,3.0,750.0,98.9,Medium,750.0,98.85,61296.9,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,G3B09F85170
+10004E13M14-CB-004,10004E13M14,CB,Gland plate 2,3.0,750.0,77.9,Medium,750.0,77.85,33522.5,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,G6823FC1BFB
+10004E13M14-CB-005,10004E13M14,CB,Gland plate 3 (with flange),3.0,750.0,183.1,Medium,750.0,183.15,124652.3,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,GA4246ACA3B
+10004E13M14-CF-007,10004E13M14,CF,Lower Pressing Beam LV Stiffener,5.0,,,High (name+qty on drawing),152.0,95.0,11020.0,High,fill_missing,label_cut,058-10004E13M14_R0_Core_coil_assembly__2.dxf,GA7CC4A3D5F
+10004E13M14-CF-008,10004E13M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),90.0,60.0,3012.5,High,fill_missing,label_cut,058-10004E13M14_R0_Core_coil_assembly__2.dxf,G4380C29048
+10004E13M14-TN-029,10004E13M14,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+10004E14M14-CB-003,10004E14M14,CB,Gland plate 1,3.0,750.0,98.9,Medium,750.0,98.85,61296.9,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,G3B09F85170
+10004E14M14-CB-004,10004E14M14,CB,Gland plate 2,3.0,750.0,77.9,Medium,750.0,77.85,33522.5,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,G6823FC1BFB
+10004E14M14-CB-005,10004E14M14,CB,Gland plate 3 (with flange),3.0,750.0,183.1,Medium,750.0,183.15,124652.3,High,confirm_existing,cut_size,024-00002D11 (REV-01).dxf,GA4246ACA3B
+10004E14M14-CF-007,10004E14M14,CF,Lower Pressing Beam LV Stiffener,5.0,,,High (name+qty on drawing),152.0,95.0,11020.0,High,fill_missing,label_cut,058-10004E13M14_R0_Core_coil_assembly__2.dxf,GA7CC4A3D5F
+10004E14M14-CF-008,10004E14M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),90.0,60.0,3012.5,High,fill_missing,label_cut,058-10004E13M14_R0_Core_coil_assembly__2.dxf,G4380C29048
+10004E14M14-TN-029,10004E14M14,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+10008E15M13-CB-009,10008E15M13,CB,Front cover,3.0,903.0,868.0,Medium,903.0,868.02,780549.8,High,confirm_existing,cut_size,024-00023D11.dxf,GCF4479D633
+10008E15M13-CB-010,10008E15M13,CB,Gland plate 1,3.0,790.0,168.9,Medium,790.0,168.85,120551.0,High,confirm_existing,cut_size,024-00023D11.dxf,G3681424E5E
+10008E15M13-CB-011,10008E15M13,CB,Gland plate 2,3.0,790.0,77.9,Medium,790.0,77.85,36636.7,High,confirm_existing,cut_size,024-00023D11.dxf,G2696CA3386
+10008E15M13-CB-012,10008E15M13,CB,Gland plate 3,3.0,790.0,77.9,Medium,790.0,77.85,36636.7,High,confirm_existing,cut_size,024-00023D11.dxf,G2696CA3386
+10008E15M13-CB-013,10008E15M13,CB,Gland plate 4 (with flange),3.0,790.0,163.1,Medium,790.0,163.15,116178.1,High,confirm_existing,cut_size,024-00023D11.dxf,GDBB4FF929D
+10008E15M13-CF-003,10008E15M13,CF,HV & LV Pressing Beam Rod Rib,5.0,,,High (name+qty on drawing),95.0,60.0,3312.5,High,fill_missing,label_cut,058-10008E15M13_R0_Core_coil_assembly__2.dxf,G02FAC235AD
+10008E15M13-CF-008,10008E15M13,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),137.0,95.0,10480.0,High,fill_missing,label_cut,058-10008E15M13_R0_Core_coil_assembly__2.dxf,GE5AEE15188
+10008E15M13-CF-010,10008E15M13,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,60.0,8150.4,High,fill_missing,label_cut,058-10008E15M13_R0_Core_coil_assembly__2.dxf,G57190658FC
+10008E15M13-TN-036,10008E15M13,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+10008E15M13-TN-037,10008E15M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+10017E11M11-CB-010,10017E11M11,CB,Gland plate (A&B),3.0,,,Medium,865.19,801.6,692191.6,Medium,fill_missing,label_view,024-00022D13.dxf,GC78E78B175
+10017E11M11-CF-006,10017E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),110.0,60.0,3662.5,High,fill_missing,label_cut,058-10017E11M11_Core_coil_assembly__2.dxf,GA9BD9E5CDC
+10017E11M11-CF-008,10017E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),107.0,105.0,8460.0,High,fill_missing,label_cut,058-10017E11M11_Core_coil_assembly__2.dxf,G169024C26E
+10017E11M11-CF-010,10017E11M11,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),225.81,40.0,8931.4,Low,fill_missing,label_view,058-10017E11M11_Core_coil_assembly__2.dxf,G1CE5BCE363
+10017E11M11-CF-011,10017E11M11,CF,Tapchanger Support Rib,5.0,,,High (name+qty on drawing),50.0,50.0,1437.5,Medium,fill_missing,label_view,058-10017E11M11_Core_coil_assembly__2.dxf,GA28BD85DA8
+10017E11M11-CF-012,10017E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),135.0,50.0,5300.5,High,fill_missing,label_cut,058-10017E11M11_Core_coil_assembly__2.dxf,GBC37F9DD4F
+10017E11M11-TN-029,10017E11M11,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+10017E11M11-TN-032,10017E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+12006E18M15-CF-001,12006E18M15,CF,Base Foot,5.0,330.0,100.0,Low (size from similar model),495.0,80.0,38991.9,Low,replace_existing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,G5F387628EF
+12006E18M15-CF-002,12006E18M15,CF,Core Clamp Bridge,5.0,215.0,110.0,Low (size from similar model),396.4,120.85,43857.0,Low,replace_existing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,GC7E8A47627
+12006E18M15-CF-003,12006E18M15,CF,HV Pressing Beam Upper,5.0,930.0,265.0,Low (size from similar model),995.0,270.08,213907.8,Medium,replace_existing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,G1A8FF03FAE
+12006E18M15-CF-004,12006E18M15,CF,HV/LV Pressing Beam Lower,5.0,1000.0,263.0,Low (size from similar model),995.0,275.02,272419.5,Medium,replace_existing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,G4A8971B335
+12006E18M15-CF-006,12006E18M15,CF,LV Pressing Beam Upper,5.0,960.0,275.0,Low (size from similar model),995.0,270.08,213907.8,Medium,replace_existing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,G1A8FF03FAE
+12006E18M15-CF-007,12006E18M15,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),112.0,90.0,8355.0,High,fill_missing,label_cut,058-12006E18D15-R0_core_coil_assembly.dxf,G1B0193F505
+12006E18M15-CF-008,12006E18M15,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,GB7EC32C5A4
+12006E18M15-CF-009,12006E18M15,CF,Tapchanger Lead Support Angle,5.0,,,"Low (bent from ERP sheet, no size)",72.0,40.0,2880.0,Medium,fill_missing,angle_development,058-12006E18D15-R0_core_coil_assembly.dxf,G3F875AB44F
+12006E18M15-CF-010,12006E18M15,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),120.0,60.0,7122.4,High,fill_missing,label_cut,058-12006E18D15-R0_core_coil_assembly.dxf,GBB434DD105
+12006E18M15-CF-011,12006E18M15,CF,Tapchanger Support & Outer Rod Angle Rib,5.0,,,High (name+qty on drawing),50.0,40.0,950.0,Medium,fill_missing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,G467B079645
+12006E18M15-CF-013,12006E18M15,CF,Turret Support Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.0,60.0,7122.4,High,fill_missing,label_cut,058-12006E18D15-R0_core_coil_assembly.dxf,GBB434DD105
+12006E18M15-CF-014,12006E18M15,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),85.0,50.0,2740.0,High,fill_missing,label_cut,058-12006E18D15-R0_core_coil_assembly.dxf,G01D9BC77DD
+12006E18M15-CF-015,12006E18M15,CF,Upper Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),140.0,35.0,3372.7,Medium,fill_missing,label_view,058-12006E18D15-R0_core_coil_assembly.dxf,GC8467AD6DA
+12006E18M15-TN-028,12006E18M15,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+12007E15M13-CF-003,12007E15M13,CF,HV & LV Pressing Beam Rod Rib,4.0,,,High (name+qty on drawing),90.0,60.0,2875.0,Medium,fill_missing,label_view,058-12007E15M13_R1_core_coil_assembly__2.dxf,G94E3091C1B
+12007E15M13-CF-007,12007E15M13,CF,Lower Pressing Beam Stiffener,4.0,,,High (name+qty on drawing),98.0,95.0,7370.0,Medium,fill_missing,label_view,058-12007E15M13_R1_core_coil_assembly__2.dxf,GA25D7BC4FB
+12007E15M13-CF-008,12007E15M13,CF,Upper HV/LV Pressing Beam Stiffener,4.0,,,High (name+qty on drawing),115.0,55.0,5075.7,Medium,fill_missing,label_view,058-12007E15M13_R1_core_coil_assembly__2.dxf,GE08683F44E
+12007E15M13-TN-025,12007E15M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+12007E17M15-CF-001,12007E17M15,CF,Base Foot,4.0,390.0,80.0,Low (size from similar model),440.0,80.0,34591.9,High,replace_existing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,GEFAC3D2557
+12007E17M15-CF-002,12007E17M15,CF,Core Clamp Bridge,4.0,374.0,120.0,Low (size from similar model),300.0,120.85,32245.8,High,replace_existing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,G1B862F7E6A
+12007E17M15-CF-003,12007E17M15,CF,HV/LV Pressing Beam Lower,4.0,950.0,259.0,Low (size from similar model),940.0,244.02,228168.0,High,replace_existing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,GD9AE36A6E2
+12007E17M15-CF-004,12007E17M15,CF,LV/HV Pressing Beam Upper,4.0,,,"Medium (qty = standard, verify)",940.0,242.64,185994.7,High,fill_missing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,GAC07269E62
+12007E17M15-CF-005,12007E17M15,CF,Lower Pressing Beam Stiffener,4.0,,,High (name+qty on drawing),94.0,76.0,6304.0,High,fill_missing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,G0AC0DF13EF
+12007E17M15-CF-006,12007E17M15,CF,Upper HV/LV Pressing Beam Stiffener,4.0,,,High (name+qty on drawing),71.0,60.0,2735.0,High,fill_missing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,G9BEE194A31
+12007E17M15-CF-007,12007E17M15,CF,Upper Pressing Beam Stiffener,4.0,,,High (name+qty on drawing),120.0,45.0,4072.9,High,fill_missing,label_cut,058-12007E17D15-R1_core_coil_assembly_3.dxf,G6661DAB6A9
+12007E17M15-TN-027,12007E17M15,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+12013E13M13-CB-002,12013E13M13,CB,Front cover,3.0,783.1,588.1,Medium,783.14,588.14,457325.8,High,confirm_existing,view_size,024-00007D11 (REV-02).dxf,GE594E51588
+12013E13M13-CB-003,12013E13M13,CB,Gland plate 1,3.0,510.0,128.9,Medium,510.0,128.87,60236.2,High,confirm_existing,view_size,024-00007D11 (REV-02).dxf,G553E556833
+12013E13M13-CB-004,12013E13M13,CB,Gland plate 2,3.0,510.0,172.9,Medium,510.0,172.87,82676.2,High,confirm_existing,view_size,024-00007D11 (REV-02).dxf,GFD6F7209D0
+12013E13M13-TN-026,12013E13M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14002E13M13-TN-022,14002E13M13,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14002E13M13-TN-024,14002E13M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14002E17M18-CF-006,14002E17M18,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),100.0,60.0,3337.5,High,fill_missing,label_cut,058-14002E17D18-R0_core_coil_assembly__2.dxf,GCAFE8F2566
+14002E17M18-CF-008,14002E17M18,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),142.0,100.0,11235.0,High,fill_missing,label_cut,058-14002E17D18-R0_core_coil_assembly__2.dxf,G7C6AD6D11C
+14002E17M18-CF-010,14002E17M18,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),235.81,60.0,14047.6,High,fill_missing,label_cut,058-14002E17D18-R0_core_coil_assembly__2.dxf,G1C025EF887
+14002E17M18-CF-011,14002E17M18,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),170.0,45.0,5850.3,High,fill_missing,label_cut,058-14002E17D18-R0_core_coil_assembly__2.dxf,G34006544E5
+14002E17M18-TN-038,14002E17M18,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14002E17M18-TN-041,14002E17M18,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14003E16M17-CF-008,14003E16M17,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),123.0,90.0,9000.0,Medium,fill_missing,label_view,058-14003E16D17-R0_core_coil_assembly__2.dxf,G42E3B47B9B
+14003E16M17-CF-011,14003E16M17,CF,Tapchanger Support Rib,5.0,,,High (name+qty on drawing),50.0,40.0,950.0,Medium,fill_missing,label_view,058-14003E16D17-R0_core_coil_assembly__2.dxf,G467B079645
+14003E16M17-TN-038,14003E16M17,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14003E16M17-TN-041,14003E16M17,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14005E15M13-CF-006,14005E15M13,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),100.0,50.0,2812.5,High,fill_missing,label_cut,058-14005E15D13_Core_coil_assembly__2.dxf,GEC7BBD8995
+14005E15M13-CF-008,14005E15M13,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),127.0,105.0,10365.0,High,fill_missing,label_cut,058-14005E15D13_Core_coil_assembly__2.dxf,GE5A61626DE
+14005E15M13-CF-010,14005E15M13,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),195.81,60.0,11671.1,High,fill_missing,label_cut,058-14005E15D13_Core_coil_assembly__2.dxf,G7EBCF7F960
+14005E15M13-CF-011,14005E15M13,CF,Tapchanger Support Stiffener,5.0,,,High (name+qty on drawing),75.0,60.0,2525.0,High,fill_missing,label_cut,058-14005E15D13_Core_coil_assembly__2.dxf,G3839285E6A
+14005E15M13-CF-012,14005E15M13,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),160.0,45.0,5500.4,High,fill_missing,label_cut,058-14005E15D13_Core_coil_assembly__2.dxf,GAF68EE174A
+14005E15M13-TN-041,14005E15M13,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14005E15M13-TN-044,14005E15M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14005E18M15-CF-005,14005E18M15,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),100.0,50.0,2812.5,High,fill_missing,label_cut,058-14005E18D15-R0_core_coil_assembly__2.dxf,GEC7BBD8995
+14005E18M15-CF-007,14005E18M15,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),117.0,105.0,9540.0,High,fill_missing,label_cut,058-14005E18D15-R0_core_coil_assembly__2.dxf,GF1DDCD14B2
+14005E18M15-CF-008,14005E18M15,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),225.31,50.0,11188.0,High,fill_missing,label_cut,058-14005E18D15-R0_core_coil_assembly__2.dxf,G382507E55D
+14005E18M15-CF-009,14005E18M15,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),150.0,45.0,5150.4,High,fill_missing,label_cut,058-14005E18D15-R0_core_coil_assembly__2.dxf,G0598F9E631
+14005E18M15-TN-025,14005E18M15,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14005E18M15-TN-028,14005E18M15,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14006E15M16-CF-004,14006E15M16,CF,Inner/Outer Supporting Rod Rib,5.0,,,High (name+qty on drawing),150.0,70.0,5737.5,High,fill_missing,label_cut,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,G83B71D0B31
+14006E15M16-CF-005,14006E15M16,CF,LV Pressing Beam Upper Assembly,5.0,1260.0,330.0,Low (size from similar model),1340.0,407.48,413960.0,High,replace_existing,label_cut,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,G45848D9F79
+14006E15M16-CF-006,14006E15M16,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),150.0,147.0,15435.0,High,fill_missing,label_cut,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,GD77B527229
+14006E15M16-CF-008,14006E15M16,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),210.81,40.0,8331.4,High,fill_missing,label_cut,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,GCC9031AAC0
+14006E15M16-CF-009,14006E15M16,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,45.0,5675.4,High,fill_missing,label_cut,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,GC63D0F06BA
+14006E15M16-TN-042,14006E15M16,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14006E15M16-TN-045,14006E15M16,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14006E16M16-CF-004,14006E16M16,CF,Inner/Outer Supporting Rod Rib,5.0,,,High (name+qty on drawing),140.0,70.0,5362.5,High,fill_missing,label_cut,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,G9F1A163288
+14006E16M16-CF-005,14006E16M16,CF,LV Pressing Beam Upper Assembly,5.0,1260.0,330.0,Low (size from similar model),1340.0,396.48,411130.7,High,replace_existing,label_cut,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,G370913FBF7
+14006E16M16-CF-006,14006E16M16,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),147.0,140.0,14675.0,High,fill_missing,label_cut,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,GB34790B488
+14006E16M16-CF-008,14006E16M16,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),210.81,40.0,8331.4,High,fill_missing,label_cut,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,GCC9031AAC0
+14006E16M16-CF-009,14006E16M16,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,45.0,5675.4,High,fill_missing,label_cut,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,GC63D0F06BA
+14006E16M16-TN-042,14006E16M16,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14006E16M16-TN-045,14006E16M16,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14006E17M17-CF-001,14006E17M17,CF,Core Clamp Bridge,5.0,595.0,170.0,Low (size from similar model),515.0,80.0,39843.9,Low,replace_existing,label_view,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,G1B83301ECA
+14006E17M17-CF-002,14006E17M17,CF,HV Pressing Beam Upper Assembly,5.0,1340.0,407.0,Low (size from similar model),1320.0,392.48,414128.1,High,replace_existing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,GB914F96C1D
+14006E17M17-CF-003,14006E17M17,CF,HV/LV Pressing Beam Lower Assembly,5.0,1340.0,365.0,Low (size from similar model),1320.0,350.02,458617.6,High,replace_existing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,G4149C49719
+14006E17M17-CF-005,14006E17M17,CF,Inner/Outer Supporting Rod Rib,5.0,,,High (name+qty on drawing),135.0,70.0,5175.0,High,fill_missing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,GE3E07E85CB
+14006E17M17-CF-006,14006E17M17,CF,LV Pressing Beam Upper Assembly,5.0,1260.0,330.0,Low (size from similar model),1320.0,392.48,404378.1,High,replace_existing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,G92C9214296
+14006E17M17-CF-007,14006E17M17,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),147.0,135.0,14295.0,High,fill_missing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,G1D73BE9994
+14006E17M17-CF-009,14006E17M17,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),210.81,40.0,8331.4,High,fill_missing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,GCC9031AAC0
+14006E17M17-CF-010,14006E17M17,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,45.0,5675.4,High,fill_missing,label_cut,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,GC63D0F06BA
+14006E17M17-TN-042,14006E17M17,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14006E17M17-TN-045,14006E17M17,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14006E19M17-CF-001,14006E19M17,CF,Core Clamp Bridge,5.0,595.0,170.0,Low (size from similar model),515.0,80.0,39843.9,Low,replace_existing,label_view,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GC5360CD1D8
+14006E19M17-CF-002,14006E19M17,CF,HV Pressing Beam Upper Assembly,5.0,1340.0,407.0,Low (size from similar model),1320.0,399.48,419918.1,High,replace_existing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GFF1792AF81
+14006E19M17-CF-003,14006E19M17,CF,HV/LV Pressing Beam Lower Assembly,5.0,1340.0,365.0,Low (size from similar model),1320.0,355.02,465217.6,High,replace_existing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,G8A26E6C8C2
+14006E19M17-CF-005,14006E19M17,CF,Inner/Outer Supporting Rod Rib,5.0,,,High (name+qty on drawing),140.0,70.0,5362.5,High,fill_missing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,G9F1A163288
+14006E19M17-CF-006,14006E19M17,CF,LV Pressing Beam Upper Assembly,5.0,1260.0,330.0,Low (size from similar model),1320.0,399.48,410168.1,High,replace_existing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GAB6C52FDF7
+14006E19M17-CF-007,14006E19M17,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),147.0,140.0,14675.0,High,fill_missing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GB34790B488
+14006E19M17-CF-009,14006E19M17,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),210.81,40.0,8331.4,High,fill_missing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GCC9031AAC0
+14006E19M17-CF-010,14006E19M17,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,45.0,5675.4,High,fill_missing,label_cut,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,GC63D0F06BA
+14006E19M17-TN-042,14006E19M17,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14006E19M17-TN-045,14006E19M17,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+14007E14M13-CF-005,14007E14M13,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),105.0,60.0,3500.0,High,fill_missing,label_cut,058-14007E14D13-R0_core_coil_assembly__2.dxf,G9278575216
+14007E14M13-CF-007,14007E14M13,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),105.0,92.0,7260.0,High,fill_missing,label_cut,058-14007E14D13-R0_core_coil_assembly__2.dxf,G796642FB2B
+14007E14M13-CF-008,14007E14M13,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),230.81,40.0,9143.1,High,fill_missing,label_cut,058-14007E14D13-R0_core_coil_assembly__2.dxf,G53D5A0FBB5
+14007E14M13-CF-009,14007E14M13,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),120.0,50.0,4700.7,High,fill_missing,label_cut,058-14007E14D13-R0_core_coil_assembly__2.dxf,G7D41D7E954
+14007E14M13-TN-023,14007E14M13,TN,Pipe connection cover plate,4.0,,,Medium,230.0,40.0,8935.0,High,fill_missing,pdf_dimensions,032-00001D11 (REV-02).pdf,G478574108B
+14007E14M13-TN-026,14007E14M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40014E14M13-TN-022,40014E14M13,TN,Pipe connection cover plate,4.0,,,Medium,138.0,40.0,5255.0,High,fill_missing,pdf_dimensions,032-00003D11 (REV-01).pdf,G6BE7774821
+40014E14M13-TN-025,40014E14M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40014E15M14-CF-001,40014E15M14,CF,Base Foot,5.0,405.0,100.0,Low (size from similar model),390.0,100.0,38391.9,Low,replace_existing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,G68DB7F51D0
+40014E15M14-CF-002,40014E15M14,CF,Core Clamp Bridge,5.0,215.0,110.0,Low (size from similar model),420.0,80.0,32851.9,Low,replace_existing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,GB429A9F189
+40014E15M14-CF-003,40014E15M14,CF,HV Pressing Beam Upper,5.0,1060.0,330.0,Low (size from similar model),1220.0,310.08,310472.5,Medium,replace_existing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,GA7F1C183CE
+40014E15M14-CF-004,40014E15M14,CF,HV/LV Pressing Beam Lower,5.0,1060.0,295.0,Low (size from similar model),1220.0,290.02,350813.1,Medium,replace_existing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,G1E9EACE023
+40014E15M14-CF-006,40014E15M14,CF,LV Pressing Beam Upper,5.0,1060.0,330.0,Low (size from similar model),1220.0,310.08,310472.5,Medium,replace_existing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,GA7F1C183CE
+40014E15M14-CF-007,40014E15M14,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),142.0,75.0,9450.0,High,fill_missing,label_cut,058-40014E15D14-R0_core_coil_assembly.dxf,GA2172D66B6
+40014E15M14-CF-008,40014E15M14,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,GB7EC32C5A4
+40014E15M14-CF-010,40014E15M14,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),50.0,40.0,950.0,High,fill_missing,label_cut,058-40014E15D14-R0_core_coil_assembly.dxf,G467B079645
+40014E15M14-CF-014,40014E15M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),70.0,65.0,2905.0,High,fill_missing,label_cut,058-40014E15D14-R0_core_coil_assembly.dxf,G2A1984206F
+40014E15M14-CF-015,40014E15M14,CF,Upper Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),170.0,45.0,5822.4,Medium,fill_missing,label_view,058-40014E15D14-R0_core_coil_assembly.dxf,G9C451EAE28
+40014E15M14-TN-022,40014E15M14,TN,Pipe connection cover plate,4.0,,,Medium,138.0,40.0,5255.0,High,fill_missing,pdf_dimensions,032-00003D11 (REV-01).pdf,G6BE7774821
+40014E15M14-TN-025,40014E15M14,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40015E11M11-TN-024,40015E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40019E11M11-CF-006,40019E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),187.0,90.0,14330.0,High,fill_missing,label_cut,058-40019E11D11-R0_core_coil_assembly__2.dxf,GDB74F0C501
+40019E11M11-CF-008,40019E11M11,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-40019E11D11-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+40019E11M11-CF-010,40019E11M11,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-40019E11D11-R0_core_coil_assembly__2.dxf,G5A98A492A9
+40019E11M11-CF-012,40019E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),215.0,45.0,7425.2,High,fill_missing,label_cut,058-40019E11D11-R0_core_coil_assembly__2.dxf,GD93DC760CB
+40019E11M11-CF-013,40019E11M11,CF,Upper HV/LV Pressing Beam Stiffener 2,5.0,,,High (name+qty on drawing),90.0,60.0,3012.5,High,fill_missing,label_cut,058-40019E11D11-R0_core_coil_assembly__2.dxf,G4380C29048
+40019E11M11-TN-023,40019E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40020E11M11-CF-002,40020E11M11,CF,Busbar Clamping Piece,8.0,,,Low (qty not on drawing),185.0,50.0,8987.6,High,fill_missing,label_cut,058-40020E11D11-R0_core_coil_assembly__2.dxf,GE0B332DEDA
+40020E11M11-CF-008,40020E11M11,CF,Lower Pressing Beam Stiffener,8.0,,,High (name+qty on drawing),191.0,112.0,16517.0,High,fill_missing,label_cut,058-40020E11D11-R0_core_coil_assembly__2.dxf,GD81ACDC920
+40020E11M11-CF-010,40020E11M11,CF,Tapchanger Lead Support,8.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-40020E11D11-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+40020E11M11-CF-012,40020E11M11,CF,Tapchanger Support,8.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-40020E11D11-R0_core_coil_assembly__2.dxf,G5A98A492A9
+40020E11M11-CF-014,40020E11M11,CF,Upper HV/LV Pressing Beam Stiffener,8.0,,,High (name+qty on drawing),225.0,60.0,11150.2,High,fill_missing,label_cut,058-40020E11D11-R0_core_coil_assembly__2.dxf,GA1BE0E4E9D
+40020E11M11-CF-015,40020E11M11,CF,Upper HV/LV Pressing Beam Stiffener 2,8.0,,,High (name+qty on drawing),112.0,60.0,3727.5,High,fill_missing,label_cut,058-40020E11D11-R0_core_coil_assembly__2.dxf,G701554E13D
+40020E11M11-TN-023,40020E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+40021E11M11-CF-004,40021E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),95.0,50.0,2675.0,High,fill_missing,label_cut,058-40021E11M11-R0_core_coil_assembly_2.dxf,G2A755BC7E0
+40021E11M11-CF-006,40021E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.0,95.0,10110.0,High,fill_missing,label_cut,058-40021E11M11-R0_core_coil_assembly_2.dxf,GF8D66C76D1
+40021E11M11-CF-007,40021E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),155.0,55.0,5713.7,High,fill_missing,label_cut,058-40021E11M11-R0_core_coil_assembly_2.dxf,GF4A2EEA064
+40021E11M11-TN-020,40021E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44001E12M12-CF-001,44001E12M12,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),300.0,100.0,29391.9,High,replace_existing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,GBF30521118
+44001E12M12-CF-002,44001E12M12,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),147.5,125.0,1302.3,Low,replace_existing,label_view,058-44001E12M12_Core_coil_assembly_2.dxf,G36C7D36CFD
+44001E12M12-CF-003,44001E12M12,CF,HV/LV Pressing Beam Lower,5.0,1060.0,265.0,Low (size from similar model),880.0,242.52,212179.3,High,replace_existing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,G78A8B6817A
+44001E12M12-CF-004,44001E12M12,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),70.0,40.0,1612.5,High,fill_missing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,G5BFCF8D72A
+44001E12M12-CF-005,44001E12M12,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),147.5,125.0,1302.3,Low,replace_existing,label_view,058-44001E12M12_Core_coil_assembly_2.dxf,G36C7D36CFD
+44001E12M12-CF-006,44001E12M12,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),114.5,60.0,5587.5,High,fill_missing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,G618E090EE3
+44001E12M12-CF-007,44001E12M12,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.5,40.0,3581.5,High,fill_missing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,GA108BCF7A5
+44001E12M12-CF-008,44001E12M12,CF,Upper Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",250.0,120.35,26628.7,High,fill_missing,label_cut,058-44001E12M12_Core_coil_assembly_2.dxf,GA9906658B5
+44001E12M12-TN-015,44001E12M12,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44001E15M11-CF-001,44001E15M11,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),300.0,100.0,29391.9,High,replace_existing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,GCA652BE839
+44001E15M11-CF-002,44001E15M11,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),840.0,245.48,162876.0,High,replace_existing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G1480D0592F
+44001E15M11-CF-003,44001E15M11,CF,HV/LV Pressing Beam Lower,5.0,1060.0,265.0,Low (size from similar model),840.0,230.02,191978.4,High,replace_existing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,GEAE4F97416
+44001E15M11-CF-004,44001E15M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),70.0,40.0,1612.5,High,fill_missing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G5BFCF8D72A
+44001E15M11-CF-005,44001E15M11,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),840.0,245.48,162876.0,High,replace_existing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G1480D0592F
+44001E15M11-CF-006,44001E15M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),102.0,60.0,4987.5,High,fill_missing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G304A13C660
+44001E15M11-CF-007,44001E15M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),120.0,40.0,3237.8,High,fill_missing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G86B1439627
+44001E15M11-CF-008,44001E15M11,CF,Upper Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",300.0,120.35,32342.7,High,fill_missing,label_cut,058-44001E11M11_R0_Core_coil_assembly_2.dxf,G7DD3CD6D15
+44001E15M11-TN-015,44001E15M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44002E11M11-CF-001,44002E11M11,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),310.0,110.0,33491.9,High,replace_existing,label_cut,058-44002E11M11_R0_Core_coil_assembly_2.dxf,GE29FD8C911
+44002E11M11-CF-002,44002E11M11,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),170.0,115.0,1364.8,Low,replace_existing,label_view,058-44002E11M11_R0_Core_coil_assembly_2.dxf,GC6CE1935F4
+44002E11M11-CF-003,44002E11M11,CF,HV/LV Pressing Beam Lower,5.0,950.0,263.0,Low (size from similar model),940.0,250.02,233476.3,High,replace_existing,label_cut,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G772B335FF7
+44002E11M11-CF-004,44002E11M11,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.4,110.0,13244.0,Medium,fill_missing,angle_development,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G2A58F50461
+44002E11M11-CF-005,44002E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,50.0,1712.5,High,fill_missing,label_cut,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G981FC4BD56
+44002E11M11-CF-006,44002E11M11,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),170.0,115.0,1364.8,Low,replace_existing,label_view,058-44002E11M11_R0_Core_coil_assembly_2.dxf,GC6CE1935F4
+44002E11M11-CF-007,44002E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.0,65.0,7480.0,High,fill_missing,label_cut,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G3FE3050F32
+44002E11M11-CF-008,44002E11M11,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",135.4,50.0,6770.0,Medium,fill_missing,angle_development,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G314802CCAB
+44002E11M11-CF-009,44002E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),165.0,45.0,5300.1,High,fill_missing,label_cut,058-44002E11M11_R0_Core_coil_assembly_2.dxf,G9E9C406CDB
+44002E11M11-TN-017,44002E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44002E13M12-CF-001,44002E13M12,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),350.0,100.0,34391.9,High,confirm_existing,cut_size,058-44002E12M12_R0_Core_coil_assembly_2.dxf,GFEF9D07D43
+44002E13M12-CF-002,44002E13M12,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),145.0,115.0,1239.8,Low,replace_existing,label_view,058-44002E12M12_R0_Core_coil_assembly_2.dxf,G270B2A5C6A
+44002E13M12-CF-003,44002E13M12,CF,HV/LV Pressing Beam Lower,5.0,950.0,263.0,Low (size from similar model),890.0,230.02,203175.1,High,replace_existing,label_cut,058-44002E12M12_R0_Core_coil_assembly_2.dxf,GD688AD2677
+44002E13M12-CF-004,44002E13M12,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,50.0,1712.5,High,fill_missing,label_cut,058-44002E12M12_R0_Core_coil_assembly_2.dxf,G981FC4BD56
+44002E13M12-CF-005,44002E13M12,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),145.0,115.0,1239.8,Low,replace_existing,label_view,058-44002E12M12_R0_Core_coil_assembly_2.dxf,G270B2A5C6A
+44002E13M12-CF-006,44002E13M12,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),112.0,65.0,6330.0,High,fill_missing,label_cut,058-44002E12M12_R0_Core_coil_assembly_2.dxf,GD1DE4DEDA2
+44002E13M12-CF-007,44002E13M12,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),140.0,45.0,4487.7,High,fill_missing,label_cut,058-44002E12M12_R0_Core_coil_assembly_2.dxf,G684D7D9352
+44002E13M12-TN-015,44002E13M12,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44002E14M13-CF-001,44002E14M13,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),350.0,100.0,34391.9,High,confirm_existing,cut_size,058-44002E14M13_R0_Core_coil_assembly_2.dxf,GFEF9D07D43
+44002E14M13-CF-002,44002E14M13,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),145.0,115.0,1239.8,Low,replace_existing,label_view,058-44002E14M13_R0_Core_coil_assembly_2.dxf,G270B2A5C6A
+44002E14M13-CF-003,44002E14M13,CF,HV/LV Pressing Beam Lower,5.0,950.0,263.0,Low (size from similar model),890.0,230.02,203175.1,High,replace_existing,label_cut,058-44002E14M13_R0_Core_coil_assembly_2.dxf,GD688AD2677
+44002E14M13-CF-004,44002E14M13,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,50.0,1712.5,High,fill_missing,label_cut,058-44002E14M13_R0_Core_coil_assembly_2.dxf,G981FC4BD56
+44002E14M13-CF-005,44002E14M13,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),145.0,115.0,1239.8,Low,replace_existing,label_view,058-44002E14M13_R0_Core_coil_assembly_2.dxf,G270B2A5C6A
+44002E14M13-CF-006,44002E14M13,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),112.0,65.0,6330.0,High,fill_missing,label_cut,058-44002E14M13_R0_Core_coil_assembly_2.dxf,GD1DE4DEDA2
+44002E14M13-CF-007,44002E14M13,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),140.0,45.0,4487.7,High,fill_missing,label_cut,058-44002E14M13_R0_Core_coil_assembly_2.dxf,G684D7D9352
+44002E14M13-TN-017,44002E14M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44002E17M14-CF-004,44002E17M14,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,50.0,1712.5,High,fill_missing,label_cut,058-44002E17D14-R1_core_coil_assembly_2.dxf,G981FC4BD56
+44002E17M14-CF-006,44002E17M14,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),144.5,65.0,8292.5,High,fill_missing,label_cut,058-44002E17D14-R1_core_coil_assembly_2.dxf,GEF44A5F20F
+44002E17M14-CF-007,44002E17M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),172.5,45.0,5543.9,High,fill_missing,label_cut,058-44002E17D14-R1_core_coil_assembly_2.dxf,GA032241D2F
+44002E17M14-TN-017,44002E17M14,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44002E18M14-CF-004,44002E18M14,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,50.0,1712.5,High,fill_missing,label_cut,058-44002E18D14-R1_core_coil_assembly_2.dxf,G981FC4BD56
+44002E18M14-CF-006,44002E18M14,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.0,65.0,7480.0,High,fill_missing,label_cut,058-44002E18D14-R1_core_coil_assembly_2.dxf,G3FE3050F32
+44002E18M14-CF-007,44002E18M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),160.0,45.0,5137.6,High,fill_missing,label_cut,058-44002E18D14-R1_core_coil_assembly_2.dxf,G6AEBC1F4BC
+44002E18M14-TN-017,44002E18M14,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44003E11M11-CF-004,44003E11M11,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.4,110.0,13244.0,Medium,fill_missing,angle_development,058-44003E11M11_R0_Core_coil_assembly_2.dxf,G2A58F50461
+44003E11M11-CF-005,44003E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),70.0,50.0,1987.5,High,fill_missing,label_cut,058-44003E11M11_R0_Core_coil_assembly_2.dxf,G775C1D1F9A
+44003E11M11-CF-007,44003E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),122.0,70.0,7227.5,High,fill_missing,label_cut,058-44003E11M11_R0_Core_coil_assembly_2.dxf,GFDD1A166A4
+44003E11M11-CF-008,44003E11M11,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",135.4,50.0,6770.0,Medium,fill_missing,angle_development,058-44003E11M11_R0_Core_coil_assembly_2.dxf,G314802CCAB
+44003E11M11-CF-009,44003E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),150.0,45.0,4812.7,High,fill_missing,label_cut,058-44003E11M11_R0_Core_coil_assembly_2.dxf,G7FCC857279
+44003E11M11-TN-015,44003E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44003E12M12-CF-004,44003E12M12,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.4,110.0,13244.0,Medium,fill_missing,angle_development,058-44003E12M12_R0_Core_coil_assembly_2.dxf,G2A58F50461
+44003E12M12-CF-005,44003E12M12,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),70.0,50.0,1987.5,High,fill_missing,label_cut,058-44003E12M12_R0_Core_coil_assembly_2.dxf,G775C1D1F9A
+44003E12M12-CF-007,44003E12M12,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.0,70.0,7827.5,High,fill_missing,label_cut,058-44003E12M12_R0_Core_coil_assembly_2.dxf,G376DE94C1D
+44003E12M12-CF-008,44003E12M12,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",135.4,50.0,6770.0,Medium,fill_missing,angle_development,058-44003E12M12_R0_Core_coil_assembly_2.dxf,G314802CCAB
+44003E12M12-CF-009,44003E12M12,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),160.0,45.0,5137.6,High,fill_missing,label_cut,058-44003E12M12_R0_Core_coil_assembly_2.dxf,G6AEBC1F4BC
+44003E12M12-TN-015,44003E12M12,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44003E19M13-CF-004,44003E19M13,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.4,110.0,13244.0,Medium,fill_missing,angle_development,058-44003E19M13-R0_core_coil_assembly_2.dxf,G2A58F50461
+44003E19M13-CF-005,44003E19M13,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),50.0,50.0,1437.5,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G6BC2688329
+44003E19M13-CF-007,44003E19M13,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),154.5,50.0,7188.8,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G612853507F
+44003E19M13-CF-008,44003E19M13,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",135.4,50.0,6770.0,Medium,fill_missing,angle_development,058-44003E19M13-R0_core_coil_assembly_2.dxf,G314802CCAB
+44003E19M13-CF-009,44003E19M13,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),182.5,45.0,5868.9,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G21AE4A219B
+44003E19M13-TN-021,44003E19M13,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44003E19M14-CF-004,44003E19M14,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",120.4,110.0,13244.0,Medium,fill_missing,angle_development,058-44003E19M13-R0_core_coil_assembly_2.dxf,G2A58F50461
+44003E19M14-CF-005,44003E19M14,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),50.0,50.0,1437.5,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G6BC2688329
+44003E19M14-CF-007,44003E19M14,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),154.5,50.0,7188.8,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G612853507F
+44003E19M14-CF-008,44003E19M14,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",135.4,50.0,6770.0,Medium,fill_missing,angle_development,058-44003E19M13-R0_core_coil_assembly_2.dxf,G314802CCAB
+44003E19M14-CF-009,44003E19M14,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),182.5,45.0,5868.9,High,fill_missing,label_cut,058-44003E19M13-R0_core_coil_assembly_2.dxf,G21AE4A219B
+44003E19M14-TN-015,44003E19M14,TN,Pipe connection cover plate,4.0,,,Medium,138.0,40.0,5255.0,High,fill_missing,pdf_dimensions,032-00003D11 (REV-01).pdf,G6BE7774821
+44003E19M14-TN-018,44003E19M14,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44004E13M12-CF-006,44004E13M12,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),75.0,65.0,2725.0,High,fill_missing,label_cut,058-44004E13D12-R0_core_coil_assembly__2.dxf,G23BCAF3F50
+44004E13M12-CF-008,44004E13M12,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),152.0,75.0,10197.5,High,fill_missing,label_cut,058-44004E13D12-R0_core_coil_assembly__2.dxf,G2330974AE7
+44004E13M12-CF-010,44004E13M12,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-44004E13D12-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+44004E13M12-CF-012,44004E13M12,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-44004E13D12-R0_core_coil_assembly__2.dxf,G5A98A492A9
+44004E13M12-CF-013,44004E13M12,CF,Tapchanger Support & Outer Rod Angle Rib,5.0,,,High (name+qty on drawing),185.0,140.0,10615.9,Medium,fill_missing,label_view,058-44004E13D12-R0_core_coil_assembly__2.dxf,GE729749DA5
+44004E13M12-CF-014,44004E13M12,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),180.0,55.0,6237.8,High,fill_missing,label_cut,058-44004E13D12-R0_core_coil_assembly__2.dxf,G100B86835E
+44004E13M12-TN-021,44004E13M12,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44005E11M11-CF-005,44005E11M11,CF,Inner Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",150.0,144.0,21600.0,Medium,fill_missing,angle_development,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G085DC67851
+44005E11M11-CF-006,44005E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),85.0,50.0,2400.0,High,fill_missing,label_cut,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G9B8D39BD8E
+44005E11M11-CF-008,44005E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),172.0,90.0,13167.5,High,fill_missing,label_cut,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G667FDC081D
+44005E11M11-CF-009,44005E11M11,CF,Outer Supporting rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",144.0,60.0,8640.0,Medium,fill_missing,angle_development,058-44005E11M11_R0_Core_coil_assembly__2.dxf,GC772121837
+44005E11M11-CF-010,44005E11M11,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-44005E11M11_R0_Core_coil_assembly__2.dxf,GB7EC32C5A4
+44005E11M11-CF-011,44005E11M11,CF,Tapchanger Lead Support Angle,5.0,,,"Low (bent from ERP sheet, no size)",72.0,40.0,2880.0,Medium,fill_missing,angle_development,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G3F875AB44F
+44005E11M11-CF-012,44005E11M11,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G5A98A492A9
+44005E11M11-CF-013,44005E11M11,CF,Tapchanger Support & Outer Rod Angle Rib,5.0,,,High (name+qty on drawing),205.0,145.0,11078.4,Medium,fill_missing,label_view,058-44005E11M11_R0_Core_coil_assembly__2.dxf,G1AEC256033
+44005E11M11-CF-014,44005E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),200.0,45.0,6900.2,High,fill_missing,label_cut,058-44005E11M11_R0_Core_coil_assembly__2.dxf,GE668472BD6
+44005E11M11-TN-019,44005E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44006E11M11-CF-007,44006E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),177.0,100.0,14465.0,High,fill_missing,label_cut,058-44006E11D11-R0_core_coil_assembly__2.dxf,G0C1B728DD1
+44006E11M11-CF-009,44006E11M11,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-44006E11D11-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+44006E11M11-CF-011,44006E11M11,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-44006E11D11-R0_core_coil_assembly__2.dxf,G5A98A492A9
+44006E11M11-CF-013,44006E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),205.0,45.0,7075.2,High,fill_missing,label_cut,058-44006E11D11-R0_core_coil_assembly__2.dxf,G0387F6D674
+44006E11M11-CF-014,44006E11M11,CF,Upper HV/LV Pressing Beam Stiffener 2,5.0,,,High (name+qty on drawing),100.0,60.0,3337.5,High,fill_missing,label_cut,058-44006E11D11-R0_core_coil_assembly__2.dxf,GFA1153252B
+44006E11M11-TN-023,44006E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44006E12M12-CF-007,44006E12M12,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),167.0,90.0,12780.0,High,fill_missing,label_cut,058-44006E12D12-R0_core_coil_assembly__2.dxf,GF7ED76731A
+44006E12M12-CF-009,44006E12M12,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-44006E12D12-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+44006E12M12-CF-011,44006E12M12,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-44006E12D12-R0_core_coil_assembly__2.dxf,G5A98A492A9
+44006E12M12-CF-013,44006E12M12,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),195.0,45.0,6725.3,High,fill_missing,label_cut,058-44006E12D12-R0_core_coil_assembly__2.dxf,G4103E3C92C
+44006E12M12-CF-014,44006E12M12,CF,Upper HV/LV Pressing Beam Stiffener 2,5.0,,,High (name+qty on drawing),90.0,60.0,3012.5,High,fill_missing,label_cut,058-44006E12D12-R0_core_coil_assembly__2.dxf,G4380C29048
+44006E12M12-TN-023,44006E12M12,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+44008E11M11-CF-001,44008E11M11,CF,Base Foot,5.0,430.0,100.0,Low (size from similar model),300.0,80.0,23391.9,High,replace_existing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,G0EDF81CF97
+44008E11M11-CF-002,44008E11M11,CF,HV Pressing Beam Upper,5.0,1060.0,290.0,Low (size from similar model),770.0,225.48,142832.0,High,replace_existing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,G8AE33C3BF7
+44008E11M11-CF-003,44008E11M11,CF,HV/LV Pressing Beam Lower,5.0,1060.0,265.0,Low (size from similar model),770.0,210.02,160476.8,High,replace_existing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,GEAF19A7E20
+44008E11M11-CF-004,44008E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),60.0,40.0,1387.5,High,fill_missing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,GB9DF2F0D88
+44008E11M11-CF-005,44008E11M11,CF,LV Pressing Beam Upper,5.0,1060.0,290.0,Low (size from similar model),770.0,225.48,142832.0,High,replace_existing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,G8AE33C3BF7
+44008E11M11-CF-006,44008E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),92.0,60.0,4487.5,High,fill_missing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,GC51E45BF67
+44008E11M11-CF-007,44008E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),110.0,40.0,2962.8,High,fill_missing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,GA8847B059C
+44008E11M11-CF-008,44008E11M11,CF,Upper Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",250.0,120.35,26933.1,High,fill_missing,label_cut,058-44008E11D11-R0_core_coil_assembly_2.dxf,G5631DF6E10
+44008E11M11-TN-015,44008E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+60002E13M13-CF-001,60002E13M13,CF,(A) Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),97.0,33.0,3101.0,Medium,fill_missing,label_view,058-60002E13D13-R0_core_coil_assembly.dxf,G3014DEDAE2
+60027E11M11-CF-001,60027E11M11,CF,(A) Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),97.0,33.0,3101.0,Medium,fill_missing,label_view,058-60027E11D11-R0_core_coil_assembly.dxf,G3014DEDAE2
+64024E11M11-CF-001,64024E11M11,CF,(A) Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),87.0,33.0,2771.0,Medium,fill_missing,label_view,058-64024E11D11-R0_core_coil_assembly.dxf,G1D7A4BCA88
+64024E12M12-CF-001,64024E12M12,CF,(A) Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),97.0,33.0,3101.0,Medium,fill_missing,label_view,058-64024E12D12-R0_core_coil_assembly.dxf,G3014DEDAE2
+64025E11M11-CF-001,64025E11M11,CF,(A) Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),97.0,33.0,3101.0,Medium,fill_missing,label_view,058-64025E11D11-R0_core_coil_assembly.dxf,G3014DEDAE2
+71005E14M16-CB-003,71005E14M16,CB,"Gland plate (Aluminium, undrilled)",4.0,660.0,330.0,Medium,660.0,330.0,216844.1,High,confirm_existing,cut_size,024-00003D12.dxf,GE7C162B0F6
+71005E14M16-CF-006,71005E14M16,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),177.0,85.0,13100.0,High,fill_missing,label_cut,058-71005E14M16-R0_core_coil_assembly__2.dxf,G028347BE99
+71005E14M16-CF-007,71005E14M16,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),205.0,45.0,7075.2,High,fill_missing,label_cut,058-71005E14M16-R0_core_coil_assembly__2.dxf,G0387F6D674
+71005E14M16-CF-008,71005E14M16,CF,Upper HV/LV Pressing Beam Stiffener 2,5.0,,,High (name+qty on drawing),85.0,50.0,2400.0,High,fill_missing,label_cut,058-71005E14M16-R0_core_coil_assembly__2.dxf,G9B8D39BD8E
+71005E14M16-TN-029,71005E14M16,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+71039E11M11-CB-008,71039E11M11,CB,Front cover,3.0,783.1,588.1,Medium,783.14,588.14,457325.8,High,confirm_existing,view_size,024-00007D12.dxf,G57B75EDF8F
+71039E11M11-CF-001,71039E11M11,CF,Base Foot,5.0,350.0,100.0,Low (size from similar model),300.0,90.0,26391.9,High,replace_existing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,GACF49F81A4
+71039E11M11-CF-002,71039E11M11,CF,HV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),137.5,105.0,1152.3,Low,replace_existing,label_view,058-71039E11D11-R0_core_coil_assembly_2.dxf,GDAD7155D74
+71039E11M11-CF-003,71039E11M11,CF,HV/LV Pressing Beam Lower,5.0,950.0,250.0,Low (size from similar model),820.0,212.52,173027.9,High,replace_existing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,G518EAD5456
+71039E11M11-CF-004,71039E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),50.0,40.0,1162.5,High,fill_missing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,G98588B61F6
+71039E11M11-CF-005,71039E11M11,CF,LV Pressing Beam Upper,5.0,950.0,278.0,Low (size from similar model),137.5,105.0,1152.3,Low,replace_existing,label_view,058-71039E11D11-R0_core_coil_assembly_2.dxf,GDAD7155D74
+71039E11M11-CF-006,71039E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),104.5,50.0,4547.5,High,fill_missing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,G3D837601D3
+71039E11M11-CF-007,71039E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),122.5,40.0,3306.5,High,fill_missing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,GA9398B166C
+71039E11M11-CF-008,71039E11M11,CF,Upper Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",325.0,120.35,35698.0,High,fill_missing,label_cut,058-71039E11D11-R0_core_coil_assembly_2.dxf,G5708C3B271
+71039E11M11-TN-024,71039E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+71049E11M11-CB-003,71049E11M11,CB,Gland plate (Aluminium),4.0,750.1,362.2,Medium,750.1,362.15,270657.2,High,confirm_existing,cut_size,024-00002D15.dxf,G0EF81E41CB
+71049E11M11-CB-009,71049E11M11,CB,"Gland plate (Aluminium, undrilled)",4.0,660.0,330.0,Medium,660.0,330.0,216844.1,High,confirm_existing,cut_size,024-00003D12.dxf,GE7C162B0F6
+71049E11M11-CF-006,71049E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),95.0,65.0,3425.0,High,fill_missing,label_cut,058-71049E11D11-R0_core_coil_assembly__2.dxf,G00A4F31A04
+71049E11M11-CF-008,71049E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),132.0,95.0,10217.5,High,fill_missing,label_cut,058-71049E11D11-R0_core_coil_assembly__2.dxf,G4BA35C639F
+71049E11M11-CF-010,71049E11M11,CF,Tapchanger Lead Support,5.0,,,High (name+qty on drawing),303.01,40.05,11912.8,Low,fill_missing,label_view,058-71049E11D11-R0_core_coil_assembly__2.dxf,GB7EC32C5A4
+71049E11M11-CF-012,71049E11M11,CF,Tapchanger Support,5.0,,,High (name+qty on drawing),150.0,60.0,8922.4,Low,fill_missing,label_view,058-71049E11D11-R0_core_coil_assembly__2.dxf,G5A98A492A9
+71049E11M11-CF-013,71049E11M11,CF,Tapchanger Support & Outer Rod Angle Rib,5.0,,,High (name+qty on drawing),165.0,160.0,10616.0,Medium,fill_missing,label_view,058-71049E11D11-R0_core_coil_assembly__2.dxf,GFAA0B34940
+71049E11M11-CF-014,71049E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),160.0,55.0,5537.9,High,fill_missing,label_cut,058-71049E11D11-R0_core_coil_assembly__2.dxf,G0239D802E3
+71049E11M11-TN-029,71049E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+78012E11M11-CF-005,78012E11M11,CF,Inner Supporting Rod Angle,10.0,,,"Low (bent from ERP sheet, no size)",150.0,144.0,21600.0,Medium,fill_missing,angle_development,058-78012E11M11_R0_Core_coil_assembly__2.dxf,G085DC67851
+78012E11M11-CF-006,78012E11M11,CF,Inner/Outer Supporting Rod Angle Rib,10.0,,,High (name+qty on drawing),70.0,50.0,1987.5,Medium,fill_missing,label_view,058-78012E11M11_R0_Core_coil_assembly__2.dxf,G775C1D1F9A
+78012E11M11-CF-008,78012E11M11,CF,Lower Pressing Beam Stiffener,10.0,,,High (name+qty on drawing),195.0,90.0,15196.3,Medium,fill_missing,label_view,058-78012E11M11_R0_Core_coil_assembly__2.dxf,G866C4FF519
+78012E11M11-CF-009,78012E11M11,CF,Outer Supporting rod Angle,10.0,,,"Low (bent from ERP sheet, no size)",144.0,75.0,10800.0,Medium,fill_missing,angle_development,058-78012E11M11_R0_Core_coil_assembly__2.dxf,G72A36ACD88
+78012E11M11-CF-010,78012E11M11,CF,Upper HV/LV Pressing Beam Stiffener,10.0,,,High (name+qty on drawing),200.0,55.0,7900.6,Medium,fill_missing,label_view,058-78012E11M11_R0_Core_coil_assembly__2.dxf,GEC14686ED5
+78012E11M11-TN-023,78012E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE
+82001E11M11-CF-001,82001E11M11,CF,Base Foot,5.0,430.0,100.0,Low (size from similar model),320.0,80.0,24991.9,High,replace_existing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,GBC828FED77
+82001E11M11-CF-002,82001E11M11,CF,HV Pressing Beam Upper,5.0,1060.0,290.0,Low (size from similar model),700.0,215.48,122597.9,High,replace_existing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,GDA80F8C101
+82001E11M11-CF-003,82001E11M11,CF,HV/LV Pressing Beam Lower,5.0,1060.0,265.0,Low (size from similar model),700.0,200.02,138775.1,High,replace_existing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,GAC25FBD329
+82001E11M11-CF-004,82001E11M11,CF,Inner/Outer Supporting Rod Angle Rib,5.0,,,High (name+qty on drawing),70.0,40.0,1612.5,High,fill_missing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,G5BFCF8D72A
+82001E11M11-CF-005,82001E11M11,CF,LV Pressing Beam Upper,5.0,1060.0,290.0,Low (size from similar model),700.0,215.48,122597.9,High,replace_existing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,GDA80F8C101
+82001E11M11-CF-006,82001E11M11,CF,Lower Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),75.0,72.0,4217.5,High,fill_missing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,G8058A9D7FC
+82001E11M11-CF-007,82001E11M11,CF,Upper HV/LV Pressing Beam Stiffener,5.0,,,High (name+qty on drawing),90.0,40.0,2413.0,High,fill_missing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,G9CDD743489
+82001E11M11-CF-008,82001E11M11,CF,Upper Supporting Rod Angle,5.0,,,"Low (bent from ERP sheet, no size)",350.0,120.35,38444.4,High,fill_missing,label_cut,058-82001E11D11-R0_core_coil_assembly_2.dxf,G75F2FD726C
+82001E11M11-TN-024,82001E11M11,TN,Earthing lug strip (cut),5.0,,,Medium,50.0,40.0,1867.5,High,fill_missing,pdf_dimensions,045-00001D11.pdf,G0EB5FF1BDE

@@ -1,0 +1,11 @@
+pandas==3.0.5
+numpy==2.5.3
+openpyxl==3.1.5
+shapely==2.2.0
+spyrrow==0.10.0
+pypdf
+ezdxf
+matplotlib>=3.9   # nest drawings (nesting.draw), audit 03-12: a clean install stopped at the drawing step
+pillow>=10.4      # images of the nest drawings
+pywin32; sys_platform == 'win32'
+# not pip: Nestbolt 0.2.0 binary in 97_App\engine\nestbolt\nestbolt.exe (D060, rule NR25)

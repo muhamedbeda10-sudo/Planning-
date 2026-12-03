@@ -1,0 +1,128 @@
+part_id,model_id,part_name,action,new_kind,new_machine,new_in_cut_set,new_thk_mm,new_size_text,confidence,basis,status,decision_id,applied
+10008E15M13-TN-042,10008E15M13,Teak-Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+12006E18M15-CF-001,12006E18M15,Base Foot,to_profile_channel,Channel,Hegstar / saw,Yes (profile),6.0,UPN 80x45x6xL=495 mm (C-UPN-80X45X6X12),High,pdf_bom_material_code,decided,D051,yes
+12007E15M13-TN-021,12007E15M13,Tank Stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,High,pg10_flat_bar_section_not_in_nest_model_has_nest_of_this_thk,decided_inferred,D056,yes
+14005E18M15-TN-036,14005E18M15,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14005E18M15-TN-044,14005E18M15,Wood Flat -,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14006E15M16-TN-053,14006E15M16,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14006E16M16-TN-060,14006E16M16,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14006E17M17-CF-001,14006E17M17,Core Clamp Bridge,to_profile_channel,Channel,Hegstar / saw,Yes (profile),6.0,UPN 80x45x6xL=515 mm (C-UPN-80X45X6X12),Medium,pdf_bom_size_has_4_dims,decided,D051,yes
+14006E17M17-TN-053,14006E17M17,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14006E19M17-CF-001,14006E19M17,Core Clamp Bridge,to_profile_channel,Channel,Hegstar / saw,Yes (profile),6.0,UPN 80x45x6xL=515 mm (C-UPN-80X45X6X12),Medium,pdf_bom_size_has_4_dims,decided,D051,yes
+14006E19M17-TN-053,14006E19M17,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+14007E14M13-TN-034,14007E14M13,Wood Flat,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,library_material,decided_inferred,D052,yes
+40014E14M13-TC-008,40014E14M13,Stiffener 1,remove_from_cut,Flat bar,Not cut (D052),No,,,Low,erp_flat_bar_same_section_other_models,decided,D052,yes
+40014E15M14-CF-002,40014E15M14,Core Clamp Bridge,to_profile_channel,Channel,Hegstar / saw,Yes (profile),6.0,UPN 80x45x6xL=420 mm (C-UPN-80X45X6X12),High,pdf_bom_material_code,decided,D051,yes
+40014E15M14-TC-008,40014E15M14,Stiffener 1,remove_from_cut,Flat bar,Not cut (D052),No,,,High,pdf_bom_material_code,decided,D052,yes
+60002E13M13-CF-002,60002E13M13,Bakelite support for conection,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+60002E13M13-CF-006,60002E13M13,Winding upper / lower supporting block,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+60009E12M12-CF-003,60009E12M12,LV Neutral Busbar Connection,remove_from_cut,Non-steel part,Not cut (D052),No,,,High,pdf_bom_material_and_library_material,decided,D052,yes
+60024E11M11-CF-002,60024E11M11,LV Neutral Busbar Connection,remove_from_cut,Non-steel part,Not cut (D052),No,,,High,pdf_bom_material_and_library_material,decided,D052,yes
+60025E11M11-CF-002,60025E11M11,LV Neutral Busbar Connection,remove_from_cut,Non-steel part,Not cut (D052),No,,,High,pdf_bom_material_and_library_material,decided,D052,yes
+60026E11M11-CF-002,60026E11M11,LV Neutral Busbar Connection,remove_from_cut,Non-steel part,Not cut (D052),No,,,High,pdf_bom_material_and_library_material,decided,D052,yes
+60027E11M11-CF-002,60027E11M11,Bakelite support for conection,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+60027E11M11-CF-008,60027E11M11,Winding upper / lower supporting block,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64024E11M11-CF-002,64024E11M11,Bakelite support for conection,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64024E11M11-CF-008,64024E11M11,Winding upper / lower supporting block,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64024E12M12-CF-002,64024E12M12,Bakelite support for conection,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64024E12M12-CF-008,64024E12M12,Winding upper / lower supporting block,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64025E11M11-CF-002,64025E11M11,Bakelite support for conection,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+64025E11M11-CF-008,64025E11M11,Winding upper / lower supporting block,remove_from_cut,Non-steel part,Not cut (D052),No,,,Medium,pdf_bom_material_and_library_material,decided_inferred,D052,yes
+71005E14M16-TN-020,71005E14M16,Tank Lifting Stiffener,remove_from_cut,Flat bar,Not cut (D052),No,,,Low,erp_flat_bar_same_section_other_models,decided,D052,yes
+71005E14M16-TN-021,71005E14M16,Tank Stiffener Horizontal HV,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,pg10_flat_bar_section_not_in_nest_model_has_no_nest_of_this_thk,decided_inferred,D056,yes
+71005E14M16-TN-022,71005E14M16,Tank Stiffener Horizontal LV,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,pg10_flat_bar_section_not_in_nest_model_has_no_nest_of_this_thk,decided_inferred,D056,yes
+71049E11M11-TN-021,71049E11M11,Tank Stiffener Horizontal HV,remove_from_cut,Flat bar,Not cut (D052),No,,,Low,erp_flat_bar_same_section_other_models,decided,D052,yes
+71049E11M11-TN-022,71049E11M11,Tank Stiffener Horizontal LV,remove_from_cut,Flat bar,Not cut (D052),No,,,Low,erp_flat_bar_same_section_other_models,decided,D052,yes
+78012E11M11-TC-010,78012E11M11,Stiffener-1,remove_from_cut,Flat bar,Not cut (D052),No,,,Medium,erp_flat_bar_same_section_in_model_bom,decided,D052,yes
+78012E11M11-TC-011,78012E11M11,Stiffener-2,remove_from_cut,Flat bar,Not cut (D052),No,,,Medium,erp_flat_bar_same_section_in_model_bom,decided,D052,yes
+12006E18M15-CF-009,12006E18M15,Tapchanger Lead Support Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),5.0,"Angle L40x40x5 (drawn section, D054) x 40 mm long - ready-made, 058 drawing 058-12006E18D15-R0_core_coil_assembly",Medium,drawing_section_PG9,decided,D054,yes
+44002E11M11-CF-008,44002E11M11,Outer Supporting rod Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),6.0,"Angle L80x65x6 (drawn section, D054) x 50 mm long - ready-made, 058 drawing 058-44002E11M11_R0_Core_coil_assembly_2",Medium,drawing_section_PG9,decided,D054,yes
+44003E11M11-CF-008,44003E11M11,Outer Supporting rod Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),6.0,"Angle L80x65x6 (drawn section, D054) x 50 mm long - ready-made, 058 drawing 058-44003E11M11_R0_Core_coil_assembly_2",Medium,drawing_section_PG9,decided,D054,yes
+44003E12M12-CF-008,44003E12M12,Outer Supporting rod Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),6.0,"Angle L80x65x6 (drawn section, D054) x 50 mm long - ready-made, 058 drawing 058-44003E12M12_R0_Core_coil_assembly_2",Medium,drawing_section_PG9,decided,D054,yes
+44003E19M13-CF-008,44003E19M13,Outer Supporting rod Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),6.0,"Angle L80x65x6 (drawn section, D054) x 50 mm long - ready-made, 058 drawing 058-44003E19M13-R0_core_coil_assembly_2",Medium,drawing_section_PG9,decided,D054,yes
+44003E19M14-CF-008,44003E19M14,Outer Supporting rod Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),6.0,"Angle L80x65x6 (drawn section, D054) x 50 mm long - ready-made, 058 drawing 058-44003E19M13-R0_core_coil_assembly_2",Medium,drawing_section_PG9,decided,D054,yes
+44005E11M11-CF-011,44005E11M11,Tapchanger Lead Support Angle,angle_drawn_section,Angle,Hegstar / saw,Yes (profile),5.0,"Angle L40x40x5 (drawn section, D054) x 40 mm long - ready-made, 058 drawing 058-44005E11M11_R0_Core_coil_assembly__2",Medium,drawing_section_PG9,decided,D054,yes
+10004E13M14-TN-025,10004E13M14,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10004E13M14-TN-026,10004E13M14,Tank stiffener horizontal,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10004E14M14-TN-025,10004E14M14,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10004E14M14-TN-026,10004E14M14,Tank stiffener horizontal,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TC-008,10008E15M13,Upper Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TC-009,10008E15M13,Upper Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TN-026,10008E15M13,Tank Stiffener HV Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TN-027,10008E15M13,Tank Stiffener HV Side 2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TN-028,10008E15M13,Tank Stiffener LV Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10008E15M13-TN-029,10008E15M13,Tank Stiffener LV Side 2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+10017E11M11-TC-007,10017E11M11,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+10017E11M11-TC-008,10017E11M11,Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+10017E11M11-TN-024,10017E11M11,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+10017E11M11-TN-025,10017E11M11,Tank stiffener horizontal HV,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+10017E11M11-TN-026,10017E11M11,Tank stiffener horizontal LV,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+12006E18M15-TN-011,12006E18M15,LV Side Tank Stiffener -1,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+12006E18M15-TN-012,12006E18M15,LV Side Tank Stiffener -2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+12006E18M15-TN-017,12006E18M15,Side Corner Angle,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+12007E15M13-TC-012,12007E15M13,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+12007E17M15-TN-010,12007E17M15,LV Side Tank Stiffener -2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+12013E13M13-TC-007,12013E13M13,Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+12013E13M13-TN-010,12013E13M13,LV Side Tank Stiffener -2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14002E17M18-TN-027,14002E17M18,Tank Horizantel stiffener-2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14002E17M18-TN-028,14002E17M18,Tank Horizantel stiffener-3,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14002E17M18-TN-029,14002E17M18,Tank Horizontel stiffener-1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14002E17M18-TN-037,14002E17M18,Tank vertical stiffener-2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14003E16M17-TN-019,14003E16M17,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14003E16M17-TN-020,14003E16M17,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14003E16M17-TN-021,14003E16M17,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14003E16M17-TN-037,14003E16M17,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TC-001,14005E15M13,Fixing Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TC-002,14005E15M13,Fixing Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TC-014,14005E15M13,Top Stiffener Long Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TC-015,14005E15M13,Top Stiffener Short Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TN-019,14005E15M13,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TN-020,14005E15M13,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TN-021,14005E15M13,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E15M13-TN-040,14005E15M13,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14005E18M15-TC-006,14005E18M15,Top Stiffener Long Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14005E18M15-TC-007,14005E18M15,Top Stiffener Short Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14006E15M16-TN-020,14006E15M16,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+14006E15M16-TN-021,14006E15M16,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+14006E15M16-TN-022,14006E15M16,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+14006E15M16-TN-041,14006E15M16,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+14006E16M16-TN-020,14006E16M16,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14006E16M16-TN-021,14006E16M16,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14006E16M16-TN-022,14006E16M16,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14006E16M16-TN-041,14006E16M16,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+14006E17M17-TC-009,14006E17M17,Upper stiffener-1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E17M17-TC-010,14006E17M17,Upper stiffener-2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E17M17-TN-020,14006E17M17,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E17M17-TN-021,14006E17M17,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E17M17-TN-022,14006E17M17,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E17M17-TN-041,14006E17M17,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TC-009,14006E19M17,Upper stiffener-1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TC-010,14006E19M17,Upper stiffener-2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TN-020,14006E19M17,Horizantel stiffener-1 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TN-021,14006E19M17,Horizantel stiffener-2 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TN-022,14006E19M17,Horizantel stiffener-3 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14006E19M17-TN-041,14006E19M17,Verticle stiffener-4 long side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14007E14M13-TC-001,14007E14M13,Fixing Stiffener -1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+14007E14M13-TC-002,14007E14M13,Fixing Stiffener -2,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+14007E14M13-TC-015,14007E14M13,Top Stiffener Long Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+14007E14M13-TC-016,14007E14M13,Top Stiffener Short Side,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+40015E11M11-TN-020,40015E11M11,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+40019E11M11-TC-008,40019E11M11,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+40019E11M11-TN-020,40019E11M11,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+40020E11M11-TC-008,40020E11M11,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+40020E11M11-TN-020,40020E11M11,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-80X10; nest evidence model_has_no_nest,decided,D056,yes
+40021E11M11-TC-008,40021E11M11,Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+40021E11M11-TN-016,40021E11M11,Tank bottom stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+44005E11M11-TC-007,44005E11M11,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+44005E11M11-TC-008,44005E11M11,Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+44005E11M11-TN-013,44005E11M11,Stiffener for lifting lug,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence not_in_nest_model_has_no_nest_of_this_thk,decided,D056,yes
+44006E11M11-TC-008,44006E11M11,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+44006E11M11-TN-020,44006E11M11,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+44006E12M12-TC-008,44006E12M12,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+44006E12M12-TN-020,44006E12M12,Tank stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+71005E14M16-TC-006,71005E14M16,Stiffener 1,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+71005E14M16-TC-007,71005E14M16,Stiffener 2,remove_from_cut,Flat bar,Not cut (D056),No,,,High,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence not_in_nest_model_has_nest_of_this_thk,decided,D056,yes
+71049E11M11-TN-009,71049E11M11,Fin Pocket Stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+71049E11M11-TN-020,71049E11M11,Tank Stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x5; nest evidence model_has_no_nest,decided,D056,yes
+78012E11M11-TN-002,78012E11M11,Bottom stiffener,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-50x10; nest evidence model_has_no_nest,decided,D056,yes
+78012E11M11-TN-020,78012E11M11,Tank stiffener rib,remove_from_cut,Flat bar,Not cut (D056),No,,,Medium,PG10 flat bar rule; ERP item C-SFB-80X10; nest evidence model_has_no_nest,decided,D056,yes

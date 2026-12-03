@@ -1,0 +1,1830 @@
+{
+ "058-10004E13M14": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-10004E13D14",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "6thx50x100x440"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-10004E13D14",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "5thx170x595"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-10004E13D14",
+   "desc": "HV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx305x1260"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-10004E13D14",
+   "desc": "LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx305x1260"
+  },
+  {
+   "qty": 1.0,
+   "item": "6",
+   "drawing": "058-10004E13D14",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx330x1260"
+  },
+  {
+   "qty": 1.0,
+   "item": "7",
+   "drawing": "058-10004E13D14",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx330x1260"
+  }
+ ],
+ "058-10008E15M13": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-10008E15D13",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x138x520"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-10008E15D13",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "8x168x670"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-10008E15D13",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x300x1290"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-10008E15D13",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x360x1290"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-10008E15D13",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x360x1290"
+  }
+ ],
+ "058-10017E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-10017E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x405"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-10017E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x295x1060"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-10017E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1060"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-10017E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1060"
+  },
+  {
+   "qty": 2.0,
+   "item": "26",
+   "drawing": "058-10017E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x65x65x400"
+  }
+ ],
+ "058-10017E12M12": [
+  {
+   "qty": 2.0,
+   "item": "26",
+   "drawing": "058-10017E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x65x65x400"
+  },
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-10017E12D12",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x405"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-10017E12D12",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x295x1080"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-10017E12D12",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1080"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-10017E12D12",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1080"
+  }
+ ],
+ "058-12007E15M13": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-12007E15D13",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x80x390"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-12007E15D13",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "5x120x374"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-12007E15D13",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "4x259x950"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-12007E15D13",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "4x278x950"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-12007E15D13",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "4x278x950"
+  }
+ ],
+ "058-14002E17M18": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "058-14002E17D18",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx320x1260"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "058-14002E17D18",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx320x1260"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-14002E17D18",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx310x1260"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-14002E17D18",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "6thx50x100x455"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-14002E17D18",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx110x450"
+  }
+ ],
+ "058-14003E16M17": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-14003E16D17",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx110x360"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-14003E16D17",
+   "desc": "Core clamp bridge assembly",
+   "material": "M.S",
+   "size": "6thx65x65x470"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-14003E16D17",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx257x1270"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-14003E16D17",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx257x1270"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-14003E16D17",
+   "desc": "HV & LV Pressing Beam Lower",
+   "material": "M.S",
+   "size": "5thx257x1270"
+  }
+ ],
+ "058-14005E15M13": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-14005E15D13",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "6thx45x80x490"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-14005E15D13",
+   "desc": "Core clamp bridge assembly",
+   "material": "M.S",
+   "size": "6thx45x80x540"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-14005E15D13",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx350x1210"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-14005E15D13",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx350x1210"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-14005E15D13",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5thx300x1210"
+  }
+ ],
+ "058-14005E18M15": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-14005E18D15",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "6thx45x80x490"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-14005E18D15",
+   "desc": "Core clamp bridge assembly",
+   "material": "M.S",
+   "size": "6thx45x80x540"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-14005E18D15",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx340x1210"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-14005E18D15",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5thx340x1210"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-14005E18D15",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5thx290x1210"
+  }
+ ],
+ "058-14006E15M16": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "058-14006E15D16",
+   "desc": "HV pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx407x1340"
+  },
+  {
+   "qty": 3.0,
+   "item": "2",
+   "drawing": "058-14006E15D16",
+   "desc": "HV/LV pressing beam lower assembly",
+   "material": "M.S",
+   "size": "5thx365x1340"
+  }
+ ],
+ "058-14006E16M16": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "058-14006E16D16",
+   "desc": "HV pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx396x1340"
+  },
+  {
+   "qty": 3.0,
+   "item": "2",
+   "drawing": "058-14006E16D16",
+   "desc": "HV/LV pressing beam lower assembly",
+   "material": "M.S",
+   "size": "5thx355x1340"
+  }
+ ],
+ "058-14007E14M13": [
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "058-14007E13D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x65x65x500"
+  },
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-14007E14D13",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x430"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-14007E14D13",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x265x1060"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-14007E14D13",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x290x1060"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-14007E14D13",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x290x1060"
+  }
+ ],
+ "058-40015E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-40015E11D11",
+   "desc": "Base foot",
+   "material": "M.S",
+   "size": "5thx130xL603"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-40015E11D11",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "6thx50x100xL450"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-40015E11D11",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx280xL1310"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-40015E11D11",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx220xL1310"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-40015E11D11",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx220xL1310"
+  }
+ ],
+ "058-40018E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-40018E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x108x510"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-40018E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x50x100x450"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-40018E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x365x1330"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-40018E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x365x1330"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-40018E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x365x1330"
+  }
+ ],
+ "058-40019E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-40019E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x108x520"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-40019E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x50x100x510"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-40019E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x350x1370"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-40019E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x350x1370"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-40019E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x350x1370"
+  }
+ ],
+ "058-40020E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-40020E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "6x45x80x590"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-40020E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x50x100x465"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-40020E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "8x396x1440"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-40020E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "8x373x1440"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-40020E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "8x396x1440"
+  },
+  {
+   "qty": 3.0,
+   "item": "24",
+   "drawing": "058-40020E11D11",
+   "desc": "Busbar Clamping Piece",
+   "material": "M.S",
+   "size": "10x50x175"
+  }
+ ],
+ "058-40021E11M11": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-40021E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx120x420"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-40021E11D11",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx310x1020"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-40021E11D11",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx310x1020"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-40021E11D11",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx295x1020"
+  }
+ ],
+ "058-44002E17M14": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44002E17D14",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx100x350"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44002E17D14",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x950"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44002E17D14",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44002E17D14",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx263x950"
+  }
+ ],
+ "058-44002E18M14": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44002E18D14",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx100x350"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44002E18D14",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx265x950"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44002E18D14",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx265x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44002E18D14",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx250x950"
+  }
+ ],
+ "058-44003E11M11": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44003E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx110x390"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44003E11D11",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx265x930"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44003E11D11",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx265x930"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44003E11D11",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx250x930"
+  }
+ ],
+ "058-44003E12M12": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44003E12D12",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx110x390"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44003E12D12",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx275x960"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44003E12D12",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx275x960"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44003E12D12",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx260x960"
+  }
+ ],
+ "058-44003E19M13": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44003E19D13",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx100x330"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44003E19D13",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x1000"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44003E19D13",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x1000"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44003E19D13",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx263x1000"
+  }
+ ],
+ "058-44003E19M14": [
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-44003E19D14",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5thx110x330"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "058-44003E19D14",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x1000"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44003E19D14",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "5thx278x1000"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "058-44003E19D14",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "5thx263x1000"
+  }
+ ],
+ "058-44004E13M12": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-44004E13D12",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x460"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-44004E13D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x45x80x390"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-44004E13D12",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x310x1030"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-44004E13D12",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x295x1030"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44004E13D12",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x310x1030"
+  }
+ ],
+ "058-44005E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-44005E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x130x510"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-44005E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x45x80x460"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-44005E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x335x1140"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-44005E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x335x1140"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44005E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x335x1140"
+  }
+ ],
+ "058-44006E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-44006E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x108x520"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-44006E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x50x100x390"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-44006E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x350x1280"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-44006E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x350x1280"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44006E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x350x1280"
+  }
+ ],
+ "058-44006E12M12": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-44006E12D12",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x108x500"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-44006E12D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x50x100x390"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-44006E12D12",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1260"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-44006E12D12",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x330x1260"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-44006E12D12",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x330x1260"
+  }
+ ],
+ "058-60002E13M13": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60002E13D13",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx170x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60002E13D13",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60002E13D13",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x150"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60002E13D13",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x150"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60002E13D13",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60002E13D13",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60002E13D13",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx204x110"
+  }
+ ],
+ "058-60009E12M12": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60009E12D12",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx160x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60009E12D12",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60009E12D12",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x143"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60009E12D12",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x143"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60009E12D12",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60009E12D12",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60009E12D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx204x110"
+  }
+ ],
+ "058-60024E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60024E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx170x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60024E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60024E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x148"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60024E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x148"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60024E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60024E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x950"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60024E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx206x110"
+  }
+ ],
+ "058-60025E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60025E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx160x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60025E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60025E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x144"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60025E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x144"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60025E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60025E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60025E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx208x110"
+  }
+ ],
+ "058-60026E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60026E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx160x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60026E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60026E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x144"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60026E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x144"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60026E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60026E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x850"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60026E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx208x110"
+  }
+ ],
+ "058-60027E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-60027E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx170x860"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-60027E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x350"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-60027E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x161"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-60027E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x161"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-60027E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-60027E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x860"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-60027E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx202x110"
+  }
+ ],
+ "058-64024E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-64024E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx160x860"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-64024E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x500"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-64024E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x152"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-64024E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x152"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-64024E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-64024E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x860"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-64024E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx215x110"
+  }
+ ],
+ "058-64024E12M12": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-64024E12D12",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx170x900"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-64024E12D12",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x500"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-64024E12D12",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x160"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-64024E12D12",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x160"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-64024E12D12",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-64024E12D12",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x900"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-64024E12D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx215x110"
+  }
+ ],
+ "058-64025E11M11": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-64025E11D11",
+   "desc": "HV/LV-pressing beam upper assembly",
+   "material": "M.S",
+   "size": "5thx170x880"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "058-64025E11D11",
+   "desc": "Base boot",
+   "material": "M.S",
+   "size": "5thx80x500"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-64025E11D11",
+   "desc": "LV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x155"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "058-64025E11D11",
+   "desc": "HV-connection bridge support",
+   "material": "M.S",
+   "size": "5thx50x155"
+  },
+  {
+   "qty": 28.0,
+   "item": "6",
+   "drawing": "058-64025E11D11",
+   "desc": "Winding upper / lower supporting block",
+   "material": "Bakelite",
+   "size": "10x50x50"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "058-64025E11D11",
+   "desc": "Bakelite support for conection",
+   "material": "Bakelite",
+   "size": "10thx50x880"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "058-64025E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "5thx215x110"
+  }
+ ],
+ "058-71005E14M16": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-71005E14D16",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "8x108x490"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-71005E14D16",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x45x80x590"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-71005E14D16",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x335x1230"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-71005E14D16",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x335x1230"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-71005E14D16",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x335x1230"
+  }
+ ],
+ "058-71049E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-71049E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x450"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-71049E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x45x80x510"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-71049E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x310x1000"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-71049E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x295x1000"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-71049E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x310x1000"
+  }
+ ],
+ "058-77019E12M12": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-77019E12D12",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "5x100x450"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-77019E12D12",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "6x45x80x530"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-77019E12D12",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x345x1320"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-77019E12D12",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "5x330x1320"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-77019E12D12",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "5x345x1320"
+  }
+ ],
+ "058-78012E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-78012E11D11",
+   "desc": "Base foot",
+   "material": "M.S",
+   "size": "6x45x80"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-78012E11D11",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "5x180x532"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-78012E11D11",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "10x280x1380"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-78012E11D11",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "10x320x1380"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-78012E11D11",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "10x280x1380"
+  }
+ ],
+ "058-78014E11M11": [
+  {
+   "qty": 2.0,
+   "item": "1",
+   "drawing": "058-78014E11D11",
+   "desc": "Base foot",
+   "material": "M.S",
+   "size": "6x45x80"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-78014E11D11",
+   "desc": "Core clamp bridge",
+   "material": "M.S",
+   "size": "5x180x492"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-78014E11D11",
+   "desc": "HV pressing beam upper",
+   "material": "M.S",
+   "size": "10x330x1580"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-78014E11D11",
+   "desc": "HV/LV pressing beam lower",
+   "material": "M.S",
+   "size": "10x370x1580"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-78014E11D11",
+   "desc": "LV pressing beam upper",
+   "material": "M.S",
+   "size": "10x330x1580"
+  }
+ ],
+ "058-78020E11M11": [
+  {
+   "qty": 3.0,
+   "item": "1",
+   "drawing": "058-78020E11D11",
+   "desc": "Base Foot",
+   "material": "M.S",
+   "size": "6x50x100x550"
+  },
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "058-78020E11D11",
+   "desc": "Core Clamp Bridge",
+   "material": "M.S",
+   "size": "8x60x140x480"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "058-78020E11D11",
+   "desc": "HV Pressing beam upper",
+   "material": "M.S",
+   "size": "10x450x1850"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "058-78020E11D11",
+   "desc": "HV/LV pressing beam Lower",
+   "material": "M.S",
+   "size": "10x425x1850"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "058-78020E11D11",
+   "desc": "LV Pressing beam upper",
+   "material": "M.S",
+   "size": "10x450x1850"
+  },
+  {
+   "qty": 3.0,
+   "item": "23",
+   "drawing": "058-78020E11D11",
+   "desc": "Busbar Clamping Piece",
+   "material": "M.S",
+   "size": "10x50x175"
+  }
+ ]
+}

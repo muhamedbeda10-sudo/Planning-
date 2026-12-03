@@ -1,0 +1,57 @@
+model_id,kva,fin_capacity_band,fin_units_per_day,coil_thk_mm,coil_width_mm,drawing_fin_length_mm,width_check,capacity_source,confidence
+10004E13M14,1500.0,>=1000,25,1.5,1400,1400.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+10004E14M14,1500.0,>=1000,25,1.5,1400,1400.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+10008E15M13,1500.0,>=1000,25,,,1400.0,no ERP coil,"Beda (>1000 kVA = 25, confirmed 01-12)",Medium
+10017E11M11,500.0,500-<1000,30,1.2,900,900.0,OK,Beda,High
+12006E18M15,300.0,<500,37,1.2,700,700.0,OK,Beda,High
+12007E15M13,300.0,<500,37,1.2,800,800.0,OK,Monthly plan 11-2026 Rev 3.0 (S012),High
+12007E17M15,300.0,<500,37,1.2,700,700.0,OK,Monthly plan 11-2026 Rev 3.0 (S012),High
+12013E13M13,200.0,<500,37,1.2,800,800.0,OK,Monthly plan 11-2026 Rev 3.0 (S012),High
+14002E13M13,1000.0,>=1000,25,1.5,1400,,no drawing fin size,Beda,Medium
+14002E17M18,1000.0,>=1000,25,1.5,1220,,no drawing fin size,Beda,Medium
+14003E16M17,1500.0,>=1000,25,1.5,1400,,no drawing fin size,"Beda (>1000 kVA = 25, confirmed 01-12)",Medium
+14005E15M13,1000.0,>=1000,25,1.5,1400,,no drawing fin size,Beda,Medium
+14005E18M15,1000.0,>=1000,25,1.5,1400,,no drawing fin size,Beda,Medium
+14006E15M16,1500.0,>=1000,25,1.5,1500,1500.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+14006E16M16,1500.0,>=1000,25,1.5,1500,1500.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+14006E17M17,1500.0,>=1000,25,1.5,1500,1500.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+14006E19M17,1500.0,>=1000,25,1.5,1500,1500.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+14007E14M13,500.0,500-<1000,30,1.5,1000,,no drawing fin size,Not in monthly plan 11-2026; kVA from sister BOM 14007E14M14 = 500 (Medium),Medium
+40014E14M13,630.0,500-<1000,30,1.5,700,700.0,OK,"Beda (630/800 kVA = 30, confirmed 01-12)",High
+40014E15M14,630.0,500-<1000,30,1.5,800,800.0,OK,"Beda (630/800 kVA = 30, confirmed 01-12)",High
+40015E11M11,1000.0,>=1000,25,1.5,900,900.0,OK,Beda,High
+40019E11M11,2000.0,>=1000,25,1.5,1220,1220.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+40020E11M11,2500.0,>=1000,25,1.5,1220,1220.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+40021E11M11,400.0,<500,37,1.2,600,600.0,OK,Beda,High
+44001E12M12,100.0,<500,37,1.2,600,600.0,OK,Beda,High
+44001E15M11,100.0,<500,37,1.2,600,600.0,OK,Beda,High
+44002E11M11,200.0,<500,37,1.2,700,700.0,OK,Beda,High
+44002E13M12,200.0,<500,37,,,600.0,no ERP coil,Beda,Medium
+44002E14M13,200.0,<500,37,1.2,700,700.0,OK,Beda,High
+44002E17M14,200.0,<500,37,1.2,600,600.0,OK,Beda,High
+44002E18M14,200.0,<500,37,1.2,600,600.0,OK,Beda,High
+44003E11M11,300.0,<500,37,,,700.0,no ERP coil,Beda,Medium
+44003E12M12,300.0,<500,37,,,700.0,no ERP coil,Beda,Medium
+44003E19M13,300.0,<500,37,1.2,700,600.0,Drawing 600 vs ERP coil 700 -> use ERP 700 (Beda 01-12),Beda,High
+44003E19M14,300.0,<500,37,1.2,600,600.0,OK,Beda,High
+44004E13M12,500.0,500-<1000,30,1.2,700,700.0,OK,Beda,High
+44005E11M11,1000.0,>=1000,25,1.5,1000,1000.0,OK,Beda,High
+44006E11M11,1500.0,>=1000,25,1.5,900,900.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+44006E12M12,1500.0,>=1000,25,1.5,900,900.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+44008E11M11,50.0,<500,37,1.2,600,600.0,OK,Beda,High
+71005E14M16,1000.0,>=1000,25,1.5,1000,1000.0,OK,Beda,High
+71039E11M11,200.0,<500,37,1.2,800,800.0,OK,Beda,High
+71049E11M11,500.0,500-<1000,30,1.2,700,700.0,OK,Beda,High
+78012E11M11,3000.0,>=1000,25,1.5,1300,1300.0,OK,"Beda (>1000 kVA = 25, confirmed 01-12)",High
+82001E11M11,75.0,<500,37,1.2,600,600.0,OK,Beda,High
+10017E12M12,500.0,500-<1000,30,1.2,900.0,900.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+12007E15M16,300.0,<500,37,1.2,800.0,800.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+12012E14M14,200.0,<500,37,1.2,700.0,700.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+14004E17M15,500.0,500-<1000,30,1.5,1000.0,1000.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+14004E21M16,500.0,500-<1000,30,1.5,1100.0,1100.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+40016E12M12,630.0,500-<1000,30,,,800.0,no ERP coil,D030 band rule; kVA from Complete Design PDF (D073),Medium
+40018E11M11,1600.0,>=1000,25,1.5,900.0,900.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+77019E12M12,800.0,500-<1000,30,1.2,900.0,900.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+77023E13M13,500.0,500-<1000,30,1.2,700.0,,no drawing fin size,D030 band rule; kVA from Complete Design PDF (D073),Medium
+78014E11M11,2500.0,>=1000,25,1.5,1300.0,1300.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High
+78020E11M11,3000.0,>=1000,25,1.5,1300.0,1300.0,OK,D030 band rule; kVA from Complete Design PDF (D073),High

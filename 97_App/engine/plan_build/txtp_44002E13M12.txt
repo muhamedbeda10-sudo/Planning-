@@ -1,0 +1,694 @@
+  Design Issuance List -   007         Design No:      001-            44002   E13M12        Rating kVA:    200                          Voltage Ratio (KV/KV):     11 / 0.4                        Page
+
+  DIS- REV.00                          FG- Code                          FG-44002            Type           TX            Oil            Vector Group:              Dyn-11                           1 of 1
+
+             ORIGNAL ISSUE DATE:       16-April-2026                                                                           MODIFICATIONS AFTER ORIGINAL ISSUE
+              Description                    Drawing No.           Dwg. Type     Revision    Date:                        Date:                       Date:                       Date:
+
+  Electrical Design Sheet              008-44002E13M12                 ML            0
+
+  Core Building Instruction            009-44002E13M12                 ML            0
+
+  Winding Instruction                  010-44002E13M12                 ML            0
+
+  Electrical Test Data                 011-44002E13M12                 ML            0
+
+  Connection                           012-44002E13M12                 ML            0
+
+  Winding Busbars Assembly             068-44002E12D12                DRG            0
+
+  Core Coil Assembly                   023-44002E12D12                DRG            0
+
+  Core Assembly Detail                 058-44002E12D12                DRG            0
+
+  Connection Diagram                   012-44002E12D12                DRG            0
+
+  Tank Assembly                        022-44002E12D12                DRG            0
+
+  Lid Assembly                         051-44002E12D12                DRG            0
+
+  General Arrangement                  001-44002E12D12                DRG            0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Prepaired By:                                                                                     Checked By:                                                                                     Approved By:
+   DS No.                                          M\s008-44002E13M12                                                                                                                              Item No.
+                                                                         HV              LV
+                                                        V=          11000          400                                                                                  %R         %XIron Losses        Load Losses     %Z
+Type IDB:-                                       Iphase (A)        6.06          288.7       Quoted                                                              1.30        3.78200 ------- 113752600                 4.00
+     KVA                                            ILine   (A)       10.50         288.7        Calc.                                                               1.31        3.672003732726                        3.90
+Connection                                      BushingDyn11     20NF/250A With Ar      1kV-630A                                                                                                            50   /           55
+ SERVICE                                     Neutral          no             yes       HV X-SEC                                 LMT HV                                                                  LMT LVCONTD.HV SizeLV X-SECLV Size
+  Cooling                                      Tap(+)ONAN                     2.5,5.0                                           1(1.6)               922.23              105.0                   2x(0.25x210)               695.88
+    Hertz                                         Tap(-)50                                                                       2.012.5,5.0,1.700                                               2x(0.25x210)
+                                                          No. of Taps                        5          Round                   #REF!                                      Foil
+ Core Dia          140                                                                                                                                                                  239.9                          415 KgLimb X-SecTotal
+  St. Core           78                    WL =                               260                            CL =                           290                                                              core
+    Steps              5                                                                                                                                                                    239.9                           431 KgYoke X-SecWt.
+  3 Limbs       Coil per                                                                                                                                                                                            Rnd. Side    St. SideEach Coil WithCoil DimensionInter-layerCU Wt &
+   Turns/                                                               Total            Cond             Cond                                                        Insulation                                            Losses
+     Limb            Limb      Layers     Turns/Layer                  Turns                in                                         Axial      St/Rnd. Side                                 Di/Do      Di/Do
+    1450                                                                             Round                                                    32.00    2      X     0.15      289.14    211.90        71.8 Kg1 A 13          11514501.600199.2
+    1416                                                                                                                                            32.00                               353.14    275.90       1573 W1.7000.3
+    1381                                                                                  1                                                                           2      X       312  x  115with 20 mmAfter Layer No.
+    1347                                                                                  11  x  70                   wedge = 240 mm                                   Full duct                      4 8                      HV
+    1312                                                                                                                                                                     0      X       3 After Layer No.                Ducts
+                                                                                                                                                                       Half duct
+                                                                                                                                                                    1      X       5          After Layer No.
+                                         29                                                                                                                            Full duct                 14                            LV
+                                                                       trans.             1                                                                           0      X       5        After Layer No.                Ducts
+                                                                           0                1                                          200                             Half duct
+      29                 1 B             29              1                29               Foil                                       210.0       23.85    1      X     0.15      216.24    148.00        56.6 Kg2x(0.25x210)
+                                                                                                          2x(0.25x210)                  210        23.85                               272.94    195.70       1232 W0.15
+                                                                               with 15 mm end collar =                                  240          mm
+ HV-Yoke Clearance                               30                    HV-Limb Clear.                             36                   HV-LV Jump                          8.1                LV Temp. gradient              13.11
+ LV-Yoke Clearance                               10                    LV-Limb Clear.                              4                   HV-LV Creep                        43.1                HV Temp. gradient              10.45
+                           t             w             L              Wt.         Losses     A/mm2
+ B1 (Inner)           3            30          440           1.06           29.4          3.21                                                                                                     Thermo-Flow Duct
+ B2 (Outer)           3            30          410           0.99           27.4          3.21                                                                                                              (Full)3 x 240
+                                                                                                                                                                                                     After layers: 4 8
+ HT Tapping Details                                                               HV Winding Layout
+                                                                                                                                                         E
+
+   After 735 turns:                       1                                                                                                                      240 mm
+   After 770 turns:                       2
+   After 805 turns:                       34
+   After 839 turns:                       5                       End Collar
+   After 873 turns:                       6                       20 mm
+                                                                                                                                                                                                                                 S
+
+
+  Tapping Sequence                                                              Inter Layer Insulation                                                           Total OD 275.9X370.2
+        4 3 5 2 6 1                                                                   2 x (0.15 x 240)
+                                                                                  LV Winding Layout
+                                                                                                                                                                                                   Thermo-Flow Duct
+                                                                                                                                                                                                    5 x 240                  (Full)
+                                                                                                      OD-LV+MD  211.9X289.1                                                                          After layers: 14
+          216 mm
+
+      dB                              47.2                                                                                                                       240 mm
+    Tesla                              1.495                                                                                                                                                                                         E
+                                                                  End Collar
+   V/Turn                              7.963                      15 mm
+
+   A/mm2                        3.01         /         2.75                                                                                                                                                                         S
+ R @ 75 oC        5.0%                      13.97 Ω                             Inter Layer Insulation
+ R @ 75 oC        0.0%                                                       1 x (0.15 x 240)13.3 Ω
+ R @ 75 oC       -5.0%                      12.64 Ω
+    R @ 75 oC (LV)                         4.04 mΩ
+                                                                                                                                                                                                   9-Apr-2026
+ Note :  1)          Maximum Tolerance on outer dimensions of Coils (HV+LV) :
+                        Straight Side :               6 mm                                            6 mm                                                                                                             14.1Round Side :
+                                                                                    Core Cutting Details
+    DS No              009-44002E13M12           KVA                  200.00               Voltage            11000 / 400             Col axis              400.00
+Core Grade            0.27             Lam.Thick               0.27                Bm prac.                 1.50                 Yoke axis            580.00
+No. of Pack.           4.00             Lam/pack.               2.00                    V/T                      7.96
+ Frequency              50
+
+Core Details
+ Core Size          H.V.Lay             L.V.Lay             H.V.Thick           L.V.Thick                 Area                Net Weight           Weight
+      140                 18.00                18.00                  38.88                  38.88                10559.81                181.75              189.84
+      130                 12.00                12.00                  25.92                  25.92                 6537.02                 112.88              117.52
+      120                  5.00                  5.00                   10.80                  10.80                 2514.24                  43.56                45.20
+      100                  6.00                  6.00                   12.96                  12.96                 2514.24                  43.85                45.20
+       80                   4.00                  4.00                    8.64                    8.64                  1340.93                  23.54                24.11
+       50                   4.00                  1.00                    8.64                    2.16                   523.80                    9.28                  9.42
+
+
+
+
+
+
+                                                                              205.20                                          23990.04                414.86              431.28
+
+
+                     Limb Paper                        2 // 0.5X260X672.88
+
+                     Yoke Paper                       Press Paper 2 X 0.15
+
+                       Press Board
+                         B/W Coils      260X358X2//3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                          140
+
+
+
+
+
+                                                                                                                          260
+                     540
+
+
+
+
+
+
+                                                               290
+
+
+                                                                                720
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                    Prepared By                                                                       Approved ByVerified By
+3
+                                                                        Low Voltage Winding
+Work Order                                                              KVA                                                         200
+Voltage Ratio                               11000 / 400           Quantity                                                            1
+Design Number                        010-44002E13M12                    Coil Ht.                                                    240
+End Fill                                               1 X 0.5 X 15
+
+Mandrel Size                                                 140
+Inner Dia                                              148 X 216.24
+
+
+
+
+
+                                                                                              Cooling Duct
+Conductor Size (CU)                                                                                                        Thick                        Layers2x(0.25x210)
+Insulation B4 Riser                                                                           Full duct                      5                            14    2X0.5X60
+Bus bar Riser                                                                                    Half duct30X3
+Insulation over Riser                                    2X0.5X60
+No.of Turns                                                   29
+Insulation B/w Layer                                       1X0.15
+Insulation B4 Riser                                      2X0.5X60
+B/B Riser                                                   30X3
+Insulation over Riser                                    2X0.5X60
+
+
+
+
+
+OD-LV                                                 195.7X272.94
+
+Main Duct                                                  17 x 0.15 + 3 + 17 x 0.15
+
+OD-LV+MD                                               211.9X289.1
+
+
+
+
+
+                                   Note :
+                                     - LV should be press and oven from window sides to meet OD of coil
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        Prepared By                                 Verified By                           Approved By
+                                                                         High Voltage Winding
+Work Order                                          KVA                                                                                 200
+Voltage Ratio             11000 / 400       Quantity                                                                                      1
+Design Number             010-44002E13M12     Inner Dia                                                                          211.9X289.1
+Conductor Size (CU)         1(1.6)         Total Turns                                                                                 1450
+End Fill                          3X0.5 X 20     Total Layers                                                                            13
+                                                       Coil Ht.                                                                         240
+
+
+
+
+           Turns                    Layers                      Insulation DD               Cooling Duct
+            115                          1                           2X240X0.15                                                   Thick       Layer
+            230                          2                           2X240X0.15               Full duct                               3    4 8
+            345                          3                           2X240X0.15               Half duct
+            460                          4                           2X240X0.15
+            575                          5                           2X240X0.15
+            690                          6                           2X240X0.15
+            805                          7                           2X240X0.15
+            920                          8                           2X240X0.15
+           1035                         9                           2X240X0.15
+           1150                        10                          2X240X0.15
+           1265                        11                          2X240X0.15
+           1380                        12                          2X240X0.15
+           1450                        13                          2X240X0.15
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        Total OD                                        275.9X370.2
+
+
+
+ HT Tapping Details         Position
+                                                       Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 735 turns:                  1             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 770 turns:                  2             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 805 turns:                  3             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 805 turns:                  4             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 839 turns:                  5             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+   After 873 turns:                  6             Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+                                                       Under & Over Tap - 3 X 0.15+1 X 0.5-Insulation      Crepe-Tube-6mm
+
+
+        Note :  1)          Maximum Tolerance on outer dimensions of Coils (HV+LV) :
+                               Straight Side :                       6 mm
+                               Round Side :                         6 mm
+
+
+              Prepared By                               Verified By                             Approved By
+                                                                                                                        ELECTRICAL TEST DATA                                                                                011-44002E13M12
+
+                                                                                                                        200 KVA - 11000/400-231V                                                                                     Page 1 of 1
+
+
+
+Customer           PRIVATLibya                                                 Spec IEC 60076 / GES 22210         3 Ph 50 Hz Dyn11                                                   SC 500 MVA
+
+Taps   Tml1   5.00, 2.50, 0.00, -2.50, -5.00
+
+Insul Lvl             LI 95 AC 38 LI 0 AC 3                                                     Line Amps 10.5 / 288.7
+Losses (W) @ 75°C           Tap                      NLL                        lm%                  Wdg L2r                  Stray                         LoadL                Imped %                   dBA
+Calculated @ 11kV                                         373                                                    2478                     248                          2726                     3.90                    47.211
+
+
+Guarantee          IEC76                                  375 *                      1.8 %                                                                                2600 *                    4.00
+Transformer Efficiency : Unrestricted
+
+COOLING ONAN : FLUID Mineral                                                             MaxWGr 13.1                                   TOTAL W 2975
+Guar Rises : Top Oil/Winding 50 / 55 °C                                                   Temps : HotSpot 125°C Ambient     50 °C
+
+  Tap               Tm1 1 PrTap 3           Tap                              Tm1 1 PrTap 3                Tap                           Tm1 2 PrTap 3                                                 Tm1 2 PrTap 3                           Turns Ratio
+  Pos                                                  Pos                                                           Pos                                                    Tap Pos
+              NomV    Turns    Amps                   NomV      Turns      Amps                   NomV    Turns      Amps                        NomV    Turns      Amps      11000
+     1       11550    1450    9.9974       1            400           29       288.675                                                                                                                              50
+     2       11275    1416    10.241                                                                                                                                                                                       48.828
+     3       11000    1381    10.497                                                                                                                                                                                       47.621
+
+     4       10725    1347    10.766                                                                                                                                                                                       46.448
+     5       10450    1312     11.05                                                                                                                                                                                        45.241
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+WDG RES PER PH /MAT @ 75°C            13.3 Ω  / CU                                          4.04 mΩ   / CU
+
+
+             Routine Tests
+
+
+
+
+
+
+             Note:-   Losses are guranteed at 11 / 0.4 kV and subject to tolerances as per IEC60076.
+
+
+
+
+
+
+
+
+
+
+
+       REVO                             Original Issue
+                                                                       CONNECTION
+
+Work Order
+Voltage Ratio                                                                        11000 / 400
+Design Number                                                                   012-44002E13M12
+KVA                                                                                  Connection Type200                                                                                            Dyn11
+                                                              DESCRIPTION                                                                            Weight
+
+  Risers For LT Start Point -                          3                                          30                                        610        0.49
+               Neutral
+
+ CU Ropes / CU Jumpers For
+LT Phase Connections (6 per                           0.3                                         50                                                   2.56
+              phase )
+
+   Same Conductor For HT
+       Phase Connections
+
+
+
+
+
+
+  Size of Tap Changer Leads                   7//0.85 (4mm2)        Paper Insulated Copper Strand Tap Changer 36KV-30A-                                  1
+                                                                                         Cable                        5P-L130 Malaysia
+
+                                            Porcelain Bushing
+            HV Bushing                  20NF/250A With Arcing                                       Top Mounting                                       3.00
+                                              Horn & Eyebolt
+
+            LV Bushing                           1kV-630A                                                 Side                                         4.00
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                Prepared By                              Verified By                                                          Approved By
+ BoM Overview
+ [FG-44002] FG_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-kV_Dyn11
+
+
+ Reference: FG-44002E13M12
+
+
+
+                                             Product                                                Quantity                                   Lead   Route
+                                                                                                                                               Time
+
+[FG-44002] FG_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-kV_Dyn11                          1.0000   PC
+  [FA-44002E13M12] FA_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-kV_Dyn11                  1.0000   PC
+
+     [CC-44002E13M12] CC_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-                       1.0000   PC
+kV_Dyn11
+
+       [CO-44002E13M12] CO_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-                     1.0000   PC
+kV_Dyn11
+
+          [FB-058-44002E12M12] CF_XMR_EXP_LIBYA_LID                                                   1.0000   PC
+MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-kV_Dyn11
+
+            [C-SHR-005] HR Sheet 5mm- 1220x2440mm                                                     0.4230   PC
+
+          [C-INS-BT-12.5x15.5x1M] Bakelite Tube 12.5mm (ID) x 15.5mm (OD) x 1Mtr                      0.7500   PC
+                                                    Product                                                          Quantity                                          Lead    Route
+                                                                                                                                                                       Time
+
+            [T-CPB-2mm] Compressed Press Board 2mm                                                                     2.3872    KG/T. Board 2mm
+
+            [T-CPT-20x24x1000] Crepe Paper Tube 20x24x1000                                                             4.0000    M/crepe paper tube
+                                                                                                                                 20x24x1000
+            [T-INS-P.P0.50X1000] press paper 0.50x1000                                                                 4.0000    KG/press paper 0.50x1000
+
+            [T-LM4-050] M4 Silicon Steel 50mm                                                                          9.4166    KG
+
+            [T-LM4-080] M4 Silicon Steel 80mm                                                                         24.1065    KG
+
+            [T-LM4-100] M4 Silicon Steel 100mm                                                                        45.1997    KG
+
+            [T-LM4-120] M4 Silicon Steel 120mm                                                                        45.1997    KG
+
+            [T-LM4-130] M4 Silicon Steel 130mm                                                                      117.5193     KG
+
+            [T-LM4-140] M4 Silicon Steel 140mm                                                                      189.8389     KG
+
+         [WI-44002E13M12] WI_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-                                    3.0000    PC
+kV_Dyn11
+
+            [C-CUB-030X03] Copper Busbar 030X03mm M-KG                                                                 2.4500    M
+
+            [T-CPT-W-6x10x1000] Crepe Paper Tube 6x10x1000                                                             6.6600    M/crepe paper tube
+                                                                                                                                 4x6x1000
+
+            [T-CUF-0.25X210] Copper Foil 210x0.25mm                                                                   58.0000    KG
+                                            Product                                                           Quantity                                           Lead    Route
+                                                                                                                                                                 Time
+
+   [T-CUR-1.60] Copper Round Wire 1.60mm                                                                       71.8000    KG
+
+   [T-INS-DDP-0.15X1000] Diamond Dotted Paper 0.15x1000mm                                                       9.5000    KG/DDP paper 0.075x1050
+
+   [T-INS-P.S-3X10X2200] Press Pan Strips 3x10x2200                                                            30.0000    PC
+
+   [T-INS-P.S-5X10X2200] Press Pan Strips 5x10x2200                                                             9.0000    PC
+
+   [T-PT-0.5x15] End Fill Paper Tape 0.50x15mm                                                                  1.5000    KG/paper tape 0.50x18
+
+   [T-PT-0.5x20] End Fill Paper Tape 0.50x20mm                                                                  3.2000    KG/paper tape 0.50x20
+
+[C-CC-LUG-35-10] Crimping Cable Lug 35mm²-10mm                                                                  4.0000    PC
+
+[C-CUB-030X03] Copper Busbar 030X03mm M-KG                                                                      0.6100    M
+
+[M-PAC-BCU-EW] Bare Copper Wire 35mm²                                                                           0.3000    M
+
+[T-CBL-PI-S-7-0.85-4] Paper insulated copper strand cable 7//0.85 (4mm2)                                        1.4912    KG
+
+[T-CPB-2mm] Compressed Press Board 2mm                                                                          0.7533    KG/T. Board 2mm
+
+[T-CPT-13x16x1000] Crepe Paper Tube 13x16x1000                                                                  6.6600    M/crepe paper tube
+                                                                                                                          8x12x1000
+[T-CPT-13x25x1000] Crepe Paper Tube 13x25x1000                                                                  5.0000    M/crepe paper tube
+                                                                                                                          8x12x1000
+                                                     Product                                                          Quantity                                          Lead    Route
+                                                                                                                                                                        Time
+
+         [T-CPT-14x18x1000] Crepe Paper Tube 14x18x1000                                                                12.0000    M/crepe paper tube
+                                                                                                                                  14x18x1000
+         [T-CPT-20x24x1000] Crepe Paper Tube 20x24x1000                                                                 7.0000    M/crepe paper tube
+                                                                                                                                  20x24x1000
+
+         [T-CPT-54x60x1000] Crepe Paper Tube 54x60x1000                                                                 1.0000    M/crepe paper tube
+                                                                                                                                  8x12x1000
+
+         [T-CPT-8x12x1000] Crepe Paper Tube 8x12x1000                                                                   6.0000    M/crepe paper tube
+                                                                                                                                  8x12x1000
+         [T-CPT-W-6x10x1000] Crepe Paper Tube 6x10x1000                                                                10.0800    M/crepe paper tube
+                                                                                                                                  4x6x1000
+
+         [T-CUS-J-0.30X50.00] Copper Strip Jumper 50.00x0.30mm                                                          2.5632    KG
+
+         [T-INS-P.S-10X20X2200] press pan strips 10x20x2200                                                             2.2000    PC
+
+         [T-TP-36-30-5P-L130-MAL] Tap Changer 36KV-30A-5P-L130 Malaysia                                                 1.0000    PC
+
+      [FB-022-44002E12M12] TN_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-                                    1.0000    PC
+kV_Dyn11
+
+         [FB-045-00001D11] Earthing Lug with M12 bolts                                                                  2.0000    PC
+
+            [T-SSS-5MM] SS- Sheet 5mm- 1220 x 2440                                                                      0.0014    PC
+
+            [C-CON-BOL-HEX-SS-M12x50] Hex Bolt Stainless Steel SS304 M12x50                                             2.0000    PC
+                                                    Product                                                        Quantity                                          Lead   Route
+                                                                                                                                                                    Time
+
+           [C-CON-WSH-FLW-SS-M12] Flat Washer Stainless Steel SS304 M12                                              4.0000    PC/C-CON-FLW-12MM
+
+           [C-CON-NUT-HEX-SS-M12] Hex Nut Stainless Steel SS304 M12                                                  2.0000    PC/C-CON-NUT-12MM
+
+        [T-CRC-1.20X600] Cold Rolled Coil 1.20x600mm                                                                76.6500    KG
+
+        [C-SHR-003] HR Sheet 1220x2440x3mm                                                                           0.5550    PC
+
+        [C-SHR-010] HR Sheet 10mm- 1220x2440mm                                                                       0.0110    PC
+
+        [C-SAB-50x75x6] Angle Bar 50x75x6mm (6m Length)                                                              0.5310    PC
+
+        [C-UPN-100X50X6X12] Iron Channel UPN 100X50X6X12mt                                                           0.1100    PC
+
+        [C-SPR-080] Plain Round Rod 8mm x 6mtr                                                                       0.6170    PC
+
+        [C-SPI-1X035] Pipe 1"x3.5mmx6mt                                                                              0.0110    PC
+
+        [C-CON-BOL-STD-SS-CF-M10x30] Welding Stud Bolt Stainless Steel SS304 M10x30 With                             1.0000    PC
+Ceramic Ferrules
+
+     [FB-051-44002E12M12] TC_XMR_EXP_LIBYA_LID MTD_OIL_CU_200kVA_11/0.4kV_50Hz_95/-                                  1.0000    PC
+kV_Dyn11
+
+        [C-SHR-005] HR Sheet 5mm- 1220x2440mm                                                                        0.2350    PC
+                                                     Product                                                          Quantity                                          Lead    Route
+                                                                                                                                                                        Time
+
+         [C-SHR-010] HR Sheet 10mm- 1220x2440mm                                                                         0.0130    PC
+
+         [C-STR-001] thread coupling 1"                                                                                 2.0000    PC
+
+         [C-SPI-075X028] Pipe 3/4"x2.8x6mt                                                                              0.0300    PC
+
+         [C-CON-BOL-STD-SS-CF-M10x30] Welding Stud Bolt Stainless Steel SS304 M10x30 With                               1.0000    PC
+Ceramic Ferrules
+
+         [C-CON-BOL-STD-SS-CF-M10x60] Welding Stud Bolt Stainless Steel SS304 M10x60 With                             12.0000     PC
+Ceramic Ferrules
+
+      [MH-08881] Mech STD Hardware for 25kVA to 300kVA POLE-SING Tx                                                     1.0000    PC
+
+         [041-ANY-00004M11] 50 mm x 5 mm Gasket strip unpunched (Nitrile Bonded Cork)                                   4.5740    M
+
+         [C-CON-TRD-12] Thread Rod 8.8 GI M12 (3 meter)                                                                 2.2500    PC
+
+         [C-CON-BOL-HEX-GI-M10x50] Hex Bolt 8.8 GI M10x50                                                             50.0000     PC/C-CON-BOL-10X50
+
+         [C-CON-NUT-HEX-GI-M10] Hex Nut 8.8 GI M10                                                                    50.0000     PC/C-CON-NUT-10MM
+
+
+         [C-CON-WSH-FLW-GI-M10x20] Flat Washer 8.8 GI M10x20                                                         100.0000     PC
+
+         [C-CON-WSH-SPW-GI-M10] Spring Washer 8.8 GI M10                                                              50.0000     PC
+                                              Product                                                         Quantity                                          Lead   Route
+                                                                                                                                                               Time
+
+  [C-CON-NUT-HEX-SS-M12] Hex Nut Stainless Steel SS304 M12                                                      4.0000    PC/C-CON-NUT-12MM
+
+  [C-CON-WSH-FLW-SS-M12] Flat Washer Stainless Steel SS304 M12                                                  4.0000    PC/C-CON-FLW-12MM
+
+  [C-CON-WSH-SPW-GI-M12] Spring Washer 8.8 GI M12                                                              40.0000    PC/C-CON-SPW-12MM
+
+  [C-CON-WSH-FLW-GI-M12] Flat Washer 8.8 GI M12                                                                50.0000    PC/C-CON-FLW-12MM
+
+  [C-CON-NUT-HEX-GI-M12] Hex Nut 8.8 GI M12                                                                    84.0000    PC/C-CON-NUT-12MM
+
+  [C-CON-BOL-HEX-GI-M12x50] Hex Bolt 8.8 GI M12x50                                                              8.0000    PC/C-CON-BOL-12X50
+
+[T-DRV-1GV-AA] Drain Valve1" (Gate Valve)                                                                       1.0000    PC
+
+[T-BPR-1-630] Bushing Porcelain 1kV-630A                                                                        4.0000    PC
+
+[T-BPR-AH-EB-250A] Bushing Porcelain 20NF/250A With Arcing Horn & Eyebolt                                       3.0000    PC
+
+[T-OLI-1VRT-AA] Oil Level Indicator 1" (Vertical)                                                               1.0000    PC
+
+[T-OIL-C1-INH] Mineral Oil - Class 1 Inhibited - IEC60296                                                    184.0000     KG
+
+[T-WOOD-B-4X4] T-WOOD-B 4"X4"X4 MTR                                                                             0.4000    PC
+
+[T-WOD-LWS] Laminated Wood Sheet - 25x1000x2000mm                                                               0.1260    KG
+
+[C-Plug-1"-BRS] End Cap 1"_BRASS                                                                                1.0000    PC
+                                                  Product                                                           Quantity                                           Lead   Route
+                                                                                                                                                                      Time
+
+[T-LOG-200x120] ATC Logo Plate 200x120mm                                                                              1.0000    PC
+
+[T-NPLT-PRI-170X115] New Data Plate for Private 170X115                                                               1.0000    PC
+
+[090-ANY-00006D11] Libya Logo Plate for Tx_D-100                                                                      1.0000    PC
+
+[T-PRV-30K-AA] Pressure Valve 30 KPA                                                                                  1.0000    PC
+
+[T-TMG-000-AA] Thermo Meter Gauge                                                                                     1.0000    PC

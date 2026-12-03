@@ -1,0 +1,4 @@
+band_id,kva_min,kva_max_excl,units_per_day,unit,source,confidence,notes
+FIN-1000,1000,,25,complete TX fin sets/day (all fins of one transformer),Beda 2026-12-01 (D030),High,Above 1000 kVA also 25 (Beda confirmed)
+FIN-500,500,1000,30,complete TX fin sets/day (all fins of one transformer),Beda 2026-12-01 (D030),High,630/800 kVA also 30 (Beda confirmed)
+FIN-LT500,0,500,37,complete TX fin sets/day (all fins of one transformer),Beda 2026-12-01 (D030),High,

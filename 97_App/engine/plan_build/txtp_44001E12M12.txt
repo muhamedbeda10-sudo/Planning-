@@ -1,0 +1,1352 @@
+Arabian Transformer Company                                                                                FRM-DES-02 Rev:00
+
+
+                             PROTOTYPE/NEW PRODUCT INITIATION REQUEST
+
+Please fill in Section A and forward to Manager Design/ Product Development for further processing:
+
+Requested By:         Mohammed Al Sablani / EDE                                                             Date:  01-Feb-26
+                             (Name & Designation)                                                                         SOI No: S01     115-10
+
+
+Section A:
+
+1. Need of the Change: (Please tick the relevant box)
+
+Customer Requirement      Design Improvement      Raw Material Change      Cost Saving      Any Other
+
+2. Description of the Proposed Change:
+
+
+
+
+
+
+
+Section B: To be filled in by Electrical Engineer (Transformer Design)
+
+3. Time Frame for the project:
+
+Before Starting mass production
+
+
+
+
+4. Required Quality Parameters/Standard: (Including different tests to be performed & its required
+results)
+Test Required:                                                                                      Check Inner & Outer Dia of X and Y
+No load losses:                                                                                     axis after completion of the LV and
+Load losses: Impedance Z%                                                              H/V Coils. (1-Coil)_______________
+                                                                               1st coil to be Tested for Impedance (HV & LV)
+
+
+5. Any Other Comments (If any)
+
+ No load losses measure before assembly (with dummy Turns)
+
+Bus Bar (Inner & Outer of LV shall have smooth and rounded edges)
+
+Tank shall be cleaned before putting active part, cleanliness shall be maintained at every stage
+
+ All Mechanical parts also need to be manufactured, which means one Transformer is required
+until the final stage.
+
+
+
+
+ Electrical Engineer                                                                                                                    Manager (Design)
+(Signature & Date)                                                                                                                     (Signature & Date)
+
+
+
+7. Design Number:  001-44001E12M12                                                                                     Date: 01-Feb-26
+   Design Issuance List -   007                                                                                                                                                                                                                                                                                                                   PageDesign No:      001-44001  E12M12Rating kVA:    100Voltage Ratio (KV/KV):      11 / 0.4
+
+   DIS- REV.04                                                                                                                                                                                                                                                                                       Dyn-11FG- Code                                                                                                                                                                                                                                                                                    1 of 1FG-44001Type                  TXOilVector Group:
+
+                   ORIGNAL ISSUE DATE:  01-February-2026                                                                                                                       MODIFICATIONS AFTER ORIGINAL ISSUE
+                   Description                                 Drawing No.                  Dwg. Type           Revision        Date:    09-02-2026                     Date:    17-02-2026                    Date:   04-03-2026                   Date:    11-10-2026
+
+   Electrical Design Sheet                            008-44001E12M12                            ML                  1                                                   17-02-26       01
+
+   Core Building Instruction                          009-44001E12M12                            ML                  1                                                   17-02-26       01
+
+   Winding Instruction                                010-44001E12M12                            ML                  1                                                   17-02-26       01
+
+   Electrical Test Data                               011-44001E12M12                            ML                  1                                                   17-02-26       01
+
+   Connection                                         012-44001E12M12                            ML                  1                                                   17-02-26       01
+
+   Core Coil Assembly                                 023-44001E12D12                           DRG                  0
+
+   Core Assembly Detail                               058-44001E12D12                           DRG                  0
+
+   Connection Diagram                                 012-44001E12D12                           DRG                  2           09-02-26        01                                                            04-03-26       02
+
+   Tank Assembly                                      022-44001E12D12                           DRG                  2                                                                                         04-03-26       01                      11-10-26         02
+
+   Lid Assembly                                       051-44001E12D12                           DRG                  2           09-02-26        01                                                            04-03-26       02
+
+   General Arrangement                                001-44001E12D12                           DRG                  3            09-02-26        01                                                           04-03-26       02                      11-10-26         03
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Prepaired By:                                                                                                                         Checked By:                                                                                                                          Approved By:
+      DS No.                                          M\s008-44001E12M12                                                                                                                            Item No.
+                                                                            HV              LV
+                                                           V=          11000          400                                                                                  %R         %XIron Losses        Load Losses   %Z
+   Type IDB:-                                       Iphase (A)        3.03          144.3       Quoted                                                              1.60        3.67100 ------- 112151600               4.00
+        KVA                                            ILine   (A)        5.25          144.3        Calc.                                                               1.70        3.651001981704                     4.03
+   Connection                                      BushingDyn11    20NF/250A With Ar       1kV/250A                                                                                                             50   /           55
+    SERVICE                                     Neutral          no             yes       HV X-SEC                                 LMT HV                                                                  LMT LVCONTD.HV SizeLV X-SECLV Size
+     Cooling                                      Tap(+)ONAN                     2.5,5.0                                          2(0.8)               773.4                47.4                     4.0 x 6.0                577.74
+       Hertz                                         Tap(-)50                                                                       1.012.5,5.0,1.760                                                4.1 x 6.1
+                                                             No. of Taps                       5          Round                                                             Strip
+    Core Dia          155                                                                                                                                                                  164.9                          284 KgLimb X-SecTotal
+                                             WL =                                250                           CL =                           295                                                              core
+       Steps              4                                                                                                                                                                    164.9                           295 KgYoke X-SecWt.
+     3 Limbs       Coil per                                                                                                                                                                                            Rnd. Side    St. SideEach Coil WithCoil DimensionInter-layerCU Wt &
+      Turns/                                                              Total            Cond             Cond                                                        Insulation                                           Losses
+        Limb            Limb      Layers     Turns/Layer                 Turns                in                                         Axial      St/Rnd. Side                                 Di/Do      Di/Do
+       2101                                                                             Round                                                    30.78    2      X     0.15      215.40    215.40        43.7 Kg1 A 21          10321010.800184.9
+       2051                                                                                                                                            30.78                               276.96    276.96        957 W1.7600.3
+       2001                                                                                  1                                                                           2      X       320  x  103with 20 mmAfter Layer No.
+       1951                                                                                  11  x  41                  wedge = 225 mm                                   Full duct                    7 14                      HV
+       1900                                                                                                                                                                     0      X       3After Layer No.               Ducts
+                                                                                                                                                                         Half duct
+                                                                                                                                                                      2      X       3         After Layer No.
+                                             3                                                                                                                           Full duct                 1 2                          LV
+                                                                          trans.             2                                                                           0      X       3      After Layer No.                Ducts
+                                                                             0                1                                          185                             Half duct
+         42                1 B               3             14               42            2 FLAT                                    183.0       18.90    1      X     0.15      165.00    165.00        30.8 Kg4.0 x 6.0
+                                                                                                                4.1 x 6.1                 185        18.90                               202.80    202.80        789 W0.15
+                                                                                          with wedge =                                    225          mm
+    HV-Yoke Clearance                              30                    HV-Limb Clear.                             30                   HV-LV Jump                          6.3               LV Temp. gradient               6.46
+    LV-Yoke Clearance                              10                     LV-Limb Clear.                             5                   HV-LV Creep                        46.3               HV Temp. gradient               7.77
+
+                              00                                                                                                                                                                     Thermo-Flow Duct
+                              00                                                                                                                                                                       (Full)3 x 225
+                                                                                                                                                                                                      After layers: 7 14
+    HT Tapping Details                                                              HV Winding Layout
+                                                                                                                                                           E
+
+     After 1032 turns:                       1                                                                                                                    225 mm
+     After 1083 turns:                       2
+     After 1133 turns:                       34
+     After 1183 turns:                       5                       End Collar
+     After 1233 turns:                       6                       20 mm
+                                                                                                                                                                                                                                  S
+
+
+     Tapping Sequence                                                              Inter Layer Insulation                                                          Total OD 276.96X291.6
+           4 3 5 2 6 1                                                                  2 x (0.15 x 225)
+                                                                                     LV Winding Layout
+                                                                                                                                                                                                     Thermo-Flow Duct
+                                                                                                                                                                                                     3 x 225                  (Full)
+                                                                                                         OD-LV+MD  215.4X215.4                                                                         After layers: 1 2
+             165 mm
+
+         dB                              48.3                                                                                                                     225 mm
+       Tesla                             1.502                                                                                                                                                                                        E
+                                                                     Wedge
+      V/Turn                             5.499                       20 mm
+
+      A/mm2                        3.01         /        3.05                                                                                                                                                                        S
+    R @ 75 oC        5.0%                     33.94 Ω                              Inter Layer Insulation
+    R @ 75 oC        0.0%                                                       1 x (0.15 x 225)32.33 Ω
+    R @ 75 oC       -5.0%                      30.7 Ω
+       R @ 75 oC (LV)                        10.75 mΩ
+                                                                                                                                                                                                   17-Feb-2026
+    Note :  1)          Maximum Tolerance on outer dimensions of Coils (HV+LV) :
+                           Straight Side :              8 mm                                            8 mm                                                                                                             18.0Round Side :
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                                   Core Cutting Details
+      DS No              009-44001E12M12           KVA                  100.00               Voltage            11000 / 400             Col axis              390.00
+  Core Grade            0.23             Lam.Thick               0.23                Bm prac.                 1.50                 Yoke axis            590.00
+  No. of Pack.           4.00             Lam/pack.               2.00                    V/T                      5.50
+   Frequency              50
+
+  Core Details
+    Core Size          H.V.Lay             L.V.Lay             H.V.Thick           L.V.Thick                 Area                Net Weight           Weight
+
+        140                 18.00                18.00                  33.12                  33.12                 8995.39                 154.13              161.03
+        120                  9.00                  9.00                   16.56                  16.56                 3855.17                  66.50                69.01
+         90                   8.00                  8.00                   14.72                  14.72                 2570.11                  44.77                46.01
+         50                   6.00                  6.00                   11.04                  11.04                 1070.88                  18.90                19.17
+
+
+
+
+
+
+
+                                                                              150.88                                          16491.55                284.30              295.22
+
+
+                       Limb Paper                       2 // 0.5X250X638.32
+
+                       Yoke Paper                      Press Paper 2 X 0.15
+
+                         Press Board
+                          B/W Coils      250X281X2//3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                        140
+
+
+
+
+
+                                                                                                                        250
+                       530
+
+
+
+
+
+
+                                                               295
+
+
+                                                                                730
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                     Prepared By                                                                       Approved ByVerified By
+
+
+
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                             Low Voltage Winding
+Work Order                                                              KVA                                                                  100
+Voltage Ratio                               11000 / 400           Quantity                                                                     1
+Design Number                        010-44001E12M12                    Coil Ht.                                                             225
+End Fill                                                   8 X 0.5 X 20
+
+Mandrel Size                                                                                                                   Total Turns                   42155
+Inner Dia                                                                                                                      No. of Layers                    3165 X 165
+                                                                                                                                   Turn/Layer                   14
+
+
+
+                                                                                                     Cooling Duct
+Conductor Size (CU)                                                                                                        Thick                        Layers2(4.0 x 6.0)
+                                                                                                     Full duct                      3                            1 2
+                                                                                                     Half duct
+
+No.of Turns                                                        42
+Insulation B/w Layer                                           1X0.15
+
+
+
+
+
+
+
+
+OD-LV                                                      202.8X202.8
+
+Main Duct                                                      11 x 0.15 + 3 + 11 x 0.15
+
+OD-LV+MD                                                   215.4X215.4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                          Prepared By                                 Verified By                           Approved By
+
+
+
+
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                           High Voltage Winding
+Work Order                                          KVA                                                                                     100
+Voltage Ratio             11000 / 400       Quantity                                                                                          1
+Design Number             010-44001E12M12     Inner Dia                                                                              215.4X215.4
+Conductor Size (CU)         2(0.8)         Total Turns                                                                                     2101
+End Fill                          1X0.5 X 20     Total Layers                                                                                21
+                                                        Coil Ht.                                                                            225
+
+
+
+
+           Turns                    Layers                      Insulation DD               Cooling Duct
+            103                          1                           2X225X0.15                                                   Thick       Layer
+            206                          2                           2X225X0.15               Full duct                               3   7 14
+            309                          3                           2X225X0.15               Half duct
+            412                          4                           2X225X0.15
+            515                          5                           2X225X0.15
+            618                          6                           2X225X0.15
+            721                          7                           2X225X0.15
+            824                          8                           2X225X0.15
+            927                          9                           2X225X0.15
+           1030                        10                          2X225X0.15
+           1133                        11                          2X225X0.15
+           1236                        12                          2X225X0.15
+           1339                        13                          2X225X0.15
+           1442                        14                          2X225X0.15
+           1545                        15                          2X225X0.15
+           1648                        16                          2X225X0.15
+           1751                        17                          2X225X0.15
+           1854                        18                          2X225X0.15
+           1957                        19                          2X225X0.15
+           2060                        20                          2X225X0.15
+           2101                        21                          2X225X0.15
+
+
+
+
+
+
+        Total OD                                        276.96X291.6
+
+
+
+ HT Tapping Details         Position
+                                                                          FALSE                                                   Crepe-Tube-6mm
+  After 1032 turns:                 1             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+  After 1083 turns:                 2             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+  After 1133 turns:                 3             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+  After 1133 turns:                 4             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+  After 1183 turns:                 5             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+  After 1233 turns:                 6             Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+                                                        Under & Over Tap - 3 X 0.15 Insulation                   Crepe-Tube-6mm
+
+
+        Note :  1)          Maximum Tolerance on outer dimensions of Coils (HV+LV) :
+                                Straight Side :                       8 mm
+                                Round Side :                         8 mm
+
+
+              Prepared By                               Verified By                             Approved By
+
+
+
+
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                                                                        ELECTRICAL TEST DATA                                                                                011-44001E12M12
+
+                                                                                                                        100 KVA - 11000/400-231V                                                                                     Page 1 of 1
+
+
+
+Customer           Libya                                                 Spec IEC 60076 / GES 22210                      3 Ph 50 Hz Dyn11                                                   SC 500 MVA
+
+Taps   Tml1   5.00, 2.50, 0.00, -2.50, -5.00
+
+Insul Lvl             LI 95 AC 38 LI 0 AC 3                                                     Line Amps 5.2 / 144.3
+Losses (W) @ 75°C           Tap                      NLL                        lm%                  Wdg L2r                  Stray                         LoadL                Imped %                   dBA
+Calculated @ 11kV                                         198                                                    1563                     141                          1704                     4.03                    48.252
+
+
+Guarantee          IEC76                                  215 *                      1.4 %                                                                                1600 *                    4.00
+Transformer Efficiency : Unrestricted
+
+COOLING ONAN : FLUID Mineral                                                             MaxWGr 7.8                                     TOTAL W 1815
+Guar Rises : Top Oil/Winding 50 / 55 °C                                                   Temps : HotSpot 125°C Ambient     50 °C
+
+   Tap               Tm1 1 PrTap 3           Tap                             Tm1 1 PrTap 3                Tap                           Tm1 2 PrTap 3                                                Tm1 2 PrTap 3                           Turns Ratio
+   Pos                                                  Pos                                                         Pos                                                    Tap Pos
+               NomV    Turns    Amps                   NomV      Turns      Amps                   NomV    Turns      Amps                        NomV    Turns      Amps      11000
+     1       11550    2101    4.9987       1            400           42       144.338                                                                                                                           50.024
+     2       11275    2051    5.1206                                                                                                                                                                                       48.833
+
+     3       11000    2001    5.2486                                                                                                                                                                                       47.643
+     4       10725    1951    5.3832                                                                                                                                                                                       46.452
+     5       10450    1900    5.5249                                                                                                                                                                                       45.238
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+WDG RES PER PH /MAT @ 75°C            32.33 Ω  / CU                                        10.75 mΩ   / CU
+
+
+             Routine Tests
+
+
+
+
+
+
+             Note:-   Losses are guranteed at 11 / 0.4 kV and subject to tolerances as per IEC60076.
+
+
+
+
+
+
+
+
+
+
+
+        REVO                             Original Issue
+
+
+
+
+
+
+
+
+
+
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                      CONNECTION
+
+Work Order
+Voltage Ratio                                                                        11000 / 400
+Design Number                                                                   012-44001E12M12
+KVA                                                                                  Connection Type100                                                                                            Dyn11
+                                                              DESCRIPTION                                                                           Weight
+
+   Risers For LT Start Point -                         3                                          30                                        590       0.47
+               Neutral
+
+ CU Ropes / CU Jumpers For
+ LT Phase Connections (4 per                          0.3                                         50                                                  1.71
+               phase )
+
+    Same Conductor For HT
+       Phase Connections
+
+
+
+
+
+
+  Size of Tap Changer Leads                   7//0.85 (4mm2)        Paper Insulated Copper Strand Tap Changer 36KV-30A-                                 1
+                                                                                        Cable                        5P-L130 Malaysia
+
+                                            Porcelain Bushing
+            HV Bushing                  20NF/250A With Arcing                                      Top Mounting                                       3.00
+                                                    Horn
+
+
+            LV Bushing                           1kV/250A                                                Side                                         4.00
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                Prepared By                              Verified By                                                         Approved By
+
+
+
+
+
+
+REV.01: Design revised based on prototype results. (17-02-26)
+                                                                                                                                                                                                                         250
+                                                                                                                                                                                                                                                                                                             2
+                                                   CL=295                                             CL=295
+                                                                                                                                                                                                                                                                                            9
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                        4
+
+
+                                                                                                                                                                                                                                                                                  6
+
+
+                                                                                                                                                                                                                                                                                8                                                                                                                              3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                                                                                                                                                                11
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                 14
+
+
+                                                                                                                                                                                                                                                                                    12
+                                                                                                                                                                                                                      150.88
+                                                                                                                                                                                                                         300
+                                                                                                                                                                                                                                                                                               10
+
+                                                         43x20=860                                                                                                                                                                                                                                    6
+                                10      10                                                                   80  5                                                                                                8x20=160
+                                                                                                                                                                                                                     10    10                 80  5                                                             15
+
+
+                                                             880
+                                                                                                                                                                                                                                                                                                                                    13
+                                                                                                                                                                                                                      190
+                                                    14                                                                                                                                                                                                                                                                                                                                                                         16
+14                                                                                                                                                                                                                                                                                                                                                 5
+
+                                                                                                                                                                                                                                                                                                                                                              1                                                    5
+
+                                                                                                                                                                                                                                                                                                                                                                      9
+ 20            272.5                     295                                                      272.5            20                                                                                           14           95                                                                                                                                                  8           7          7
+
+
+                                            Lower Block Wooden                                                                                                                                                                      Upper block inner wooden
+
+
+
+                                                                                                                                                                                                                 14x20=280
+                                                                                                                                                                                                                                                                                               1      16                       Core                                                  CRGO                                               285.68     285.68
+                                                                                                                                                                                                           10      10                           73  5                                          2      15                       Lower block wooden                                     Wood                           25x80x880           1.74       3.49
+                                                                               880                                                                                                                                                                                                             2      14                       Side block upper wooden                                Wood                           25x73x315           0.59       1.18
+
+                                                                                                                                                                                                                                                                                               4      13                       Upper block inner wooden                               Wood                           25x80x190           0.40       1.60
+                                                                                                                                                                                                                     315                                                                       4      12                       Outer supporting rod                                    M.S                              12x365           0.32       1.29
+                                                                                                                                                                                                                                                                                               4      11                       Inner supporting rod                                    M.S                              12x365           0.32       1.29
+                                                                                                                                                                                                                                                                                               6      10                       Yoke clamping rod                                       M.S                              12x245           0.22       1.30
+                                                                                                                                                                                                                                                                                               8       9                       Hex bolt                                                                               M12 x 50           0.06       0.49
+                                                                                                                                                                                                                                                                                               68      8                       Hex nut                                              glavanized                          M12              0.02       1.10
+                                                                                                                                                                                              14                                                                                               44      7                       Plain washer                                         galvanized                          M12              0.01       0.28
+                                                                                                                                                                                                                                                                                               36      6                       Spring washer                                        galvanized                          M12              0.00       0.16
+                                                                                                                                                                                               25                                            25                                                2       5    058-44001E12D12    HV/LV pressing beam lower                               M.S           St 37-2        5thx243x880          9.11      18.22
+                                                                                                                                                                                                                     315                                                                       1       4    058-44001E12D12    LV pressing beam upper                                  M.S           St 37-2        5thx258x880          9.73       9.73
+                                                                                                                                                                                                                                                                                               1       3    058-44001E12D12    HV pressing beam upper                                  M.S           St 37-2        5thx258x880          9.73       9.73
+                                                                                                                                                                                                                                                                                               2       2    058-44001E12D12    Core Clamp Birdge                                       M.S           St 37-2         5x120x250           1.07       2.14
+                                                                                                                                                                                                            Side block upper wooden                                                            2       1    058-44001E12D12    Base Foot                                               M.S           St 37-2        5thx100x300          1.28       2.55
+                                                                                                                                                                                                                                                                                              Qty    Item     Drawing No                        Description                         Material     Standard Code          Size             U/Wt      Net Wt
+                                                                                                                                                                                                                                                                                                                                                                                                                                          (kg)      (kg)
+                                                                                                                                                                                                                                                                                             Sheet Size A4
+
+
+
+                                                                                                                                                                                                                                                                                                               0      First Issue.                                                                               01-02-26      IBK        EH        MH
+                                                                               920                                                                                                                                                                                                                           Rev                                            Changes                                               Date       Drawn      Check      Appr
+                                                                                                                                                                                                                                                                                                                            S01115-10                 Type        100 kVA 11000/400V
+
+                                                                                                                                                                                                                                                                                                                                                      Title                                                                                                 mm Core Coil Assembly Units
+
+                                                                                                                                                                                                                                                                                                                                                   Drwg Nr       023-44001E12D12                   Sheet            1  of  1           Scale         3:2
+
+                                                                                                                                                                                                                                                                                                                                                                                               This drawing is made using CAD. Do not modify manually!
+                                                                                                                                           50                                  65
+                                                                                                                                     25                                             6
+                                                                                                                                                                                                                             110                            65
+
+                                                                                                                                                  14
+
+
+                                                                                                                                                                                                                            55     14                           6
+
+                                                                                                                                               Outer Supporting rod
+                                                                                                                                               Angle    QTY=4
+
+                                                                                                                                                                                                                                        Inner Supporting
+                                                                                                                                                                                                                                        Rod Angle QTY=4
+
+
+
+
+
+
+
+
+                                      880
+                          380              380                                                                                                                 880                                                                                   880
+                                                                                                   50                             30                                   Bend Line              30
+                                                                                                                                               14x10                                                                    20                                        2014x8147.5 147.5
+
+
+
+
+                 10                             10                                              80                                                                      110
+
+                        440                         440                                                                                                  147.5 147.5
+               30                              110            30                                                                 20                                      50                                                                 295          295                         Bend Line
+                                                                                                                                                   380                     380                                                           380              380
+
+                                                                                                                                                                       50
+                                                                     20                                                                                                                                                                                     80
+             50                 147.5 147.5
+
+
+                            (3) HV Pressing Beam Upper
+                                                                                                                                                                    80                                                                                      55
+                                       880
+                           380              380                                                                                           (3,4)HV/LV Upper Pressing Beam (Developed View)                                                (5) HV/LV Lower Pressing Beam (Developed View)
+                                                                                                      50
+                                                                                                                                                                                                                                                               250
+                                                                                                                                                          20      57 57   20                                                                                 80 80
+                                                                                                                                                                                                                                                   35   32.5              1332.5
+
+                                                                                                  80                                                                      30                        65
+
+                                       880                                                                                                                35     80 80
+                                                                                                                                                                                                                                                      20      57 57   20
+                 30                             110            30                                                                                                                                                                                                       Bend Line
+                                                                                                                                                                              15x15                                                                       (Developed View)
+                                                                                                                                                            32.5    32.5
+                                                                                                                                                                   250
+              50                                                      20                                                                                          (Bend View)                      (2) Upper Supporting Rod Angle
+                                 147.5 147.5
+
+
+                           (4) LV Pressing Beam Upper                                                                                                                                                                                               300
+
+                                                                                                                                                     300                                      20                                             43         43
+                                         880                                 80
+                 95                                95
+                                                                                                                                                                    Slot 14x25                                                                   25
+                                                                                                                                          43              43215
+                                                                                                                                                                                                                                                          Bend Line
+
+
+           14x2          380              380                        55                                                                                (1)Base Foot                                                                      (1) Base Foot Developed View
+
+                            420               420
+                                   147.5 147.5
+
+                                                                                                                                                    Qty    Item    Drawing No                      Description                       Material     Standard Code         Size            U/Wt     Net Wt
+                                                                                                                                                                                                                                                                                        (kg)      (kg)
+Hole For Base Foot              295          295                Hole For Inner Supporting Rod                                                      Sheet Size A3
+
+
+                            (5) HV/LV Pressing Beam Lower
+                                                               40                                                    40                                             0     Firat Issue.                                                                           01-02-26     IBK       EH        MH
+              5                   5                                    10            5                                                                            Rev                                          Changes                                             Date     Drawn     Check      Appr
+                                                                                                                             15     5
+         10                                                                                                                                                                      S01115-10               Type       100 kVA 11000/400V
+
+             70                                                                                                                                                                                          Title                                                                                                  mm Core Coil Assembly DetailsUnits
+                                                                 10   10                                                60
+               Inner/Outer Supporting                                       Upper HV/LV Pressing                      Lower Pressing Beam
+               Rod Angle Rib                                                                                          Stiffener  Qty=6                                                                Drwg Nr       058-44001E12D12                Sheet            1  of  1          Scale       1:10
+               QTY=12                                                       Beam Stiffener Qty=4
+                                                                                                                                                                                                                                                This drawing is made using CAD. Do not modify manually!
+
+
+
+
+
+
+                                                                                                                                                                                                                                          430
+                                                                                                                                                                                                                                  35   110  110            15x45
+                                                                                                                                                        20      40 84     20
+                                                                                                                                                  14                                                                                     30       25
+
+                                                                                                                                                      25        30                                           65
+                                                                                                                                                                                                                           20                     2040 84
+
+                                                                                                                                                           35    110  110
+
+
+
+
+                                                                                                                                                                     430
+                                                                                                Sheet Size A4
+                                                                                                                 2     Revised tank height & Gate valve                                                   03-03-26     IBK       EH       MH
+                                                                                                                 1     Tapchanger hole position updated                                                   09-02-26     IBK       EH       MH
+                                                                                                                0      First Issue                                                                        01-02-26     IBK       EH       MH
+1030                                                                                                           Rev                                       Changes                                            Date     Drawn     Check     Appr
+
+                                                                                                                             S01115-10              Type       100 kVA 11000/400V
+
+                                                                                                                                                    Title                                                                                                 mm Connection DiagramUnits
+
+                                                                                                                                                  Drwg Nr      012-44001E12D12               Sheet           1  of  1         Scale 71:1000
+
+                                                                                                                                                                                         This drawing is made using CAD. Do not modify manually!
+                                                                                                                1020                                                                                            1020
+                                                                                                                                                                                                                                                                                       430                                                                                                                                                          960
+                                                                                                                                                                     7                        11 72                              10                                                             30
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                   3
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                   480                     22 Hole
+                                                                                                                                                                                                                                                                                                                                                                                                                                                             for Drain valve
+                                                                                                                                                                                                                                                                                                          180                                                              356
+
+                                                                                                                                                                                                                                                                                                                                                                    (2) Tank Base
+                                                                                                                                                                                                                                                                                                                                                                         Bended view
+                                                                                                                                                                                                                                                                                                                                                                                                                                              Developed view(2) Tank Base
+
+
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                             31                                                                                       31338                              932                              338
+                                                                            40                                                                                                      40                                                                                                                     A
+                                                                                                                 680                                                                                 340              340                                                                         70
+                                                                                                             LV SIDE                                                                                         HV SIDE                                                                   470
+
+
+
+
+
+
+                                                                                                                                                                                              70                                                                   5
+                                                                                                             20x42=840                                                                                 20mm
+                                                                                                              21 FINS
+
+                                                                                                                                                                                                                                              9
+                                                                                                                                                         SEE DETAIL B
+
+
+                                                                                                                                                                                                            R1" Pipe
+                                                                                                                                                                             12
+                                                                                                                                                                                         DETAIL  A                                      6                                                                                                                   31                                                                                                                            31
+                                                                                                                                                                                   SCALE  21:100                                                                                                                                    3                                                                                     1670
+
+                                                                                                         Tank L=920                                                                                                                                                                                                                                                                                                 (3) Tank Wall
+                                                                                                                                                                                                                                                                                                                                                                                                                     Developed view
+                                                                                                                                                                                                                                      1
+
+
+                                                                                                     340                     340                                                                                                                                                                                                                                                                                             940
+
+
+
+
+
+
+                                                                                                                                                                                                                                               2                                                                               4
+
+
+                                                                                                                                                                                         DETAIL  B                                                                                                                                                                                                                     (3) Tank Wall
+                                                                                                                                                                                   SCALE  21:100                                                                                                                                                                                                                            Bended view
+                                                                                                                                                                                                                                                                                          8                                                                                             35                                                                         35
+
+
+
+
+                                                                                                                                                                                                                             50                                327
+
+
+                                                                                                                                                                                                                                                                                                                                                        1     12                    Connection Pipe (Lg=70mm)                                                          R1"             0.97     0.97
+                                                                                                                                                                                                                                                                                                                                                        1     11    049-00013D11    Rating plate support                                M.S                                            0.58     0.58
+                                                                                                                                                                                                                                         (06) Tank Frame                                                                                                1     10    049-00011D11    Atc & Libya logo plate support                      GI                                             0.37     0.37
+                                                                                                              470                                                                                                                        (Short Piece)                                                                                                  2      9                    Fin supporting rod  long side                       M.S                          Ø8 x 839          0.33     0.66
+                                                                                      15x15                                                                 6                                                                                                                                                                                           2      8    045-00001D11    Earthing Terminal                                   S.S                                            0.07     0.15
+
+                                                                                                                                                                                                                                                                                         12                                                             1      7                    Earthing Stud                                       S.S                          M10x30            0.02     0.02
+                                                                                                                                                               80                                                                                                                                                                                       2      6                    Frame Angle for short side                          M.S                        6x50x75x327         1.79     3.57
+                                                                                                                                                                                                                                                                                                                                                        2      5                    Frame Angle for long side                           M.S                       6x50x75x1020         5.29     10.57
+                                                                                                                                                                                                                                                           23.5              60  23.560  80  80                                                         2      4                    Tank Base channel                                   M.S                        6x80x45x470         3.45     6.90
+                                                                                                                                                                                                                                                                                                                                                        1      3                    Tank Wall Sheet                                     M.S          St 37-2        4x720x1670        37.65     37.65
+                                                                                                       210       210                                                                                                                                                                                                                                    1      2                    Tank base                                           M.S          St 37-2        3x960x483         10.96     10.96
+                                                                                                                                                                                                                                                                                                                                                        1      1                    Fin 21x180x600 @ 42,Dfr=30                       C.R. sheet   DIN 1623 St12.03      1.2            2.36     49.55
+                                                                                                                                                                                                               50                                                        1020                                                                         Qty    Item    Drawing No                      Description                     Material      Standard            Size           U/Wt     Net Wt
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       (kg)      (kg)
+                                                                                                                                    18                                                                                                                                                                                                               Sheet Size A2
+                                                                                                                                                                                                                                                                                                                      (05)Tank Frame                                  2     Revised Base channel center distance                                                11-10-26     IK        EH       MH
+                                                                                                                                                                                                                                        48                                                48924                       (Long Piece)                                    1     Revised tank height & Gate valve                                                    03-03-26     IBK       EH       MH
+                                                                                                                                                                                                                                                                                                                                                                      0     First Issue                                                                         01-02-26     IBK       EH       MH
+                                                                                                (4) Tank Base Channel Assembly                                                                                                                                                                                                                                      Rev                                        Changes                                           Date      Drawn     Check     Appr
+                                                                                                     With Details                                                                                                                                                                    12                                                                                           S001115-10              Type       100kVA 11000/400V
+
+
+
+                                                                                                                                                                                                                                   25                                                      2550                                             5075                                       759x80=720         Title                                                                                                 mm Oil Tank (Corrugated Type)Units
+
+                                                                                                                                                                                                                                                                                                                                                                                                       Drwg Nr       022-44001E12D12               Sheet           1  of  1         Scale      NTS
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                               This drawing is made using CAD. Do not modify manually!
+
+
+
+
+
+
+
+
+
+
+                                                                                               466                        4                                                                                                                                            1020
+              470                                                                                                                                                23.5     60   160        60     23.5                         25            50 73                                        50560                       25
+                                                                                                                                                                                                                                                                                                       R6
+                                                                                                                                       40
+                                           18
+                                                                                                                                                                                                     12
+25                    25                                                                      466                                                                                                                               48                                                     12                        48
+                                                                                                                                                                                 327                                                                                    924
+
+
+                                                                                       (14) Tank Corner Sheet
+
+
+
+
+
+
+                                                                                                                                                                                                                                                          850                                 5
+
+
+                                                                                                                                                                                                                          20
+
+                                                                                                                                                                                                                                                  (8) Tank Stiffener
+
+
+
+
+
+                                                                                   800                                                  20
+                                                       20                                    20
+
+
+
+
+                                                     12
+
+
+
+                                                                                    217                         20
+                                                                                              17
+
+
+
+
+
+
+
+                                                                       (7) Cable Box Bottom Support Assembly
+                                                                              With Details
+                                                                                                                                                                                                  765                        5                248            5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                                                                                                                                          105
+                                                                                                                                                                                           95                                                      20     65                        5
+                                                                                                                                                                                                  47.5                    10
+
+                                                                                                                                                                                                                                                                     13
+                                                                                                                                                                                     5
+                                                                                                                                                                                                     35                                            13
+
+                                                                                                                                                                                                     13
+                                                                                                                                                                                           65     20                                                      65      20
+                                             740                                                                                                                                          105
+
+
+                                                                                                                                        105                                              (6) Upper supporting plate                                    (7) Lifting Stiffener
+
+
+                                                                                                                                                      35 Hole                                                  1030
+                                                                                                                                                     for OLI
+                                                                                                                                                                   85       85                        100   50 50  100                                        85
+                                             1030
+
+
+
+
+
+                                                                                                                                                                                ventPRD 30 Hole for       125             28 Hole forLV Bushing                        29 Hole12for Thermometer
+             10                                                                                                                                                                       & Oil filling
+
+
+                                                                                                                                                                                                     Tapchanger                                                        13
+                                                                                                                                                                     129                                21                                                 129
+                                   45                                                                                                                                                                     Hole for             78
+
+  130                                                                                   130
+
+
+                                                                                                                                                                                                    250              250
+                                                                                                                                                             30   50  75                                                       50    309x80=720        75
+55                                                                                     4 Studs on
+                                                                                       PCD      123                                                                                                Top Plate Layout
+
+
+                                                  4
+              6
+
+                                                                                                                                            2      7                     Lifting Stiffener                                    M.S          St 37-2        5thx105x198         0.78     1.56
+ 2                                                                                                                                          2      6                     Upper supporting plate                               M.S                         10x155x105          0.56     1.11
+                                                                                                                                            1      5       390003/1      Thermometer Pocket                                   M.S                            R 3/4"           0.38     0.38
+                                                                                                     1                                      2      4       390003/2      Socket R 1"                                          M.S                            R 1"             0.12     0.23
+                                                                                                                                           12      3                     Fixing Stud                                          M.S                           M10x60            0.02     0.28
+                                                                                                                                            1      2                     Earthing Stud                                        S.S                           M10x30            0.02     0.02
+                                                                                                               5                            1      1                     Top plate                                            M.S          St 37-2        5x440x1030         17.61     17.61
+                                                                                                                                           Qty   Item    Drawing No                       Description                      Material      Standard            Size            U/Wt     Net Wt
+                                                                                                                                                                                                                                                                              (kg)      (kg)
+                                                                                                                                         Sheet Size A4
+                                                                                                                                                           2     Revised tank height                                                                  03-03-26     IBK        EH       MH
+                                                                                                                                                           1     Tapchanger hole size updated                                                         09-02-26     IBK        EH       MH
+                                                                                                                                                           0     First Issue                                                                          01-02-26     IBK        EH       MH
+                                                                                                                                                         Rev                                         Changes                                            Date      Drawn     Check     Appr
+                                              3                                                                                                                        S01115-10               Type       100 kVA 11000/400V
+
+
+                                                                                                     7                                                                                         Title                                                                                                 mm Welded Top Plate Units
+
+
+                                                                                                                                                                                             Drwg Nr      051-44001E12D12                Sheet           1  of  1          Scale      27:200
+
+                                                                                                                                                                                                                                     This drawing is made using CAD. Do not modify manually!
+1030
+
+
+
+
+
+
+
+
+
+                                                                                                                                                                                                                                                       5
+
+
+
+
+                                                                                                                                                                                       4
+
+                                                                                                                                                                                                                                                                       3
+
+
+
+
+
+                                                                                                                                                                                                                                                                          1
+
+
+
+
+
+                                                                                                                                                                                                                                                                            2
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                                               6
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                 Core Coil Weight = 413 Kg
+
+                                                                                 Oil Weight  =  125 Kg
+
+                                                                                                                                                                     1    7                 Gate Valve
+                                                                                                                                                                     1    6                 Thermometer                                                                  236599.58236599.58
+                                                                                 Total Weight  = 700 Kg                                                              3    5                 HV Bushing 20NF-250A                                             20NF250       9.86    29.59
+                                                                                                                                                                     1    4                 Off-circuit tapchanger                                                         0.76    0.76
+                                                                                                                                                                     1    3                 Vertical oil level indicator                                       R1"         0.66    0.66
+                                                                                                                                                                     4    2                 LV Bushing, 1kV-250A                   Porcelain                               0.58    2.31
+                                                                                                                                                                     1    1                 Pressure Relief Valve                                              R1"         0.37    0.37
+                                                                                                                                                                    Qty  Item  Drawing No                Description               Material   Standard        Size         U/Wt   Net Wt
+                                                                                                                                                                                                                                                                           (kg)    (kg)
+                                                                                                                                                                   Sheet Size A23    Revised Base channel center distance                                11-10-26   IK     EH      MH
+                                                                                                                                                                                2    Revised tank height & Gate valve                                    03-03-26  IBK     EH      MH
+                                                                                                                                                                                1    Tapchanger hole size updated                                       09-02-26   IBK     EH      MH
+                                                                                                                                                                                0    First Issue                                                         01-02-26  IBK     EH      MH
+                        1. Gas Space Of 30 mm To Be Maintained From Bottom Side Of LID @15C                                                                                    Rev                               Changes                                  Date    Drawn   Check   Appr
+                        2. Oil Level Should Be Adjusted As Per Temperature When Sealing.                                                                                                    S001115-10       Type     100 kVA 11000/400V
+                        3. All drawing Tolerance-0 to 1000                               5 / 1001 to 2000                10 / 2001 to                                                                        Title                                                                                                 mm TransformerUnits
+                            4000        15 unless otherwise specified.                                                                                                                                     Drwg Nr    001-44001E12D12         Sheet        1  of  1      Scale &scale:3
+
+
+                                                                                                                                                                                                                                           This drawing is made using CAD. Do not modify manually!
+ BoM Overview
+ [FG-44001] FG_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-kV_Dyn11
+
+
+ Reference: FG-44001E12M12
+
+
+
+                                             Product                                                 Quantity                                    Lead  Route
+                                                                                                                                                Time
+
+[FG-44001] FG_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-kV_Dyn11                           1.0000   PC
+  [FA-44001E12M12] FA_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-kV_Dyn11                   1.0000   PC
+
+     [CC-44001E12M12] CC_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                        1.0000   PC
+kV_Dyn11
+
+       [CO-44001E12M12] CO_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                      1.0000   PC
+kV_Dyn11
+
+          [C-INS-BT-12.5x15.5x1M] Bakelite Tube 12.5mm (ID) x 15.5mm (OD) x 1Mtr                       0.0000   PC
+
+          [T-CPB-2mm] Compressed Press Board 2mm                                                       2.5000   KG/T. Board 2mm
+
+          [T-CPT-13x16x1000] Crepe Paper Tube 13x16x1000                                               2.0000   M/crepe paper
+                                                    Product                                                         Quantity                                         Lead   Route
+                                                                                                                                                                     Time
+
+           [T-CPT-20x24x1000] Crepe Paper Tube 20x24x1000                                                             0.0000   M/crepe paper tube
+                                                                                                                               20x24x1000
+           [T-INS-P.P0.50X1000] press paper 0.50x1000                                                                 2.0000   KG/press paper 0.50x1000
+
+           [T-LM3-050] M3 Silicon Steel 50mm                                                                        18.7500    KG
+
+           [T-LM3-090] M3 Silicon Steel 90mm                                                                        45.0100    KG
+
+           [T-LM3-120] M3 Silicon Steel 120mm                                                                       67.5100    KG
+
+           [T-LM3-140] M3 Silicon Steel 140mm                                                                      166.2800    KG
+
+           [T-WOD-LWS] Laminated Wood Sheet - 25x1000x2000mm                                                        12.0000    KG
+
+           [FB-058-44001E12M12] CF_XMR_EXP_LIBYA_LID                                                                  1.0000   PC
+MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-kV_Dyn11
+
+              [C-SHR-005] HR Sheet 5mm- 1220x2440mm                                                                   0.4240   PC
+
+        [WI-44001E12M12] WI_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                                    3.0000   PC
+kV_Dyn11
+
+           [T-CPT-W-6x10x1000] Crepe Paper Tube 6x10x1000                                                             6.0000   M/crepe paper tube
+                                                                                                                               4x6x1000
+           [T-CUR-0.80] Copper Round Wire 0.80mm                                                                    43.6000    KG
+                                            Product                                                           Quantity                                           Lead    Route
+                                                                                                                                                                 Time
+
+   [T-CUS-4.00X6.00] Copper Strip 6.00x4.00mm                                                                  31.5000    KG
+
+   [T-INS-DDP-0.15X1000] Diamond Dotted Paper 0.15x1000mm                                                       6.0000    KG/DDP paper 0.075x1050
+
+   [T-INS-P.S-3X10X2200] Press Pan Strips 3x10x2200                                                            39.0000    PC
+
+   [T-PT-0.5x20] End Fill Paper Tape 0.50x20mm                                                                  2.0000    KG/paper tape 0.50x20
+
+   [T-INS-P.P-0.50X500] Press Paper 0.50x500                                                                    2.5000    KG
+
+[C-CC-LUG-35-10] Crimping Cable Lug 35mm²-10mm                                                                  4.0000    PC
+
+[C-CUB-030X03] Copper Busbar 030X03mm M-KG                                                                      0.5900    M
+
+[M-PAC-BCU-EW] Bare Copper Wire 35mm²                                                                           0.3000    M
+
+[T-CBL-PI-S-7-0.85-4] Paper insulated copper strand cable 7//0.85 (4mm2)                                        1.6509    KG
+
+[T-CPB-2mm] Compressed Press Board 2mm                                                                          0.7394    KG/T. Board 2mm
+
+[T-CPT-13x16x1000] Crepe Paper Tube 13x16x1000                                                                  6.5250    M/crepe paper
+
+[T-CPT-13x25x1000] Crepe Paper Tube 13x25x1000                                                                  5.0000    M/crepe paper
+
+[T-CPT-14x18x1000] Crepe Paper Tube 14x18x1000                                                                 12.0000    M/crepe paper tube
+                                                                                                                          14x18x1000
+                                                     Product                                                          Quantity                                          Lead    Route
+                                                                                                                                                                        Time
+
+         [T-CPT-20x24x1000] Crepe Paper Tube 20x24x1000                                                                 7.0000    M/crepe paper tube
+                                                                                                                                  20x24x1000
+         [T-CPT-54x60x1000] Crepe Paper Tube 54x60x1000                                                                 1.0000    M/crepe paper
+
+         [T-CPT-8x12x1000] Crepe Paper Tube 8x12x1000                                                                   6.0000    M/crepe paper
+
+         [T-CPT-W-6x10x1000] Crepe Paper Tube 6x10x1000                                                               10.0800     M/crepe paper tube
+                                                                                                                                  4x6x1000
+
+         [T-CUS-J-0.30X50.00] Copper Strip Jumper 50.00x0.30mm                                                          1.7088    KG
+
+         [T-INS-P.S-10X20X2200] press pan strips 10x20x2200                                                             2.2000    PC
+
+         [T-TP-36-30-5P-L130-MAL] Tap Changer 36KV-30A-5P-L130 Malaysia                                                 1.0000    PC
+
+      [FB-022-44001E12M12] TN_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                                    1.0000    PC
+kV_Dyn11
+
+         [C-CON-BOL-STD-SS-CF-M10x30] Welding Stud Bolt Stainless Steel SS304 M10x30 With                               1.0000    PC
+Ceramic Ferrules
+
+         [C-SAB-50x75x6] Angle Bar 50x75x6mm (6m Length)                                                                0.4940    PC
+
+         [C-SHR-003] HR Sheet 1220x2440x3mm                                                                             0.1960    PC
+
+         [C-SHR-004] HR Sheet 4x1220x2440mm                                                                             0.4610    PC
+                                                   Product                                                        Quantity                                         Lead   Route
+                                                                                                                                                                  Time
+
+        [C-SPI-1X035] Pipe 1"x3.5mmx6mt                                                                             0.0120    PC
+
+        [C-UPN-80X45X6X12] Iron Channel UPN 80x45x6x12mtr                                                           0.0860    PC
+
+        [FB-036-44001E12M12] FF_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                              1.0000    PC
+kV_Dyn11
+
+           [T-CRC-1.2X600] Cold Rolled Coil 1.2x600mm                                                              46.2000    KG
+
+           [C-SPR-080] Plain Round Rod 8mm x 6mtr                                                                   0.2940    PC
+
+        [FB-045-00001D11] Earthing Lug M12                                                                          2.0000    PC
+
+           [T-SSS-5MM] SS- Sheet 5mm - 1220 x 2440                                                                  0.0014    PC
+
+        [C-CON-WSH-FLW-GI-M12] Flat Washer 8.8 GI M12                                                               4.0000    PC/C-CON-FLW-12MM
+
+        [C-CON-WSH-FLW-GI-M16x40] Flat Washer 8.8 GI M16x40                                                         4.0000    PC
+
+        [C-CON-NUT-HEX-GI-M12] Hex Nut 8.8 GI M12                                                                   4.0000    PC/C-CON-NUT-12MM
+
+        [C-CON-BOL-HEX-GI-M12x100] Hex Bolt 8.8 GI M12x100                                                          4.0000    PC
+
+        [T-WOOD-B-4X4] T-WOOD-B 4"X4"X4 MTR                                                                         0.5000    PC
+                                                    Product                                                          Quantity                                          Lead   Route
+                                                                                                                                                                       Time
+
+      [FB-051-44001E12M12] TC_XMR_EXP_LIBYA_LID MTD_OIL_CU_100kVA_11/0.4kV_50Hz_95/-                                   1.0000    PC
+kV_Dyn11
+
+         [C-SHR-005] HR Sheet 5mm- 1220x2440mm                                                                         0.3010    PC
+
+         [C-SHR-010] HR Sheet 10mm- 1220x2440mm                                                                        0.0130    PC
+
+         [C-STR-001] thread coupling 1"                                                                                2.0000    PC
+
+         [C-SPI-075X028] Pipe 3/4"x2.8x6mt                                                                             0.0300    PC
+
+         [C-CON-BOL-STD-SS-CF-M10x30] Welding Stud Bolt Stainless Steel SS304 M10x30 With                              1.0000    PC
+Ceramic Ferrules
+
+         [C-CON-BOL-STD-SS-CF-M10x60] Welding Stud Bolt Stainless Steel SS304 M10x60 With                             12.0000    PC
+Ceramic Ferrules
+
+      [MH-08881] Mech STD Hardware for 25kVA to 300kVA POLE-SING Tx                                                    1.0000    PC
+
+         [041-ANY-00004M11] 50 mm x 5 mm Gasket strip unpunched (Nitrile Bonded Cork)                                  3.8000    M
+
+         [C-CON-TRD-12] Thread Rod 8.8 GI M12 (3 meter)                                                                2.2500    PC
+
+         [C-CON-BOL-HEX-GI-M10x50] Hex Bolt 8.8 GI M10x50                                                             50.0000    PC/C-CON-BOL-10X50
+
+         [C-CON-NUT-HEX-GI-M10] Hex Nut 8.8 GI M10                                                                    50.0000    PC/C-CON-NUT-10MM
+                                              Product                                                          Quantity                                         Lead    Route
+                                                                                                                                                                Time
+
+  [C-CON-WSH-FLW-GI-M10x20] Flat Washer 8.8 GI M10x20                                                         100.0000     PC
+
+  [C-CON-WSH-SPW-GI-M10] Spring Washer 8.8 GI M10                                                              50.0000     PC
+
+  [C-CON-NUT-HEX-SS-M12] Hex Nut Stainless Steel SS304 M12                                                       4.0000    PC/C-CON-NUT-12MM
+
+  [C-CON-WSH-FLW-SS-M12] Flat Washer Stainless Steel SS304 M12                                                   4.0000    PC/C-CON-FLW-12MM
+
+  [C-CON-WSH-SPW-GI-M12] Spring Washer 8.8 GI M12                                                              40.0000     PC/C-CON-SPW-12MM
+
+  [C-CON-WSH-FLW-GI-M12] Flat Washer 8.8 GI M12                                                                50.0000     PC/C-CON-FLW-12MM
+
+  [C-CON-NUT-HEX-GI-M12] Hex Nut 8.8 GI M12                                                                    84.0000     PC/C-CON-NUT-12MM
+
+  [C-CON-BOL-HEX-GI-M12x50] Hex Bolt 8.8 GI M12x50                                                               8.0000    PC/C-CON-BOL-12X50
+
+  [T-CPT-13x16x1000] Crepe Paper Tube 13x16x1000                                                                 7.0000    M/crepe paper
+
+[T-DRV-1GV-AA] Drain Valve1" (Gate Valve)                                                                        1.0000    PC
+
+[T-BPR-1-250] Bushing Porcelain 1kV-250A                                                                         4.0000    PC
+
+[T-BPR-AH-EB-250A] Bushing Porcelain 20NF/250A With Arcing Horn & Eyebolt                                        3.0000    PC
+
+[T-OLI-1VRT-AA] Oil Level Indicator 1" (Vertical)                                                                1.0000    PC
+
+[T-OIL-C1-INH] Mineral Oil - Class 1 Inhibited - IEC60296                                                     153.0000     KG
+                                                 Product                                                          Quantity                                         Lead    Route
+                                                                                                                                                                   Time
+
+
+
+  [C-Plug-1"-BRS] End Cap 1"_BRASS                                                                                  1.0000    PC
+
+  [T-WOOD-B-4X4] T-WOOD-B 4"X4"X4 MTR                                                                               0.0000    PC
+
+  [T-WOD-LWS] Laminated Wood Sheet - 25x1000x2000mm                                                                 0.1250    KG
+
+[T-LOG-200x120] ATC Logo Plate 200x120mm                                                                            1.0000    PC
+
+[T-NPLT-PRI-170X115] New Data Plate for Private 170X115                                                             1.0000    PC
+
+[090-ANY-00006D11] Libya Logo Plate for Tx_D-100                                                                    1.0000    PC
+
+[T-PRV-30K-AA] Pressure Valve 30 KPA                                                                                1.0000    PC
+
+[T-TMG-000-AA] Thermo Meter Gauge                                                                                   1.0000    PC

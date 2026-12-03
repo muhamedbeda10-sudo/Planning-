@@ -1,0 +1,125 @@
+"""core/backlog.py: rolling carry-over on a synthetic plan folder (in-memory database)."""
+import os, sys, tempfile, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core import backlog, db
+
+
+def _w(path, text):
+    with open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+
+
+class Backlog(unittest.TestCase):
+    def setUp(self):
+        self.c = db.connect(':memory:'); db.migrate(self.c)
+        self.d = tempfile.mkdtemp()
+        _w(os.path.join(self.d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\n'
+           'M1,S1,MO1,TN,4,weekly plan,2026-12-05,new\nM1,S1,MO1,TC,4,weekly plan,2026-12-05,new\n'
+           'M2,S2,MO2,CF,3,weekly plan,2026-12-07,new\nM2,S2,MO2,XX,9,weekly plan,2026-12-07,new\n')
+        _w(os.path.join(self.d, 'demand_days.csv'), 'day,model,so,mo,assy,units\n'
+           '03-Dec Thu,M1,S1,MO1,TN,4\n03-Dec Thu,M1,S1,MO1,TC,4\n05-Dec Sat,M2,S2,MO2,CF,1\n08-Dec Tue,M2,S2,MO2,CF,2\n')
+
+    def cuts(self, **kw):
+        base = dict(TN=4, TC=4, CF=1)
+        base.update(kw)
+        return [dict(model=m, so=so, mo=mo, assy=a, cut=base[a]) for m, so, mo, a in
+                [('M1', 'S1', 'MO1', 'TN'), ('M1', 'S1', 'MO1', 'TC'), ('M2', 'S2', 'MO2', 'CF')]]
+
+    def test_cycle(self):
+        self.assertEqual(backlog.record_plan(self.c, 'P1', self.d, 'W49'), 3)          # XX is not an assembly
+        with self.assertRaises(RuntimeError):
+            backlog.record_plan(self.c, 'P1', self.d)
+        # audit 03-12: no backlog until the ACTUAL cuts are entered; the next build is refused meanwhile
+        self.assertEqual(backlog.summary(self.c)['total'], {'CF': 0, 'TC': 0, 'TN': 0, 'CB': 0})
+        self.assertEqual([p['plan_id'] for p in backlog.pending_actuals(self.c)], ['P1'])
+        with self.assertRaises(backlog.PendingActuals):
+            backlog.write_input(self.c, tempfile.mkdtemp())
+        a = backlog.actuals(self.c, 'P1', self.d)
+        self.assertEqual({r['assy']: (r['planned_units'], r['in_workshop'], r['overflow']) for r in a['rows']},
+                         {'TN': (4, 4, 0), 'TC': (4, 4, 0), 'CF': (3, 3, 0)})
+        self.assertFalse(a['entered'])
+        backlog.set_actuals(self.c, 'P1', self.cuts())                                   # CF: 1 of 3 cut
+        self.assertEqual(backlog.pending_actuals(self.c), [])
+        self.assertTrue(backlog.actuals(self.c, 'P1', self.d)['entered'])
+        s = backlog.summary(self.c)
+        self.assertEqual(s['total'], {'CF': 2, 'TC': 0, 'TN': 0, 'CB': 0})
+        st = dict(self.c.execute("SELECT assy, status FROM open_demand").fetchall())
+        self.assertEqual(st, {'TN': 'closed', 'TC': 'closed', 'CF': 'open'})
+        # next plan does not list M2/CF: it is carried in as backlog
+        rows, car, lis = backlog.merge(self.c, [dict(model='M9', so='S9', mo='MO9', assy='CB', open_units=1, due='2026-12-10')], 'P2')
+        self.assertEqual(len(rows), 2); self.assertEqual(car, [('P1', 'M2', 'S2', 'MO2', 'CF')]); self.assertEqual(lis, [])
+        self.assertEqual(rows[1]['kind'], 'backlog P1')
+        backlog.carry(self.c, 'P2', car, lis)
+        self.assertEqual(backlog.open_rows(self.c), [])                                  # P2's own rows hold it now
+
+    def test_workbook_lists_balance(self):
+        backlog.record_plan(self.c, 'P1', self.d)
+        backlog.set_actuals(self.c, 'P1', self.cuts(TN=0, TC=0, CF=0))
+        # the new workbook lists TN of the pair: TN and TC both count as listed (pair), CF is carried
+        rows, car, lis = backlog.merge(self.c, [dict(model='M1', so='S1', mo='MO1', assy='TN', open_units=4, due='')], 'P2')
+        self.assertEqual(sorted(k[4] for k in lis), ['TC', 'TN'])
+        self.assertEqual([k[4] for k in car], ['CF'])
+        backlog.carry(self.c, 'P2', car, lis)
+        self.assertEqual(dict(self.c.execute("SELECT assy, cut_source FROM open_demand WHERE status='closed'").fetchall()), {'TN': 'workbook', 'TC': 'workbook'})
+        self.assertGreater(self.c.execute("SELECT COUNT(*) FROM audit_log WHERE table_name='open_demand'").fetchone()[0], 3)
+
+
+    def test_actuals_validated(self):
+        backlog.record_plan(self.c, 'P1', self.d)
+        for bad in (self.cuts(CF=4), self.cuts(CF=-1), self.cuts(CF=1.5), self.cuts(CF=True), self.cuts()[:2]):
+            with self.assertRaises(ValueError):
+                backlog.set_actuals(self.c, 'P1', bad)
+        self.assertEqual(backlog.pending_actuals(self.c)[0]['plan_id'], 'P1')               # nothing half-written
+        with self.assertRaises(FileNotFoundError):
+            backlog.set_actuals(self.c, 'NOPE', self.cuts())
+        r = backlog.set_actuals(self.c, 'P1', self.cuts(TN=0, TC=4, CF=3))
+        self.assertEqual(r['open_units'], {'CF': 0, 'TC': 0, 'TN': 4, 'CB': 0})
+        backlog.set_actuals(self.c, 'P1', self.cuts(TN=4, TC=4, CF=3))                      # a correction is allowed
+        self.assertEqual(backlog.summary(self.c)['total'], {'CF': 0, 'TC': 0, 'TN': 0, 'CB': 0})
+        self.assertEqual(self.c.execute("SELECT DISTINCT cut_source FROM open_demand").fetchall()[0][0], 'actual')
+
+    def test_accept_is_atomic(self):
+        # audit 03-12: a data error half way left the plan recorded and the retry refused
+        backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts())
+        d2 = tempfile.mkdtemp()
+        _w(os.path.join(d2, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\nM2,S2,MO2,CF,2,backlog,,backlog P1\n')
+        _w(os.path.join(d2, 'pulled_ahead.csv'), 'model,so,mo,assy,part_id,qty_cut_ahead,cut_day\nM2,S2,MO2,CF,PX,bad,\n')
+        with self.assertRaises(ValueError):
+            backlog.after_release(self.c, 'P2', d2)
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM open_demand WHERE plan_id='P2'").fetchone()[0], 0)
+        self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'open')
+        _w(os.path.join(d2, 'pulled_ahead.csv'), 'model,so,mo,assy,part_id,qty_cut_ahead,cut_day\nM2,S2,MO2,CF,PX,2,\n')
+        r = backlog.after_release(self.c, 'P2', d2)                                         # the retry works
+        self.assertEqual((r['recorded'], r['carried'], r['pieces']), (1, 1, 1))
+        self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'carried')
+
+    def test_year_change(self):
+        d = tempfile.mkdtemp()
+        _w(os.path.join(d, 'demand_days.csv'), 'day,model,so,mo,assy,units\n30-Dec Wed,M1,S1,MO1,TN,2\n02-Jan Sat,M1,S1,MO1,TN,3\n')
+        self.assertEqual(backlog.scheduled_before(d, backlog.dt.date(2027, 1, 2)), {('M1', 'S1', 'MO1', 'TN'): 2})
+        self.assertEqual(backlog.scheduled_before(d, backlog.dt.date(2027, 1, 3)), {('M1', 'S1', 'MO1', 'TN'): 5})
+        _w(os.path.join(d, 'demand_days.csv'), 'day,date,model,so,mo,assy,units\n30-Dec Wed,2026-12-30,M1,S1,MO1,TN,2\n02-Jan Sat,2027-01-02,M1,S1,MO1,TN,3\n')
+        self.assertEqual(backlog.scheduled_before(d, backlog.dt.date(2027, 1, 1)), {('M1', 'S1', 'MO1', 'TN'): 2})
+
+    def test_pieces_and_conflicts(self):
+        backlog.record_plan(self.c, 'P1', self.d)
+        _w(os.path.join(self.d, 'pulled_ahead.csv'), 'model,so,mo,assy,part_id,qty_cut_ahead,cut_day\nM2,S2,MO2,CF,PX,6,2026-12-03\nZZ,S,M,CF,PX,1,\n')
+        self.assertEqual(backlog.record_pieces(self.c, 'P1', self.d), 1)        # ZZ is not a row of P1
+        backlog.set_actuals(self.c, 'P1', self.cuts(TN=0, TC=0, CF=0))         # nothing cut yet: all of P1 is backlog
+        out = tempfile.mkdtemp()
+        self.assertEqual(backlog.write_input(self.c, out), 3)
+        with open(os.path.join(out, 'backlog_pieces_in.csv'), encoding='utf-8') as f:
+            self.assertEqual(f.read().splitlines()[1], 'M2,S2,MO2,CF,PX,6,P1')
+        # P2 lists M2/CF with other units: conflict -> stays open, noted; Beda keeps the workbook -> closed
+        d2 = tempfile.mkdtemp()
+        _w(os.path.join(d2, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\nM2,S2,MO2,CF,1,weekly plan,,new\n')
+        _w(os.path.join(d2, 'backlog_conflicts.csv'), 'plan_id,model,so,mo,assy,backlog_units,workbook_units\nP1,M2,S2,MO2,CF,3,1\n')
+        r = backlog.after_release(self.c, 'P2', d2)
+        self.assertEqual((r['conflicts'], r['workbook'], r['carried']), (1, 0, 0))   # TN/TC of P1 not in P2: stay open
+        row = self.c.execute("SELECT status, note FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()
+        self.assertEqual(row[0], 'open'); self.assertIn('conflict', row[1])
+        backlog.resolve(self.c, 'P1', 'M2', 'S2', 'MO2', 'CF', 'workbook')
+        self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'closed')
+
+if __name__ == '__main__':
+    unittest.main()

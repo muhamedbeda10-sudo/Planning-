@@ -1,0 +1,890 @@
+﻿file,thk,models,L,W,qty,shape_from,part,category,confidence
+Tx/Oct- Bom Plan/79005-1u/AL plate 4mm.nrp,2.0,,826,306,1,own,,,nomodel
+Tx/Oct- Bom Plan/12003E14M13 - 93/5M/12003E14M13 - 93-Nest Result1.nrp,5.0,12003E14M13,993,573,22,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/5M/12003E14M13 - 93-Nest Result1.nrp,5.0,12003E14M13,600,145,33,own,Tank Skid C-Type Base,TN,medium
+Tx/Oct- Bom Plan/12003E14M13 - 93/5M/12003E14M13 - 93-Nest Result1.nrp,5.0,12003E14M13,436,19,66,holes,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/5M/12003E14M13 - 93-Nest Result1.nrp,5.0,12003E14M13,1022,602,11,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,129,79,27,holes,Stiffener Lifting,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,173,105,25,own,Stiffener Lifting,TC,high
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,173,105,4,holes,Stiffener Lifting,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,129,92,1,holes,Stiffener Lifting,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,173,92,1,holes,Stiffener Lifting,TC,low
+Tx/Oct- Bom Plan/12003E14M13 - 93/8M/12003E14M13 - 93U 8M-Nest Result1.nrp,8.0,12003E14M13,173,105,2,outer,Stiffener Lifting,TC,high
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,460,430,2,holes,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,450,109,2,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,390,64,1,outer,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,390,64,2,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,693,528,1,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,1585,298,1,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,1011,298,1,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,574,298,1,own,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,430,117,1,holes,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,450,109,1,holes,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,1585,298,1,holes,,,none
+Tx/Oct- Bom Plan/12003E14M13 - 93/3mm/12003E14M13-3mm-82U-Nest Result1-2.nrp,3.0,12003E14M13,450,163,2,own,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,460,430,2,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,109,2,own,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,564,479,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1575,264,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1018,298,1,own,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,558,288,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,158,18,2,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,55,40,6,own,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,180,83,1,own,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,200,30,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,109,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1585,298,1,holes,,,none
+Tx/Oct- Bom Plan/12003E15M14 - 21/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,163,1,own,,,none
+Tx/Oct- Bom Plan/S.S 14002E17M18/S.S 14002E17M18 5M-Nest Result1.nrp,5.0,14002E17M18,590,200,2,own,,,none
+Tx/Oct- Bom Plan/S.S 2M/20261008008-Nest Result1.nrp,2.0,,60,46,1,own,,,nomodel
+Tx/Oct- Bom Plan/S.S 2M/20261008008-Nest Result1.nrp,2.0,,46,16,1,own,,,nomodel
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,146,61,1,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,773,611,3,own,Tank base,TN,high
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,232,110,3,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,195,118,1,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,265,120,2,own,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,200,125,2,own,Logo Plate  Bracket,TN,medium
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,242,110,1,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,198,118,1,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,34,10,2,own,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,49,10,1,own,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,845,369,4,own,Tank side wall (1) / Tank side wall (2),TN,high
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,37,10,3,own,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,156,37,1,own,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,195,115,1,holes,,,none
+Tx/Oct- Bom Plan/77013 E13M13 - 9U/3mm/77013E13M13-9U-Nest Result1-3.nrp,3.0,77013E13M13,200,125,1,holes,,,none
+Tx/Oct- Bom Plan/40017E11M11 - 4/S.S 40017E11M11 4PS/S.S 40017E11M11 4PS-Nest Result1.nrp,5.0,40017E11M11,640,135,1,outer,,,none
+Tx/Oct- Bom Plan/40017E11M11 - 4/S.S 40017E11M11 4PS/S.S 40017E11M11 4PS-Nest Result1.nrp,5.0,40017E11M11,640,135,1,own,,,none
+Tx/Oct- Bom Plan/40017E11M11 - 4/S.S 40017E11M11 4PS/40017E11M11 - 4U 8PS-Nest Result1.nrp,16.0,40017E11M11,140,120,5,own,,,none
+Tx/Oct- Bom Plan/40017E11M11 - 4/S.S 40017E11M11 4PS/40017E11M11 - 4U 8PS-Nest Result1.nrp,16.0,40017E11M11,99,83,3,holes,Lifting lug,TN,low
+Tx/Oct- Bom Plan/40017E11M11 - 4/16M/HOOK 16M 40017E11M11 - 4U-Nest Result1.nrp,16.0,40017E11M11,100,90,16,own,,,none
+Tx/Oct- Bom Plan/71044E11M11-2U/20261102050-Nest Result1.nrp,2.0,71044E11M11,580,320,1,own,,,none
+Tx/Oct- Bom Plan/71044E11M11-2U/20261102050-Nest Result1.nrp,2.0,71044E11M11,510,280,1,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,412,12,2,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,460,114,1,outer,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1452,1134,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,558,12,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,556,150,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1000,99,1,outer,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,792,12,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,422,12,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,556,114,1,own,HV angle support short side,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,506,414,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,588,83,1,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,370,99,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1580,666,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/8M/14002E17M18 - 20-Nest Result1-2.nrp,8.0,14002E17M18,233,90,67,own,Base channel support,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/8M/14002E17M18 - 20-Nest Result1-2.nrp,8.0,14002E17M18,200,0,2,holes,Base channel support,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/8M/14002E17M18 - 20-Nest Result1-2.nrp,8.0,14002E17M18,58,10,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/8M/14002E17M18 - 20-Nest Result1-2.nrp,8.0,14002E17M18,233,10,3,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,556,114,1,outer,HV angle support short side,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,532,12,7,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,556,114,8,own,HV angle support short side,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,792,26,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,792,12,27,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,490,114,5,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,412,12,33,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,490,114,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,1000,99,2,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,490,95,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,1000,99,7,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,544,95,3,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,896,61,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,896,85,2,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,556,114,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,422,12,17,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,441,45,12,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,460,114,7,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,370,99,9,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,460,114,2,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,438,31,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,441,95,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,342,12,10,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,356,45,10,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,356,48,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,370,99,2,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,356,85,3,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,356,99,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,342,26,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/14002E17M18 20U HV LV/14002E17M18 20U HV LV-Nest Result1-4.nrp,3.0,14002E17M18,370,59,3,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,412,12,2,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,460,114,1,outer,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1452,1134,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,558,12,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,556,150,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1000,99,1,outer,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,792,12,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,422,12,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,556,114,1,own,HV angle support short side,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,506,414,1,holes,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,588,83,1,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,370,99,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,14002E17M18,1580,666,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-3mm HV-LV.nrp,3.0,14002E17M18,556,114,1,own,HV angle support short side,TN,high
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-3mm HV-LV.nrp,3.0,14002E17M18,490,114,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-3mm HV-LV.nrp,3.0,14002E17M18,460,114,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-3mm HV-LV.nrp,3.0,14002E17M18,1000,99,2,own,,,none
+Tx/Oct- Bom Plan/14002E17M18 - 20/3mm/14002E17M18-3mm HV-LV.nrp,3.0,14002E17M18,370,99,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,98,70,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,450,80,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,1150,680,1,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,335,45,1,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,774,35,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,518,40,1,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,956,237,1,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,970,255,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,953,213,1,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,194,54,4,own,Tank side fin pocket cover,TN,high
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,90,50,2,holes,Tank side fin pocket cover,TN,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,436,19,1,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,328,100,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,270,219,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,212,12,2,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,600,145,2,own,Tank Skid C-Type Base,TN,medium
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,629,26,1,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,629,106,1,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/12008E14M14-50U-Nest Result1.nrp,5.0,12008E14M14,1000,120,1,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,943,223,12,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,970,255,11,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,287,14,9,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,450,80,7,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,328,100,6,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,298,92,4,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,267,82,6,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,98,70,36,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,98,15,3,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,962,227,4,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,953,213,10,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,328,100,4,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,369,27,3,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,98,70,3,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,369,47,1,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,970,255,2,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/5mm/cf/1200814M14-Nest Result1-2.nrp,5.0,12008E14M14,956,241,1,holes,Top plate,TC,low
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,750,261,3,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,843,828,1,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,1208,653,3,own,Tank base,TN,high
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,750,116,1,outer,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,690,64,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,779,724,2,holes,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,750,116,2,own,,,none
+Tx/Oct- Bom Plan/12008E14M14-50U/3mm/12008E14M14-50U-Nest Result1-3.nrp,3.0,12008E14M14,2186,403,3,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,2095,349,1,holes,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,720,184,1,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,203,181,1,outer,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,203,181,1,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,823,798,1,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,1291,702,1,own,Tank base,TN,high
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,318,18,1,holes,(10) Cable Box Bottom Support,TN,low
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,660,54,1,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/3M/12005E14M13 -50U 3M-Nest Result1-2.nrp,3.0,12005E14M13,720,183,1,own,,,none
+Tx/Oct- Bom Plan/12005E14M13 - 50/4mm/12005E14M13 -50U 4M-Nest Result1.nrp,4.0,12005E14M13,72,40,2,own,Fixing angle support,CB,medium
+Tx/Oct- Bom Plan/12005E14M13 - 50/4mm/12005E14M13 -50U 4M-Nest Result1.nrp,4.0,12005E14M13,1041,940,2,holes,Tank front wall,TN,low
+Tx/Oct- Bom Plan/78007E12M13 - 2/ALU/78007 E12M13 - 2U  ALU-Nest Result1.nrp,4.0,78007E12M13,865,285,2,holes,Gland plate,CB,low
+Tx/Oct- Bom Plan/78007E12M13 - 2/ALU/78007 E12M13 - 2U  ALU-Nest Result1.nrp,4.0,78007E12M13,886,418,2,own,,,none
+Tx/Oct- Bom Plan/14002E14M14 - 13/8mm.nrp,3.0,14002E14M14,211,110,1,own,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1620,1385,2,outer,Tank front wall,TN,high
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1490,785,1,own,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,413,93,2,holes,S.S plate for monoblock,TN,low
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1130,338,4,own,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,950,225,2,own,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1080,984,1,outer,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1080,984,1,own,,,none
+Tx/Oct- Bom Plan/14003E11M11 -2U +S00507-21 - 1U/14003E11M11 - 43U 5MM-Nest Result1-4.nrp,5.0,14003E11M11,1352,937,1,own,,,none
+Tx/Oct- Bom Plan/8M 40017E11M11 -4U/40017E11M11 - 4U 8PS-Nest Result1.nrp,16.0,40017E11M11,140,120,5,own,,,none
+Tx/Oct- Bom Plan/8M 40017E11M11 -4U/40017E11M11 - 4U 8PS-Nest Result1.nrp,16.0,40017E11M11,99,83,3,holes,Lifting lug,TN,low
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,750,116,18,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,750,261,12,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,730,239,6,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,779,724,6,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,658,358,11,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,750,403,6,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,843,828,9,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,690,64,1,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,1468,403,5,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,350,44,1,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,662,64,1,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,718,403,8,own,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,668,369,2,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,679,392,2,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,708,392,2,holes,,,none
+Tx/Oct- Bom Plan/12008E17M17 -18U  3M/12008E17M17 -18U  3M-Nest Result1-6.nrp,3.0,12008E17M17,843,828,3,outer,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,1066,808,1,own,Tank base,TN,medium
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,1462,403,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,692,392,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,690,64,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,750,261,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,843,828,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/20260901001-Nest Result1.nrp,3.0,12008E23M14,750,116,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,690,64,1,outer,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,658,358,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,658,392,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,110,0,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,750,116,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,678,18,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,750,261,1,own,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,779,724,1,holes,,,none
+Tx/Oct- Bom Plan/12008E23M14 - 99/New Design/3mm/12008E23M14-99U-3MM-Nest Result1.nrp,3.0,12008E23M14,192,83,1,own,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,2195,378,1,own,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,2235,557,1,holes,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,600,64,1,own,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,720,64,1,own,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,863,858,1,outer,,,none
+Tx/Oct- Bom Plan/71006E13M14/71006E13M14 -1U 3M CableBOX/71006E13M14 -1U 3M-Nest Result1-2.nrp,3.0,71006E13M14,893,738,1,own,,,none
+Tx/Oct- Bom Plan/71006E13M14/ALU 4M  71006E13M14/ALU 4M  71006E13M14-Nest Result1.nrp,4.0,71006E13M14,640,306,1,holes,,,none
+Tx/Oct- Bom Plan/71006E13M14/ALU 4M  71006E13M14/ALU 4M  71006E13M14-Nest Result1.nrp,4.0,71006E13M14,780,520,1,own,,,none
+Tx/Oct- Bom Plan/s00507-21 - 1u/s00507-21 - 1u-Nest Result1-3.nrp,5.0,,1432,727,1,holes,,,nomodel
+Tx/Oct- Bom Plan/s00507-21 - 1u/s00507-21 - 1u-Nest Result1-3.nrp,5.0,,950,225,2,own,,,nomodel
+Tx/Oct- Bom Plan/s00507-21 - 1u/s00507-21 - 1u-Nest Result1-3.nrp,5.0,,1352,937,1,outer,,,nomodel
+Tx/Oct- Bom Plan/s00507-21 - 1u/s00507-21 - 1u-Nest Result1-3.nrp,5.0,,1080,984,2,own,,,nomodel
+Tx/Oct- Bom Plan/12012E16M15-29U/8M/12012E16M15 -29U 8M-Nest Result1.nrp,8.0,12012E16M15,138,83,11,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/8M/12012E16M15 -29U 8M-Nest Result1.nrp,8.0,12012E16M15,179,120,12,own,Core Lifting Support,TC,high
+Tx/Oct- Bom Plan/12012E16M15-29U/8M/12012E16M15 -29U 8M-Nest Result1.nrp,8.0,12012E16M15,156,102,35,holes,Core Lifting Support,TC,low
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,315,315,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,1490,1172,1,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,558,12,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,556,150,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,588,83,1,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,702,141,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,702,150,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,430,117,1,holes,HV angle support short side,TN,low
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,450,151,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,524,432,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,1580,666,1,outer,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,720,183,1,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,1562,613,1,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,430,129,2,holes,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/14002E17M18-20U-3mm-Nest Result1-2.nrp,3.0,12005E14M13 12012E16M15 14002E17M18,450,163,1,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,823,798,42,outer,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,218,218,29,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,2115,393,42,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,720,184,42,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,208,208,13,own,,,none
+Tx/Oct- Bom Plan/12012E16M15-29U/3mm/12012-42u-3mm-Nest Result1-2.nrp,3.0,12012E16M15,720,183,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/20261004001-Nest Result1.nrp,8.0,12008E16M18,904,35,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,1462,403,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,692,392,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,690,64,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,730,251,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,779,732,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008M18-97U/12008E16M18-36U done/3mm/12008E16M18-36U-3mm.nrp,3.0,12008E16M18,750,116,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/8mm/12008 -61u 8mm-Nest Result1.nrp,8.0,12008E18M18,149,79,147,holes,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/8mm/12008 -61u 8mm-Nest Result1.nrp,8.0,12008E18M18,178,105,8,own,Stiffener,TC,medium
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,1066,808,1,own,Tank base,TN,medium
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,1462,403,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,692,392,1,holes,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,690,64,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,750,261,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,843,828,1,own,,,none
+Tx/Sep- Bom Plan/12008M18-97U/12008E18M18- 36U/3mm/12008-61u-3mm.nrp,3.0,12008E18M18,750,116,1,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/5mm SS/1005E14M16-5mm-SS-5U-Nest Result1.nrp,5.0,71005E14M16,610,170,1,own,Non Magnetic plate,TN,high
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,640,620,1,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,720,83,1,own,(10)Cable Box Bottom Support LV,TN,high
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,698,18,4,holes,(10)Cable Box Bottom Support LV,TN,low
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2195,378,2,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,185,83,5,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,599,51,1,holes,(10)Cable Box Bottom Support LV,TN,low
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,588,18,3,holes,(10)Cable Box Bottom Support LV,TN,low
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,610,67,1,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2245,498,2,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2245,498,2,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2235,498,1,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,710,64,3,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,893,738,4,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,750,610,1,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,600,64,1,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2195,378,2,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,118,44,1,holes,Tank Base Channel,TN,low
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,863,848,2,own,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,83,80,1,own,(9)Tank Stiffener Horizontal HV,TN,high
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,2175,368,1,holes,,,none
+Tx/Sep- Bom Plan/71005E14M16- 5U/3mm/71005E14M16-5U-3mm-Nest Result1-6.nrp,3.0,71005E14M16,863,848,2,outer,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/5MM SS/14003E11M11-43U-5MM SS-Nest Result1-2.nrp,5.0,14003E11M11,590,150,35,holes,S.S plate for monoblock,TN,low
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/5MM SS/14003E11M11-43U-5MM SS-Nest Result1-2.nrp,5.0,14003E11M11,705,210,6,own,S.S plate for monoblock,TN,high
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/5MM SS/14003E11M11-43U-5MM SS-Nest Result1-2.nrp,5.0,14003E11M11,705,210,1,outer,S.S plate for monoblock,TN,high
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/5MM SS/14003E11M11-43U-5MM SS-Nest Result1-2.nrp,5.0,14003E11M11,648,180,1,holes,S.S plate for monoblock,TN,low
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,460,114,43,own,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,422,12,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,372,12,86,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,1548,1164,43,holes,Main Sheet Cable Box,CB,low
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,487,385,43,holes,Back cover,CB,low
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,942,12,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,602,169,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,586,44,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,588,12,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,625,114,43,holes,Top plate,CB,low
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,1603,589,43,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,1200,99,21,own,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,520,114,21,outer,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,462,12,42,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,1200,99,21,holes,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,520,114,23,own,,,none
+Tx/Sep- Bom Plan/14003E11M11- 43U/14003e11m11-43U/3mm/14003E11M11-3mm-Nest Result1-3.nrp,3.0,14003E11M11,1071,99,1,holes,,,none
+Tx/Sep- Bom Plan/40013E11M11- 90U/5mm SS/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,40013E11M11,525,110,2,outer,Non magnetic plate,TC,high
+Tx/Sep- Bom Plan/40013E11M11- 90U/5mm SS/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,40013E11M11,425,45,88,holes,,,none
+Tx/Sep- Bom Plan/40013E11M11- 90U/5mm SS/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,40013E11M11,525,110,6,own,Non magnetic plate,TC,high
+Tx/Sep- Bom Plan/12008E23M14-126U/8mm/12008e23m14-8mm.nrp,8.0,12008E23M14,100,100,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/4MM/12008E23M14-62U-4MM-Nest Result1.nrp,4.0,12008E23M14,1097,990,31,outer,Tank Front wall,TN,medium
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/4MM/12008E23M14-62U-4MM-Nest Result1.nrp,4.0,12008E23M14,1097,990,31,own,Tank Front wall,TN,medium
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,1083,613,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,612,12,6,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,629,106,4,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,645,120,5,own,Frame angle for long side,PP,medium
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,629,61,5,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,473,40,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,436,19,3,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,600,145,1,own,Tank Skid C-Type Base,TN,medium
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/5MM/lv12008E23M14-5mm-hv-Nest Result1.nrp,5.0,12008E23M14,555,145,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,690,64,62,outer,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,658,358,62,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,658,392,62,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,110,0,62,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,750,116,62,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,678,18,62,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,750,261,62,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,779,724,62,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/New Design/3mm/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12008E23M14,192,83,62,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,436,19,231,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,212,12,217,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,90,50,409,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,645,120,66,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,612,12,96,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,629,120,33,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,100,70,218,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,194,54,189,own,Tank side fin pocket cover,TN,high
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,1092,622,31,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,629,75,31,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,90,50,63,outer,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,194,54,33,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,1120,650,93,own,Top plate,TC,high
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,629,84,31,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,518,53,31,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,335,45,42,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,1063,593,2,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,559,45,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,235,120,4,outer,Frame angle for short side,PP,high
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,235,120,35,own,Frame angle for short side,PP,high
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,600,145,4,own,Tank Skid C-Type Base,TN,medium
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,645,120,2,own,Frame angle for long side,PP,high
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,629,61,9,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,645,75,2,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,518,145,2,holes,Non magnetic plate,TN,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,518,120,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,600,145,1,holes,Non magnetic plate,TN,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,914,81,84,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,1000,120,37,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,247,195,15,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,270,219,18,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,270,219,5,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,270,207,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,224,106,1,holes,Frame angle for short side,PP,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,212,106,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,258,207,28,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,212,26,3,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,216,26,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,957,102,2,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,1000,120,2,outer,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,246,45,3,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,335,165,2,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,313,45,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,957,120,1,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/12008E23M14-126U/5MM/12008E23M14-5MM-126-Nest Result1-9.nrp,5.0,12008E14M14 12008E23M14,300,150,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,730,610,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,740,261,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,700,83,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,750,116,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,1188,643,1,own,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,1468,403,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,718,403,1,holes,,,none
+Tx/Sep- Bom Plan/12008E23M14-126U/3MM/12008E23M14-3MM-126.nrp,3.0,12008E14M14 12008E23M14,690,64,1,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,2186,403,23,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,1048,808,17,own,Tank base,TN,high
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,577,220,29,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,730,610,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,730,239,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,730,82,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,750,116,23,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,740,261,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,779,721,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,661,358,23,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,30,28,23,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,721,403,23,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,700,83,1,outer,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,678,18,41,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,700,83,4,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,690,64,1,outer,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,690,64,18,own,,,none
+Tx/Sep- Bom Plan/12008E15M17-46U/3MM/12008E15M17-46u-3MM-Nest Result1-7.nrp,3.0,12008E15M17,60,0,2,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,239,47,11,outer,Gland plate support,CB,medium
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,239,47,11,own,Gland plate support,CB,medium
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,200,125,22,own,Logo Plate  Bracket,TN,medium
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,195,118,33,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,524,432,22,own,Back cover,CB,medium
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,556,114,11,own,HV angle support short side,TN,medium
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,265,120,22,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,232,110,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,256,110,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,1580,666,11,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,1200,99,11,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,1071,99,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,460,114,22,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,517,0,22,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,386,72,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,386,45,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,556,9,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,588,202,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,490,114,11,own,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,412,12,11,holes,,,none
+Tx/Sep- Bom Plan/14003E15M16-17U/3mm/14003E15M16-17U-3mm.nrp,3.0,14003E15M16,1490,1172,11,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,1930,393,20,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,1910,383,10,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,177,10,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,139,12,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,234,110,31,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,200,125,10,outer,Logo Plate  Bracket,TN,medium
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,555,64,20,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,423,64,10,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,313,14,10,holes,(10) Cable Box Bottom Support,TN,low
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,339,83,22,own,(10) Cable Box Bottom Support,TN,high
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,100,50,32,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,1910,344,2,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,203,181,20,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,702,136,29,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,720,178,16,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,654,644,12,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,783,693,19,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,615,178,8,outer,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,174,17,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,615,178,9,own,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,702,145,19,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,100,100,10,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,197,118,8,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,195,115,13,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,127,2,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,550,1,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,166,1,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,203,181,2,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,615,177,1,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,595,162,2,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,615,189,1,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,265,134,1,outer,Rating Plate Bracket,TN,medium
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,200,125,1,own,Logo Plate  Bracket,TN,medium
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,711,169,1,holes,,,none
+Tx/Sep- Bom Plan/12006E14M13- 32U/3mm/12006E14M13-32U-3mm-Nest Result1-6.nrp,3.0,12005E14M13 12006E14M13,615,189,1,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,239,47,73,outer,Gland plate support,CB,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,239,47,73,own,Gland plate support,CB,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,544,128,73,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,517,30,146,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,524,432,146,own,Back cover,CB,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,1000,99,146,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,265,120,219,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,256,110,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,1562,613,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,572,169,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,556,44,73,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,195,122,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,200,125,219,own,Logo Plate  Bracket,TN,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,195,115,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,356,85,73,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,370,99,73,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,441,95,73,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,590,291,73,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,490,114,73,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,412,12,73,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,422,12,73,holes,HV angle support short side,TN,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/14002e14m14-Nest Result1 -3mm.nrp,3.0,14002E14M14,1490,1172,73,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,150,65,3,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1022,898,1,outer,Top inspection cover plate,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,95,14,7,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,200,125,2,own,Logo Plate  Bracket,TN,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1400,446,1,holes,Side walls,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,692,339,3,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,692,12,2,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,810,318,1,own,Bottom plate,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,72,12,4,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,104,100,1,own,Wooden support angle,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,280,280,2,own,Side inspection cover plate,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,265,120,1,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,751,157,1,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,693,394,2,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1428,468,3,own,Side walls,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,150,65,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,735,346,2,own,Tank side wall (1) / Tank side wall (2),TN,medium
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,252,252,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,30,10,1,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,234,110,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,266,266,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1004,421,3,own,Side Wall 1 / Side wall 2,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1020,822,1,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,990,784,1,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,104,100,1,outer,Wooden support angle,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,150,65,1,outer,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,693,659,2,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,810,64,1,own,Front cover bottom support angle,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,810,367,1,own,Box top cover,CB,high
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,265,120,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,100,79,1,holes,Wooden support angle,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,104,100,1,holes,Wooden support angle,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1004,408,1,holes,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,846,55,1,own,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,773,576,1,outer,,,none
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,240,195,1,holes,Side inspection cover plate,CB,low
+Tx/Sep- Bom Plan/14002E14M14- 73U/3mm/77012E11M14+40022E11M11-3MM-Nest Result1-4.nrp,3.0,14002E14M14 40022E11M11 77012E11M14,1022,898,1,own,Top inspection cover plate,CB,high
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,703,512,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,2115,393,1,own,,,none
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,673,27,1,holes,,,none
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,505,135,2,own,Tank lower short side wall,TN,high
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,711,171,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,702,145,1,holes,Tank base,TN,low
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,198,122,1,holes,,,none
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,242,110,1,holes,,,none
+Tx/Sep- Bom Plan/12012E11M11-36U/3MM/12012E11M11-3MM-36U-Nest Result1.nrp,3.0,12012E11M11,265,120,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,820,470,5,outer,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,790,440,12,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,820,470,5,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,796,756,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,588,18,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,97,83,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,814,379,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,810,83,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,798,183,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,893,738,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,2195,378,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,157,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,660,203,2,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,169,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,660,149,6,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,700,83,5,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,798,339,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,806,345,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,814,359,3,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,600,64,2,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,757,357,4,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,599,336,9,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,689,83,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,806,353,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,678,51,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,127,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,305,30,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,678,343,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,650,169,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/8mm/10017E11M11-7U-8mm-Nest Result1-2.nrp,8.0,10017E11M11,1220,770,2,outer,Top plate,TC,high
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/8mm/10017E11M11-7U-8mm-Nest Result1-2.nrp,8.0,10017E11M11,1163,713,2,holes,Top plate,TC,low
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/8mm/10017E11M11-7U-8mm-Nest Result1-2.nrp,8.0,10017E11M11,1220,770,3,own,Top plate,TC,high
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/10mm/20261001009-Nest Result1.nrp,10.0,10017E11M11,616,280,1,own,Monoblock Frame,TC,high
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,796,756,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,588,18,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,97,83,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,814,379,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,810,83,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,798,183,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,893,738,7,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,2195,378,7,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,157,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,660,203,2,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,169,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,660,149,6,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,700,83,5,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,798,339,2,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,806,345,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,814,359,3,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,600,64,2,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,757,357,4,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,599,336,9,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,689,83,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,806,353,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,678,51,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,640,127,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,305,30,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,678,343,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-7U -1/3mm/10017E11M11-22U-3mm-Nest Result1-4.nrp,3.0,10017E11M11,650,169,1,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,820,470,5,outer,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,790,440,12,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/5mm SS/10017E11M11-22U-5mm SS-Nest Result1-2.nrp,5.0,10017E11M11,820,470,5,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,796,756,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,588,18,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,97,83,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,814,379,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,810,83,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,798,183,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,893,738,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,2195,378,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,798,339,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,814,359,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,640,157,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,640,139,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,660,149,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,650,203,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,599,336,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,757,357,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,606,350,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,700,83,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,678,18,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,600,64,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,796,756,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,588,18,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,97,83,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,814,379,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,810,83,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,798,183,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,893,738,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,2195,378,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,798,339,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,814,359,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,640,157,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,640,139,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,660,149,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,650,203,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,599,336,22,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,757,357,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,606,350,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,700,83,11,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,678,18,11,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/10017E11M11-22U-3mm-Nest Result1-2.nrp,3.0,10017E11M11,600,64,22,own,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,10017E11M11 40013E11M11,525,110,2,outer,Non magnetic plate,TC,high
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,10017E11M11 40013E11M11,425,45,88,holes,,,none
+Tx/Sep- Bom Plan/10017E11M11-22U/3mm/40013E11M11- 90U-5mm SS-Nest Result1.nrp,5.0,10017E11M11 40013E11M11,525,110,6,own,Non magnetic plate,TC,high
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,2115,393,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,1126,702,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,660,54,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,340,83,1,own,(10) Cable Box Bottom Support,TN,medium
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,823,798,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,720,189,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,74,4,1,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,234,110,1,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,203,181,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,265,134,1,own,Rating Plate Bracket,TN,medium
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12005E13M12 -81U-3mm-Nest Result1.nrp,3.0,12005E13M12,720,178,1,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,690,64,62,outer,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,658,358,62,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,658,392,62,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,110,0,62,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,750,116,62,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,192,83,62,own,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,678,18,62,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,730,251,62,holes,,,none
+Tx/Sep- Bom Plan/12005E13M12  -81U/3M/12008E23M14-62U-3MM-Nest Result1.nrp,3.0,12005E13M12 12008E23M14,843,828,62,own,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,518,324,2,holes,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,570,64,2,own,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,620,224,1,holes,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,610,222,1,holes,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,1198,368,2,own,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,610,62,1,holes,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,708,693,1,own,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,659,564,1,holes,,,none
+Tx/Sep- Bom Plan/12011E16M13-35U/NESTING/3mm/12011E16M13-35U-3mm-Nest Result1.nrp,3.0,12011E16M13,610,74,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,703,512,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,100,50,1,own,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,154,153,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,340,83,1,own,(10) Cable Box Bottom Support,TN,high
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,258,113,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,234,110,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,265,134,1,own,Rating Plate Bracket,TN,medium
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,234,112,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,711,180,1,holes,,,none
+Tx/Sep- Bom Plan/12005E14M13- 65U/3mm/12005E14M13 - 65U-3mm-Nest Result1.nrp,3.0,12005E14M13,2115,393,1,own,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,460,114,23,outer,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,239,47,23,own,Gland plate support,CB,medium
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,372,12,46,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,1458,1166,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,487,385,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,596,9,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,792,12,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,530,114,23,own,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,560,114,23,own,HV angle support short side,TN,medium
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,596,149,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,460,114,23,own,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,491,95,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,598,12,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,628,50,23,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,1665,706,22,own,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,792,85,11,holes,,,none
+Tx/Nov- Bom Plan/14004E21M16-23U/3mm/14002E21M16-3mm-Nest Result1-2.nrp,3.0,14002E21M16 14004E21M16,1000,99,11,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,1565,254,3,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,1565,264,3,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,1565,288,4,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,1585,298,4,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,564,430,4,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,589,479,5,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,200,30,3,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,390,64,4,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,450,109,11,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,450,163,3,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,234,132,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,200,44,2,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,99,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,566,479,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,460,430,2,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,693,528,2,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,87,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,390,30,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,390,64,1,outer,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,97,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,129,4,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,440,129,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,117,5,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/3M/3M.nrp,4.0,12011E17M14,430,151,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,976,770,21,outer,Tank wall Front,TN,high
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,72,40,42,own,Fixing angle support,CB,medium
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,719,562,7,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,976,745,7,outer,Tank wall Back,TN,high
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,72,40,7,outer,Fixing angle support,CB,medium
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E17M14 - 14U    4M-Nest Result1-2.nrp,4.0,12011E17M14,734,600,7,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,820,190,6,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,274,110,3,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,247,110,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,86,55,12,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,310,80,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,70,68,2,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,70,68,14,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,72,30,38,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,220,92,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,220,77,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,93,42,4,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,60,40,21,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,794,192,1,holes,Top plate,TC,low
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,85,45,14,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,820,215,3,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,310,80,3,own,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,807,192,1,holes,Top plate,TC,low
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,820,215,3,outer,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,85,45,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E17M14 -14U/4M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E17M14 12011E18M14,213,14,2,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,460,430,42,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,265,134,18,own,Rating Plate Bracket,TN,medium
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,200,64,18,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,234,110,36,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,430,117,18,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,450,109,18,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,430,87,36,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,450,163,18,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,450,129,18,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,1585,298,36,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,1575,264,18,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,390,64,18,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/3M/12011 E18M14 - 56U   3M-Nest Result1-2.nrp,3.0,12011E18M14,693,528,12,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,86,55,2,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,81,76,1,own,(11) Tank Stiffener,TN,medium
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,794,179,4,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,820,215,2,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,820,190,2,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,807,172,4,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,213,14,5,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,60,40,33,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,60,40,19,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,70,68,3,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,68,35,6,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,68,35,5,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,85,45,12,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,247,92,3,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,274,110,3,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/5M/12011 E18M14 - 56U     5M-Nest Result1.nrp,5.0,12011E18M14,310,80,1,own,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/4M/12011 E18M14 - 56U   4M-Nest Result1-2.nrp,4.0,12011E18M14,72,40,126,own,Fixing angle support,CB,medium
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/4M/12011 E18M14 - 56U   4M-Nest Result1-2.nrp,4.0,12011E18M14,720,562,36,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/4M/12011 E18M14 - 56U   4M-Nest Result1-2.nrp,4.0,12011E18M14,72,40,18,outer,Fixing angle support,CB,medium
+Tx/Nov- Bom Plan/12011 E18M14 - 56U/4M/12011 E18M14 - 56U   4M-Nest Result1-2.nrp,4.0,12011E18M14,976,770,18,own,Tank wall Front,TN,medium
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,110,45,9,own,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,342,121,3,own,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,880,245,6,own,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,867,222,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,854,209,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,311,108,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,311,121,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,110,45,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,291,85,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,90,82,7,own,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,90,82,3,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,315,80,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,251,14,4,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,880,245,2,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,85,55,1,own,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,867,232,1,holes,,,none
+Tx/Nov- Bom Plan/12013E11M12-3U/12013E11M12-5mm.nrp,1.5,12013E11M12,854,214,1,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,750,116,105,outer,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,750,261,105,own,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,690,64,210,own,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,33,0,105,own,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,192,83,105,own,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,700,83,105,own,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,195,115,315,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,195,118,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,235,110,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,235,132,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,740,116,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,234,110,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,200,125,105,own,Logo Plate  Bracket,TN,high
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,687,83,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,265,134,105,own,Rating Plate Bracket,TN,high
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,440,97,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,258,112,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,730,239,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,658,392,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,779,724,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,843,828,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,718,403,105,holes,,,none
+Tx/Nov- Bom Plan/12007 E17M15 - 210U/3M/12007E17M15-210U-3mm-Nest Result1.nrp,3.0,12003E16M15 12007E17M15,2186,403,105,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,108,104,20,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,235,120,20,own,Frame angle for short side,PP,medium
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,90,60,110,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,600,145,20,own,Tank Skid C-Type Base,TN,medium
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,98,95,50,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,335,45,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,98,21,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,518,84,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,374,120,20,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,192,152,20,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,210,170,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,374,120,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,302,102,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,25,0,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,518,40,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,600,120,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,514,81,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,390,80,10,outer,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,390,80,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,550,50,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,612,106,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,612,12,20,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,327,14,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,359,47,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,90,60,10,outer,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,115,55,30,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,1056,606,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,90,60,20,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,1080,630,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,201,170,10,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,645,120,10,own,Frame angle for long side,PP,medium
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,119,84,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/5M/12007E15M13 - 21U  5M-Nest Result1.nrp,5.0,12007E15M13,104,84,10,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,214,20,3,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,67,40,1,outer,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,67,40,4,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,924,232,1,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,1026,955,2,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,924,250,1,holes,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,950,278,2,own,,,none
+Tx/Nov- Bom Plan/12007E15M13 - 21U/4M/12007E15M13 - 21U  4M-Nest Result1-2.nrp,4.0,12007E15M13,950,259,4,own,,,none
+Tx/Nov- Bom Plan/12003E16M15-77u/4m/12003e16m15 -77u-Nest Result1.nrp,4.0,12003E16M15,1356,1212,77,outer,Tank wall Front with Base,TN,medium
+Tx/Nov- Bom Plan/12003E16M15-77u/4m/12003e16m15 -77u-Nest Result1.nrp,4.0,12003E16M15,966,840,77,own,,TN,high
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,154,83,14,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,194,110,27,own,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,170,96,34,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,124,79,5,holes,Logo Plate  Bracket,TN,low
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,137,92,21,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,137,87,1,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,137,82,2,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,137,79,11,holes,,,none
+Tx/Nov- Bom Plan/12011 E18M15 - 76U/8mm/12007+12011 8mm.nrp,3.0,12007E17M15 12011E18M15,158,105,35,own,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,460,430,2,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,109,2,own,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,564,479,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1575,264,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1018,298,1,own,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,558,288,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,158,18,2,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,55,40,6,own,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,180,83,1,own,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,200,30,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,109,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,1585,298,1,holes,,,none
+Tx/Nov- Bom Plan/12003E15M14 - 35U/3mm/12003E15M14-21U-3mm-Nest Result1-2.nrp,3.0,12003E15M14,450,163,1,own,,,none

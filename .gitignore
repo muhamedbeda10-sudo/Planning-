@@ -1,0 +1,32 @@
+# Python / tools
+.venv/
+__pycache__/
+*.pyc
+97_App/web/node_modules/
+97_App/web/.next/
+97_App/tools/node/
+
+# factory data and outputs (stay on the PC)
+97_App/data/atc.db
+97_App/data/atc.db-*
+97_App/data/app_runs.csv
+97_App/data/demand_inbox/
+97_App/data/tracker_inbox/
+97_App/data/sims/
+97_App/data/compares/
+97_App/data/day_exports/
+97_App/data/*.log
+97_App/data/*.err
+90_Plans/
+98_Backup/
+*.log
+~$*
+
+# platform binaries: Setup downloads the Nestbolt build of the machine (Windows x64 / macOS Apple silicon / Linux x64)
+97_App/engine/nestbolt/nestbolt
+97_App/engine/nestbolt/nestbolt.exe
+97_App/engine/nestbolt/nestbolt-mcp
+97_App/engine/nestbolt/nestbolt-mcp.exe
+97_App/web/tsconfig.tsbuildinfo
+.DS_Store
+97_App/engine/plan_build/plan/nest_cache/

@@ -1,0 +1,75 @@
+<title>Transformer Cutting Plan W48</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>:root{--bg:#f4f5f4;--paper:#ffffff;--ink:#16201c;--mute:#55605b;--line:#c9cfcc;--head:#1f3a4d;--headfg:#ffffff;--grp:#e4ecf1;--tot:#eef2f4;
+--b0:#ffffff;--b1:#e8f1fb;--b2:#fdf3e1;--b3:#e9f6ec;--f-body:'IBM Plex Sans',Tahoma,Arial,sans-serif;--f-num:'IBM Plex Mono',Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--paper:#1b2320;--ink:#e6ebe8;--mute:#9aa5a0;--line:#34403b;--head:#36566b;--headfg:#ffffff;--grp:#23323a;--tot:#232c30;--b0:#1b2320;--b1:#1f2d3a;--b2:#33291a;--b3:#1d3324;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121816;--paper:#1b2320;--ink:#e6ebe8;--mute:#9aa5a0;--line:#34403b;--head:#36566b;--headfg:#ffffff;--grp:#23323a;--tot:#232c30;--b0:#1b2320;--b1:#1f2d3a;--b2:#33291a;--b3:#1d3324;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;direction:ltr;margin:0;
+padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 32px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:8px;z-index:5}
+.tabs a{flex:1;min-width:70px;text-align:center;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;border-radius:8px;padding:7px 4px;font-size:.85rem}
+.tabs a:focus-visible{outline:2px solid var(--head);outline-offset:2px}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px;scroll-margin-top:64px;min-width:0}
+.doc{text-align:center;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+.t1{font-size:1.3rem;font-weight:700}.t2{font-size:1.02rem;font-weight:600;margin-top:2px}.t3{color:var(--mute);font-size:.82rem;margin-top:4px}.t3 span{margin-inline:6px}
+h2{font-size:.98rem;margin:16px 0 8px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{border:1px solid var(--line);padding:5px 6px;text-align:center;vertical-align:middle}
+th{background:var(--head);color:var(--headfg);font-weight:600;white-space:nowrap}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mo{font-size:.78rem}
+td.part{text-align:left;min-width:190px}
+tr.grp td{background:var(--grp);font-weight:700;text-align:left}
+tr.tot td{background:var(--tot);font-weight:700}
+td.chk{min-width:44px}
+.sign{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.sign div{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:8px}
+.sign span{color:var(--mute);font-size:.85rem;border-bottom:1px dotted var(--line);padding-bottom:2px}
+@media (max-width:520px){.sign{grid-template-columns:1fr}}
+body.print{background:#fff;color:#000;padding:0;font-size:11px}
+body.print .wrap{max-width:none;gap:0}
+body.print .page{border:0;border-radius:0;padding:0;break-after:page}
+body.print .page:last-child{break-after:auto}
+body.print th{background:#1f3a4d;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print tr.grp td,body.print tr.tot td{background:#e4ecf1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print th,body.print td{border-color:#888}
+body.print thead{display:table-header-group} body.print tr{break-inside:avoid}
+body.print .sign{break-inside:avoid}
+body.print th,body.print td{padding:2px 5px}
+body.print h2{margin:8px 0 4px}
+body.print .doc{margin-bottom:6px;padding-bottom:6px}
+body.print .sign{margin-top:10px;gap:8px}
+body.print .sign div{gap:8px}
+table.plan td:nth-child(2),table.plan td:nth-child(4){white-space:nowrap}
+
+table.plan tr.b0 td{background:var(--b0)} table.plan tr.b1 td{background:var(--b1)} table.plan tr.b2 td{background:var(--b2)} table.plan tr.b3 td{background:var(--b3)}
+body.print table.plan tr.b0 td{background:#ffffff} body.print table.plan tr.b1 td{background:#e8f1fb} body.print table.plan tr.b2 td{background:#fdf3e1} body.print table.plan tr.b3 td{background:#e9f6ec}
+body.print table.plan td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--paper);min-width:0}
+.ch{display:flex;align-items:center;gap:8px;font-weight:600}
+.code{background:var(--head);color:var(--headfg);border-radius:5px;padding:1px 7px;font-size:.8rem;font-family:var(--f-num)}
+.big{font-size:2rem;font-weight:700;margin-top:6px}.big small{font-size:.75rem;font-weight:500;color:var(--mute);margin-left:4px;font-family:var(--f-body)}
+.cs{color:var(--mute);font-size:.8rem;margin-bottom:6px}
+.card ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.card li{position:relative;display:flex;justify-content:space-between;gap:8px;padding:3px 2px;font-size:.8rem;border-bottom:1px dotted var(--line)}
+.card li i{position:absolute;left:0;bottom:0;height:3px;background:var(--bar);border-radius:2px;opacity:.85}
+.pn{text-align:left;min-width:0;overflow-wrap:anywhere}.pv{font-weight:600}
+:root{--bar:#3f7fb0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bar:#6aa8d6}}
+:root[data-theme="dark"]{--bar:#6aa8d6}
+body.print .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+body.print .card{padding:5px;break-inside:avoid}
+body.print .big{font-size:1.5rem;margin-top:2px}
+body.print .card li{font-size:9px;padding:1px 2px}
+body.print .code{background:#1f3a4d;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print .card li i{background:#3f7fb0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print .keep{break-inside:avoid}
+.card.tot{background:var(--tot)}
+body.print .card.tot{background:#eef2f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
