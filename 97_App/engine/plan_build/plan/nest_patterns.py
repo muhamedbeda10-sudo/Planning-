@@ -30,7 +30,7 @@ ON = NM.rule('pattern_reuse', 1) == 1                  # NR36: operator program 
 DIM_MM = NM.rule('pattern_size_mm', 1.0)              # NR37: size of the operator's piece vs our part at the plan size, mm
 SHAPE_REL = NM.rule('pattern_shape_rel', 0.01)        # NR38: outline difference allowed, share of the piece's area
 SHEET_MM = NM.rule('pattern_sheet_under_mm', 12.0)    # NR39: a program cut on a sheet up to this much smaller per side
-TOUCH_MM = NM.rule('pattern_touch_mm', 0.0)           # NR40: hairline our parts may enter each other on a program sheet
+HAIRLINE_MM = NM.rule('pattern_hairline_mm', 0.0)     # NR40: how far our parts may enter each other on a program sheet
 SHEET_OVER_MM = 1.5                                   # ... or this much bigger (1221 x 2440) is tried on the block's sheet
 THK_MM = 0.01
 FILE_VERSION = 2                                      # build_patterns.VERSION: pieces carry `size` and `exact`
@@ -87,9 +87,9 @@ def _same(row, pc, outlines):
 
 def _fit(pc, row, outlines):
     """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> (that placed polygon, the
-    rotation in deg), or None when the outlines differ by more than SHAPE_REL of the piece's area. An outline that fits
-    at more than one rotation (a rectangular plate) is laid the way its holes fall on the operator's holes: he nests
-    small parts inside them."""
+    rotation in deg), or None when the outlines differ by more than SHAPE_REL of the piece's area. Of the rotations
+    that fit, the one with the smallest difference to his piece, holes included: a rectangular plate is laid the way
+    its holes fall on the operator's holes (he nests small parts inside them)."""
     key = (id(pc),) + _key(row)
     if key not in _FIT:
         if id(pc) not in _PIECE:
@@ -99,11 +99,13 @@ def _fit(pc, row, outlines):
         if _PIECE[id(pc)]:
             (P, aP, cP), (q, o, fo) = _PIECE[id(pc)], _ours(row, outlines)
             c = o.centroid; move = lambda g, a: affinity.translate(affinity.rotate(g, a, origin=c), cP.x - c.x, cP.y - c.y)
-            ok = [a for a in (aP - fo[0] + 90 * k for k in range(4)) if move(o, a).symmetric_difference(P).area <= SHAPE_REL * P.area]
-            if len(ok) > 1 and (q.interiors or pc.get('holes')):
+            ok = [(d, a) for d, a in ((move(o, a).symmetric_difference(P).area, a) for a in (aP - fo[0] + 90 * k for k in range(4)))
+                  if d <= SHAPE_REL * P.area]
+            if len(ok) > 1 and (q.interiors or pc.get('holes')):       # the whole shapes, holes included, decide
                 H = Polygon(pc['outer'], [h for h in pc.get('holes') or [] if len(h) > 2]).buffer(0)
-                ok.sort(key=lambda a: round(move(q, a).symmetric_difference(H).area))       # stable: ties keep the rotation order
-            if ok: best = (move(q, ok[0]), ok[0] % 360)
+                ok = [(move(q, a).symmetric_difference(H).area, a) for _, a in ok]
+            ok.sort(key=lambda c: round(c[0]))      # smallest difference; equal to the mm2 (numeric noise): the rotation order
+            if ok: best = (move(q, ok[0][1]), ok[0][1] % 360)
         _FIT[key] = best
     return _FIT[key]
 
@@ -127,8 +129,9 @@ def _assign(prog, rows, left, outlines):
 
 def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id),
-    .program_n (its piece count) and .touch (NR40, the hairline its pieces may enter each other); each piece .angle. R = block rows (rid, L, W, area, qty, outline, thk); outlines = the library outlines
-    (lib.O). Nothing reused -> ([], all pieces)."""
+    .program_n (its piece count) and .hairline (NR40, how far its pieces may enter each other); each piece .angle.
+    R = block rows (rid, L, W, qty, outline, thk); outlines = the library outlines (lib.O). Nothing reused -> ([], all
+    pieces)."""
     import copy
     from nest_sparrow_adapter import check, to_bin
     rows = [dict(r, rid=int(r['rid'])) for r in R.to_dict('records') if int(r['qty']) > 0]
@@ -142,7 +145,7 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
         need = Counter(rid for rid, _, _ in pieces)
-        one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.touch = prog['id'], len(pieces), TOUCH_MM
+        one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.hairline = prog['id'], len(pieces), HAIRLINE_MM
         for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
         if check([one], dict(need), gap, edge): continue    # outside the edge / overlap / not the gap
         n = min(left[k] // q for k, q in need.items())

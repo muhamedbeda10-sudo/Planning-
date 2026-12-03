@@ -120,21 +120,31 @@ class Cover(unittest.TestCase):
         hole = Polygon(next(p for p in bins[0].placed if int(p.key) == 1).geom.interiors[0])
         self.assertTrue(hole.contains(next(p for p in bins[0].placed if int(p.key) == 2).geom))
 
+    def test_best_rotation_without_holes(self):
+        # a plate with one chamfered corner, cut by the operator turned by 180 degrees: both rotations pass NR38 (the
+        # chamfer is 0.1 % of the area), our plate is laid with its chamfer on his
+        ch = [[0, 0], [1000, 0], [1000, 600], [40, 600], [0, 560]]
+        op = dict(id='op#C', W=1220, H=2440, plan=1, util=25.0, pieces=[
+            dict(name='c', area=Polygon(ch).area, outer=[[1010 - x, 610 - y] for x, y in ch], holes=[], exact=True)])
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=Polygon(ch).area, qty=1, units=1, outline='c')])
+        bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'c': dict(outer=ch, holes=[])})[0]
+        self.assertLess(bins[0].placed[0].geom.symmetric_difference(Polygon(op['pieces'][0]['outer'])).area, 1.0)
+
     def test_hairline_overlap_rule(self):
         # NR40: the operator's two plates enter each other by 0.04 mm (his own drawings do): 0 = not reused (D068 limit),
         # 0.05 = reused; a real overlap (1 mm) is never reused
         from nest_sparrow_adapter import check
         op = lambda d: dict(id='op#T', W=1220, H=2440, plan=1, util=60.0, pieces=[
             dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + (780 - d) * i, 1200, 780), holes=[], exact=True) for i in range(2)])
-        keep = NP.TOUCH_MM
+        keep = NP.HAIRLINE_MM
         try:
-            for touch, d, n in ((0.0, 0.04, 0), (0.05, 0.04, 1), (0.05, 1.0, 0)):
-                NP.TOUCH_MM = touch
+            for hair, d, n in ((0.0, 0.04, 0), (0.05, 0.04, 1), (0.05, 1.0, 0)):
+                NP.HAIRLINE_MM = hair
                 bins = NP.cover(self.rows(2), 1220, 2440, 3.0, 0.0, _file([op(d)]))[0]
-                self.assertEqual(len(bins), n, (touch, d))
+                self.assertEqual(len(bins), n, (hair, d))
                 if n: self.assertEqual(check(bins, {7: 2}, 0.0, 3.0), [])            # the final check knows the sheet
         finally:
-            NP.TOUCH_MM = keep
+            NP.HAIRLINE_MM = keep
 
     def test_thickness_and_switch(self):
         p = _file([dict(GOOD, thk=3.0)])
@@ -148,7 +158,7 @@ class Cover(unittest.TestCase):
 
 class Preview(unittest.TestCase):
     def test_preview_uses_operator_programs(self):
-        # D107: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
+        # D108: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
         # counts the operator's sheet, as the final nest will; with no outlines library it stays on rectangles
         import nesting, nest_preview as PV
         L_ = [[0, 0], [1200, 0], [1200, 400], [400, 400], [400, 1500], [0, 1500]]

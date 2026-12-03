@@ -1,7 +1,8 @@
 # D081 fast rough nesting preview (Beda 03-12: "the preview needs no exact drawing"). Gives, in seconds, per expected sheet:
 # day, machine, material + thk + sheet size, contents (model, assembly, part, pieces), approx utilization, and the totals the
-# compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
-# real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
+# compare table needs (sheets, scrap %, programs). Rectangles (MaxRects of nesting.py, the same rows and part sizes the
+# real build uses) + the operator's own programs where the build would reuse them (D108: nesting._patterns_first, the
+# rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
 #   operator    = unit-repeat kits (kit size K searched per block, D097), edge NR02 3 mm (D100), no pull-ahead
 #   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the later
@@ -55,7 +56,7 @@ class _Lib:
     """nesting.Library with shape() memoised per part pattern (the preview asks the same part thousands of times; the answer
     depends only on these fields, so the result is identical and the preview ~5x faster)."""
     def __init__(self, lib=None):
-        self.lib = lib or N.Library(); self.O = self.lib.O; self._c = {}
+        self.lib = lib or N.Library(); self.O = self.lib.O; self._c = {}; self.warn = []
 
     def util(self, *a): return self.lib.util(*a)
 
@@ -74,10 +75,18 @@ def _rows(lib, blk, t):
 
 
 def _solve(lib, R, SW, SH, edge):
-    """rectangles of R, the operator's programs first when that needs no more sheets (D098 / D107: the same rule as the
-    build, nesting._patterns_first; the rest after the programs by rectangles). lib None = rectangles only."""
+    """rectangles of R, the operator's programs first when that needs no more sheets (D098 / D108: the same rule as the
+    build, nesting._patterns_first; the rest after the programs by rectangles). lib None = rectangles only. As in the
+    build a reuse that fails keeps the rectangles; the reason goes to lib.warn (the preview's `warnings`)."""
     rect = lambda S: N._rect(S, SW, SH)
-    return N._patterns_first(lib, None, R, SW, SH, edge, rect(R), rect) if lib is not None else rect(R)
+    alone = rect(R)
+    if lib is None: return alone
+    try:
+        return N._patterns_first(lib, R, SW, SH, edge, alone, rect)
+    except Exception as e:
+        w = f'operator pattern reuse failed ({type(e).__name__}: {str(e)[:60]}): rectangles'
+        if hasattr(lib, 'warn') and w not in lib.warn: lib.warn.append(w)
+        return alone
 
 
 def _repeat_layouts(lib, R, SW, SH, edge, opts=None):
@@ -95,7 +104,7 @@ def _sig(b):
 
 
 def _nest_block(R, SW, SH, method, edge, lib=None):
-    """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D107)."""
+    """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D108)."""
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
         if method in ('operator', 'repeat_fill'):
@@ -157,7 +166,7 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
     lib = lib if isinstance(lib, _Lib) else _Lib(lib)
     D = day_rows(L, sched)
     if not len(D):
-        return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[])
+        return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[], warnings=[])
     D['pulled'] = 0
     days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
     edge_all = float(N._NR['NR23']) if NM.NEST_METHODS[method]['edge'] == 'NR23' else None
@@ -183,9 +192,9 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
             lb = math.ceil(sum(area[int(p.key)] for b in bins for p in b.placed) / sa - 1e-9) if bins else 0
             T['sheets'] += len(bins); T['lower_bound'] += lb; T['programs'] += prog; T['pulled_pcs'] += sum(got.values())
             T['sheet_area'] += len(bins) * sa
-            ops = [N.NP.program_of(b) or '' for b in bins]; T['operator_sheets'] += sum(1 for x in ops if x)
+            ops = [N.NP.program_of(b) or '' for b in bins]; n_op = sum(1 for x in ops if x); T['operator_sheets'] += n_op
             blocks.append(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, edge=edge, layout=lay, sheets=len(bins),
-                               lower_bound=lb, programs=prog, pulled_pcs=sum(got.values()), operator_sheets=sum(1 for x in ops if x)))
+                               lower_bound=lb, programs=prog, pulled_pcs=sum(got.values()), operator_sheets=n_op))
             for k, b in enumerate(bins, 1):
                 a = sum(area[int(p.key)] for p in b.placed); T['area'] += a
                 if not keep_sheets: continue
@@ -208,9 +217,10 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
                   pulled_pcs=T['pulled_pcs'], util_pct=round(100 - scrap, 1), operator_sheets=T['operator_sheets'],
                   expected_gap=dict(sheets_over_bound=gap, pct_over_bound=round(100.0 * gap / max(T['sheets'], 1), 1),
                                     typical_pct=TYPICAL_GAP_PCT,
-                                    note=f"rectangles; the final true-shape nest is expected between {T['lower_bound']} (true-area bound) "
+                                    note=f"rectangles{' + %d operator program sheets' % T['operator_sheets'] if T['operator_sheets'] else ''}; the final "
+                                         f"true-shape nest is expected between {T['lower_bound']} (true-area bound) "
                                          f"and {T['sheets']} sheets, typically ~{TYPICAL_GAP_PCT:g}% fewer than this preview"))
-    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks, pictures=rects_on)
+    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks, pictures=rects_on, warnings=list(lib.warn))
 
 
 def _one(a):

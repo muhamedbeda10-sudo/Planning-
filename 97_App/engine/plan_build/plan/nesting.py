@@ -298,7 +298,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
     if not fast:                                 # D098: the operator's own programs first, kept if no more sheets
         try:
-            bins = _patterns_first(lib, d, R, SW, SH, edge, bins)
+            bins = _patterns_first(lib, R, SW, SH, edge, bins, lambda S: _engine(lib, d, S, SW, SH, edge))
         except NM.NestTimeout:                   # D102: no load-dependent choice: the engine nest stays, flagged (-> Review)
             note = (note + '; ' if note else '') + 'Nestbolt safety time limit in the operator pattern reuse (D102): re-run on an idle PC'
         except Exception as e:
@@ -337,7 +337,8 @@ def _engine(lib, d, S, SW, SH, edge):
 
 def _solve(lib, d, S, SW, SH, edge):
     """_engine, with the D098 operator programs first when that needs no more sheets."""
-    return _patterns_first(lib, d, S, SW, SH, edge, _engine(lib, d, S, SW, SH, edge))
+    eng = lambda X: _engine(lib, d, X, SW, SH, edge)
+    return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
 def _covered(lib, R, SW, SH, edge):
@@ -354,13 +355,13 @@ def _can_win(pb, S, SW, SH, n_alone):
     return len(pb) + rest <= n_alone
 
 
-def _patterns_first(lib, d, R, SW, SH, edge, alone, rest=None):
-    """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by _engine, if that needs no more
-    sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv).
-    rest(rows) nests what the programs leave instead of _engine (D107: the rough preview's rectangles)."""
+def _patterns_first(lib, R, SW, SH, edge, alone, rest):
+    """D098: the operator's programs that fit the block (nest_patterns.cover) + rest(rows the programs leave) -> sheets, if
+    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. rest = _engine in the build,
+    rectangles in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
     pb, S = _covered(lib, R, SW, SH, edge)
     if not pb or not _can_win(pb, S, SW, SH, len(alone)): return alone
-    bins = pb + ((rest(S) if rest else _engine(lib, d, S, SW, SH, edge)) if S is not None else [])
+    bins = pb + (rest(S) if S is not None else [])
     return bins if len(bins) <= len(alone) else alone
 
 
@@ -754,7 +755,9 @@ def placements(blocks):
                                 L_mm=round(r.L, 1), W_mm=round(r.W, 1), x_mm=round(p.x, 6), y_mm=round(p.y, 6), w_mm=round(p.w, 6), h_mm=round(p.h, 6), rotated=int(p.rot),
                                 geom_wkt=(shapely.to_wkt(p.geom, rounding_precision=6) if getattr(p, 'geom', None) is not None else ''),
                                 filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
-                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))   # D098 sheets
+                                # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
+                                # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
+                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))
     df = pd.DataFrame(out)
     return df if TRUE_SHAPES else df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg'], errors='ignore')   # rectangles: file unchanged
 
