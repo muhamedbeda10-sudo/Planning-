@@ -1,7 +1,11 @@
 # ATC Planner (TX steel cutting planning)
 
 A local web app that builds the weekly cutting plan for the transformer (TX) steel fabrication from the library
-and the rules. It runs on one Windows PC; nothing is sent anywhere.
+and the rules. It runs on your own computer (Mac or Windows); nothing is sent anywhere.
+
+GitHub (`muhamedbeda10-sudo/planning-`, private) holds the CODE only and is its single source (D078): change it
+there, then `git pull` on each computer. GitHub does not run the app. The database `97_App/data/atc.db`, plans
+(`90_Plans`) and backups (`98_Backup`) stay on each computer and are never uploaded.
 
 ## Needs
 
@@ -10,12 +14,20 @@ and the rules. It runs on one Windows PC; nothing is sent anywhere.
 
 ## Install (once)
 
-1. Copy this folder anywhere, for example `D:\ATC_Planner`.
-2. Double-click `Setup.bat`. It makes `.venv` here and installs the packages from `requirements.txt`.
+Mac (Apple silicon): install Python 3.13 (python.org) and LibreOffice (libreoffice.org), then in Terminal:
+
+    git clone https://github.com/muhamedbeda10-sudo/planning-.git ~/Desktop/ATC_Planner
+    cd ~/Desktop/ATC_Planner && ./Setup.command
+
+Windows: `git clone https://github.com/muhamedbeda10-sudo/planning-.git D:\ATC_Planner`, then double-click
+`Setup.bat`. Setup makes `.venv`, installs `requirements.txt` and downloads the Nestbolt nesting engine for the
+machine. Copy `97_App/data/atc.db` from the working PC (it is not on GitHub).
+
+Update later: `git pull` in the folder (run Setup again only if `requirements.txt` changed).
 
 ## Run
 
-Double-click `Start_App.bat`. The app opens in the browser at http://127.0.0.1:8765 . Keep the black window open
+Mac: double-click `Start_App.command` (or `./Start_App.command`). Windows: double-click `Start_App.bat`. The app opens in the browser at http://127.0.0.1:8765 . Keep the black window open
 while you work. Starting it a second time just opens the browser again.
 
 ## Use
