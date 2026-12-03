@@ -20,6 +20,19 @@ class HelperTest(unittest.TestCase):
             self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 1)
             office.end_helpers.assert_called_once_with(runner.EXCEL_PIDS)
 
+    def test_app_start_warms_excel_then_closes_it(self):
+        office = mock.Mock(); office.end_helpers.return_value = 1
+        idle = dict(run=False, day_sheet=False, sim=False, busy=False)
+        with mock.patch.object(runner.os, 'name', 'nt'), mock.patch.object(runner, 'busy', return_value=idle), \
+                mock.patch.object(runner, '_engine_module', return_value=office):
+            self.assertEqual(runner.warm_excel({'engine_dir': 'x'}), 1)
+            self.assertEqual([c[0] for c in office.method_calls], ['end_helpers', 'warm', 'end_helpers'])   # a leftover first
+            office.warm.side_effect = OSError('no Excel')                      # never stops the app's start
+            self.assertEqual(runner.warm_excel({'engine_dir': 'x'}), 1)
+        with mock.patch.object(runner.os, 'name', 'posix'), mock.patch.object(runner, '_engine_module', return_value=office):
+            office.reset_mock(); self.assertEqual(runner.warm_excel({'engine_dir': 'x'}), 0)
+            office.warm.assert_not_called()
+
     def test_never_raises(self):
         with mock.patch.object(runner.os, 'name', 'nt'), mock.patch.object(runner, 'busy', side_effect=OSError('x')):
             self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)

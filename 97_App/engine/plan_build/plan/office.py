@@ -58,7 +58,9 @@ def excel():
                 try: quit_excel(xl)
                 except Exception: pass
             if _hresult(e) == _NOT_INSTALLED: raise ExcelStartError(NO_EXCEL.format(err=e)) from e
-            if k == 0 and not _start_helper(): time.sleep(5)      # _start_helper waits for the Excel it starts
+            if k == 0:
+                t0 = time.time()
+                if not _start_helper(): time.sleep(max(0, 5 - (time.time() - t0)))    # it waits for the Excel it starts
     raise ExcelStartError(EXCEL_HELP.format(err=err)) from err
 
 
@@ -69,6 +71,10 @@ def excel():
 # the Excel we started is recorded, never one the user opened.
 _helper = []          # [(process id, start time)]
 HELPER_WAIT = 8       # seconds a just started Excel needs before DispatchEx works
+HELPER_TRIES = 3      # starts of the helper: the first Excel start after a long idle ends by itself (laptop 03-12)
+HELPER_RETRY_WAIT = 10    # seconds before the next start
+TURN_WAIT = HELPER_TRIES * (HELPER_WAIT + HELPER_RETRY_WAIT)     # seconds another process' start of the helper is waited for
+MARK_MAX = 300        # seconds a 'starting' marker counts at most (a start takes far less)
 CLOSE_WAIT = 2        # seconds an Excel asked to close gets before it counts as still open
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
@@ -108,33 +114,111 @@ def _write(path, windows, mode):
     with open(path, mode, encoding='utf-8') as fh: fh.writelines(f'{p}\t{t}\n' for p, t in windows)
 
 
-def _keep(windows):
-    f = _helper_file()
+def _keep(windows, pidfile=None):
+    f = _helper_file(pidfile)
     if not f: _helper.extend(windows)
     elif windows: _write(f, windows, 'a')
 
 
-def _start_helper():
-    """start 'excel /x' minimized and wait until it is up (Windows); -> True when this call started one (False: one runs
-    already, or it cannot start). Recorded at once, so a second engine process does not start its own. Click-to-Run may
-    hand the window over to another EXCEL.EXE and end the one we started: then, and only then, the Excel processes that
-    appeared after our start are recorded instead (never one that ran before, never when the list could not be read)."""
-    if os.name != 'nt' or _helper or helpers(): return False
-    before, t0 = _excel_pids(), time.time()
+def _settled(windows):
+    """a helper another process started gets the rest of its HELPER_WAIT; -> one of them still runs"""
+    age = [time.time() - b.timestamp() for b in (_born(p) for p, _ in windows) if b is not None]
+    if age and min(age) < HELPER_WAIT: time.sleep(min(HELPER_WAIT, HELPER_WAIT - min(age)))
+    return any(_start_time(p) == t for p, t in windows)
+
+
+def _held(mark):
+    """the ids of the live processes a 'starting' marker belongs to; none when it is older than a start can take"""
     try:
-        r = subprocess.run(['powershell', '-NoProfile', '-Command',
-                            "(Start-Process excel -ArgumentList '/x' -WindowStyle Minimized -PassThru).Id"],
-                           capture_output=True, text=True, timeout=60, creationflags=_NO_WINDOW)
-        pid = int(r.stdout.strip())
-    except Exception:
-        return False
-    born = _start_time(pid)
-    if born: _keep([(pid, born)])
-    time.sleep(HELPER_WAIT)
-    if _start_time(pid) is None and before is not None:
-        new = [(p, _born(p)) for p in sorted((_excel_pids() or set()) - before)]
-        _keep([(p, str(b)) for p, b in new if b is not None and b.timestamp() >= t0 - 1])
-    return True
+        return [p for p, _ in _live(mark)] if time.time() - os.path.getmtime(mark) <= MARK_MAX else []
+    except OSError:
+        return []
+
+
+def _take_turn(f):
+    """<helper file>.starting: ONE process starts the helper at a time (the app's warm-up, the engine processes of a build),
+    so a start that is being repeated is not doubled by another process. Waits while a live process holds the marker
+    (TURN_WAIT at most); the marker of a process that is gone is taken away by one process only (renamed first).
+    -> the marker's path when it is this process' turn (_release it after), else None"""
+    mark = f + '.starting'
+    for _ in range(TURN_WAIT // 2 + 1):
+        try:
+            _write(mark, [(os.getpid(), _start_time(os.getpid()))], 'x'); return mark
+        except FileExistsError: pass
+        except OSError: return None
+        try:
+            if _held(mark) or time.time() - os.path.getmtime(mark) <= 5: time.sleep(2); continue     # held, or just being written
+            old = f'{mark}.{os.getpid()}'; os.replace(mark, old)
+            if _held(old): os.rename(old, mark)          # a new one after all (another process took the old one first): back
+            else: os.remove(old)
+        except OSError: pass                             # gone or taken meanwhile: try again
+    return None
+
+
+def _release(mark):
+    """remove this process' marker (tried again while another process is reading it: Windows refuses that)"""
+    for _ in range(5):
+        try:
+            if os.getpid() in _held(mark): os.remove(mark)
+            return
+        except OSError: time.sleep(0.2)
+
+
+def _start_helper(pidfile=None, warm=False):
+    """start 'excel /x' minimized and wait until it is up (Windows); -> True when this call started one (False: one runs
+    already, or it cannot start). Recorded at once, so a second engine process does not start its own, and nothing is
+    started where the processes cannot be followed (it could not be closed again).
+    Click-to-Run may hand the window over to another EXCEL.EXE and end the one we started: then, and only then, the
+    Excel processes that appeared after our start are recorded instead (never one that ran before, never when the list
+    could not be read).
+    The first Excel start after a long idle ends by itself within seconds (laptop 03-12: the build then failed after
+    118 s): when neither our Excel nor a new one runs after the wait, it is started again, HELPER_TRIES starts in all.
+    warm = the app's warm-up: ONE start (its job is to spend the start that ends by itself) and no hand-over recorded
+    (the user may have opened an Excel meanwhile)."""
+    if os.name != 'nt' or _helper or _start_time(os.getpid()) is None: return False
+    if _settled(helpers(pidfile)): return False              # one runs already
+    f = _helper_file(pidfile); mark = _take_turn(f) if f else None
+    if f and not mark: return False                          # another process is still starting it
+    try:
+        if _settled(helpers(pidfile)): return False          # started while this process waited for its turn
+        return _start(pidfile, adopt=not warm, tries=1 if warm else HELPER_TRIES)
+    finally:
+        if mark: _release(mark)
+
+
+def _start(pidfile, adopt, tries):
+    before, t0 = _excel_pids(), time.time()
+
+    def handed_over(now):
+        new = [(p, _born(p)) for p in sorted((now or set()) - before)]
+        new = [(p, str(b)) for p, b in new if b is not None and b.timestamp() >= t0 - 1]
+        if adopt: _keep(new, pidfile)
+        return bool(new)
+    for k in range(tries):
+        if k:
+            time.sleep(HELPER_RETRY_WAIT)
+            if handed_over(_excel_pids()): return True       # a hand-over slower than the wait
+        try:
+            r = subprocess.run(['powershell', '-NoProfile', '-Command',
+                                "(Start-Process excel -ArgumentList '/x' -WindowStyle Minimized -PassThru).Id"],
+                               capture_output=True, text=True, timeout=60, creationflags=_NO_WINDOW)
+            pid = int(r.stdout.strip())
+        except Exception:
+            return False
+        born = _start_time(pid)
+        if born: _keep([(pid, born)], pidfile)
+        time.sleep(HELPER_WAIT)
+        if before is None or _start_time(pid) is not None: return True      # it runs (or the list cannot tell: one start)
+        now = _excel_pids()
+        if now is None or pid in now or handed_over(now): return True
+    return False
+
+
+def warm(pidfile):
+    """the app, when it starts: start the helper Excel once, so the Excel start that ends by itself after a long idle is
+    spent here and not in the first build. The app closes it like any helper (end_helpers); a build that starts
+    meanwhile finds it recorded and uses it. -> True when it started and stayed"""
+    return backend() == 'excel' and _start_helper(pidfile, warm=True)
 
 
 def _close(windows):
@@ -155,10 +239,12 @@ def end_helpers(pidfile):
     """the app, when nothing of its own needs Excel: ask the recorded helper windows to close. Not while an engine process
     that used Excel still runs (an orphan build of a closed app window still counts on it). A window that stays open (it
     asks to save) moves to <helper file>.closing: no build counts on it any more, and it is asked again next time.
+    Not while another process is starting the helper.
     -> how many were asked"""
     f = _helper_file(pidfile); closing = f + '.closing'
     files = [x for x in (f, closing) if os.path.exists(x)]
-    if not files or any(_start_time(owner) == owner_born for _, _, _, owner, owner_born in _records(pidfile)): return 0
+    if not files or any(p != os.getpid() for p in _held(f + '.starting')): return 0     # nothing, or being started now
+    if any(_start_time(owner) == owner_born for _, _, _, owner, owner_born in _records(pidfile)): return 0
     windows = helpers(pidfile) + _live(closing)
     for x in files: os.remove(x)        # first: no engine process counts on a window that is closing
     n = _close(windows)

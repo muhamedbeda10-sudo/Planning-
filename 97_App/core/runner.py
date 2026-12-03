@@ -65,6 +65,18 @@ def end_excel_helper(cfg):
         print('Could not close the helper Excel:', e); return 0
 
 
+def warm_excel(cfg):
+    """the app's start, in its own thread: close a helper a killed app left, then start Excel once and close it again
+    (office.warm: the first Excel start after a long idle ends by itself, laptop 03-12 - better here than in the first
+    build). A build that starts meanwhile keeps the window until it ends (end_excel_helper). Never raises."""
+    end_excel_helper(cfg)
+    try:
+        if os.name == 'nt': _engine_module(cfg['engine_dir'], 'office').warm(EXCEL_PIDS)
+    except Exception as e:
+        print('Could not warm Excel up:', e)
+    return end_excel_helper(cfg)
+
+
 def engine_env(**extra):
     """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
     were broken by the string hash), and none of the app's own nesting switches leaking in"""
