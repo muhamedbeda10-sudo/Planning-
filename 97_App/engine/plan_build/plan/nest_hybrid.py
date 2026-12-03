@@ -12,13 +12,16 @@
 #   S4 check   : inside the sheet minus edge, gap kept (gap 0: no overlap > nest_sparrow.OVERLAP_TOL = 0.01 mm2 between
 #                the true outlines incl. holes, D068), every piece placed.
 # Deterministic (D035): fixed seed, Nestbolt --repeatable work budget (a run that hits the wall-clock safety limit
-# NR35 raises NestTimeout, D102: never retried with another budget, never cached), every sort has a full tie-break. Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
+# NR35 raises NestTimeout, D102: never retried with another budget, never cached), every sort has a full tie-break.
+# Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
 import os, json, math, shutil, subprocess, tempfile, time
 import numpy as np
 import shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity
 import nest_sparrow as NS
+import nest_modes as NM
+from nest_modes import NestTimeout     # D102
 
 def _find_exe():
     """Nestbolt binary: NESTBOLT env, else the copy shipped with the app (97_App/engine/nestbolt), else the old E:\\CL layout
@@ -37,43 +40,16 @@ def _find_exe():
 EXE = _find_exe()
 
 
-def _nr(param, default):
-    """a parameter of tx_nest_rules.csv (built-in default if the row or the file is missing)."""
-    import csv
-    try:
-        import clroot as _CLR
-        with open(os.path.join(_CLR.CL, '10_TX_Library', 'nesting', 'tx_nest_rules.csv'), encoding='utf-8') as f:
-            v = next((r['value'] for r in csv.DictReader(f) if r['parameter'] == param), None)
-        return float(v) if v not in (None, '') else default
-    except (OSError, ImportError, ValueError, KeyError):
-        return default
-
-
 # NR35 (D102, determinism): the wall-clock SAFETY limit of a Nestbolt run = NR22 seconds x this. The search itself is a
 # repeatable work budget (same inputs + seed = same layout); only a run that cannot finish its work inside the safety limit
 # differs, so the limit is far above any normal run (a busy PC once hit 4 x 30 s and got another layout).
-TL_X = float(os.environ.get('NB_TL_X') or _nr('nestbolt_time_limit_x', 20))
+TL_X = float(os.environ.get('NB_TL_X') or NM.rule('nestbolt_time_limit_x', 20.0))
 
 
-class NestTimeout(Exception):
-    """D102: a Nestbolt run hit the wall-clock safety limit. Not a RuntimeError on purpose: no retry with another budget
-    (that layout would depend on the machine's load); the block is drawn with rectangles and flagged for review, and
-    nothing is cached."""
-
-
-def check_report(rep, limit, returncode=0):
-    """D102: a Nestbolt report that shows the wall-clock safety limit was reached (elapsed >= limit, or not repeatable:
-    Nestbolt reports a run as repeatable unless the real-time limit was reached) -> NestTimeout, checked BEFORE any other
-    failure so a timeout is never handled as a RuntimeError (those are retried with another budget)."""
-    if rep is not None and (rep.get('elapsed_s', 0) >= limit - 0.5 or rep.get('repeatable') is False):
-        raise NestTimeout(f'Nestbolt hit the safety time limit {limit:g} s (NR35)')
-    if returncode: raise RuntimeError('nest: exit code %d' % returncode)
-
-MAX_COPIES = 10000
-# Pipeline revision, part of the hybrid cache key (nest_sparrow_adapter): a layout cached by an older revision is solved again.
-# 'D068': part-in-hole places with no overlap (nest_sparrow.PLACE_TOL), S4 overlap tolerance 0.01 mm2.
-# 'D102': a layout made after a hit of the old 4 x safety limit (another budget) may be cached: solved again once.
-VERSION = 'D102'
+def timed_out(rep, limit):
+    """D102: the Nestbolt report shows the safety limit was reached (elapsed >= limit, or not repeatable: Nestbolt reports
+    a run as repeatable unless the real-time limit was reached)."""
+    return rep is not None and (rep.get('elapsed_s', 0) >= limit - 0.5 or rep.get('repeatable') is False)
 
 
 class Cfg:
@@ -260,9 +236,8 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
                             '--seconds', f'{seconds:g}', '--seed', str(cfg.seed), '--repeatable', '--time-limit', f'{limit:g}'],
                            cwd=d, capture_output=True, text=True)
         rp = os.path.join(d, 'out', 'report.json'); rep = json.load(open(rp)) if os.path.exists(rp) else None
-        try: check_report(rep, limit, r.returncode)
-        except RuntimeError: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
-        if rep is None: raise RuntimeError('nest: no report')
+        if timed_out(rep, limit): raise NestTimeout(f'Nestbolt hit the safety time limit {limit:g} s (NR35)')   # first (D102)
+        if r.returncode or rep is None: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
         m = rep['validation']['metrics']
         if not rep.get('repeatable'): raise RuntimeError('not repeatable')
         if not rep['validation']['valid']: raise RuntimeError('not valid')

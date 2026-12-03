@@ -9,13 +9,12 @@ class Determinism(unittest.TestCase):
     def test_timeout_is_not_retried(self):
         # every retry / fallback in nest_hybrid catches RuntimeError only: NestTimeout must pass through them
         self.assertFalse(issubclass(NH.NestTimeout, RuntimeError))
-        self.assertTrue(issubclass(NH.NestTimeout, Exception))       # nesting._nest / the worker still catch it
 
-    def test_report_timeout_first(self):
-        NH.check_report(dict(elapsed_s=30, repeatable=True), 600)                     # a normal run passes
-        with self.assertRaises(NH.NestTimeout): NH.check_report(dict(elapsed_s=600, repeatable=True), 600)
-        with self.assertRaises(NH.NestTimeout): NH.check_report(dict(elapsed_s=10, repeatable=False), 600, 1)   # before the exit code
-        with self.assertRaises(RuntimeError): NH.check_report(None, 600, 2)
+    def test_report_timeout(self):
+        self.assertFalse(NH.timed_out(dict(elapsed_s=30, repeatable=True), 600))      # a normal run
+        self.assertTrue(NH.timed_out(dict(elapsed_s=600, repeatable=True), 600))
+        self.assertTrue(NH.timed_out(dict(elapsed_s=10, repeatable=False), 600))     # Nestbolt: not repeatable = limit hit
+        self.assertFalse(NH.timed_out(None, 600))                                      # no report: an ordinary failure
 
     def test_kit_timeout_keeps_hybrid(self):
         # a kit solve that times out voids the kit search: the hybrid layout is kept and the block says why (Review)
@@ -38,7 +37,6 @@ class Determinism(unittest.TestCase):
     def test_safety_limit_from_rule(self):
         if 'NB_TL_X' not in os.environ:
             self.assertEqual(NH.TL_X, 20.0)                          # NR35
-        self.assertEqual(NH.VERSION, 'D102')                         # caches made before are solved once again
 
 
 if __name__ == '__main__':

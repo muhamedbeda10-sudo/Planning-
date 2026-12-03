@@ -366,7 +366,7 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
     unit_repeat_1 / _2, or D097 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts).
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
-    base = _measure('hybrid', bins, R, lib, short); err, solved, timeout = [], {}, []
+    base = _measure('hybrid', bins, R, lib, short); err, solved = [], {}
     cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
     rows = R.to_dict('records')
 
@@ -381,20 +381,23 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
         if not P['kits']: return None
         try:
             sb = NM.compose(P, solve, _relabel)
+        except NM.NestTimeout: raise             # D102: voids the whole search (below)
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
-            if type(e).__name__ == 'NestTimeout': timeout.append(name)   # D102: the search is void, see below
             err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
         c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
 
-    _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
-    if timeout:                                  # D102: a kit that timed out may have won on an idle PC: no load-dependent choice,
-        cands = []                               # the hybrid layout is kept and the block is flagged (note -> Review)
+    flag = ''
+    try:
+        _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
+    except NM.NestTimeout:                       # D102: a kit that timed out may have won on an idle PC: no load-dependent
+        cands = []                               # choice, the hybrid layout is kept and the block is flagged (-> Review)
+        flag = 'Nestbolt safety time limit in the kit search (D102): repeat layouts dropped, re-run on an idle PC'
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
-    note = why or ('hybrid' if cands else 'hybrid (no whole units to repeat)')
+    note = why or ('hybrid (kit search voided, D102)' if flag else 'hybrid' if cands else 'hybrid (no whole units to repeat)')
     if err: note += ' [' + '; '.join(err) + ']'
     ch = dict(layout=c['name'], sheets=c['sheets'], programs=c['programs'], sheets_hybrid=base['sheets'], programs_hybrid=base['programs'],
               net_mm=c['net_mm'], net_mm_hybrid=base['net_mm'], note=note,
-              flag=('Nestbolt safety time limit in the kit search (D102): repeat layouts dropped, re-run on an idle PC' if timeout else ''),
+              flag=flag,
               cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in cands))
     return c['bins'], ch
 
