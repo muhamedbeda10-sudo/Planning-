@@ -101,6 +101,40 @@ class Cover(unittest.TestCase):
         bins = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), {'left': dict(outer=L_, holes=[])})[0]
         self.assertEqual(len(bins), 1)
         self.assertLess(bins[0].placed[0].geom.symmetric_difference(g).area, 0.01 * g.area)
+        self.assertAlmostEqual(bins[0].placed[0].angle % 90, 30, places=3)       # the release check turns the piece back
+
+    def test_plate_is_laid_the_way_its_holes_sit(self):
+        # D107: a rectangular top plate with a window near one end; the operator cut it turned by 180 degrees and nested
+        # a small part inside the window. Our plate must be laid with its window there (its outline fits both ways),
+        # and its area in the pattern file (net of the holes) differs from the block row's area: still the same part
+        win = _rect(100, 100, 300, 200); plate = _rect(0, 0, 1000, 600)
+        turn = lambda pts: [[1010 - x, 610 - y] for x, y in pts]                 # 180 degrees, plate at (10, 10)
+        op = dict(id='op#W', W=1220, H=2440, plan=1, util=30.0, pieces=[
+            dict(name='plate', area=600000 - 60000, outer=turn(plate), holes=[turn(win)], exact=True),
+            dict(name='small', area=100 * 50, outer=_rect(650, 350, 100, 50), holes=[], exact=True)])   # inside the window
+        O = {'plate': dict(outer=plate, holes=[win])}
+        R = pd.DataFrame([dict(rid=1, L=1000.0, W=600.0, area=600000.0, qty=1, units=1, outline='plate'),
+                          dict(rid=2, L=100.0, W=50.0, area=5000.0, qty=1, units=1, outline=None)])
+        bins, left = NP.cover(R, 1220, 2440, 3.0, 0.0, _file([op]), O)
+        self.assertEqual((NP.programs_in(bins), left), (['op#W x1'], {}))
+        hole = Polygon(next(p for p in bins[0].placed if int(p.key) == 1).geom.interiors[0])
+        self.assertTrue(hole.contains(next(p for p in bins[0].placed if int(p.key) == 2).geom))
+
+    def test_hairline_overlap_rule(self):
+        # NR40: the operator's two plates enter each other by 0.04 mm (his own drawings do): 0 = not reused (D068 limit),
+        # 0.05 = reused; a real overlap (1 mm) is never reused
+        from nest_sparrow_adapter import check
+        op = lambda d: dict(id='op#T', W=1220, H=2440, plan=1, util=60.0, pieces=[
+            dict(name='plate', area=1200 * 780, outer=_rect(5, 5 + (780 - d) * i, 1200, 780), holes=[], exact=True) for i in range(2)])
+        keep = NP.TOUCH_MM
+        try:
+            for touch, d, n in ((0.0, 0.04, 0), (0.05, 0.04, 1), (0.05, 1.0, 0)):
+                NP.TOUCH_MM = touch
+                bins = NP.cover(self.rows(2), 1220, 2440, 3.0, 0.0, _file([op(d)]))[0]
+                self.assertEqual(len(bins), n, (touch, d))
+                if n: self.assertEqual(check(bins, {7: 2}, 0.0, 3.0), [])            # the final check knows the sheet
+        finally:
+            NP.TOUCH_MM = keep
 
     def test_thickness_and_switch(self):
         p = _file([dict(GOOD, thk=3.0)])
@@ -110,6 +144,30 @@ class Cover(unittest.TestCase):
         on = NP.ON; NP.ON = False                                                              # NR36 = 0: off
         try: self.assertEqual(NP.cover(R5.assign(thk=3.0), 1220, 2440, 3.0, 0.0, p)[0], [])
         finally: NP.ON = on
+
+
+class Preview(unittest.TestCase):
+    def test_preview_uses_operator_programs(self):
+        # D107: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
+        # counts the operator's sheet, as the final nest will; with no outlines library it stays on rectangles
+        import nesting, nest_preview as PV
+        L_ = [[0, 0], [1200, 0], [1200, 400], [400, 400], [400, 1500], [0, 1500]]
+        up = [[x + 10, y + 10] for x, y in L_]; down = [[1210 - x, 1920 - y] for x, y in L_]
+        op = dict(id='op#LL', W=1220, H=2440, plan=1, util=45.0, pieces=[
+            dict(name='L', area=Polygon(L_).area, outer=q, holes=[], exact=True) for q in (up, down)])
+        R = pd.DataFrame([dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='L', units=2, qty=2, sheets=2.0,
+                               filler=False, pull_from='', L=1500.0, W=1200.0, area=Polygon(L_).area, outline='left',
+                               conf='High', src='test')])
+        lib = type('Lib', (), dict(O={'left': dict(outer=L_, holes=[])}))()
+        keep = NP.PATH, nesting.TRUE_SHAPES
+        NP.PATH, nesting.TRUE_SHAPES = _file([op]), True
+        try:
+            for m in PV.METHODS:
+                self.assertEqual(len(PV._nest_block(R, 1220, 2440, m, 3.0)[0]), 2, m)          # rectangles only
+                bins = PV._nest_block(R, 1220, 2440, m, 3.0, lib)[0]
+                self.assertEqual([NP.program_of(b) for b in bins], ['op#LL'], m)
+        finally:
+            NP.PATH, nesting.TRUE_SHAPES = keep
 
 
 class Builder(unittest.TestCase):

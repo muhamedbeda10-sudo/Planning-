@@ -4,14 +4,16 @@
 # outline in the sheet frame, x along the short side as nesting.py bins).
 # cover(): before the engine nests a block, the operator's programs of the block's thickness and sheet (NR39: or a sheet
 # a few mm smaller) whose pieces are all parts of the block are reused, best utilization first, as many copies as the
-# block's pieces allow. A piece is a block part when its true area is within 3 % and its size (long x short side of the
-# minimum rotated rectangle: the operator also cuts parts at odd angles) within NR37 mm of OUR part (library outline at
-# the plan size, D073), and our part's outline laid on its outline by a rotation (never a mirror) differs from it by
-# <= NR38 of its area: the same part, same size, outline and hand. Holes are not compared (the library keeps round holes
-# apart from the outline and CypNest drawings carry double contours), and the model does not matter (a shared part is
-# the same part). The sheet then carries our part, with our holes, at the operator's place, so the cut contour is always
+# block's pieces allow. A piece is a block part when its size (long x short side of the minimum rotated rectangle: the
+# operator also cuts parts at odd angles) is within NR37 mm of OUR part (library outline at the plan size, D073), and
+# our part's outline laid on its outline by a rotation (never a mirror) differs from it by <= NR38 of its area: the same
+# part, same size, outline and hand. Holes and areas are not compared (the library keeps round holes apart from the
+# outline, CypNest drawings carry double contours and its area keeps small holes), and the model does not matter (a
+# shared part is the same part). The sheet then carries our part, with our holes, at the operator's place, so the cut contour is always
 # the drawing's at the plan size. Each program is checked once (inside the sheet minus the block's edge, gap NR01, no
-# overlap: nest_sparrow_adapter.check) and skipped if it fails. The pieces left go to the engine as before; nesting.py
+# overlap: nest_sparrow_adapter.check) and skipped if it fails. NR40 > 0: on a program sheet two parts may enter each
+# other by that hairline per part (our outline laid on the operator's differs by hundredths of a mm, and his own
+# drawings carry such overlaps); 0 = the engine's own limit (D068). The pieces left go to the engine as before; nesting.py
 # keeps the result only if it needs no more sheets than the engine alone.
 # A program with a piece whose outline the builder could not read right (piece `exact` false) is never loaded.
 # Deterministic: programs in a fixed order (utilization, then id), pieces to rows by a fixed rule. No file or NR36 = 0:
@@ -28,8 +30,8 @@ ON = NM.rule('pattern_reuse', 1) == 1                  # NR36: operator program 
 DIM_MM = NM.rule('pattern_size_mm', 1.0)              # NR37: size of the operator's piece vs our part at the plan size, mm
 SHAPE_REL = NM.rule('pattern_shape_rel', 0.01)        # NR38: outline difference allowed, share of the piece's area
 SHEET_MM = NM.rule('pattern_sheet_under_mm', 12.0)    # NR39: a program cut on a sheet up to this much smaller per side
+TOUCH_MM = NM.rule('pattern_touch_mm', 0.0)           # NR40: hairline our parts may enter each other on a program sheet
 SHEET_OVER_MM = 1.5                                   # ... or this much bigger (1221 x 2440) is tried on the block's sheet
-AREA_REL = 0.03                                       # fast filter only (the outline check is stricter)
 THK_MM = 0.01
 FILE_VERSION = 2                                      # build_patterns.VERSION: pieces carry `size` and `exact`
 _LIB, _OURS, _PIECE, _FIT = {}, {}, {}, {}            # memos for the life of the process (same inputs -> same values)
@@ -77,16 +79,17 @@ def _ours(row, outlines):
 
 
 def _same(row, pc, outlines):
-    """fast filter: the operator's piece pc has the true area and the size (NR37) of the block row's part."""
-    ar = float(row.get('area') or 0)
-    if not (ar > 0 and abs(ar - float(pc['area'])) <= AREA_REL * ar): return False
+    """fast filter: the operator's piece pc has the size (NR37) of the block row's part. Areas are not compared: the
+    library's true area and CypNest's count small holes differently (top plates), and _fit compares the outlines."""
     f = _ours(row, outlines)[2]
     return abs(pc['size'][0] - f[1]) <= DIM_MM and abs(pc['size'][1] - f[2]) <= DIM_MM
 
 
 def _fit(pc, row, outlines):
-    """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> that placed polygon, or None
-    when the outlines differ by more than SHAPE_REL of the piece's area."""
+    """our part of the block row laid on the operator's piece pc by a rotation (no mirror) -> (that placed polygon, the
+    rotation in deg), or None when the outlines differ by more than SHAPE_REL of the piece's area. An outline that fits
+    at more than one rotation (a rectangular plate) is laid the way its holes fall on the operator's holes: he nests
+    small parts inside them."""
     key = (id(pc),) + _key(row)
     if key not in _FIT:
         if id(pc) not in _PIECE:
@@ -96,15 +99,18 @@ def _fit(pc, row, outlines):
         if _PIECE[id(pc)]:
             (P, aP, cP), (q, o, fo) = _PIECE[id(pc)], _ours(row, outlines)
             c = o.centroid; move = lambda g, a: affinity.translate(affinity.rotate(g, a, origin=c), cP.x - c.x, cP.y - c.y)
-            d, a = min((move(o, aP - fo[0] + 90 * k).symmetric_difference(P).area, aP - fo[0] + 90 * k) for k in range(4))
-            if d <= SHAPE_REL * P.area: best = move(q, a)
+            ok = [a for a in (aP - fo[0] + 90 * k for k in range(4)) if move(o, a).symmetric_difference(P).area <= SHAPE_REL * P.area]
+            if len(ok) > 1 and (q.interiors or pc.get('holes')):
+                H = Polygon(pc['outer'], [h for h in pc.get('holes') or [] if len(h) > 2]).buffer(0)
+                ok.sort(key=lambda a: round(move(q, a).symmetric_difference(H).area))       # stable: ties keep the rotation order
+            if ok: best = (move(q, ok[0]), ok[0] % 360)
         _FIT[key] = best
     return _FIT[key]
 
 
 def _assign(prog, rows, left, outlines):
-    """[(rid, placed polygon)] of one copy of prog, or None if a piece has no row left of its shape. A piece goes to the
-    row of its shape with the most pieces left (then the lower rid)."""
+    """[(rid, placed polygon, rotation deg)] of one copy of prog, or None if a piece has no row left of its shape. A
+    piece goes to the row of its shape with the most pieces left (then the lower rid)."""
     if not all(any(_same(r, pc, outlines) for r in rows) for pc in prog['pieces']): return None     # cheap reject
     need, out = Counter(), []
     for pc in prog['pieces']:
@@ -112,16 +118,16 @@ def _assign(prog, rows, left, outlines):
         for r in rows:
             if left[r['rid']] - need[r['rid']] > 0 and _same(r, pc, outlines):
                 g = _fit(pc, r, outlines)
-                if g is not None: cand.append((r['rid'], g))
+                if g is not None: cand.append((r['rid'],) + g)
         if not cand: return None
-        rid, g = min(cand, key=lambda c: (-(left[c[0]] - need[c[0]]), c[0]))
-        need[rid] += 1; out.append((rid, g))
+        best = min(cand, key=lambda c: (-(left[c[0]] - need[c[0]]), c[0]))
+        need[best[0]] += 1; out.append(best)
     return out
 
 
 def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
-    """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id)
-    and .program_n (its piece count). R = block rows (rid, L, W, area, qty, outline, thk); outlines = the library outlines
+    """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id),
+    .program_n (its piece count) and .touch (NR40, the hairline its pieces may enter each other); each piece .angle. R = block rows (rid, L, W, area, qty, outline, thk); outlines = the library outlines
     (lib.O). Nothing reused -> ([], all pieces)."""
     import copy
     from nest_sparrow_adapter import check, to_bin
@@ -135,8 +141,9 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
-        need = Counter(rid for rid, _ in pieces)
-        one = to_bin(pieces, SW, SH, edge); one.program, one.program_n = prog['id'], len(pieces)
+        need = Counter(rid for rid, _, _ in pieces)
+        one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.touch = prog['id'], len(pieces), TOUCH_MM
+        for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
         if check([one], dict(need), gap, edge): continue    # outside the edge / overlap / not the gap
         n = min(left[k] // q for k, q in need.items())
         bins += [copy.deepcopy(one) for _ in range(n)]
@@ -144,8 +151,12 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     return bins, {k: v for k, v in left.items() if v > 0}
 
 
+def program_of(b):
+    """the operator program id of sheet b, None when it is not one: a sheet a pull-ahead added pieces to is no longer the
+    operator's program."""
+    return b.program if getattr(b, 'program', None) and len(b.placed) == getattr(b, 'program_n', -1) else None
+
+
 def programs_in(bins):
-    """['<program id> xN'] of the operator programs among the final sheets (in sheet order), for nest_blocks.csv. A sheet
-    a pull-ahead added pieces to is no longer the operator's program."""
-    c = Counter(b.program for b in bins if getattr(b, 'program', None) and len(b.placed) == getattr(b, 'program_n', -1))
-    return [f'{k} x{n}' for k, n in c.items()]
+    """['<program id> xN'] of the operator programs among the final sheets (in sheet order), for nest_blocks.csv."""
+    return [f'{k} x{n}' for k, n in Counter(filter(None, map(program_of, bins))).items()]

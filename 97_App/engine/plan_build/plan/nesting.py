@@ -354,12 +354,13 @@ def _can_win(pb, S, SW, SH, n_alone):
     return len(pb) + rest <= n_alone
 
 
-def _patterns_first(lib, d, R, SW, SH, edge, alone):
+def _patterns_first(lib, d, R, SW, SH, edge, alone, rest=None):
     """D098: the operator's programs that fit the block (nest_patterns.cover) + the rest by _engine, if that needs no more
-    sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv)."""
+    sheets than the engine alone (`alone`, its bins), else `alone`. Pattern sheets carry .program (nest_blocks.csv).
+    rest(rows) nests what the programs leave instead of _engine (D107: the rough preview's rectangles)."""
     pb, S = _covered(lib, R, SW, SH, edge)
     if not pb or not _can_win(pb, S, SW, SH, len(alone)): return alone
-    bins = pb + (_engine(lib, d, S, SW, SH, edge) if S is not None else [])
+    bins = pb + ((rest(S) if rest else _engine(lib, d, S, SW, SH, edge)) if S is not None else [])
     return bins if len(bins) <= len(alone) else alone
 
 
@@ -752,9 +753,10 @@ def placements(blocks):
                                 layout=k, repeat=n, plan_row=int(p.key), model_id=r.model, assy=r.assy, group=r.grp, part=r.part,
                                 L_mm=round(r.L, 1), W_mm=round(r.W, 1), x_mm=round(p.x, 6), y_mm=round(p.y, 6), w_mm=round(p.w, 6), h_mm=round(p.h, 6), rotated=int(p.rot),
                                 geom_wkt=(shapely.to_wkt(p.geom, rounding_precision=6) if getattr(p, 'geom', None) is not None else ''),
-                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf))
+                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
+                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))   # D098 sheets
     df = pd.DataFrame(out)
-    return df if TRUE_SHAPES else df.drop(columns=['geom_wkt'], errors='ignore')   # rectangles: file unchanged
+    return df if TRUE_SHAPES else df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg'], errors='ignore')   # rectangles: file unchanged
 
 
 def remnants(blocks, min_side=None):

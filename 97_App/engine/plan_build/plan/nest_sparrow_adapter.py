@@ -130,7 +130,8 @@ def to_bin(pieces, SW, SH, edge):
 
 
 def check(bins, need, gap=None, edge=None):
-    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes)."""
+    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes).
+    A sheet with .touch > 0 (an operator program, NR40) is checked with every piece shrunk by that hairline."""
     gap = ne.GAP if gap is None else gap
     bad, got = [], {}
     for n, b in enumerate(bins, 1):
@@ -138,6 +139,8 @@ def check(bins, need, gap=None, edge=None):
         e = ne.MARGIN if e is None else e                     # D061: each sheet keeps the edge it was nested with (NR02 / NR23)
         inner = box(e - 0.05, e - 0.05, b.W - e + 0.05, b.H - e + 0.05)
         G = [(p.key, getattr(p, 'geom', None) or box(p.x, p.y, p.x + p.w, p.y + p.h)) for p in b.placed]
+        if getattr(b, 'touch', 0) > 0:                        # NR40: an operator program sheet (nest_patterns.cover)
+            G = [(k, g.buffer(-b.touch, join_style='mitre')) for k, g in G]
         tree = shapely.STRtree([g for _, g in G])
         for i, (k, g) in enumerate(G):
             got[k] = got.get(k, 0) + 1
