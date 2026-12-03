@@ -5,9 +5,10 @@
 # rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
 #   operator    = unit-repeat kits (kit size K searched per block, D097), edge NR02 3 mm (D100), no pull-ahead
-#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the later
-#                 days of the week: a model already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their
-#                 own day (that day's nest is reduced)
+#   repeat_fill = unit-repeat kits (the mixed layout instead when it needs fewer sheets with not more programs, D112), then
+#                 the free space of each sheet takes same material + thk + size pieces of the later days of the week: a model
+#                 already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their own day (that day's
+#                 nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
 #   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
@@ -105,15 +106,16 @@ def _sig(b):
 
 def _nest_block(R, SW, SH, method, edge, lib=None):
     """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D108)."""
+    m = NM.NEST_METHODS[method]; mode = m['nest_mode']
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
-        if method in ('operator', 'repeat_fill'):
+        if mode == 'unit_repeat_best':                                  # operator: the pure repeat, no hybrid to weigh
             c = _repeat_layouts(lib, R, SW, SH, edge)
-            if c: return c[0]['bins'], 'repeat'
+            return (c[0]['bins'] if c else _solve(lib, R, SW, SH, edge)), 'repeat'
         h = _solve(lib, R, SW, SH, edge)
-        if method != 'auto': return h, ('hybrid' if method == 'hybrid' else 'repeat')
-        s = dict(nest_mode='hybrid_repeat', repeat_extra_max=NM.NEST_METHODS['auto']['repeat_extra_max'], cut_path='off',
-                 sheet_limit='none')                                    # auto = hybrid_repeat, as the build (D097)
+        if mode == 'hybrid': return h, 'hybrid'
+        s = dict(nest_mode=mode, repeat_extra_max=m['repeat_extra_max'] or '0', cut_path='off',
+                 sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D097 / D112)
         base = dict(name='hybrid', sheets=len(h), programs=len({_sig(b) for b in h}), net_mm=None, bins=h)
         c, _ = NM.choose(base, _repeat_layouts(lib, R, SW, SH, edge, NM.search_opts(s, len(h))), s)
         return c['bins'], ('hybrid' if c is base else 'repeat')
