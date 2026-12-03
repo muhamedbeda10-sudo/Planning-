@@ -108,21 +108,25 @@ def nest_rows(R, SW, SH, outlines, cfg=None, engine_ver=None):
         else: sheets, T = NS.nest_block(qty, types, SH, SW, cfg)          # Sparrow frame: x along the long side
         os.makedirs(CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
         pickle.dump((sheets, T), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
-    bins = []
-    for row in (sheets if hyb else NS.expand(sheets, T)):
-        b = SBin(SW, SH, m=cfg.edge)
-        for k, g in row:
-            g = affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)   # long side -> sheet y (no mirror)
-            x0, y0, x1, y1 = g.bounds
-            b.put(int(k), x0 - b.m, y0 - b.m, (x1 - x0) + ne.GAP, (y1 - y0) + ne.GAP, False)
-            b.placed[-1].geom = g
-        bins.append(b)
+    bins = [to_bin([(int(k), affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
+            for row in (sheets if hyb else NS.expand(sheets, T))]           # long side -> sheet y (no mirror)
     # S4 again on the layout exactly as it leaves here (plan frame, true outlines incl. holes, cached or new; D068):
     # any overlap > OVERLAP_TOL, piece outside the sheet or missing piece raises -> nesting.py draws the block with
     # rectangles and flags it in Review. A layout with an overlap is never returned.
     bad = check(bins, {int(k): int(v) for k, v in qty.items()}, cfg.gap, cfg.edge)
     if bad: raise RuntimeError(f'S4 geometry check: {bad[0]}' + (f' (+{len(bad) - 1} more)' if len(bad) > 1 else ''))
     return bins
+
+
+def to_bin(pieces, SW, SH, edge):
+    """[(key, placed polygon in the sheet frame)] -> one SBin: each piece registered by its bounding box (+ gap) and its
+    true shape in p.geom (also used for the D098 operator program sheets)."""
+    b = SBin(SW, SH, m=edge)
+    for k, g in pieces:
+        x0, y0, x1, y1 = g.bounds
+        b.put(k, x0 - b.m, y0 - b.m, (x1 - x0) + ne.GAP, (y1 - y0) + ne.GAP, False)
+        b.placed[-1].geom = g
+    return b
 
 
 def check(bins, need, gap=None, edge=None):

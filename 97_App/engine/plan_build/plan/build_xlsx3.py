@@ -363,6 +363,7 @@ INPUTS = [_CLR.CL + '/10_TX_Library/tx_cut_parts.csv', _CLR.CL + '/10_TX_Library
           _CLR.CL + '/10_TX_Library/tx_models.csv', _CLR.CL + '/10_TX_Library/tx_gaps.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_outlines.json', _CLR.CL + '/10_TX_Library/nesting/tx_nest_util.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_nest_shape.csv', _CLR.CL + '/10_TX_Library/nesting/tx_group_area_factor.csv',
+          nesting.NP.PATH,                                       # D098 operator pattern library
           _CLR.INPUTS + '/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912', 'sched.json', 'L_base.pkl']
 rr = 4
 for k_, v_ in [('Plan version', VER), ('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D048 / D060)', nesting.ENGINE + (' (best of true shapes + rectangles per block)' if nesting.ENGINE == 'sparrow' else
