@@ -7,7 +7,7 @@ import { ArrowLeftToLine, Database, FolderKanban, LayoutDashboard, Library, Menu
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trapTab } from "@/components/Modal";
 import { api, BASE } from "@/lib/api";
-import { usePoll } from "@/lib/useApi";
+import { useApi, usePoll } from "@/lib/useApi";
 
 // The app's frame (Production-Control components/AppNav): a dark sidebar that
 // rests as a strip of icons and opens over the page while the pointer is on
@@ -42,15 +42,12 @@ function useActive() {
   return (href: string) => (norm(href) === "/" ? path === "/" : path === norm(href) || path.startsWith(norm(href) + "/"));
 }
 
-/** D084 one app: back to Production-Control (the site root) when the planning app runs under its /planning link.
- *  Hidden on the PC (127.0.0.1), where the root is this app itself. Set after mount: the static page has no host. */
+/** D084 one app: back to Production-Control (the site root) when the planning pages are served inside it (the app
+ *  server says so in /api/ping: a proxy took the /planning prefix off). Hidden when the planning app runs on its
+ *  own (Start_App), where the root is this app itself. */
 function MainAppLink({ onPick }: { onPick?: () => void }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, read once after mount
-    setShow(!!BASE && !["127.0.0.1", "localhost", "::1"].includes(window.location.hostname));
-  }, []);
-  if (!show) return null;
+  const ping = useApi("ping", api.ping);
+  if (!BASE || !ping.data?.main_app) return null;
   return (
     <ul className="side-list">
       <li>

@@ -87,7 +87,7 @@ class H(BaseHTTPRequestHandler):
         if os.path.isdir(p):
             if not path.endswith('/'):
                 q = urllib.parse.urlparse(self.path).query
-                return self._send(308, b'', 'text/plain', {'Location': self.prefix + path + '/' + ('?' + q if q else '')})
+                return self._send(308, b'', 'text/plain', {'Location': (self.prefix or BASE_PATH) + path + '/' + ('?' + q if q else '')})
             if os.path.isfile(os.path.join(p, 'index.html')):
                 return self._file(os.path.join(p, 'index.html'))
         if os.path.isfile(p + '.html'):
@@ -116,8 +116,11 @@ class H(BaseHTTPRequestHandler):
     def _unprefix(self):
         """D084: take the /planning prefix off the request path; self.prefix = the prefix the browser sees"""
         u = urllib.parse.urlparse(self.path)
+        self.own_prefix = False
+        # behind a proxy (Production-Control's Traefik or its local dev proxy): it adds X-Forwarded-* headers
+        self.proxied = any(self.headers.get(h) for h in ('X-Forwarded-Prefix', 'X-Forwarded-For', 'X-Forwarded-Host'))
         if BASE_PATH and (u.path == BASE_PATH or u.path.startswith(BASE_PATH + '/')):
-            self.prefix = BASE_PATH
+            self.prefix = BASE_PATH; self.own_prefix = True
             self.path = (u.path[len(BASE_PATH):] or '/') + ('?' + u.query if u.query else '')
         else:
             self.prefix = (self.headers.get('X-Forwarded-Prefix') or '').rstrip('/')
@@ -125,12 +128,15 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         self._unprefix()
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
-        if BASE_PATH and not self.prefix and not u.path.startswith('/api/'):
+        if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
             # the screens are built for the prefix: the PC's http://127.0.0.1:8765/ opens .../planning/
             return self._send(308, b'', 'text/plain', {'Location': BASE_PATH + u.path + ('?' + u.query if u.query else '')})
         try:
             if u.path == '/api/ping':
-                return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR)))   # root: which copy answers
+                # main_app (D084): the pages are inside Production-Control (a proxy took /planning off, or said so in
+                # X-Forwarded-Prefix, or ATC_MAIN_APP=1), so they offer a link back to the site root
+                main = bool(os.environ.get('ATC_MAIN_APP')) or self.proxied or not self.own_prefix
+                return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main))   # root: which copy answers
             if u.path == '/api/tables':
                 return self._send(200, library.list_tables(CFG))
             if u.path == '/api/table':

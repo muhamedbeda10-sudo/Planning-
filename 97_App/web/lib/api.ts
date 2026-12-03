@@ -270,7 +270,7 @@ export type NestValues = Record<string, string | number | boolean>;
 export interface NestSettings { file: string; exists: boolean; modified: string | null; values: NestValues; schema: NestOption[]; changed?: boolean }
 
 export const api = {
-  ping: () => call<{ app: string; version: string }>("/api/ping"),
+  ping: () => call<{ app: string; version: string; main_app?: boolean }>("/api/ping"),
   plans: () => call<PlanListItem[]>("/api/plans"),
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
