@@ -1,0 +1,16 @@
+assy_code,abbr,assembly,plan_group,in_complete_set,cut_machine,notes
+058,CF,Core Frame,CF,Yes,Bodor (sheets); Hegstar (angles),Pressing beams / base foot / clamp bridge
+051,TC,Top Cover,TC,Yes,Bodor,
+022,TN,Tank,TN,Yes,Bodor (walls/base); Hegstar (frame angles/channels); Saw (fin rods),
+024,CB,Cable Box,CB,Yes,Bodor,Many are standard designs shared across models (024-000xx)
+052,MB,Mono / Link Box,TN,Yes (rides with TN),Bodor,GI 2mm covers common
+027,AR,Arrester Bracket,TC,Yes (rides with TC),Bodor / Hegstar,
+045,EN,Earthing lug strip,TN,Yes (rides with TN),Bodor,SS 5mm strip IS cut; earthing stud = bolt NOT cut
+118,BP,LV Bushing plate / flange,TC,Yes,Bodor,
+032,PC,Pipe connection,TN,Yes,Saw (pipe) + Bodor (small cover plate),
+036,FF,Fins (corrugated),TN,Yes,Fin machine (NOT Bodor),Planned in panels
+049,SP,Support plates (rating/logo/caution),TN,Yes,Bodor,Std sizes in accessory drawings
+059,EN,Enclosure (dry type),-,-,Bodor,Dry-type models only
+068,-,Busbar,-,No,-,Not steel cutting
+135,-,RB (Al busbar),-,No,-,Not steel cutting
+136,-,CC-ACC (wood/insulation),-,No,-,Not steel cutting

@@ -1,0 +1,1305 @@
+part_id,match_method,drawing_label,note,lib_size_text,lib_source
+10004E13M14-CB-001,cut_size,BOTTOM BACK  1 Pc.,,3thx690x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+10004E13M14-CB-002,cut_size,FRONT COVER 1 Pc.,,3thx878.1x828.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E13M14-CB-003,cut_size,,,3thx750x98.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E13M14-CB-004,cut_size,,,3thx750x77.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E13M14-CB-005,cut_size,,,3thx750x183.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E13M14-CB-007,cut_size,MAIN BODY,,3thx2255.3x387.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E13M14-CB-008,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10004E13M14-CB-009,view_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10004E13M14-CB-010,view_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10004E13M14-CB-011,view_size,,,3thx660x148.9,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 4 old nests"
+10004E13M14-CB-012,view_size,,,3thx660x203.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 2 old nests"
+10004E13M14-CB-014,view_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+10004E13M14-CB-015,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10004E13M14-CF-002,cut_size,(3) Core Clamp Bridge       Developed View,,5thx170x595,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E13M14-CF-003,cut_size,(6 & 7) LV & HV pressing beam upper Developed View,,5thx330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E13M14-CF-004,cut_size,,,5thx305x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E13M14-CF-005,cut_size,(6 & 7) LV & HV pressing beam upper Developed View,,5thx330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E13M14-CF-006,cut_size,,,5thx305x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E13M14-CF-007,label_cut,Lower Pressing Beam LV     Stiffener Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+10004E13M14-CF-008,label_cut,Upper HV/LV Pressing  Beam Stiffener     Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+10004E13M14-CF-009,none,,,,058 drawing label (not in core assembly table); size not on drawing
+10004E13M14-TC-002,std_size_any,,,10x100x100,Drawing BOM table
+10004E13M14-TC-005,cut_size,,,5x745x1410,Drawing BOM table
+10004E13M14-TN-005,std_size,,,3thx100x50 (std accessory 049-00001D11),Drawing BOM table
+10004E13M14-TN-012,rect_from_library_size,,,5thx1220x281,Drawing BOM table
+10004E13M14-TN-013,cut_size,(16 )Fin Pocket Cover  Qty=8,,5thx49x564,Drawing BOM table
+10004E13M14-TN-020,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+10004E13M14-TN-021,view_size,,,5x200x610,Drawing BOM table
+10004E13M14-TN-022,cut_size,,,8x813x1290,Drawing BOM table
+10004E13M14-TN-023,cut_size,(9) Tank Base Channel (UnBend View),,8x218x800,Drawing BOM table
+10004E13M14-TN-024,cut_size,(7) Tank base side wall,,8x111x627,Drawing BOM table
+10004E13M14-TN-027,cut_size,(5) Tank wall HV,,8thx1377x926,Drawing BOM table
+10004E13M14-TN-028,cut_size,(5) Tank wall LV,,8thx1377x926,Drawing BOM table
+10004E13M14-TN-029,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10004E14M14-CB-001,cut_size,BOTTOM BACK  1 Pc.,,3thx690x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+10004E14M14-CB-002,cut_size,FRONT COVER 1 Pc.,,3thx878.1x828.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E14M14-CB-003,cut_size,,,3thx750x98.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E14M14-CB-004,cut_size,,,3thx750x77.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E14M14-CB-005,cut_size,,,3thx750x183.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E14M14-CB-007,cut_size,MAIN BODY,,3thx2255.3x387.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10004E14M14-CB-008,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10004E14M14-CB-009,view_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10004E14M14-CB-010,view_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10004E14M14-CB-011,view_size,,,3thx660x148.9,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 4 old nests"
+10004E14M14-CB-012,view_size,,,3thx660x203.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 2 old nests"
+10004E14M14-CB-014,view_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+10004E14M14-CB-015,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10004E14M14-CF-002,cut_size,(3) Core Clamp Bridge       Developed View,,5thx170x595,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E14M14-CF-003,cut_size,(6 & 7) LV & HV pressing beam upper Developed View,,5thx330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E14M14-CF-004,cut_size,,,5thx305x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E14M14-CF-005,cut_size,(6 & 7) LV & HV pressing beam upper Developed View,,5thx330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E14M14-CF-006,cut_size,,,5thx305x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10004E14M14-CF-007,label_cut,Lower Pressing Beam LV     Stiffener Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+10004E14M14-CF-008,label_cut,Upper HV/LV Pressing  Beam Stiffener     Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+10004E14M14-CF-009,none,,,,058 drawing label (not in core assembly table); size not on drawing
+10004E14M14-TC-002,std_size_any,,,10x100x100,Drawing BOM table
+10004E14M14-TC-005,cut_size,,,5x745x1410,Drawing BOM table
+10004E14M14-TN-005,std_size,,,3thx100x50 (std accessory 049-00001D11),Drawing BOM table
+10004E14M14-TN-012,rect_from_library_size,,,5thx1220x281,Drawing BOM table
+10004E14M14-TN-013,cut_size,(16 )Fin Pocket Cover  Qty=8,,5thx49x564,Drawing BOM table
+10004E14M14-TN-020,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+10004E14M14-TN-021,view_size,,,5x200x610,Drawing BOM table
+10004E14M14-TN-022,cut_size,,,8x813x1290,Drawing BOM table
+10004E14M14-TN-023,cut_size,(9) Tank Base Channel (UnBend View),,8x218x800,Drawing BOM table
+10004E14M14-TN-024,cut_size,(7) Tank base side wall,,8x111x627,Drawing BOM table
+10004E14M14-TN-027,cut_size,(5) Tank wall HV,,8thx1377x926,Drawing BOM table
+10004E14M14-TN-028,cut_size,(5) Tank wall LV,,8thx1377x926,Drawing BOM table
+10004E14M14-TN-029,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10008E15M13-CB-001,view_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10008E15M13-CB-002,view_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10008E15M13-CB-003,view_size,,,3thx660x148.9,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 4 old nests"
+10008E15M13-CB-004,view_size,,,3thx660x203.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 2 old nests"
+10008E15M13-CB-006,view_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+10008E15M13-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10008E15M13-CB-008,cut_size,,,3thx730x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10008E15M13-CB-009,cut_size,FRONT COVER 1 Pc.,,3thx903x868,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10008E15M13-CB-010,cut_size,,,3thx790x168.9,"Std CB drawing DXF: detail label + qty, flat view size (drawing GA says Aluminium 4mm; ERP has no Alu -> MS 3mm per BOM, confirm)"
+10008E15M13-CB-011,cut_size,,,3thx790x77.9,"Std CB drawing DXF: detail label + qty, flat view size (see gland plate 1)"
+10008E15M13-CB-012,cut_size,,,3thx790x77.9,"Std CB drawing DXF: detail label + qty, flat view size (see gland plate 1)"
+10008E15M13-CB-013,cut_size,,,3thx790x163.1,"Std CB drawing DXF: detail label + qty, flat view size (see gland plate 1)"
+10008E15M13-CB-015,view_size,,,3thx2346x518,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+10008E15M13-CB-016,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10008E15M13-CF-001,cut_size,(1) Base Foot Developed  View,,8x138x520,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10008E15M13-CF-002,cut_size,(2) Core Clamp Bridge,,8x168x670,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10008E15M13-CF-003,label_cut,HV & LV Pressing Beam Rod Rib QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+10008E15M13-CF-004,cut_size,(5) HV Upper Pressing Beam Developed View,,5x360x1290,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10008E15M13-CF-005,cut_size,(3)HV/LV Lower Pressing Beam Developed View,,5x300x1290,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10008E15M13-CF-007,cut_size,(4) LV Upper Pressing Beam Developed View,,5x360x1290,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10008E15M13-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+10008E15M13-CF-010,label_cut,Upper HV/LV  Pressing Beam  Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+10008E15M13-TC-003,std_size_any,,,10x100x100,Drawing BOM table
+10008E15M13-TC-007,cut_size,,,8x820x1460,Drawing BOM table
+10008E15M13-TN-003,std_size,,,3thx100x50 (std accessory 049-00001D11),Drawing BOM table
+10008E15M13-TN-010,cut_size,(22)Fin Pocket,,5thx277xlg-1400,Drawing BOM table
+10008E15M13-TN-011,view_size,(20)Fin Pocket Cover Qty=8,,5x46x546,Drawing BOM table
+10008E15M13-TN-021,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+10008E15M13-TN-022,cut_size,,,5x270x680,Drawing BOM table
+10008E15M13-TN-023,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+10008E15M13-TN-030,cut_size,(4) Tank Base      Flat view,,5x1346x976,Drawing BOM table
+10008E15M13-TN-031,cut_size,(23)Tank side wall,,5x136x708,Drawing BOM table
+10008E15M13-TN-032,cut_size,(6) Tank Wall Back,,8thx898x1377,Drawing BOM table
+10008E15M13-TN-033,cut_size,(5) Tank Wall Front,,8thx898xlg-1377,Drawing BOM table
+10008E15M13-TN-036,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10008E15M13-TN-037,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10008E15M13-TN-039,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+10008E15M13-TN-040,cut_size,(5)Monoblock Cover Plate,,2x948x825,Accessory drawing BOM table
+10008E15M13-TN-041,cut_size,(4)Monoblock Cover Side Plate,,2x294x460,Accessory drawing BOM table
+10008E15M13-TN-042,view_size,,,10thx60x160,Accessory drawing BOM table
+10017E11M11-CB-001,view_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10017E11M11-CB-002,view_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+10017E11M11-CB-003,view_size,,,3thx660x148.9,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 4 old nests"
+10017E11M11-CB-004,view_size,,,3thx660x203.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 2 old nests"
+10017E11M11-CB-006,view_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+10017E11M11-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+10017E11M11-CB-008,none,,,"3thk, 8.52 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-009,none,,,"3thk, 13.28 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-010,label_view,Gland plate A,,"3thk, 5.34 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-011,none,,,"6thk, 0.11 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-012,none,,,"3thk, 6.75 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-013,none,,,"3thk, 6.74 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CB-014,none,,,"3thk, 7.4 kg",Standard drawing parts list (PDF); size from weight
+10017E11M11-CF-001,cut_size,(1)Base Foot,,5x100x405,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10017E11M11-CF-003,cut_size,(5)HV Pressing Beam Upper,,5x330x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10017E11M11-CF-004,cut_size,(3)HV/LV Lower Pressing Beam Developed View,,5x295x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10017E11M11-CF-006,label_cut,Inner/Outer SupportingRod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+10017E11M11-CF-007,cut_size,(4)LV Upper Pressing Beam Developed View,,5x330x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+10017E11M11-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+10017E11M11-CF-010,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+10017E11M11-CF-011,label_view,Tapchanger Support  Rib Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+10017E11M11-CF-012,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+10017E11M11-TC-003,cut_size,(8)Inspection Hole Cover,,5x230x880,Drawing BOM table
+10017E11M11-TC-004,std_size_any,,,10x100x100,Drawing BOM table
+10017E11M11-TC-005,cut_size,(9) Monoblock Frame,,10x280x616,Drawing BOM table
+10017E11M11-TC-011,cut_size,,,8x770x1220,Drawing BOM table
+10017E11M11-TN-005,std_size,,,3thx100x50 (std accessory 049-00001D11),Drawing BOM table
+10017E11M11-TN-009,cut_size,(11)Fin Pocket Cover  Qty=8,,5thx44x393,Drawing BOM table
+10017E11M11-TN-010,cut_size,(28)Fin Pocket Stiffener Qty=12,,5x60x382,Drawing BOM table
+10017E11M11-TN-017,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+10017E11M11-TN-018,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+10017E11M11-TN-020,cut_size,,,4x1018x1104,Drawing BOM table
+10017E11M11-TN-021,cut_size,(5) Tank Base Channel (UnBend View),,5x220x750,Drawing BOM table
+10017E11M11-TN-022,cut_size,(6) Tank base side wall,,4x191x656,Drawing BOM table
+10017E11M11-TN-027,cut_size,(3) Tank wall HV,,4thx900x1920,Drawing BOM table
+10017E11M11-TN-028,cut_size,(4) Tank wall LV,,4thx900xlg-1920,Drawing BOM table
+10017E11M11-TN-029,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10017E11M11-TN-032,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+10017E11M11-TN-035,cut_size,Inner angle support,,2thx22x40,Accessory drawing BOM table
+10017E11M11-TN-036,cut_size,,,2x908x668,Accessory drawing BOM table
+10017E11M11-TN-037,cut_size,,,2x306x400,Accessory drawing BOM table
+10017E11M11-TN-038,cut_size,(3)Frame angle for long side,,5x125xlg740,Accessory drawing BOM table
+10017E11M11-TN-039,cut_size,(2)Frame angle for short side,,5x125xlg300,Accessory drawing BOM table
+10017E11M11-TN-040,cut_size,,,5x470x820,Accessory drawing BOM table
+12006E18M15-CB-001,view_size,,,3thx555x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 1 old nests"
+12006E18M15-CB-002,view_size,FRONT COVER 1 Pc.,,3thx783.1x693.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 1 old nests"
+12006E18M15-CB-003,view_size,,,3thx615x188.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 2 old nests"
+12006E18M15-CB-004,view_size,,,3thx615x177.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 3 old nests"
+12006E18M15-CB-006,view_size,MAIN BODY,,3thx1930.3x392.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 1 old nests"
+12006E18M15-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+12006E18M15-CF-001,label_view,(3)Base Foot,"folded/assembled view, flat (developed) pattern not found",5thx330x100 (from 44003E19M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44003E19M14 (core assembly table)"
+12006E18M15-CF-002,label_view,(5)Core Clamp Bridge (2 PCs),"folded/assembled view, flat (developed) pattern not found",5thx215x110 (from 64025E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 64025E11M11 (core assembly table)"
+12006E18M15-CF-003,label_view,(1)HV/LV Upper Pressing Beam Developed View,,5thx930x265 (from 44003E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44003E11M11 (core assembly table)"
+12006E18M15-CF-004,label_view,(2)HV/LV Lower Pressing Beam Developed View,,5thx1000x263 (from 44003E19M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44003E19M13 (core assembly table)"
+12006E18M15-CF-005,none,,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-006,label_view,(1)HV/LV Upper Pressing Beam Developed View,,5thx960x275 (from 44003E12M12),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44003E12M12 (core assembly table)"
+12006E18M15-CF-007,label_cut,Lower Pressing Beam Stiffener Qty=6 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-008,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-009,angle_development,Tapchanger Lead Su pport Angle Qty=6,legs 40.0x40.0 t5.0 length 40.0; blank W=a+b-1.6t; holes not captured,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+12006E18M15-CF-010,label_cut,Tapchanger  Support Qty=2,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-011,label_view,Tapchanger  Support & Outer Rod Angle Rib  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-012,none,,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-013,label_cut,Turret Support Angle Qty: 4 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+12006E18M15-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-CF-015,label_view,Upper Pressing Beam  Stiffener Qty=4 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12006E18M15-TC-001,rect_from_library_size,,,5thx200x150,Accessory drawing BOM table
+12006E18M15-TC-002,cut_size,(3) Arrester Bracket Angle,,5thx120x1000,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12006E18M15-TC-003,rect_from_library_size,,,10thx570x80,Accessory drawing BOM table
+12006E18M15-TC-007,std_size_any,,,10thk x100x 100 L,Drawing BOM table
+12006E18M15-TC-010,view_size,,,5thk x635x 1155 L,Drawing BOM table
+12006E18M15-TN-009,std_size_any,,,5thk x355x 590 L,Drawing BOM table
+12006E18M15-TN-013,std_size_any,,,3thk x125x 200 L,Drawing BOM table
+12006E18M15-TN-015,std_size_any,,,3thk x134x 265 L,Drawing BOM table
+12006E18M15-TN-020,view_size,,,4thk x762x1484 L,Drawing BOM table
+12006E18M15-TN-021,view_size,,,10thk x90x 140 L,Drawing BOM table
+12006E18M15-TN-022,view_size,,,5thk x145x 600 L,Drawing BOM table
+12006E18M15-TN-023,view_size,,,5thk x34x 55 L,Drawing BOM table
+12006E18M15-TN-024,view_size,,,4thk x905x 1106 L,Drawing BOM table
+12006E18M15-TN-025,view_size,,"shape looks like a section/profile view, not a flat plate",2thk x50x 100 L,Drawing BOM table
+12006E18M15-TN-028,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+12006E18M15-TN-029,cut_size,,,5thx203x181,Std drawing DXF: DXF BOM table: Bushing Plate M.S 5x203x181 qty 1; 4 fixing studs M10x60 not cut; same size found in 5 old nests
+12007E15M13-CB-001,view_size,BOTTOM BACK  1 Pc.,,3thx690x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+12007E15M13-CB-002,view_size,FRONT COVER 1 Pc.,,3thx843.1x828.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 7 old nests"
+12007E15M13-CB-003,view_size,,,3thx750x260.8,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 7 old nests"
+12007E15M13-CB-004,view_size,,,3thx750x115.8,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+12007E15M13-CB-006,view_size,MAIN BODY,,3thx2186x403,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 3 old nests"
+12007E15M13-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+12007E15M13-CF-001,cut_size,(1) Base Foot Developed  View,,5x80x390,"Drawing BOM table (Complete Design PDF, core assembly table)"
+12007E15M13-CF-002,cut_size,(2) Core Clamp Bridge Developed  View,,5x120x374,"Drawing BOM table (Complete Design PDF, core assembly table)"
+12007E15M13-CF-003,label_view,HV & LV Pressing Beam Rod Rib QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+12007E15M13-CF-004,cut_size,"(4,5)HV/LV Upper Pressing Beam Developed View",,4x278x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+12007E15M13-CF-005,cut_size,(3)HV/LV Lower Pressing Beam Developed View,,4x259x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+12007E15M13-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam Developed View",,4x278x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+12007E15M13-CF-007,label_view,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+12007E15M13-CF-008,label_view,Upper HV/LV  Pressing Beam  Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+12007E15M13-TC-001,rect_from_library_size,,,5thx200x150,Accessory drawing BOM table
+12007E15M13-TC-002,cut_size,(1) Arrester Bracket Angle,,5thx120x600,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E15M13-TC-003,cut_size,(2) Arrester Bracket -2,,10thx570x80,Accessory drawing BOM table
+12007E15M13-TC-008,cut_size,(3) Inspection Cover,,5x210x170,Drawing BOM table
+12007E15M13-TC-009,cut_size,(2) Lifting Stiffener,,8x182x105,Drawing BOM table
+12007E15M13-TC-010,std_size,,,10thx100x100 (std accessory 045-00003D11-2),Drawing BOM table
+12007E15M13-TC-014,cut_size,,,5x630x1080,Drawing BOM table
+12007E15M13-TN-002,std_size,,,3thx100x50 (std accessory 049-00001D11),Drawing BOM table
+12007E15M13-TN-016,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+12007E15M13-TN-017,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+12007E15M13-TN-019,cut_size,(4) Tank Front Wall      Developed View,,4x1026x955,Drawing BOM table
+12007E15M13-TN-020,std_size_any,,,10x140x90,Drawing BOM table
+12007E15M13-TN-021,view_size,(10) Tank Stiffener,,5x50x550,Drawing BOM table
+12007E15M13-TN-022,cut_size,(3)Tank Base     Developed view,,3x708x1308,Drawing BOM table
+12007E15M13-TN-025,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+12007E15M13-TN-027,cut_size,(5) Cover side wall,,2thx178x196,Accessory drawing BOM table
+12007E15M13-TN-028,cut_size,(6) Top cover & front wall       (Un-bend View),,2thx552x550,Accessory drawing BOM table
+12007E15M13-TN-029,cut_size,(3) Fixing Angle suppport         (Unbend View),,4thx67x40,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E15M13-TN-031,cut_size,(1) Inner Angle suppport         (Unbend View),,2thx26x40,Accessory drawing BOM table
+12007E15M13-TN-032,cut_size,Bushing Plate,,5x325x645,Accessory drawing BOM table
+12007E15M13-TN-033,cut_size,Frame angle for long side,,5x120xlg645,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E15M13-TN-034,cut_size,Frame angle for short side,,5x120xlg235,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E17M15-CB-001,view_size,BOTTOM BACK  1 Pc.,,3thx690x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+12007E17M15-CB-002,view_size,FRONT COVER 1 Pc.,,3thx843.1x828.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 7 old nests"
+12007E17M15-CB-003,view_size,,,3thx750x260.8,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 7 old nests"
+12007E17M15-CB-004,view_size,,,3thx750x115.8,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+12007E17M15-CB-006,view_size,MAIN BODY,,3thx2186x403,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 3 old nests"
+12007E17M15-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+12007E17M15-CF-001,label_cut,(3)Base Foot,,5thx390x80 (from 12007E15M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 12007E15M13 (core assembly table)"
+12007E17M15-CF-002,label_cut,"(4,5)Core Clamp Bridge (2 PCs)",,5thx374x120 (from 12007E15M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 12007E15M13 (core assembly table)"
+12007E17M15-CF-003,label_cut,(2)HV/LV Lower Pressing Beam Developed View,,4thx950x259 (from 12007E15M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 12007E15M13 (core assembly table)"
+12007E17M15-CF-004,label_cut,(1)HV/LV Upper Pressing Beam Developed View,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12007E17M15-CF-005,label_cut,Lower Pressing Beam Stiffener Qty=6 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12007E17M15-CF-006,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12007E17M15-CF-007,label_cut,Upper Pressing Beam  Stiffener Qty=4 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+12007E17M15-TC-001,rect_from_library_size,,,5thx200x150,Accessory drawing BOM table
+12007E17M15-TC-002,cut_size,(1) Arrester Bracket Angle,,5thx120x600,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E17M15-TC-003,cut_size,(2) Arrester Bracket -2,,10thx570x80,Accessory drawing BOM table
+12007E17M15-TC-004,cut_size,Core Lifting Support,,8thk x110x 194 L,Drawing BOM table
+12007E17M15-TC-008,cut_size,Inspection Cover Window,,5thk x170x 210 L,Drawing BOM table
+12007E17M15-TC-009,cut_size,Lifting Lug Internal,,10thk x120x 140 L,Drawing BOM table
+12007E17M15-TC-014,cut_size,,,5thk x580x 1080 L,Drawing BOM table
+12007E17M15-TN-011,nest_outline,,"outline from actual nest (.nsds), bbox agrees with library size",3thk x125x 200 L,Drawing BOM table
+12007E17M15-TN-014,nest_outline,,"outline from actual nest (.nsds), bbox agrees with library size",3thk x134x 265 L,Drawing BOM table
+12007E17M15-TN-015,view_size,,,5thk x42x 212 L,Drawing BOM table
+12007E17M15-TN-019,view_size,,,4thk x692x1374 L,Drawing BOM table
+12007E17M15-TN-020,view_size,,,10thk x90x 140 L,Drawing BOM table
+12007E17M15-TN-021,view_size,,,5thk x145x 600 L,Drawing BOM table
+12007E17M15-TN-022,view_size,,,5thk x34x 55 L,Drawing BOM table
+12007E17M15-TN-023,view_size,,,4thk x925x 1026 L,Drawing BOM table
+12007E17M15-TN-024,view_size,,"shape looks like a section/profile view, not a flat plate",2thk x50x 100 L,Drawing BOM table
+12007E17M15-TN-027,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+12007E17M15-TN-029,cut_size,(5) Cover side wall,,2thx178x196,Accessory drawing BOM table
+12007E17M15-TN-030,cut_size,(6) Top cover & front wall       (Un-bend View),,2thx552x550,Accessory drawing BOM table
+12007E17M15-TN-031,cut_size,(3) Fixing Angle suppport         (Unbend View),,4thx67x40,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E17M15-TN-033,cut_size,(1) Inner Angle suppport         (Unbend View),,2thx26x40,Accessory drawing BOM table
+12007E17M15-TN-034,cut_size,Bushing Plate,,5x325x645,Accessory drawing BOM table
+12007E17M15-TN-035,cut_size,Frame angle for long side,,5x120xlg645,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12007E17M15-TN-036,cut_size,Frame angle for short side,,5x120xlg235,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12013E13M13-CB-001,view_size,,,3thx450x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+12013E13M13-CB-002,view_size,FRONT COVER 1 Pc.,,3thx783.1x588.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+12013E13M13-CB-003,view_size,,,3thx510x128.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+12013E13M13-CB-004,view_size,,,3thx510x172.9,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+12013E13M13-CB-006,view_size,MAIN BODY,,3thx1825.3x327.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+12013E13M13-CB-007,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+12013E13M13-TC-001,cut_size,(1) Arrester Bracket Angle,,5thx120x600,"Accessory drawing BOM table; flat size on drawing, no profile in ERP -> bent from sheet (Bodor)"
+12013E13M13-TC-002,rect_from_library_size,,,10thx570x80,Accessory drawing BOM table
+12013E13M13-TC-005,std_size_any,,,10thk x100x 100 L,Drawing BOM table
+12013E13M13-TC-009,view_size,,,5thk x575x 1060 L,Drawing BOM table
+12013E13M13-TN-011,std_size_any,,,0.337 3thk x125x 200 L,Drawing BOM table
+12013E13M13-TN-013,std_size_any,,,0.603 3thk x134x 265 L,Drawing BOM table
+12013E13M13-TN-018,cut_size,,,19.842 3thk x683x1346 L,Drawing BOM table
+12013E13M13-TN-019,view_size,,,0.907 16thk x90x 140 L,Drawing BOM table
+12013E13M13-TN-020,cut_size,,,3.323 5thk x145x 600 L,Drawing BOM table
+12013E13M13-TN-021,view_size,,,0.071 5thk x34x 55 L,Drawing BOM table
+12013E13M13-TN-022,cut_size,,,30.499 4thk x985x 1006 L,Drawing BOM table
+12013E13M13-TN-023,std_size_any,,,0.078 2thk x50x 100 L,Drawing BOM table
+12013E13M13-TN-026,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14002E13M13-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14002E13M13-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14002E13M13-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14002E13M13-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14002E13M13-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14002E13M13-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14002E13M13-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14002E13M13-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14002E13M13-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14002E13M13-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14002E13M13-CF-001,rect_from_library_size,,,5thx110x60,Drawing BOM table
+14002E13M13-TC-001,std_size_any,,,10x100x100,Drawing BOM table
+14002E13M13-TC-005,cut_size,,,5x700x1380,Drawing BOM table
+14002E13M13-TN-007,view_size,(23) HV ANGLE SUPPORT  SHORT SIDE DEVELOPED VIEW,,3thx114x556,Drawing BOM table
+14002E13M13-TN-011,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+14002E13M13-TN-013,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+14002E13M13-TN-018,cut_size,,,20x174x180,Drawing BOM table
+14002E13M13-TN-019,view_size,(20) TANK CORNER SHEET  FOR POCKET,,5thx100x1400,Drawing BOM table
+14002E13M13-TN-020,view_size,(21)TANK SIDE FIN   POCKET COVER-2,,5x45x394,Drawing BOM table
+14002E13M13-TN-021,cut_size,(19) TANK SKID SUPPORT,,5x100xL=1020,Drawing BOM table
+14002E13M13-TN-022,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14002E13M13-TN-024,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14002E17M18-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14002E17M18-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14002E17M18-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14002E17M18-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14002E17M18-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14002E17M18-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14002E17M18-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14002E17M18-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14002E17M18-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14002E17M18-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14002E17M18-CF-001,cut_size,(5) Base Foot Unbend View,,5thx110x450,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14002E17M18-CF-003,cut_size,"(1,2) HV/LV Upper Pressing Beam Unbend View",,5thx320x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14002E17M18-CF-004,cut_size,(3) HV/LV Lower Pressing Beam Unbend View,,5thx310x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14002E17M18-CF-006,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14002E17M18-CF-007,cut_size,"(1,2) HV/LV Upper Pressing Beam Unbend View",,5thx320x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14002E17M18-CF-008,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14002E17M18-CF-010,label_cut,Tapchanger  Support Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14002E17M18-CF-011,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14002E17M18-TC-001,std_size_any,,,10x100x100,Drawing BOM table
+14002E17M18-TC-005,cut_size,,,5x710x1400,Drawing BOM table
+14002E17M18-TN-001,nest_outline,,"outline from actual nest (.nsds), bbox agrees with library size",5x425xL=1000,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-007,view_size,(36) Corner Fin  Cover,,5thx28x223,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-014,cut_size,(23) HV ANGLE SUPPORT  SHORT SIDE DEVELOPED VIEW,,3thx114x556,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-018,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-021,cut_size,(9) S.S PLATE FOR MONOBLOCK,,5x200x590,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-026,cut_size,(4) TANK FRONT WALL (UNBEND VIEW),,5thx1220x2032,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-032,cut_size,,,5thx987x1306,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-033,cut_size,(40) Tank base short side wall,,5thx186xlg-618,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-036,cut_size,(19) TANK SKID SUPPORT,,5x100xL=1020,Drawing BOM table (Complete Design PDF)
+14002E17M18-TN-038,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14002E17M18-TN-041,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14003E16M17-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14003E16M17-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14003E16M17-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14003E16M17-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14003E16M17-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14003E16M17-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14003E16M17-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14003E16M17-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14003E16M17-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14003E16M17-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14003E16M17-CF-001,cut_size,(1) Base Foot Developed View,,5thx110x360,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14003E16M17-CF-003,cut_size,(3) HV/LV Lower Pressing Beam Developed View,,5thx257x1270,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14003E16M17-CF-004,cut_size,"(4,5) HV/LV Upper Pressing Beam Developed View",,5thx257x1270,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14003E16M17-CF-006,none,,,,058 drawing label (not in core assembly table); size not on drawing
+14003E16M17-CF-007,cut_size,"(4,5) HV/LV Upper Pressing Beam Developed View",,5thx257x1270,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14003E16M17-CF-008,label_view,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14003E16M17-CF-010,none,,,,058 drawing label (not in core assembly table); size not on drawing
+14003E16M17-CF-011,label_view,Tapchanger Support  Rib  Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14003E16M17-CF-012,none,,,,058 drawing label (not in core assembly table); size not on drawing
+14003E16M17-TC-002,std_size_any,,,10x100x100,Drawing BOM table
+14003E16M17-TC-005,cut_size,,,5x725x1430,Drawing BOM table
+14003E16M17-TN-002,cut_size,(39) BASE CHANNEL  OUTER SHORT SIDE  (UNBEND) VIEW,,8thx348x1132,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-012,cut_size,(12) FLAT SUPPORT FOR        PANEL ASSEMBLY,,10thx100x260,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-016,cut_size,(19) HV ANGLE SUPPORT    SHORT SIDE (UNBEND) VIEW,,3thx114xL556,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-022,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-025,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-026,cut_size,(13) S.S PLATE FOR MONOBLOCK,,5x210x650,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-029,rect_from_library_size,,,5thx836xL1541,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-032,view_size,(4) TANK FRONT WALL (UNBEND) VIEW,,5thx1394x1575,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-033,cut_size,(6) TANK SHORT SIDE WALL WITH      FIN POCKET-1 (UNBEND) VIEW,,5thx160x1400,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-034,cut_size,(5) TANK SHORT SIDE WALL WITH FIN POCKET -2 (UNBEND) VIEW,,5thx1116x1575,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-035,view_size,(24)TANK SIDE FIN        POCKET COVER,,5thx40xL451,Drawing BOM table (Complete Design PDF)
+14003E16M17-TN-038,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14003E16M17-TN-041,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14005E15M13-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14005E15M13-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14005E15M13-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14005E15M13-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14005E15M13-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14005E15M13-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14005E15M13-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14005E15M13-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14005E15M13-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14005E15M13-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14005E15M13-CF-003,cut_size,"(3,4) HV/LV Upper Pressing Beam Developed View",,5thx350x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E15M13-CF-004,cut_size,(5) HV/LV Lower Pressing Beam Developed View,,5thx300x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E15M13-CF-006,label_cut,Inner/Outer SupportingRod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14005E15M13-CF-007,cut_size,"(3,4) HV/LV Upper Pressing Beam Developed View",,5thx350x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E15M13-CF-008,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14005E15M13-CF-010,label_cut,Tapchanger  Support Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14005E15M13-CF-011,label_cut,Tapchanger  Support Stiffener  Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14005E15M13-CF-012,label_cut,(1)Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14005E15M13-TC-010,std_size_any,,,10x100x100,Drawing BOM table
+14005E15M13-TC-013,cut_size,"(7,8) Stiffener 1",,5x174x426,Drawing BOM table
+14005E15M13-TC-016,cut_size,,,8x720x1400,Drawing BOM table
+14005E15M13-TC-017,cut_size,,,8x387x723,Drawing BOM table
+14005E15M13-TN-002,cut_size,(5) BASE CHANNEL SHORT SIDE,,5x410xL=1010,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-009,cut_size,(29) Fin Filler Plate,,5thx50x377,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-012,cut_size,,,10thx100x250,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-015,cut_size,(31) HV ANGLE SUPPORT  SHORT SIDE DEVELOPED VIEW,,3thx114x556,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-022,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-024,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-025,view_size,(8) S.S PLATE FOR MONOBLOCK,,5x210x650,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-029,cut_size,(25) Tank Lifting  Lug HV Side,,16x174x180,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-032,rect_from_library_size,,,5thx916x1596,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-035,cut_size,(3) TANK LONG SIDE WALL,,5thx1400x1357,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-036,cut_size,,,5thx1029x1400,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-037,cut_size,(30) Tank side fin pocket cover,,5x44x364,Drawing BOM table (Complete Design PDF)
+14005E15M13-TN-041,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14005E15M13-TN-044,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14005E15M13-TN-046,cut_size,Inner angle support,,2thx31x40,Accessory drawing BOM table
+14005E15M13-TN-047,cut_size,,,2x965x744,Accessory drawing BOM table
+14005E15M13-TN-048,cut_size,,,2x281x507,Accessory drawing BOM table
+14005E18M15-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14005E18M15-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14005E18M15-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14005E18M15-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14005E18M15-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14005E18M15-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14005E18M15-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14005E18M15-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14005E18M15-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14005E18M15-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14005E18M15-CF-003,cut_size,"(3,4) HV/LV Upper Pressing Beam Developed View",,5thx340x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E18M15-CF-004,cut_size,(5) HV/LV Lower Pressing Beam Developed View,,5thx290x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E18M15-CF-005,label_cut,Inner/Outer SupportingRod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14005E18M15-CF-006,cut_size,"(3,4) HV/LV Upper Pressing Beam Developed View",,5thx340x1210,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14005E18M15-CF-007,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14005E18M15-CF-008,label_cut,Tapchanger  Support Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14005E18M15-CF-009,label_cut,(1)Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14005E18M15-TC-003,std_size_any,,,10x100x100,Drawing BOM table
+14005E18M15-TC-008,cut_size,,,8x725x1350,Drawing BOM table
+14005E18M15-TC-009,cut_size,Turret Plate,,10x280x616,Drawing BOM table
+14005E18M15-TN-007,cut_size,(31) HV ANGLE SUPPORT  SHORT SIDE DEVELOPED VIEW,,3thx114x556,Drawing BOM table
+14005E18M15-TN-011,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+14005E18M15-TN-013,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+14005E18M15-TN-017,std_size_any,,,16x174x180,Drawing BOM table
+14005E18M15-TN-019,cut_size,,,5thx1138x1400,Drawing BOM table
+14005E18M15-TN-020,cut_size,(42) Tank short side  wall with fin pocket,,5thx170x1400,Drawing BOM table
+14005E18M15-TN-021,cut_size,(30) Tank side fin pocket cover,,5x44x468,Drawing BOM table
+14005E18M15-TN-022,cut_size,(30) Tank side fin pocket cover,,5x44x467,Drawing BOM table
+14005E18M15-TN-025,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14005E18M15-TN-028,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14005E18M15-TN-029,std_size_any,,,2x50x102,Accessory drawing BOM table
+14005E18M15-TN-030,cut_size,(8) Cover Plate,,3x621x1046,Accessory drawing BOM table
+14005E18M15-TN-031,cut_size,(5) Cover Plate Fixing Support,,5x55x485,Accessory drawing BOM table
+14005E18M15-TN-033,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14005E18M15-TN-034,cut_size,(7) Side Plate 1,,3x283x1870,Accessory drawing BOM table
+14005E18M15-TN-035,cut_size,(6) Side Plate 2,,3x283x848,Accessory drawing BOM table
+14005E18M15-TN-036,view_size,,,10thx60x140,Accessory drawing BOM table
+14005E18M15-TN-037,std_size_any,,,2x50x102,Accessory drawing BOM table
+14005E18M15-TN-038,cut_size,(8) Cover Plate,,3x505x932,Accessory drawing BOM table
+14005E18M15-TN-039,cut_size,(5) Cover Plate Fixing Support,,5x55x369,Accessory drawing BOM table
+14005E18M15-TN-041,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14005E18M15-TN-042,cut_size,(7) Side Plate 1,,3x283x1524,Accessory drawing BOM table
+14005E18M15-TN-043,cut_size,(6) Side Plate 2,,3x283x734,Accessory drawing BOM table
+14005E18M15-TN-044,view_size,,,10thx60x140,Accessory drawing BOM table
+14006E15M16-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14006E15M16-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14006E15M16-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14006E15M16-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14006E15M16-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14006E15M16-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14006E15M16-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14006E15M16-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14006E15M16-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14006E15M16-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14006E15M16-CF-001,cut_size,(1) HV Pressing Beam Upper (Unbend View),,5thx407x1340,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14006E15M16-CF-002,cut_size,(03) HV/LV Lower Pressing Beam (Unbend View),,5thx365x1340,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14006E15M16-CF-004,label_cut,Inner/Outer Supporting Rod Rib QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14006E15M16-CF-005,label_cut,(2) LV Pressing Beam Upper (Unbend View),,5thx1260x330 (from 10004E13M14),058 drawing label (not in core assembly table); size not on drawing; size from similar model 10004E13M14 (core assembly table)
+14006E15M16-CF-006,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14006E15M16-CF-008,label_cut,Tapchanger Support  QTY=2,,,058 drawing label (not in core assembly table); size not on drawing
+14006E15M16-CF-009,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14006E15M16-TC-004,std_size_any,,,10thx100x100,Drawing BOM table
+14006E15M16-TC-006,cut_size,,,8x770x1470,Drawing BOM table
+14006E15M16-TC-007,cut_size,(9) Turret Plate Bottom,,10thx285x750,Drawing BOM table
+14006E15M16-TC-008,view_size,(2) Upper Stiffener-1,,10x50x820,Drawing BOM table
+14006E15M16-TC-009,view_size,(3) Upper Stiffener-2,,10x50x262,Drawing BOM table
+14006E15M16-TN-002,cut_size,(7) BASE CHANNEL  OUTER SHORT SIDE  (UNBEND) VIEW,,8thx263x1099,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-013,cut_size,(22) FLAT SUPPORT FOR        PANEL ASSEMBLY,,10thx100x250,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-017,cut_size,(20) HV ANGLE SUPPORT    SHORT SIDE (UNBEND) VIEW,,3thx114xL556,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-023,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-025,cut_size,(10) MONOBLOCK CLAMPING SUPPORT,,5thx30x50,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-028,cut_size,(14) S.S PLATE FOR MONOBLOCK,large cut-outs overlap smaller holes; hole set needs checking,5x270x755,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-030,std_size,,,16thx174x180 (std accessory 045-00007D11-3),Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-031,cut_size,,,5thx816xL1396,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-032,cut_size,,,5thx121x697,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-035,nest_outline,(4) TANK FRONT WALL (UNBEND) VIEW,"outline from actual nest (.nsds), bbox agrees with library size",5thx1406x1610,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-036,cut_size,(6) TANK SHORT SIDE WALL WITH      FIN POCKET-1 (UNBEND) VIEW,,5thx260x1500,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-037,cut_size,(5) TANK SHORT SIDE WALL WITH FIN POCKET -2 (UNBEND) VIEW,,5thx1186x1610,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-038,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL476,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-039,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL546,Drawing BOM table (Complete Design PDF)
+14006E15M16-TN-042,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E15M16-TN-045,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E15M16-TN-046,std_size_any,,,2x50x102,Accessory drawing BOM table
+14006E15M16-TN-047,cut_size,(8) Cover Plate,,3x469x1012,Accessory drawing BOM table
+14006E15M16-TN-048,cut_size,(5) Cover Plate Fixing Support,,5x55x340,Accessory drawing BOM table
+14006E15M16-TN-050,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14006E15M16-TN-051,cut_size,(7) Side Plate 1,,3x278x1532,Accessory drawing BOM table
+14006E15M16-TN-052,cut_size,(6) Side Plate 2,,3x278x814,Accessory drawing BOM table
+14006E15M16-TN-053,view_size,,,10thx60x140,Accessory drawing BOM table
+14006E16M16-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14006E16M16-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14006E16M16-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14006E16M16-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14006E16M16-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14006E16M16-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14006E16M16-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14006E16M16-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14006E16M16-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14006E16M16-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14006E16M16-CF-001,cut_size,(1) HV Pressing Beam Upper (Unbend View),,5thx396x1340,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14006E16M16-CF-002,cut_size,(03) HV/LV Lower Pressing Beam (Unbend View),,5thx355x1340,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14006E16M16-CF-004,label_cut,Inner/Outer Supporting Rod Rib QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14006E16M16-CF-005,label_cut,(2) LV Pressing Beam Upper (Unbend View),,5thx1260x330 (from 10004E13M14),058 drawing label (not in core assembly table); size not on drawing; size from similar model 10004E13M14 (core assembly table)
+14006E16M16-CF-006,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14006E16M16-CF-008,label_cut,Tapchanger Support  QTY=2,,,058 drawing label (not in core assembly table); size not on drawing
+14006E16M16-CF-009,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14006E16M16-TC-004,std_size_any,,,10thx100x100,Drawing BOM table
+14006E16M16-TC-006,cut_size,,,8x770x1470,Drawing BOM table
+14006E16M16-TC-007,cut_size,(9) Turret Plate Bottom,,10thx285x750,Drawing BOM table
+14006E16M16-TC-008,view_size,(2) Upper Stiffener-1,,10x50x820,Drawing BOM table
+14006E16M16-TC-009,view_size,(3) Upper Stiffener-2,,10x50x262,Drawing BOM table
+14006E16M16-TN-002,cut_size,(7) BASE CHANNEL  OUTER SHORT SIDE  (UNBEND) VIEW,,8thx263x1099,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-013,cut_size,(22) FLAT SUPPORT FOR        PANEL ASSEMBLY,,10thx100x250,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-017,cut_size,(20) HV ANGLE SUPPORT    SHORT SIDE (UNBEND) VIEW,,3thx114xL556,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-023,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-025,cut_size,(10) MONOBLOCK CLAMPING SUPPORT,,5thx30x50,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-028,cut_size,(14) S.S PLATE FOR MONOBLOCK,large cut-outs overlap smaller holes; hole set needs checking,5x270x755,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-030,std_size,,,16thx174x180 (std accessory 045-00007D11-3),Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-031,cut_size,,,5thx816xL1396,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-032,cut_size,,,5thx121x697,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-035,nest_outline,(4) TANK FRONT WALL (UNBEND) VIEW,"outline from actual nest (.nsds), bbox agrees with library size",5thx1406x1610,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-036,cut_size,(6) TANK SHORT SIDE WALL WITH      FIN POCKET-1 (UNBEND) VIEW,,5thx260x1500,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-037,cut_size,(5) TANK SHORT SIDE WALL WITH FIN POCKET -2 (UNBEND) VIEW,,5thx1186x1610,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-038,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL476,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-039,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL546,Drawing BOM table (Complete Design PDF)
+14006E16M16-TN-042,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E16M16-TN-045,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E16M16-TN-046,std_size_any,,,2x50x102,Accessory drawing BOM table
+14006E16M16-TN-048,cut_size,(8) Cover Plate,,3x469x1012,Accessory drawing BOM table
+14006E16M16-TN-050,cut_size,(5) Cover Plate Fixing Support,,5x55x340,Accessory drawing BOM table
+14006E16M16-TN-054,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14006E16M16-TN-056,cut_size,(7) Side Plate 1,,3x278x1532,Accessory drawing BOM table
+14006E16M16-TN-058,cut_size,(6) Side Plate 2,,3x278x814,Accessory drawing BOM table
+14006E16M16-TN-060,view_size,,,10thx60x140,Accessory drawing BOM table
+14006E17M17-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14006E17M17-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14006E17M17-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14006E17M17-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14006E17M17-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14006E17M17-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14006E17M17-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14006E17M17-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14006E17M17-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14006E17M17-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14006E17M17-CF-001,label_view,(04) Core Clamp Bridge,"folded/assembled view, flat (developed) pattern not found",5thx595x170 (from 10004E13M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10004E13M14 (core assembly table)"
+14006E17M17-CF-002,label_cut,(1) HV Pressing Beam Upper (Unbend View),,5thx1340x407 (from 14006E15M16),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14006E15M16 (core assembly table)"
+14006E17M17-CF-003,label_cut,(03) HV/LV Lower Pressing Beam (Unbend View),,5thx1340x365 (from 14006E15M16),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14006E15M16 (core assembly table)"
+14006E17M17-CF-005,label_cut,Inner/Outer Supporting Rod Rib QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E17M17-CF-006,label_cut,(2) LV Pressing Beam Upper (Unbend View),,5thx1260x330 (from 10004E13M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10004E13M14 (core assembly table)"
+14006E17M17-CF-007,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E17M17-CF-009,label_cut,Tapchanger Support  QTY=2,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E17M17-CF-010,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E17M17-TC-004,std_size_any,,,10thx100x100,Drawing BOM table
+14006E17M17-TC-007,cut_size,,,8x770x1470,Drawing BOM table
+14006E17M17-TC-008,cut_size,(10) Turret Plate Bottom,,10thx285x750,Drawing BOM table
+14006E17M17-TN-002,cut_size,(7) BASE CHANNEL  OUTER SHORT SIDE  (UNBEND) VIEW,,8thx263x1099,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-013,cut_size,(22) FLAT SUPPORT FOR        PANEL ASSEMBLY,,10thx100x260,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-017,cut_size,(20) HV ANGLE SUPPORT    SHORT SIDE (UNBEND) VIEW,,3thx114xL556,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-023,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-025,cut_size,(10) MONOBLOCK CLAMPING SUPPORT,,5thx30x50,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-027,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-028,cut_size,(14) S.S PLATE FOR MONOBLOCK,large cut-outs overlap smaller holes; hole set needs checking,5x270x755,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-030,std_size,,,16thx174x180 (std accessory 045-00007D11-3),Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-031,cut_size,,,5thx816xL1396,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-032,cut_size,,,5thx121x697,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-035,view_size_nodim,(4) TANK FRONT WALL (UNBEND) VIEW,,5thx1406x1610,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-036,cut_size,(6) TANK SHORT SIDE WALL WITH      FIN POCKET-1 (UNBEND) VIEW,,5thx260x1500,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-037,cut_size,(5) TANK SHORT SIDE WALL WITH FIN POCKET -2 (UNBEND) VIEW,,5thx1186x1610,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-038,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL476,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-039,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL546,Drawing BOM table (Complete Design PDF)
+14006E17M17-TN-042,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E17M17-TN-045,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E17M17-TN-046,std_size_any,,,2x50x102,Accessory drawing BOM table
+14006E17M17-TN-047,cut_size,(8) Cover Plate,,3x469x1012,Accessory drawing BOM table
+14006E17M17-TN-048,cut_size,(5) Cover Plate Fixing Support,,5x55x340,Accessory drawing BOM table
+14006E17M17-TN-050,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14006E17M17-TN-051,cut_size,(7) Side Plate 1,,3x278x1532,Accessory drawing BOM table
+14006E17M17-TN-052,cut_size,(6) Side Plate 2,,3x278x814,Accessory drawing BOM table
+14006E17M17-TN-053,view_size,,,10thx60x140,Accessory drawing BOM table
+14006E19M17-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14006E19M17-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14006E19M17-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14006E19M17-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14006E19M17-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14006E19M17-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14006E19M17-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14006E19M17-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14006E19M17-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14006E19M17-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14006E19M17-CF-001,label_view,(04) Core Clamp Bridge,"folded/assembled view, flat (developed) pattern not found",5thx595x170 (from 10004E13M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10004E13M14 (core assembly table)"
+14006E19M17-CF-002,label_cut,(1) HV Pressing Beam Upper (Unbend View),,5thx1340x407 (from 14006E15M16),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14006E15M16 (core assembly table)"
+14006E19M17-CF-003,label_cut,(03) HV/LV Lower Pressing Beam (Unbend View),,5thx1340x365 (from 14006E15M16),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14006E15M16 (core assembly table)"
+14006E19M17-CF-005,label_cut,Inner/Outer Supporting Rod Rib QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E19M17-CF-006,label_cut,(2) LV Pressing Beam Upper (Unbend View),,5thx1260x330 (from 10004E13M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10004E13M14 (core assembly table)"
+14006E19M17-CF-007,label_cut,Lower Pressing Beam     Stiffener Qty=10,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E19M17-CF-009,label_cut,Tapchanger Support  QTY=2,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E19M17-CF-010,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+14006E19M17-TC-004,std_size_any,,,10thx100x100,Drawing BOM table
+14006E19M17-TC-007,cut_size,,,8x770x1470,Drawing BOM table
+14006E19M17-TC-008,cut_size,(10) Turret Plate Bottom,,10thx285x750,Drawing BOM table
+14006E19M17-TN-002,cut_size,(7) BASE CHANNEL  OUTER SHORT SIDE  (UNBEND) VIEW,,8thx263x1099,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-013,cut_size,(22) FLAT SUPPORT FOR        PANEL ASSEMBLY,,10thx100x260,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-017,cut_size,(20) HV ANGLE SUPPORT    SHORT SIDE (UNBEND) VIEW,,3thx114xL556,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-023,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-025,cut_size,(10) MONOBLOCK CLAMPING SUPPORT,,5thx30x50,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-027,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-028,cut_size,(14) S.S PLATE FOR MONOBLOCK,large cut-outs overlap smaller holes; hole set needs checking,5x270x755,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-030,std_size,,,16thx174x180 (std accessory 045-00007D11-3),Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-031,cut_size,,,5thx816xL1396,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-032,cut_size,,,5thx121x697,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-035,view_size_nodim,(4) TANK FRONT WALL (UNBEND) VIEW,,5thx1406x1610,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-036,cut_size,(6) TANK SHORT SIDE WALL WITH      FIN POCKET-1 (UNBEND) VIEW,,5thx260x1500,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-037,cut_size,(5) TANK SHORT SIDE WALL WITH FIN POCKET -2 (UNBEND) VIEW,,5thx1186x1610,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-038,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL476,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-039,view_size,(23)TANK SIDE FIN        POCKET COVER,,5thx40xL546,Drawing BOM table (Complete Design PDF)
+14006E19M17-TN-042,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E19M17-TN-045,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14006E19M17-TN-046,std_size_any,,,2x50x102,Accessory drawing BOM table
+14006E19M17-TN-047,cut_size,(8) Cover Plate,,3x469x1012,Accessory drawing BOM table
+14006E19M17-TN-048,cut_size,(5) Cover Plate Fixing Support,,5x55x340,Accessory drawing BOM table
+14006E19M17-TN-050,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14006E19M17-TN-051,cut_size,(7) Side Plate 1,,3x278x1532,Accessory drawing BOM table
+14006E19M17-TN-052,cut_size,(6) Side Plate 2,,3x278x814,Accessory drawing BOM table
+14006E19M17-TN-053,view_size,,,10thx60x140,Accessory drawing BOM table
+14007E14M13-CB-001,view_size,(8) Back Cover,,3thx524x432,Accessory drawing BOM table
+14007E14M13-CB-002,view_size,Front Cover,,3thx666x1580,Accessory drawing BOM table
+14007E14M13-CB-003,view_size,,,3thx202x588,Accessory drawing BOM table
+14007E14M13-CB-004,view_size,,,3thx83x588,Accessory drawing BOM table
+14007E14M13-CB-005,view_size,,,3thx47x239,Accessory drawing BOM table
+14007E14M13-CB-006,view_size,,,1thx320x320,Accessory drawing BOM table
+14007E14M13-CB-007,view_size,,,5thx40x50,Accessory drawing BOM table
+14007E14M13-CB-008,view_size,(11) Main Sheet Cable Box  Developed View(3x1172x1490) Qty= 01,,3thx1172x1490,Accessory drawing BOM table
+14007E14M13-CB-010,view_size,,,3thx291x590,Accessory drawing BOM table
+14007E14M13-CB-011,view_size,,,3thx50x588,Accessory drawing BOM table
+14007E14M13-CF-001,cut_size,(1)Base Foot,,5x100x430,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14007E14M13-CF-003,cut_size,"(4,5)HV/LV Upper Pressing Beam Developed View",,5x290x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14007E14M13-CF-004,cut_size,(3)HV/LV Lower Pressing Beam Developed View,,5x265x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14007E14M13-CF-005,label_cut,Inner/Outer SupportingRod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+14007E14M13-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam Developed View",,5x290x1060,"Drawing BOM table (Complete Design PDF, core assembly table)"
+14007E14M13-CF-007,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+14007E14M13-CF-008,label_cut,Tapchanger  Support Qty=2,,,058 drawing label (not in core assembly table); size not on drawing
+14007E14M13-CF-009,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+14007E14M13-TC-009,std_size_any,,,0.54 10x100x100,Drawing BOM table
+14007E14M13-TC-012,cut_size,"(7,8) Stiffener 1",,1.50 5x175x387,Drawing BOM table
+14007E14M13-TC-017,cut_size,,,45.75 8x635x1220,Drawing BOM table
+14007E14M13-TC-018,cut_size,,,17.57 8x387x723,Drawing BOM table
+14007E14M13-TN-001,cut_size,(23) BASE CHANNEL SHORT  SIDE,,5x580xL=896,Drawing BOM table
+14007E14M13-TN-017,cut_size,(37) Tank Fin Pocket Wall,,5thx170x1000,Drawing BOM table
+14007E14M13-TN-018,std_size_any,,,16x174x180,Drawing BOM table
+14007E14M13-TN-020,cut_size,(20) TANK SIDE FIN  POCKET COVER,,5x39x278,Drawing BOM table
+14007E14M13-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 230x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14007E14M13-TN-026,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+14007E14M13-TN-027,std_size_any,,,2x50x102,Accessory drawing BOM table
+14007E14M13-TN-028,cut_size,(8) Cover Plate,,3x621x1046,Accessory drawing BOM table
+14007E14M13-TN-029,cut_size,(5) Cover Plate Fixing Support,,5x55x485,Accessory drawing BOM table
+14007E14M13-TN-031,cut_size,(1)Inner Angle Support,,2thx26x50,Accessory drawing BOM table
+14007E14M13-TN-032,cut_size,(7) Side Plate 1,,3x283x1870,Accessory drawing BOM table
+14007E14M13-TN-033,cut_size,(6) Side Plate 2,,3x283x848,Accessory drawing BOM table
+14007E14M13-TN-034,view_size,,,10thx60x140,Accessory drawing BOM table
+40014E14M13-TC-001,cut_size,,,5x140x640,Drawing BOM table
+40014E14M13-TC-002,view_size,Core Lifting Support,,10thk x120x 208 L,Drawing BOM table
+40014E14M13-TC-006,cut_size,Lifting Lug Internal,,8thk x120x 140 L,Drawing BOM table
+40014E14M13-TC-008,rect_from_library_size,,,10x50x1036,Drawing BOM table
+40014E14M13-TC-009,view_size,,,3thk x15x 93 L,Drawing BOM table
+40014E14M13-TC-010,std_size_any,,,2 thx 40 x 87,Drawing BOM table
+40014E14M13-TC-012,cut_size,,,5thk x705x 1370 L,Drawing BOM table
+40014E14M13-TN-008,std_size_any,,,3thk x250x 200 L,Drawing BOM table
+40014E14M13-TN-010,std_size_any,,,3thk x134x 265 L,Drawing BOM table
+40014E14M13-TN-011,cut_size,,,5thk x60x 192 L,Drawing BOM table
+40014E14M13-TN-014,cut_size,,,5thk x74x 125 L,Drawing BOM table
+40014E14M13-TN-015,cut_size,,,5thk x74x 125 L,Drawing BOM table
+40014E14M13-TN-016,cut_size,,,5thk x957x1252 L,Drawing BOM table
+40014E14M13-TN-017,cut_size,,,5thk x196x 589 L,Drawing BOM table
+40014E14M13-TN-018,cut_size,,,5thk x196x 589 L,Drawing BOM table
+40014E14M13-TN-019,std_size_any,,,16thk x90x 140 L,Drawing BOM table
+40014E14M13-TN-020,cut_size,,,5thk x250x 890 L,Drawing BOM table
+40014E14M13-TN-021,cut_size,,,5thk x59x 119 L,Drawing BOM table
+40014E14M13-TN-022,pdf_dimensions,,explicit dimensions on standard drawing: 138x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40014E14M13-TN-025,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40014E15M14-CF-001,label_view,(3)Base Foot,"folded/assembled view, flat (developed) pattern not found",5thx405x100 (from 10017E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10017E11M11 (core assembly table)"
+40014E15M14-CF-002,label_view,(6) Core Clamp Bridge (2 PCs ),"folded/assembled view, flat (developed) pattern not found",5thx215x110 (from 64025E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 64025E11M11 (core assembly table)"
+40014E15M14-CF-003,label_view,(1)HV/LV Upper Pressing Beam Developed View,,5thx1060x330 (from 10017E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10017E11M11 (core assembly table)"
+40014E15M14-CF-004,label_view,(2)HV/LV Lower Pressing Beam Developed View,,5thx1060x295 (from 10017E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10017E11M11 (core assembly table)"
+40014E15M14-CF-005,none,,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-006,label_view,(1)HV/LV Upper Pressing Beam Developed View,,5thx1060x330 (from 10017E11M11),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 10017E11M11 (core assembly table)"
+40014E15M14-CF-007,label_cut,Lower Pressing Beam Stiffener Qty=10  PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-008,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-010,label_cut,Tapchanger  Support Qty=2,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-011,none,,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-012,none,,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-CF-015,label_view,Upper Pressing Beam  Stiffener Qty=4 PCs,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+40014E15M14-TC-001,cut_size,,,5x140x640,Drawing BOM table
+40014E15M14-TC-002,rect_from_library_size,,,10thk x120x 208 L,Drawing BOM table
+40014E15M14-TC-006,cut_size,Lifting Lug Internal,,8thk x120x 140 L,Drawing BOM table
+40014E15M14-TC-008,rect_from_library_size,,,10x50x1036,Drawing BOM table
+40014E15M14-TC-009,view_size,,,3thk x15x 93 L,Drawing BOM table
+40014E15M14-TC-010,std_size_any,,,2 thx 40 x 87,Drawing BOM table
+40014E15M14-TC-012,cut_size,,,5thk x680x 1370 L,Drawing BOM table
+40014E15M14-TN-008,std_size_any,,,3thk x250x 200 L,Drawing BOM table
+40014E15M14-TN-010,std_size_any,,,3thk x134x 265 L,Drawing BOM table
+40014E15M14-TN-011,cut_size,,,5thk x48x 154 L,Drawing BOM table
+40014E15M14-TN-014,cut_size,,,5thk x74x 125 L,Drawing BOM table
+40014E15M14-TN-015,cut_size,,,5thk x74x 125 L,Drawing BOM table
+40014E15M14-TN-016,cut_size,,,5thk x912x1252 L,Drawing BOM table
+40014E15M14-TN-017,cut_size,,,5thk x186x 564 L,Drawing BOM table
+40014E15M14-TN-018,cut_size,,,5thk x186x 564 L,Drawing BOM table
+40014E15M14-TN-019,std_size_any,,,16thk x90x 140 L,Drawing BOM table
+40014E15M14-TN-020,cut_size,,,5thk x250x 890 L,Drawing BOM table
+40014E15M14-TN-021,cut_size,,,5thk x59x 119 L,Drawing BOM table
+40014E15M14-TN-022,pdf_dimensions,,explicit dimensions on standard drawing: 138x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40014E15M14-TN-025,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40015E11M11-CF-001,std_size_any,,,16x100x100,Drawing BOM table
+40015E11M11-TC-005,std_size_any,,,10x100x100,Drawing BOM table
+40015E11M11-TC-006,cut_size,,,5x170x630,Drawing BOM table
+40015E11M11-TC-008,rect_from_library_size,,,5x45x1186,Drawing BOM table
+40015E11M11-TC-009,view_size,,,5x45x420,Drawing BOM table
+40015E11M11-TC-010,rect_from_library_size,,,3thx93x15,Drawing BOM table
+40015E11M11-TC-011,std_size_any,,,2 thx 40 x 87,Drawing BOM table
+40015E11M11-TC-013,rect_from_library_size,,,5thx806x1506,Drawing BOM table
+40015E11M11-TN-001,std_size_any,,,2thx200x250,Drawing BOM table
+40015E11M11-TN-006,std_size_any,,,5thx40x50,Drawing BOM table
+40015E11M11-TN-007,view_size,,,5thx156x900,Drawing BOM table
+40015E11M11-TN-008,view_size,,,5 x 45 x 288,Drawing BOM table
+40015E11M11-TN-011,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+40015E11M11-TN-015,cut_size,,,5thx 946 x 1336,Drawing BOM table
+40015E11M11-TN-018,cut_size,,,5x155x636,Drawing BOM table
+40015E11M11-TN-019,cut_size,,,5x155x636,Drawing BOM table
+40015E11M11-TN-024,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40019E11M11-CF-001,cut_size,(1)Base Foot Developed View,,8x108x520,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40019E11M11-CF-003,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x350x1370,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40019E11M11-CF-005,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x350x1370,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40019E11M11-CF-006,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-CF-008,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-CF-010,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-CF-011,none,,,,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-CF-012,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-CF-013,label_cut,Upper HV/LV Pressing  Beam Stiffener 2 Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+40019E11M11-TC-004,cut_size,(7) Lifting Lug,,16x160x120,Drawing BOM table
+40019E11M11-TC-005,cut_size,(12) Lug Stiffener,,8x180x417,Drawing BOM table
+40019E11M11-TC-006,cut_size,(10) Non Magnetic Plate,,5x200x720,Drawing BOM table
+40019E11M11-TC-009,cut_size,(10) Tapchanger Support 1,,5x50x70,Drawing BOM table
+40019E11M11-TC-010,cut_size,,,5x50x102,Drawing BOM table
+40019E11M11-TC-011,cut_size,,,5x132x40,Drawing BOM table
+40019E11M11-TC-012,std_size_any,,,2 thx 40 x 87,Drawing BOM table
+40019E11M11-TC-014,cut_size,,,8x830x1530,Drawing BOM table
+40019E11M11-TN-005,view_size,,,5x47x361,Drawing BOM table
+40019E11M11-TN-006,view_size,,,5x47x361,Drawing BOM table
+40019E11M11-TN-007,cut_size,,,5x138x1220,Drawing BOM table
+40019E11M11-TN-008,cut_size,,,5x138x1220,Drawing BOM table
+40019E11M11-TN-012,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+40019E11M11-TN-013,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+40019E11M11-TN-016,cut_size,(5)Tank Base Channel Qty=2,,8thx238x1050,Drawing BOM table
+40019E11M11-TN-017,rect_from_library_size,,,8 x 930 x 1630,Drawing BOM table
+40019E11M11-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40020E11M11-CF-002,label_cut,(24) Busbar Clamping Piece,,,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-004,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,8x396x1440,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40020E11M11-CF-005,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,8x373x1440,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40020E11M11-CF-007,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,8x396x1440,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40020E11M11-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-010,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-012,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-013,none,,,,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-CF-015,label_cut,Upper HV/LV Pressing  Beam Stiffener 2 Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+40020E11M11-TC-004,cut_size,(8) Lifting Lug,,16x160x120,Drawing BOM table
+40020E11M11-TC-005,cut_size,(13) Lug Stiffener,,8x183x414,Drawing BOM table
+40020E11M11-TC-006,cut_size,(10) Non Magnetic Plate,,5x250x830,Drawing BOM table
+40020E11M11-TC-009,rect_from_library_size,,,3thx93x15,Drawing BOM table
+40020E11M11-TC-010,cut_size,(11) Tapchanger Support 1,,5x50x70,Drawing BOM table
+40020E11M11-TC-011,cut_size,,,5x50x102,Drawing BOM table
+40020E11M11-TC-012,cut_size,,,5x132x40,Drawing BOM table
+40020E11M11-TC-013,std_size_any,,,2 thx 40 x 87,Drawing BOM table
+40020E11M11-TC-015,cut_size,,,8x920x1660,Drawing BOM table
+40020E11M11-TN-005,view_size,,,5x44x424,Drawing BOM table
+40020E11M11-TN-006,view_size,,,5x44x424,Drawing BOM table
+40020E11M11-TN-007,cut_size,,,5x140x1220,Drawing BOM table
+40020E11M11-TN-008,cut_size,,,5x140x1220,Drawing BOM table
+40020E11M11-TN-012,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+40020E11M11-TN-013,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+40020E11M11-TN-016,cut_size,(5)Tank Base Channel Qty=2,,8thx238x1150,Drawing BOM table
+40020E11M11-TN-017,cut_size,(3) Tank Base Plate,,8 x 1024 x 1484,Drawing BOM table
+40020E11M11-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+40021E11M11-CF-001,rect_from_library_size,,,5thx120x420,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40021E11M11-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx310x1020,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40021E11M11-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx295x1020,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40021E11M11-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+40021E11M11-CF-005,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx310x1020,"Drawing BOM table (Complete Design PDF, core assembly table)"
+40021E11M11-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+40021E11M11-CF-007,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+40021E11M11-TC-004,cut_size,(8) Lug Stiffener,,1.16 10x140x105,Drawing BOM table
+40021E11M11-TC-005,cut_size,,,2.02 5thx110x525,Drawing BOM table
+40021E11M11-TC-007,cut_size,(9) Stiffener,,1.23 8x187x105,Drawing BOM table
+40021E11M11-TC-009,cut_size,(2) Support for serial no.,,0.03 3thx93x15,Drawing BOM table
+40021E11M11-TC-010,std_size_any,,,0.05 2 thx 40 x 87,Drawing BOM table
+40021E11M11-TC-012,cut_size,Top plate,,26.26 5thx630x1180,Drawing BOM table
+40021E11M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+40021E11M11-TN-004,cut_size,(11) Fin Filler Plate,,4thx46x176,Drawing BOM table
+40021E11M11-TN-010,std_size_any,,,10x90x140,Drawing BOM table
+40021E11M11-TN-012,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+40021E11M11-TN-014,cut_size,,,4x864x1064,Drawing BOM table
+40021E11M11-TN-017,cut_size,(4) Tank Lower Short Side Wall,,4x176x516,Drawing BOM table
+40021E11M11-TN-020,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44001E12M12-CF-001,label_cut,(1) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E12M12-CF-002,label_view,"(3,4)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E12M12-CF-003,label_cut,(5) HV/LV Lower Pressing Beam (Developed View),,5thx1060x265 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44001E12M12-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E12M12-CF-005,label_view,"(3,4)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E12M12-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E12M12-CF-007,label_cut,Upper HV/LV Pressing     Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E12M12-CF-008,label_cut,(2) Upper Supporting Rod Angle,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+44001E12M12-TC-003,cut_size,(7) Lifting Stiffener,,0.78 5thx105x198,Drawing BOM table
+44001E12M12-TC-006,cut_size,,,17.61 5x440x1030,Drawing BOM table
+44001E12M12-TC-007,cut_size,(6) Upper supporting plate,,0.56 10x155x105,Drawing BOM table
+44001E12M12-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44001E12M12-TN-009,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44001E12M12-TN-011,cut_size,,,4x720x1670,Drawing BOM table
+44001E12M12-TN-012,cut_size,(2) Tank Base      Developed view,,3x960x483,Drawing BOM table
+44001E12M12-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44001E15M11-CF-001,label_cut,(1) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E15M11-CF-002,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E15M11-CF-003,label_cut,(5) HV/LV Lower Pressing Beam (Developed View),,5thx1060x265 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44001E15M11-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E15M11-CF-005,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44001E15M11-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E15M11-CF-007,label_cut,Upper HV/LV Pressing     Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44001E15M11-CF-008,label_cut,(2) Upper Supporting Rod Angle,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+44001E15M11-TC-003,cut_size,(6) Lifting Stiffener,,0.34 5thx105x212,Drawing BOM table
+44001E15M11-TC-006,cut_size,,,16.92 5x440x990,Drawing BOM table
+44001E15M11-TC-007,cut_size,(7) Upper supporting plate,,0.56 10x155x105,Drawing BOM table
+44001E15M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44001E15M11-TN-009,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44001E15M11-TN-011,cut_size,,,4x720xL=1640,Drawing BOM table
+44001E15M11-TN-012,cut_size,(2) Tank Base      Developed view,,3x920x483,Drawing BOM table
+44001E15M11-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44002E11M11-CF-001,label_cut,(3) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E11M11-CF-002,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E11M11-CF-003,label_cut,(6) HV/LV Lower Pressing Beam (Developed View),,5thx950x263 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E11M11-CF-004,angle_development,Inner Supporting Rod Angle QTY=4,legs 65.0x65.0 t6.0 length 110.0; blank W=a+b-1.6t; holes not captured,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+44002E11M11-CF-005,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E11M11-CF-006,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E11M11-CF-007,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E11M11-CF-008,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x65.0 t6.0 length 50.0; blank W=a+b-1.6t; holes not captured,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+44002E11M11-CF-009,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E11M11-TC-003,cut_size,(7)Lifting stiffener,,5thx105x203,Drawing BOM table
+44002E11M11-TC-006,cut_size,,,5x485x1090,Drawing BOM table
+44002E11M11-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44002E11M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44002E11M11-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44002E11M11-TN-011,cut_size,(2)Tank Base     Developed view,,3x631x1008,Drawing BOM table
+44002E11M11-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,3x820x435,Drawing BOM table
+44002E11M11-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,3x820x435,Drawing BOM table
+44002E11M11-TN-017,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44002E13M12-CF-001,cut_size,(3) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E13M12-CF-002,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E13M12-CF-003,label_cut,(6) HV/LV Lower Pressing Beam (Developed View),,5thx950x263 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E13M12-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E13M12-CF-005,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E13M12-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E13M12-CF-007,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E13M12-TC-003,cut_size,(7)Lifting stiffener,,0.74 5thx105x188,Drawing BOM table
+44002E13M12-TC-006,cut_size,,,21.53 5x550x1040,Drawing BOM table
+44002E13M12-TC-007,cut_size,(6)Upper supporting  plate,,0.56 10x155x105,Drawing BOM table
+44002E13M12-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44002E13M12-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44002E13M12-TN-011,cut_size,(2)Tank Base     Developed view,,3x696x958,Drawing BOM table
+44002E13M12-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,3x720x500,Drawing BOM table
+44002E13M12-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,3x720x500,Drawing BOM table
+44002E13M12-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44002E14M13-CF-001,cut_size,(3) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E14M13-CF-002,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E14M13-CF-003,label_cut,(6) HV/LV Lower Pressing Beam (Developed View),,5thx950x263 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E14M13-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E14M13-CF-005,label_view,"(4,5)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+44002E14M13-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E14M13-CF-007,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44002E14M13-TC-003,cut_size,(7)Lifting stiffener,,5thx105x288,Drawing BOM table
+44002E14M13-TC-006,cut_size,,,5x550x1040,Drawing BOM table
+44002E14M13-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44002E14M13-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44002E14M13-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44002E14M13-TN-011,cut_size,(2)Tank Base     Developed view,,3x696x958,Drawing BOM table
+44002E14M13-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,3x820x500,Drawing BOM table
+44002E14M13-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,3x820x500,Drawing BOM table
+44002E14M13-TN-017,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44002E17M14-CF-001,cut_size,(3) Base Foot Developed View,,5thx100x350,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E17M14-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E17M14-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx263x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E17M14-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44002E17M14-CF-005,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E17M14-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44002E17M14-CF-007,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44002E17M14-TC-003,cut_size,(7)Lifting stiffener,,0.64 5thx105x168,Drawing BOM table
+44002E17M14-TC-006,cut_size,,,20.65 5x495x1110,Drawing BOM table
+44002E17M14-TC-007,cut_size,(6)Upper supporting  plate,,0.56 10x155x105,Drawing BOM table
+44002E17M14-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44002E17M14-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44002E17M14-TN-011,cut_size,(2)Tank Base     Developed view,,3x811x1028,Drawing BOM table
+44002E17M14-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,3x805x465,Drawing BOM table
+44002E17M14-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,3x805x465,Drawing BOM table
+44002E17M14-TN-017,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44002E18M14-CF-001,cut_size,(3) Base Foot Developed View,,5thx100x350,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E18M14-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx265x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E18M14-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx250x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E18M14-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44002E18M14-CF-005,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx265x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44002E18M14-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44002E18M14-CF-007,label_cut,Upper HV/LV Pressing      Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44002E18M14-TC-003,cut_size,(7)Lifting stiffener,,0.64 5thx105x168,Drawing BOM table
+44002E18M14-TC-006,cut_size,,,20.65 5x495x1110,Drawing BOM table
+44002E18M14-TC-007,cut_size,(6)Upper supporting  plate,,0.56 10x155x105,Drawing BOM table
+44002E18M14-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44002E18M14-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44002E18M14-TN-011,cut_size,(2)Tank Base     Developed view,,3x811x1028,Drawing BOM table
+44002E18M14-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,3x805x465,Drawing BOM table
+44002E18M14-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,3x805x465,Drawing BOM table
+44002E18M14-TN-017,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44003E11M11-CF-001,cut_size,(3) Base Foot Developed View,,5thx110x390,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E11M11-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx265x930,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E11M11-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx250x930,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E11M11-CF-004,angle_development,Inner Supporting Rod Angle QTY=4,legs 65.0x65.0 t6.0 length 110.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E11M11-CF-005,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44003E11M11-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx265x930,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E11M11-CF-007,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44003E11M11-CF-008,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x65.0 t6.0 length 50.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E11M11-CF-009,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44003E11M11-TC-003,cut_size,(7)Lifting stiffener,,5thx105x233,Drawing BOM table
+44003E11M11-TC-006,cut_size,,,5x560x1070,Drawing BOM table
+44003E11M11-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44003E11M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44003E11M11-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44003E11M11-TN-011,cut_size,(2)Tank Base     Developed view,,4x715x1000,Drawing BOM table
+44003E11M11-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,4x820x516,Drawing BOM table
+44003E11M11-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,4x820x516,Drawing BOM table
+44003E11M11-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44003E12M12-CF-001,cut_size,(3) Base Foot Developed View,,5thx110x390,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E12M12-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx275x960,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E12M12-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx260x960,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E12M12-CF-004,angle_development,Inner Supporting Rod Angle QTY=4,legs 65.0x65.0 t6.0 length 110.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E12M12-CF-005,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44003E12M12-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx275x960,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E12M12-CF-007,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44003E12M12-CF-008,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x65.0 t6.0 length 50.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E12M12-CF-009,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44003E12M12-TC-003,cut_size,(7)Lifting stiffener,,5thx105x243,Drawing BOM table
+44003E12M12-TC-006,cut_size,,,5x575x1100,Drawing BOM table
+44003E12M12-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44003E12M12-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44003E12M12-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44003E12M12-TN-011,cut_size,(2)Tank Base     Developed view,,4x730x1030,Drawing BOM table
+44003E12M12-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,4x820x521,Drawing BOM table
+44003E12M12-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,4x820x521,Drawing BOM table
+44003E12M12-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44003E19M13-CF-001,cut_size,(3) Base Foot Developed View,,5thx100x330,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M13-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M13-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx263x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M13-CF-004,angle_development,Inner Supporting Rod Angle QTY=4,legs 65.0x65.0 t6.0 length 110.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E19M13-CF-005,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M13-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M13-CF-007,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M13-CF-008,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x65.0 t6.0 length 50.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E19M13-CF-009,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M13-TC-003,cut_size,(7)Lifting stiffener,,5thx105x227,Drawing BOM table
+44003E19M13-TC-006,cut_size,,,5x495x1140,Drawing BOM table
+44003E19M13-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44003E19M13-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44003E19M13-TN-007,cut_size,(7) Fin pocket cover Qty=8,,4 x 56 x 146,Drawing BOM table
+44003E19M13-TN-008,cut_size,(8) Fin pocket side wall      Qty=4   (Bend) View,,5thx127x600,Drawing BOM table
+44003E19M13-TN-012,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44003E19M13-TN-014,cut_size,(3)Tank base plate,,4 x 989 x 1034,Drawing BOM table
+44003E19M13-TN-017,cut_size,(18) Tank short side wall,,4x301x391,Drawing BOM table
+44003E19M13-TN-018,cut_size,(19) Tank short side wall 2,,4x301x391,Drawing BOM table
+44003E19M13-TN-021,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44003E19M14-CF-001,cut_size,(3) Base Foot Developed View,,5thx100x330,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M14-CF-002,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M14-CF-003,cut_size,(6) HV/LV Lower Pressing Beam (Developed View),,5thx263x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M14-CF-004,angle_development,Inner Supporting Rod Angle QTY=4,legs 65.0x65.0 t6.0 length 110.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E19M14-CF-005,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M14-CF-006,cut_size,"(4,5)HV/LV Upper Pressing Beam (Developed View)",,5thx278x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44003E19M14-CF-007,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M14-CF-008,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x65.0 t6.0 length 50.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44003E19M14-CF-009,label_cut,(1) Upper HV/LV Pressing          Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44003E19M14-TC-003,cut_size,(7)Lifting stiffener,,5thx105x177,Drawing BOM table
+44003E19M14-TC-006,cut_size,,,5x495x1140,Drawing BOM table
+44003E19M14-TC-007,cut_size,(6)Upper supporting  plate,,10x155x105,Drawing BOM table
+44003E19M14-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44003E19M14-TN-010,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44003E19M14-TN-011,cut_size,(2)Tank Base     Developed view,,4x900x1070,Drawing BOM table
+44003E19M14-TN-013,cut_size,(4)Tank Side Wall(2)     Developed view,,4x845x441,Drawing BOM table
+44003E19M14-TN-014,cut_size,(4)Tank Side Wall(2)     Developed view,,4x845x441,Drawing BOM table
+44003E19M14-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 138x40x4 MS,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44003E19M14-TN-018,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44004E13M12-CF-001,cut_size,(1)Base Foot Developed View,,5x100x460,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44004E13M12-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x310x1030,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44004E13M12-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x295x1030,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44004E13M12-CF-006,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-CF-007,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x310x1030,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44004E13M12-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-CF-010,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-CF-012,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-CF-013,label_view,Tapchanger  Support & Outer Rod Angle Rib  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44004E13M12-TC-004,cut_size,(8) Lug Stiffener,,10x155x105,Drawing BOM table
+44004E13M12-TC-005,cut_size,(10) Non Magnetic plate,,5x140x570,Drawing BOM table
+44004E13M12-TC-007,cut_size,(9) Stiffener,,5x257x140,Drawing BOM table
+44004E13M12-TC-009,cut_size,,,5x620x1170,Drawing BOM table
+44004E13M12-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44004E13M12-TN-007,cut_size,(7) Fin pocket cover Qty=8,,5 x 50 x 168,Drawing BOM table
+44004E13M12-TN-008,cut_size,(8) Fin pocket side wall      Qty=4   (Bend) View,,5thx121x700,Drawing BOM table
+44004E13M12-TN-012,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44004E13M12-TN-014,cut_size,(3)Tank base plate,,5 x 872 x 1062,Drawing BOM table
+44004E13M12-TN-017,cut_size,"(18,19) Tank short side wall",,5x181x514,Drawing BOM table
+44004E13M12-TN-018,cut_size,(12) Tank short side wall 2,,5x181x514,Drawing BOM table
+44004E13M12-TN-021,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44005E11M11-CF-001,cut_size,(1)Base Foot Developed View,,5x130x510,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44005E11M11-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x335x1140,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44005E11M11-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x335x1140,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44005E11M11-CF-005,angle_development,Inner Supporting Rod Angle QTY=4,legs 80.0x80.0 t10.0 length 150.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44005E11M11-CF-006,label_cut,Inner/Outer Supporting Rod  Angle Rib QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-CF-007,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x335x1140,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44005E11M11-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-CF-009,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x80.0 t10.0 length 60.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44005E11M11-CF-010,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-CF-011,angle_development,Tapchanger Lead Su pport Angle Qty=6,legs 40.0x40.0 t5.0 length 40.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+44005E11M11-CF-012,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-CF-013,label_view,Tapchanger  Support & Outer Rod Angle Rib  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44005E11M11-TC-004,std_size,,,10thx100x100 (std accessory 045-00003D11/2),Drawing BOM table
+44005E11M11-TC-005,cut_size,Non magnetic plate,,5x170x650,Drawing BOM table
+44005E11M11-TC-010,cut_size,,,5x710x1290,Drawing BOM table
+44005E11M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44005E11M11-TN-007,cut_size,(7) Fin pocket cover Qty=8,,5 x 47 x 261,Drawing BOM table
+44005E11M11-TN-008,cut_size,(8) Fin pocket side wall      Qty=4   (Bend) View,,5thx108x1000,Drawing BOM table
+44005E11M11-TN-012,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44005E11M11-TN-015,cut_size,(3)Tank base plate,,5 x 856 x 1436,Drawing BOM table
+44005E11M11-TN-019,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44006E11M11-CF-001,cut_size,(1)Base Foot Developed View,,8x108x520,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E11M11-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x350x1280,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E11M11-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x350x1280,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E11M11-CF-006,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x350x1280,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E11M11-CF-007,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-CF-009,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-CF-011,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-CF-012,none,,,,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-CF-013,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener 2 Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+44006E11M11-TC-004,cut_size,(6) Lifting Lug,,16x160x120,Drawing BOM table
+44006E11M11-TC-005,cut_size,(7) Lug Stiffener,,10x120x272,Drawing BOM table
+44006E11M11-TC-006,cut_size,(12) Non Magnetic Plate,,5x200x720,Drawing BOM table
+44006E11M11-TC-009,cut_size,(10) Tapchanger Support 1,,5x50x70,Drawing BOM table
+44006E11M11-TC-010,cut_size,,,5x50x102,Drawing BOM table
+44006E11M11-TC-011,cut_size,,,5x132x40,Drawing BOM table
+44006E11M11-TC-013,cut_size,,,5x750x1440,Drawing BOM table
+44006E11M11-TN-005,view_size,,,5x42x381,Drawing BOM table
+44006E11M11-TN-006,view_size,,,5x42x381,Drawing BOM table
+44006E11M11-TN-007,cut_size,,,5x133x900,Drawing BOM table
+44006E11M11-TN-008,cut_size,,,5x133x900,Drawing BOM table
+44006E11M11-TN-012,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44006E11M11-TN-013,std_size,,,3thx265x134 (std accessory 049-00012D12),Drawing BOM table
+44006E11M11-TN-016,cut_size,(5)Tank Base Channel Qty=2,,8thx238x1050,Drawing BOM table
+44006E11M11-TN-017,cut_size,(3) Tank Base Plate,,5 x 966 x 1326,Drawing BOM table
+44006E11M11-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44006E12M12-CF-001,cut_size,(1)Base Foot Developed View,,8x108x500,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E12M12-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E12M12-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E12M12-CF-006,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x330x1260,"Drawing BOM table (Complete Design PDF, core assembly table)"
+44006E12M12-CF-007,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-CF-009,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-CF-011,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-CF-012,none,,,,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-CF-013,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener 2 Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+44006E12M12-TC-004,cut_size,(6) Lifting Lug,,16x160x120,Drawing BOM table
+44006E12M12-TC-005,cut_size,(7) Lug Stiffener,,10x120x232,Drawing BOM table
+44006E12M12-TC-006,cut_size,(12) Non Magnetic Plate,,5x200x720,Drawing BOM table
+44006E12M12-TC-009,cut_size,(10) Tapchanger Support 1,,5x50x70,Drawing BOM table
+44006E12M12-TC-010,cut_size,,,5x50x102,Drawing BOM table
+44006E12M12-TC-011,cut_size,,,5x132x40,Drawing BOM table
+44006E12M12-TC-013,cut_size,,,5x710x1410,Drawing BOM table
+44006E12M12-TN-005,view_size,,,5x47x401,Drawing BOM table
+44006E12M12-TN-006,view_size,,,5x47x401,Drawing BOM table
+44006E12M12-TN-007,cut_size,,,5x158x900,Drawing BOM table
+44006E12M12-TN-008,cut_size,,,5x158x900,Drawing BOM table
+44006E12M12-TN-012,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44006E12M12-TN-013,std_size,,,3thx265x134 (std accessory 049-00012D12),Drawing BOM table
+44006E12M12-TN-016,cut_size,(5)Tank Base Channel Qty=2,,8thx238x1050,Drawing BOM table
+44006E12M12-TN-017,cut_size,(3) Tank Base Plate,,5 x 1006 x 1296,Drawing BOM table
+44006E12M12-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+44008E11M11-CF-001,label_cut,(1) Base Foot Developed View,,5thx430x100 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44008E11M11-CF-002,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx1060x290 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44008E11M11-CF-003,label_cut,(5) HV/LV Lower Pressing Beam (Developed View),,5thx1060x265 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44008E11M11-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44008E11M11-CF-005,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx1060x290 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+44008E11M11-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44008E11M11-CF-007,label_cut,Upper HV/LV Pressing     Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+44008E11M11-CF-008,label_cut,(2) Upper Supporting Rod Angle,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+44008E11M11-TC-003,cut_size,(6) Lifting Stiffener,,0.28 5thx105x246,Drawing BOM table
+44008E11M11-TC-006,cut_size,,,15.17 5x425x920,Drawing BOM table
+44008E11M11-TC-007,cut_size,(7) Upper supporting plate,,0.56 10x155x105,Drawing BOM table
+44008E11M11-TN-001,std_size,,,3thx250x200 (std accessory 049-00011D11),Drawing BOM table
+44008E11M11-TN-009,std_size,,,3thx265x120 (std accessory 049-00013D11),Drawing BOM table
+44008E11M11-TN-011,cut_size,,,4x715xL=1540,Drawing BOM table
+44008E11M11-TN-012,cut_size,(2) Tank Base      Developed view,,3x850x463,Drawing BOM table
+44008E11M11-TN-015,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+60002E13M13-CF-001,label_view,(A) Pressing Beam Stiffener Qty:18,,,058 drawing label (not in core assembly table); size not on drawing
+60002E13M13-CF-002,view_size,(7) Bakelite Support For Connection,,10thx50x950,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60002E13M13-CF-003,rect_from_library_size,,,5thx204x110,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60002E13M13-CF-004,rect_from_library_size,,,5thx50x150,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60002E13M13-CF-005,rect_from_library_size,,,5thx50x150,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60002E13M13-CF-006,view_size,(6) Winding upper / lower  supporting block,,10x50x50,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60009E12M12-CF-003,rect_from_library_size,,,5thk x20x 156 L,Drawing BOM table
+60024E11M11-CF-002,rect_from_library_size,,,5thk x30x 157 L,Drawing BOM table
+60025E11M11-CF-002,rect_from_library_size,,,3thk x30x 173 L,Drawing BOM table
+60026E11M11-CF-002,rect_from_library_size,,,3thk x30x 173 L,Drawing BOM table
+60027E11M11-CF-001,label_view,(A) Pressing Beam Stiffener Qty:18,,,058 drawing label (not in core assembly table); size not on drawing
+60027E11M11-CF-002,view_size,(7) Bakelite Support For Connection,,10thx50x860,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-003,view_size,,,5thx80x350,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-004,cut_size,(18) Core Clamp Bridge,,5thx202x110,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-005,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x161,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-006,view_size,(2) HV/LV Pressing Beam Upper (UnBend View),,5thx170x860,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-007,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x161,"Drawing BOM table (Complete Design PDF, core assembly table)"
+60027E11M11-CF-008,view_size,(6) Winding upper / lower  supporting block,,10x50x50,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-001,label_view,(A) Pressing Beam Stiffener Qty:18,,,058 drawing label (not in core assembly table); size not on drawing
+64024E11M11-CF-002,view_size,(7) Bakelite Support For Connection,,10thx50x860,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-003,view_size,,,5thx80x500,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-004,cut_size,(18) Core Clamp Bridge,,5thx215x110,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-005,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x152,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-006,view_size,(2) HV/LV Pressing Beam Upper (UnBend View),,5thx160x860,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-007,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x152,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E11M11-CF-008,view_size,(6) Winding upper / lower  supporting block,,10x50x50,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-001,label_view,(A) Pressing Beam Stiffener Qty:18,,,058 drawing label (not in core assembly table); size not on drawing
+64024E12M12-CF-002,view_size,(7) Bakelite Support For Connection,,10thx50x900,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-003,view_size,,,5thx80x500,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-004,cut_size,(18) Core Clamp Bridge,,5thx215x110,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-005,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x160,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-006,view_size,(2) HV/LV Pressing Beam Upper (UnBend View),,5thx170x900,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-007,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x160,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64024E12M12-CF-008,view_size,(6) Winding upper / lower  supporting block,,10x50x50,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-001,label_view,(A) Pressing Beam Stiffener Qty:18,,,058 drawing label (not in core assembly table); size not on drawing
+64025E11M11-CF-002,view_size,(7) Bakelite Support For Connection,,10thx50x880,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-003,view_size,,,5thx80x500,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-004,cut_size,(18) Core Clamp Bridge,,5thx215x110,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-005,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x155,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-006,view_size,(2) HV/LV Pressing Beam Upper (UnBend View),,5thx170x880,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-007,cut_size,"(4,5) HV,LV-Connection  Bridge Support (UnBend View)",,5thx50x155,"Drawing BOM table (Complete Design PDF, core assembly table)"
+64025E11M11-CF-008,view_size,(6) Winding upper / lower  supporting block,,10x50x50,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71005E14M16-CB-001,cut_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+71005E14M16-CB-002,cut_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+71005E14M16-CB-003,cut_size,,,4thx660x330,"Std CB drawing DXF: detail label + qty, flat view size (size from FLAT PATTERN; Aluminium 4mm per ERP C-ALS-004)"
+71005E14M16-CB-005,cut_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+71005E14M16-CB-006,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71005E14M16-CB-007,cut_size,,,3thx710x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 1 old nests"
+71005E14M16-CB-008,cut_size,FRONT COVER 1 Pc.,,3thx863.1x848.1,"Std CB drawing DXF: detail label + qty, flat view size (label; size from developed view); same size found in 2 old nests"
+71005E14M16-CB-009,rect_from_library_size,,,4thx817.7x490.2,"Std CB drawing DXF: detail label + qty, flat view size (drawing: Aluminium-4mm, 3.30 kg)"
+71005E14M16-CB-011,cut_size,MAIN BODY,,3thx2245.3x497.7,"Std CB drawing DXF: detail label + qty, flat view size (label; size from developed view); same size found in 2 old nests"
+71005E14M16-CB-012,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71005E14M16-CF-001,cut_size,(1)Base Foot Developed View,,8x108x490,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71005E14M16-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x335x1230,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71005E14M16-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x335x1230,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71005E14M16-CF-005,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x335x1230,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71005E14M16-CF-006,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+71005E14M16-CF-007,label_cut,Upper HV/LV Pressing Beam  Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+71005E14M16-CF-008,label_cut,Upper HV/LV Pressing  Beam Stiffener 2 Qty=12,,,058 drawing label (not in core assembly table); size not on drawing
+71005E14M16-TC-004,std_size,,,10thx100x100 (std accessory 045-00003D11/2),Drawing BOM table
+71005E14M16-TC-008,cut_size,,,5x730x1390,Drawing BOM table
+71005E14M16-TN-008,cut_size,(12)Fin Pocket Cover Qty=8,,5thx45x492,Drawing BOM table
+71005E14M16-TN-009,cut_size,,,5x80x472,Drawing BOM table
+71005E14M16-TN-016,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+71005E14M16-TN-017,cut_size,,,5x170x610,Drawing BOM table
+71005E14M16-TN-018,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+71005E14M16-TN-019,view_size,(15) Tank Base Channel Developed View,,5x200xL=900,Drawing BOM table
+71005E14M16-TN-020,rect_from_library_size,,,10x50x1180,Drawing BOM table
+71005E14M16-TN-021,view_size,(9)Tank Stiffener Horizontal HV,,10x50x520,Drawing BOM table
+71005E14M16-TN-022,view_size,(8)Tank Stiffener Horizontal LV,,10x50x640,Drawing BOM table
+71005E14M16-TN-023,cut_size,,,5x906x1276,Drawing BOM table
+71005E14M16-TN-024,cut_size,,,5x145x616,Drawing BOM table
+71005E14M16-TN-025,cut_size,(4) Tank Wall Back,,5thx1000xlg-2314,Drawing BOM table
+71005E14M16-TN-026,cut_size,(3) Tank Wall Front,,5thx1000xlg-2314,Drawing BOM table
+71005E14M16-TN-029,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+71039E11M11-CB-001,cut_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+71039E11M11-CB-002,cut_size,FRONT COVER 1 Pc.,,3thx738.1x643.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet)"
+71039E11M11-CB-003,cut_size,,,4thx660x352,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN; drawing ALUMINUM-4MM)"
+71039E11M11-CB-005,cut_size,MAIN BODY,,3thx1695.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet)"
+71039E11M11-CB-006,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71039E11M11-CB-007,view_size,,,3thx450x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71039E11M11-CB-008,view_size,FRONT COVER 1 Pc.,,3thx783.1x588.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71039E11M11-CB-009,rect_from_library_size,,,4thx558.6x319.3,"Std CB drawing DXF: detail label + qty, flat view size (drawing: 4 MM - Aluminum)"
+71039E11M11-CB-011,view_size,MAIN BODY,,3thx1825.3x327.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71039E11M11-CB-012,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71039E11M11-CF-001,label_cut,(1) Base Foot Developed View,,5thx350x100 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+71039E11M11-CF-002,label_view,"(3,4)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+71039E11M11-CF-003,label_cut,(5) HV/LV Lower Pressing Beam (Developed View),,5thx950x250 (from 44002E18M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E18M14 (core assembly table)"
+71039E11M11-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+71039E11M11-CF-005,label_view,"(3,4)HV/LV Upper Pressing Beam (Developed View)","shape looks like a section/profile view, not a flat plate",5thx950x278 (from 44002E17M14),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 44002E17M14 (core assembly table)"
+71039E11M11-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+71039E11M11-CF-007,label_cut,Upper HV/LV Pressing     Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+71039E11M11-CF-008,label_cut,(2) Upper Supporting Rod Angle,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+71039E11M11-TC-003,std_size_any,,,0.57 10x100x100,Drawing BOM table
+71039E11M11-TC-006,cut_size,,,16.98 5x450x970,Drawing BOM table
+71039E11M11-TN-005,std_size_any,,,5thx40x50,Drawing BOM table
+71039E11M11-TN-006,view_size,(11) Fin Pocket  Cover Qty = 8,,3x32xlg190,Drawing BOM table
+71039E11M11-TN-007,view_size,(12) Fin Pocket Stiffener Qty=8,,5x40xlg180,Drawing BOM table
+71039E11M11-TN-016,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+71039E11M11-TN-017,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+71039E11M11-TN-019,cut_size,,,3x696x1216,Drawing BOM table
+71039E11M11-TN-020,cut_size,(3) Tank Wall Back,,4thx800xlg-1276,Drawing BOM table
+71039E11M11-TN-021,cut_size,(4) Tank Wall Front,,4thx800xlg-1276,Drawing BOM table
+71039E11M11-TN-024,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+71049E11M11-CB-001,cut_size,BOTTOM BACK  1 Pc.,,3thx690x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 12 old nests"
+71049E11M11-CB-002,cut_size,FRONT COVER 1 Pc.,,3thx828.1x663.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71049E11M11-CB-003,cut_size,GLAND PLATE ALUMINIUM,,4thx750.1x362.2,"Std CB drawing DXF: detail label + qty, flat view size (drawing: GLAND PLATE ALUMINIUM 4mm; qty 1 assumed)"
+71049E11M11-CB-005,cut_size,MAIN BODY,,3thx1825.3x387.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71049E11M11-CB-006,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71049E11M11-CB-007,cut_size,,,3thx600x64,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+71049E11M11-CB-008,cut_size,FRONT COVER 1 Pc.,,3thx893.1x738.1,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 6 old nests"
+71049E11M11-CB-009,cut_size,,,4thx660x330,"Std CB drawing DXF: detail label + qty, flat view size (size from FLAT PATTERN; Aluminium 4mm per ERP C-ALS-004)"
+71049E11M11-CB-011,cut_size,MAIN BODY,,3thx2195.3x377.7,"Std CB drawing DXF: detail label + qty, flat view size (FLAT PATTERN sheet); same size found in 7 old nests"
+71049E11M11-CB-012,cut_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71049E11M11-CB-013,cut_size,BOTTOM BACK  1 Pc.,,3thx660x64,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view); same size found in 1 old nests"
+71049E11M11-CB-014,cut_size,FRONT COVER 1 Pc.,,3thx798.1x660.1,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71049E11M11-CB-015,cut_size,,,4thx720x421.8,"Std CB drawing DXF: detail label + qty, flat view size (drawing: 4mm Aluminium, 2.87 kg)"
+71049E11M11-CB-017,view_size,MAIN BODY,,3thx1795.3x447.7,"Std CB drawing DXF: detail label + qty, flat view size (label + flat view)"
+71049E11M11-CB-018,view_size,,,5thx90x50,"Std CB drawing DXF: detail label + qty, flat view size (label 6 Pcs; 5 mm per flat pattern 024-00003D11); same size found in 3 old nests"
+71049E11M11-CF-001,cut_size,(1)Base Foot Developed View,,5x100x450,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71049E11M11-CF-003,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x310x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71049E11M11-CF-004,cut_size,(4)HV/LV Lower Pressing Beam Developed View,,5x295x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71049E11M11-CF-006,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-CF-007,cut_size,"(3,5)HV/LV Upper Pressing Beam Developed View",,5x310x1000,"Drawing BOM table (Complete Design PDF, core assembly table)"
+71049E11M11-CF-008,label_cut,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-CF-010,label_view,Tapchanger Lead Support  Qty=3,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-CF-012,label_view,Tapchanger  Support Qty=2,"folded/assembled view, flat (developed) pattern not found",,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-CF-013,label_view,Tapchanger  Support & Outer Rod Angle Rib  Qty=6,,,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-CF-014,label_cut,Upper HV/LV Pressing  Beam Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+71049E11M11-TC-004,cut_size,(8) Inspection Cover,,5x562x190,Drawing BOM table
+71049E11M11-TC-005,std_size_any,,,10x100x100,Drawing BOM table
+71049E11M11-TC-008,cut_size,(10) Tapchanger Support 1,,5x50x85,Drawing BOM table
+71049E11M11-TC-009,cut_size,,,5x50x127,Drawing BOM table
+71049E11M11-TC-010,cut_size,,,5x147x40,Drawing BOM table
+71049E11M11-TC-011,cut_size,,,5x650x1150,Drawing BOM table
+71049E11M11-TN-008,cut_size,(12)Fin Pocket Cover,,4thx45x393,Drawing BOM table
+71049E11M11-TN-016,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+71049E11M11-TN-017,std_size,,,3thx265x134 (std accessory 049-00012D11),Drawing BOM table
+71049E11M11-TN-018,view_size,(8) S.S Plate,,5x200x610,Drawing BOM table
+71049E11M11-TN-019,cut_size,(5) Tank Base Channel Developed View,,5x190xL=800,Drawing BOM table
+71049E11M11-TN-021,rect_from_library_size,,,10x50x620,Drawing BOM table
+71049E11M11-TN-022,rect_from_library_size,,,10x50x630,Drawing BOM table
+71049E11M11-TN-023,cut_size,(2) Tank Base,,4x984x1034,Drawing BOM table
+71049E11M11-TN-024,cut_size,,,4x226x536,Drawing BOM table
+71049E11M11-TN-025,cut_size,(4) Tank Wall Back,,4thx700xlg-1850,Drawing BOM table
+71049E11M11-TN-026,cut_size,(3) Tank Wall Front,,4thx700xlg-1850,Drawing BOM table
+71049E11M11-TN-029,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+78012E11M11-CF-001,view_size,(1) Base Foot,"shape looks like a section/profile view, not a flat plate",6x45x80,"Drawing BOM table (Complete Design PDF, core assembly table)"
+78012E11M11-CF-002,cut_size,(2) Core Clamp Bridge Developed View,,5x180x532,"Drawing BOM table (Complete Design PDF, core assembly table)"
+78012E11M11-CF-003,cut_size,"(3,5) HV/LV Upper Pressing Beam Developed View",,10x280x1380,"Drawing BOM table (Complete Design PDF, core assembly table)"
+78012E11M11-CF-004,cut_size,(4) HV/LV Lower Pressing Beam Developed View,,10x320x1380,"Drawing BOM table (Complete Design PDF, core assembly table)"
+78012E11M11-CF-005,angle_development,Inner Supporting Rod Angle QTY=4,legs 80.0x80.0 t10.0 length 150.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+78012E11M11-CF-006,label_view,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,058 drawing label (not in core assembly table); size not on drawing
+78012E11M11-CF-007,cut_size,"(3,5) HV/LV Upper Pressing Beam Developed View",,10x280x1380,"Drawing BOM table (Complete Design PDF, core assembly table)"
+78012E11M11-CF-008,label_view,Lower Pressing Beam Stiffener Qty=10,,,058 drawing label (not in core assembly table); size not on drawing
+78012E11M11-CF-009,angle_development,Outer Supporting rod Angle    QTY=4,legs 80.0x80.0 t10.0 length 75.0; blank W=a+b-1.6t; holes not captured,,058 drawing label (not in core assembly table); size not on drawing; no profile in ERP for this assembly -> bent from sheet (Bodor)
+78012E11M11-CF-010,label_view,Upper HV/LV Pressing Beam  Stiffener Qty=4,,,058 drawing label (not in core assembly table); size not on drawing
+78012E11M11-TC-001,cut_size,,,5x270x810,Drawing BOM table
+78012E11M11-TC-007,std_size_any,,,16x110x120,Drawing BOM table
+78012E11M11-TC-010,rect_from_library_size,,,10x50x1260,Drawing BOM table
+78012E11M11-TC-011,rect_from_library_size,,,10x50x431,Drawing BOM table
+78012E11M11-TC-012,cut_size,,,4x50x65,Drawing BOM table
+78012E11M11-TC-013,cut_size,(14) Tapchanger Support-1,,5x50x105,Drawing BOM table
+78012E11M11-TC-014,cut_size,(Bend View) (15) Tapchanger Support-2,,5thx40x135,Drawing BOM table
+78012E11M11-TC-015,cut_size,,,10x910x1600,Drawing BOM table
+78012E11M11-TN-004,std_size_any,,,5thx40x50,Drawing BOM table
+78012E11M11-TN-005,cut_size,(14) Fin Pocket Cover,,5x54x539,Drawing BOM table
+78012E11M11-TN-006,cut_size,,,5x256x1300,Drawing BOM table
+78012E11M11-TN-010,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+78012E11M11-TN-012,cut_size,(3) Tank Base Plate,,10 x 1010 x 1700,Drawing BOM table
+78012E11M11-TN-018,cut_size,,,10thx115x120,Drawing BOM table
+78012E11M11-TN-019,cut_size,,,20thx200x1560,Drawing BOM table
+78012E11M11-TN-023,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85
+82001E11M11-CF-001,label_cut,(1) Base Foot Developed View,,5thx430x100 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+82001E11M11-CF-002,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx1060x290 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+82001E11M11-CF-003,label_cut,(5) HV/LV Lower Pressing Beam (Developed View),,5thx1060x265 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+82001E11M11-CF-004,label_cut,Inner/Outer Supporting Rod Angle Rib  QTY=12,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+82001E11M11-CF-005,label_cut,"(3,4)HV/LV Upper Pressing Beam (Developed View)",,5thx1060x290 (from 14007E14M13),"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; size from similar model 14007E14M13 (core assembly table)"
+82001E11M11-CF-006,label_cut,Lower Pressing Beam  Stiffener  Qty=6,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+82001E11M11-CF-007,label_cut,Upper HV/LV Pressing     Beam Stiffener Qty=4,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF"
+82001E11M11-CF-008,label_cut,(2) Upper Supporting Rod Angle,,,"058 drawing labels (no BOM table); thk = main ERP thickness, size from DXF; no profile in ERP for this assembly -> bent from sheet (Bodor)"
+82001E11M11-TC-003,std_size_any,,,10x100x100,Drawing BOM table
+82001E11M11-TC-005,cut_size,,,5x490x870,Drawing BOM table
+82001E11M11-TN-004,std_size_any,,,0.32 5x160x50,Drawing BOM table
+82001E11M11-TN-006,std_size_any,,,0.09 5thx40x50,Drawing BOM table
+82001E11M11-TN-012,std_size,,,3thx200x125 (std accessory 049-00010D11),Drawing BOM table
+82001E11M11-TN-014,std_size_any,,,3thx265x134 (std accessory 049-00012D13),Drawing BOM table
+82001E11M11-TN-016,rect_from_library_size,,,4.30 6x146xL=580,Drawing BOM table
+82001E11M11-TN-017,std_size_any,,,0.91 16x140x90,Drawing BOM table
+82001E11M11-TN-018,cut_size,(2) Tank Base Un-Bend view,,12.08 3x410x1246,Drawing BOM table
+82001E11M11-TN-019,cut_size,(4) Tank Wall Back,,20.77 4thx835xlg-806,Drawing BOM table
+82001E11M11-TN-020,cut_size,(3) Tank Wall Front,,20.57 4thx835xlg-806,Drawing BOM table
+82001E11M11-TN-024,pdf_dimensions,,explicit dimensions on standard drawing: 50x40x5 SS304,,ERP BOM (small std part); area from ERP sheet qty x 0.85

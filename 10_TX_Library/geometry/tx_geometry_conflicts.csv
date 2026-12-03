@@ -1,0 +1,111 @@
+part_id,design_code,part_name,conflict_type,library_value,drawing_value,nest_value,source_file,proposed_geometry_source,geom_id
+10004E13M14-TN-012,022-10004E13M14,Fin Side Wall,size_library_vs_drawing,1220x281,1400.0x280.7,,022-10004E13M14_R0_Tank_single_assembly.dxf,none,G6B6DCF65C7
+10004E13M14-TN-027,022-10004E13M14,Tank wall HV,variant_ambiguous,1377x926,"2 shapes with same size, different cutouts",,022-10004E13M14_R0_Tank_single_assembly.dxf,cut_block,G94494E9E92
+10004E14M14-TN-012,022-10004E13M14,Fin Side Wall,size_library_vs_drawing,1220x281,1400.0x280.7,,022-10004E13M14_R0_Tank_single_assembly.dxf,none,G6B6DCF65C7
+10004E14M14-TN-027,022-10004E13M14,Tank wall HV,variant_ambiguous,1377x926,"2 shapes with same size, different cutouts",,022-10004E13M14_R0_Tank_single_assembly.dxf,cut_block,G94494E9E92
+10008E15M13-CF-004,058-10008E15M13,HV Pressing beam upper,variant_ambiguous,1290x360,"2 shapes with same size, different cutouts",,058-10008E15M13_R0_Core_coil_assembly__2.dxf,cut_block,GDA61877992
+12006E18M15-CF-001,058-12006E18M15,Base Foot,size_similar_model_vs_own_drawing,330x100,495x80,,058-12006E18D15-R0_core_coil_assembly.dxf,drawing_view,G5F387628EF
+12006E18M15-CF-002,058-12006E18M15,Core Clamp Bridge,size_similar_model_vs_own_drawing,215x110,396.4x120.85,,058-12006E18D15-R0_core_coil_assembly.dxf,drawing_view,GC7E8A47627
+12006E18M15-CF-003,058-12006E18M15,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,930x265,995x270.08,,058-12006E18D15-R0_core_coil_assembly.dxf,drawing_view,G1A8FF03FAE
+12006E18M15-CF-004,058-12006E18M15,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1000x263,995x275.02,,058-12006E18D15-R0_core_coil_assembly.dxf,drawing_view,G4A8971B335
+12006E18M15-CF-006,058-12006E18M15,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,960x275,995x270.08,,058-12006E18D15-R0_core_coil_assembly.dxf,drawing_view,G1A8FF03FAE
+12006E18M15-TC-003,027-00004D11,Arrester bracket-2,size_library_vs_drawing,570x80,420.0x80.0,,027-00004D11 (REV-01).dxf,none,GEE157EFF4A
+12006E18M15-TC-010,051-12006E18M15,Top plate,drawing_vs_nest,1155.0x635.0,1155x635 net 681385,1170x635 net 695300,12005E14M13 - 65U-5mm copy.nsds,drawing_view,G23910271DA
+12006E18M15-TC-010,051-12006E18M15,Top plate,variant_ambiguous,1155x635,"2 shapes with same size, different cutouts",,051-12006E18D15-R0_top_plate.dxf,drawing_view,G23910271DA
+12007E15M13-TC-001,027-00003D11,Arrester bracket Stiffener,size_library_vs_drawing,200x150,300.0x150.0,,027-00003D11 (REV-01).dxf,none,G7DB009E7DD
+12007E15M13-TC-014,051-12007E13M13,Top plate,drawing_vs_nest,1080.0x630.0,1080x630 net 572288,1095x640 net 575505,12005E14M13 - 65U-5mm copy.nsds,cut_block,GF4D818E09F
+12007E17M15-CF-001,058-12007E17M15,Base Foot,size_similar_model_vs_own_drawing,390x80,440x80,,058-12007E17D15-R1_core_coil_assembly_3.dxf,cut_block,GEFAC3D2557
+12007E17M15-CF-002,058-12007E17M15,Core Clamp Bridge,size_similar_model_vs_own_drawing,374x120,300x120.85,,058-12007E17D15-R1_core_coil_assembly_3.dxf,cut_block,G1B862F7E6A
+12007E17M15-CF-003,058-12007E17M15,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,950x259,940x244.02,,058-12007E17D15-R1_core_coil_assembly_3.dxf,cut_block,GD9AE36A6E2
+12007E17M15-TC-001,027-00003D11,Arrester bracket Stiffener,size_library_vs_drawing,200x150,300.0x150.0,,027-00003D11 (REV-01).dxf,none,G7DB009E7DD
+12007E17M15-TC-014,051-12007E17M15,Top plate,drawing_vs_nest,1080.0x580.0,1080x580 net 517253,1080x580 net 546150,12007E17M15-210U-5mm.nsds,cut_block,G57A735AE96
+12007E17M15-TN-023,022-12007E17M15,Tank Wall LV Side,drawing_vs_nest,1026.0x925.0,1026.01x925 net 773333,1041.2x930 net 848304,12006E14M13-12005E14M13-40013E11M11-- 4MM.nsds,drawing_view,G050DD4B046
+12013E13M13-TC-002,027-00002D11,Arrester bracket-2,size_library_vs_drawing,570x80,320.0x80.0,,027-00002D11 (REV-03).dxf,none,GEE157EFF4A
+12013E13M13-TC-009,051-12013E13M13,Top plate,variant_ambiguous,1060x575,"2 shapes with same size, different cutouts",,051-12013E13D13-R0_top_plate.dxf,drawing_view,GFEF131F720
+14002E13M13-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14002E17M18-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14003E16M17-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14005E15M13-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14005E18M15-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14005E18M15-CF-004,058-14005E18M15,HV/LV pressing beam Lower,drawing_vs_nest,1210.0x290.0,1210x290.02 net 347473,1200x289 net 346800,12005E13M12-81U-5mm.nsds,cut_block,G75E6F5A5A5
+14006E15M16-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14006E15M16-CF-005,058-14006E15M16,LV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1260x330,1340x407.48,,058-14006E15D16-R0_core_coil_assembly_a_2.dxf,cut_block,G45848D9F79
+14006E16M16-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14006E16M16-CF-005,058-14006E16M16,LV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1260x330,1340x396.48,,058-14006E16D16-R0_core_coil_assembly_a_2.dxf,cut_block,G370913FBF7
+14006E17M17-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14006E17M17-CF-001,058-14006E17M17,Core Clamp Bridge,size_similar_model_vs_own_drawing,595x170,515x80,,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,drawing_view,G1B83301ECA
+14006E17M17-CF-002,058-14006E17M17,HV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1340x407,1320x392.48,,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,cut_block,GB914F96C1D
+14006E17M17-CF-003,058-14006E17M17,HV/LV Pressing Beam Lower Assembly,size_similar_model_vs_own_drawing,1340x365,1320x350.02,,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,cut_block,G4149C49719
+14006E17M17-CF-006,058-14006E17M17,LV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1260x330,1320x392.48,,058-14006E17D17-R0_core_coil_assembly_a_2.dxf,cut_block,G92C9214296
+14006E19M17-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+14006E19M17-CF-001,058-14006E19M17,Core Clamp Bridge,size_similar_model_vs_own_drawing,595x170,515x80,,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,drawing_view,GC5360CD1D8
+14006E19M17-CF-002,058-14006E19M17,HV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1340x407,1320x399.48,,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,cut_block,GFF1792AF81
+14006E19M17-CF-003,058-14006E19M17,HV/LV Pressing Beam Lower Assembly,size_similar_model_vs_own_drawing,1340x365,1320x355.02,,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,cut_block,G8A26E6C8C2
+14006E19M17-CF-006,058-14006E19M17,LV Pressing Beam Upper Assembly,size_similar_model_vs_own_drawing,1260x330,1320x399.48,,058-14006E19D17-R0_core_coil_assembly_a_2.dxf,cut_block,GAB6C52FDF7
+14007E14M13-CB-011,024-00013D11,Wooden cable clamp Support,variant_ambiguous,588x50,"2 shapes with same size, different cutouts",,024-00013D11 (REV-01).dxf,drawing_view,GF00864607B
+40014E14M13-TC-002,051-40014E13M13,Core Lifting Support,size_library_vs_drawing,208x120,213x120,,051-40014E13D13-R0_top_plate.dxf,drawing_view,G602AB5FF87
+40014E14M13-TN-017,022-40014E13M13,Tank Base Side Plate Left,variant_ambiguous,589x196,"2 shapes with same size, different cutouts",,022-40014E13D13-R0_tank_assembly_drawing_iraq.dxf,cut_block,G481B5022AA
+40014E14M13-TN-018,022-40014E13M13,Tank Base Side Plate Right,variant_ambiguous,589x196,"2 shapes with same size, different cutouts",,022-40014E13D13-R0_tank_assembly_drawing_iraq.dxf,cut_block,G481B5022AA
+40014E15M14-CF-001,058-40014E15M14,Base Foot,size_similar_model_vs_own_drawing,405x100,390x100,,058-40014E15D14-R0_core_coil_assembly.dxf,drawing_view,G68DB7F51D0
+40014E15M14-CF-002,058-40014E15M14,Core Clamp Bridge,size_similar_model_vs_own_drawing,215x110,420x80,,058-40014E15D14-R0_core_coil_assembly.dxf,drawing_view,GB429A9F189
+40014E15M14-CF-003,058-40014E15M14,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x330,1220x310.08,,058-40014E15D14-R0_core_coil_assembly.dxf,drawing_view,GA7F1C183CE
+40014E15M14-CF-004,058-40014E15M14,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1060x295,1220x290.02,,058-40014E15D14-R0_core_coil_assembly.dxf,drawing_view,G1E9EACE023
+40014E15M14-CF-006,058-40014E15M14,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x330,1220x310.08,,058-40014E15D14-R0_core_coil_assembly.dxf,drawing_view,GA7F1C183CE
+40014E15M14-TC-002,051-40014E15M14,Core Lifting Support,size_library_vs_drawing,208x120,203.0x120.0,,051-40014E15D14-R0_top_plate.dxf,none,GA37A26D2C5
+40019E11M11-CF-005,058-40019E11M11,LV Pressing beam upper,variant_ambiguous,1370x350,"2 shapes with same size, different cutouts",,058-40019E11D11-R0_core_coil_assembly__2.dxf,cut_block,GCF16F718D2
+40021E11M11-CF-001,058-40021E11M11,Base Foot,size_library_vs_drawing,420x120,420.0x100.0,,058-40021E11M11-R0_core_coil_assembly_2.dxf,none,G9BE16E1486
+40021E11M11-CF-002,058-40021E11M11,HV pressing beam upper,drawing_vs_nest,1020.0x310.0,1020x310.48 net 248702,1000x305 net 284531,14002E13M13-91U.nsds,cut_block,G91019796A1
+44001E12M12-CF-001,058-44001E12M12,Base Foot,size_similar_model_vs_own_drawing,350x100,300x100,,058-44001E12M12_Core_coil_assembly_2.dxf,cut_block,GBF30521118
+44001E12M12-CF-002,058-44001E12M12,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,147.5x125,,058-44001E12M12_Core_coil_assembly_2.dxf,drawing_view,G36C7D36CFD
+44001E12M12-CF-003,058-44001E12M12,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1060x265,880x242.52,,058-44001E12M12_Core_coil_assembly_2.dxf,cut_block,G78A8B6817A
+44001E12M12-CF-005,058-44001E12M12,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,147.5x125,,058-44001E12M12_Core_coil_assembly_2.dxf,drawing_view,G36C7D36CFD
+44001E15M11-CF-001,058-44001E11M11,Base Foot,size_similar_model_vs_own_drawing,350x100,300x100,,058-44001E11M11_R0_Core_coil_assembly_2.dxf,cut_block,GCA652BE839
+44001E15M11-CF-002,058-44001E11M11,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,840x245.48,,058-44001E11M11_R0_Core_coil_assembly_2.dxf,cut_block,G1480D0592F
+44001E15M11-CF-003,058-44001E11M11,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1060x265,840x230.02,,058-44001E11M11_R0_Core_coil_assembly_2.dxf,cut_block,GEAE4F97416
+44001E15M11-CF-005,058-44001E11M11,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,840x245.48,,058-44001E11M11_R0_Core_coil_assembly_2.dxf,cut_block,G1480D0592F
+44002E11M11-CF-001,058-44002E11M11,Base Foot,size_similar_model_vs_own_drawing,350x100,310x110,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,cut_block,GE29FD8C911
+44002E11M11-CF-002,058-44002E11M11,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,170x115,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,drawing_view,GC6CE1935F4
+44002E11M11-CF-003,058-44002E11M11,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,950x263,940x250.02,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,cut_block,G772B335FF7
+44002E11M11-CF-004,058-44002E11M11,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,6.0,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,computed,G2A58F50461
+44002E11M11-CF-006,058-44002E11M11,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,170x115,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,drawing_view,GC6CE1935F4
+44002E11M11-CF-008,058-44002E11M11,Outer Supporting rod Angle,thickness_drawing_vs_library,5,6.0,,058-44002E11M11_R0_Core_coil_assembly_2.dxf,computed,G314802CCAB
+44002E13M12-CF-002,058-44002E12M12,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,145x115,,058-44002E12M12_R0_Core_coil_assembly_2.dxf,drawing_view,G270B2A5C6A
+44002E13M12-CF-003,058-44002E12M12,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,950x263,890x230.02,,058-44002E12M12_R0_Core_coil_assembly_2.dxf,cut_block,GD688AD2677
+44002E13M12-CF-005,058-44002E12M12,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,145x115,,058-44002E12M12_R0_Core_coil_assembly_2.dxf,drawing_view,G270B2A5C6A
+44002E14M13-CF-002,058-44002E14M13,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,145x115,,058-44002E14M13_R0_Core_coil_assembly_2.dxf,drawing_view,G270B2A5C6A
+44002E14M13-CF-003,058-44002E14M13,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,950x263,890x230.02,,058-44002E14M13_R0_Core_coil_assembly_2.dxf,cut_block,GD688AD2677
+44002E14M13-CF-005,058-44002E14M13,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,145x115,,058-44002E14M13_R0_Core_coil_assembly_2.dxf,drawing_view,G270B2A5C6A
+44002E18M14-CF-003,058-44002E18M14,HV/LV pressing beam lower,drawing_vs_nest,950.0x250.0,950x250.02 net 235976,940x250 net 224784,40017E11M11.nsds,cut_block,GDB4263B514
+44003E11M11-CF-004,058-44003E11M11,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E11M11_R0_Core_coil_assembly_2.dxf,computed,G2A58F50461
+44003E11M11-CF-008,058-44003E11M11,Outer Supporting rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E11M11_R0_Core_coil_assembly_2.dxf,computed,G314802CCAB
+44003E12M12-CF-004,058-44003E12M12,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E12M12_R0_Core_coil_assembly_2.dxf,computed,G2A58F50461
+44003E12M12-CF-008,058-44003E12M12,Outer Supporting rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E12M12_R0_Core_coil_assembly_2.dxf,computed,G314802CCAB
+44003E19M13-CF-004,058-44003E19M13,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E19M13-R0_core_coil_assembly_2.dxf,computed,G2A58F50461
+44003E19M13-CF-008,058-44003E19M13,Outer Supporting rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E19M13-R0_core_coil_assembly_2.dxf,computed,G314802CCAB
+44003E19M14-CF-004,058-44003E19M13,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E19M13-R0_core_coil_assembly_2.dxf,computed,G2A58F50461
+44003E19M14-CF-008,058-44003E19M13,Outer Supporting rod Angle,thickness_drawing_vs_library,5,6.0,,058-44003E19M13-R0_core_coil_assembly_2.dxf,computed,G314802CCAB
+44005E11M11-CF-005,058-44005E11M11,Inner Supporting Rod Angle,thickness_drawing_vs_library,5,10.0,,058-44005E11M11_R0_Core_coil_assembly__2.dxf,computed,G085DC67851
+44005E11M11-CF-007,058-44005E11M11,LV Pressing beam upper,variant_ambiguous,1140x335,"2 shapes with same size, different cutouts",,058-44005E11M11_R0_Core_coil_assembly__2.dxf,cut_block,G782059C893
+44005E11M11-CF-009,058-44005E11M11,Outer Supporting rod Angle,thickness_drawing_vs_library,5,10.0,,058-44005E11M11_R0_Core_coil_assembly__2.dxf,computed,GC772121837
+44006E11M11-CF-003,058-44006E11M11,HV Pressing beam upper,variant_ambiguous,1280x350,"2 shapes with same size, different cutouts",,058-44006E11D11-R0_core_coil_assembly__2.dxf,cut_block,G2E8BCCC01C
+44006E11M11-CF-006,058-44006E11M11,LV Pressing beam upper,variant_ambiguous,1280x350,"2 shapes with same size, different cutouts",,058-44006E11D11-R0_core_coil_assembly__2.dxf,cut_block,G2E8BCCC01C
+44006E12M12-CF-003,058-44006E12M12,HV Pressing beam upper,variant_ambiguous,1260x330,"2 shapes with same size, different cutouts",,058-44006E12D12-R0_core_coil_assembly__2.dxf,cut_block,GB7B96B1935
+44006E12M12-CF-006,058-44006E12M12,LV Pressing beam upper,variant_ambiguous,1260x330,"2 shapes with same size, different cutouts",,058-44006E12D12-R0_core_coil_assembly__2.dxf,cut_block,GB7B96B1935
+44008E11M11-CF-001,058-44008E11M11,Base Foot,size_similar_model_vs_own_drawing,430x100,300x80,,058-44008E11D11-R0_core_coil_assembly_2.dxf,cut_block,G0EDF81CF97
+44008E11M11-CF-002,058-44008E11M11,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x290,770x225.48,,058-44008E11D11-R0_core_coil_assembly_2.dxf,cut_block,G8AE33C3BF7
+44008E11M11-CF-003,058-44008E11M11,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1060x265,770x210.02,,058-44008E11D11-R0_core_coil_assembly_2.dxf,cut_block,GEAF19A7E20
+44008E11M11-CF-005,058-44008E11M11,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x290,770x225.48,,058-44008E11D11-R0_core_coil_assembly_2.dxf,cut_block,G8AE33C3BF7
+60002E13M13-CF-004,058-60002E13M13,HV-connection bridge support,size_library_vs_drawing,150x50,143.4x50.0,,058-60002E13D13-R0_core_coil_assembly.dxf,none,GF71A0098B0
+60002E13M13-CF-005,058-60002E13M13,LV-connection bridge support,size_library_vs_drawing,150x50,143.4x50.0,,058-60002E13D13-R0_core_coil_assembly.dxf,none,GF71A0098B0
+64024E11M11-CF-002,058-64024E11M11,Bakelite support for conection,variant_ambiguous,860x50,"2 shapes with same size, different cutouts",,058-64024E11D11-R0_core_coil_assembly.dxf,drawing_view,G9298B5EC48
+64024E12M12-CF-002,058-64024E12M12,Bakelite support for conection,variant_ambiguous,900x50,"2 shapes with same size, different cutouts",,058-64024E12D12-R0_core_coil_assembly.dxf,drawing_view,GF1D520B4C0
+64025E11M11-CF-002,058-64025E11M11,Bakelite support for conection,variant_ambiguous,880x50,"2 shapes with same size, different cutouts",,058-64025E11D11-R0_core_coil_assembly.dxf,drawing_view,GF02395A53A
+71005E14M16-CF-005,058-71005E14M16,LV Pressing beam upper,variant_ambiguous,1230x335,"2 shapes with same size, different cutouts",,058-71005E14M16-R0_core_coil_assembly__2.dxf,cut_block,G97C84479A8
+71039E11M11-CF-001,058-71039E11M11,Base Foot,size_similar_model_vs_own_drawing,350x100,300x90,,058-71039E11D11-R0_core_coil_assembly_2.dxf,cut_block,GACF49F81A4
+71039E11M11-CF-002,058-71039E11M11,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,137.5x105,,058-71039E11D11-R0_core_coil_assembly_2.dxf,drawing_view,GDAD7155D74
+71039E11M11-CF-003,058-71039E11M11,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,950x250,820x212.52,,058-71039E11D11-R0_core_coil_assembly_2.dxf,cut_block,G518EAD5456
+71039E11M11-CF-005,058-71039E11M11,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,950x278,137.5x105,,058-71039E11D11-R0_core_coil_assembly_2.dxf,drawing_view,GDAD7155D74
+82001E11M11-CF-001,058-82001E11M11,Base Foot,size_similar_model_vs_own_drawing,430x100,320x80,,058-82001E11D11-R0_core_coil_assembly_2.dxf,cut_block,GBC828FED77
+82001E11M11-CF-002,058-82001E11M11,HV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x290,700x215.48,,058-82001E11D11-R0_core_coil_assembly_2.dxf,cut_block,GDA80F8C101
+82001E11M11-CF-003,058-82001E11M11,HV/LV Pressing Beam Lower,size_similar_model_vs_own_drawing,1060x265,700x200.02,,058-82001E11D11-R0_core_coil_assembly_2.dxf,cut_block,GAC25FBD329
+82001E11M11-CF-005,058-82001E11M11,LV Pressing Beam Upper,size_similar_model_vs_own_drawing,1060x290,700x215.48,,058-82001E11D11-R0_core_coil_assembly_2.dxf,cut_block,GDA80F8C101

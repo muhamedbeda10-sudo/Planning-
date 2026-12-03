@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تخطيط القص - ATC</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">تخطيط القص <span class="muted">· محولات (TX)</span></div>
+  <nav id="tabs">
+    <button data-tab="plans" class="on">الخطط</button>
+    <button data-tab="new">خطة جديدة</button>
+    <button data-tab="lib">المكتبة</button>
+  </nav>
+  <button id="theme" class="ghost" title="فاتح / غامق">◐</button>
+</header>
+
+<main>
+<!-- ===================== PLANS ===================== -->
+<section id="tab-plans" class="tab on">
+  <div class="bar">
+    <label>الخطة
+      <select id="planSel"></select>
+    </label>
+    <label>BOM
+      <select id="modelSel"><option value="">All</option></select>
+    </label>
+    <span class="grow"></span>
+    <button id="btnXl" class="primary">⬇ Excel الخطة كاملة</button>
+    <button id="btnFolder" class="ghost">📁 الفولدر</button>
+  </div>
+  <div id="planHead" class="plan-head"></div>
+  <div id="overview"></div>
+  <div id="dayTabs" class="pills"></div>
+  <div id="dayView"></div>
+</section>
+
+<!-- ===================== NEW PLAN ===================== -->
+<section id="tab-new" class="tab">
+  <div class="card">
+    <h2>1. ملف الطلب</h2>
+    <p class="muted">نفس شكل pLAN 1: أعمدة <b dir="ltr">Bom, SO, CF, TC, TN, CB</b> (الخانة الفاضية = خلصان).</p>
+    <div class="bar">
+      <label class="file-btn primary">⬆ ارفع ملف Excel<input type="file" id="upl" accept=".xlsx,.xlsm" hidden></label>
+      <label>أو اختار ملف اتّرفع قبل كده
+        <select id="demSel"><option value="">-</option></select>
+      </label>
+    </div>
+    <div id="demPreview"></div>
+  </div>
+
+  <div class="card" id="optCard" hidden>
+    <h2>2. طريقة التخطيط</h2>
+    <div class="grid2">
+      <label>أول يوم قص <input type="date" id="optStart"></label>
+      <div>
+        <label class="radio"><input type="radio" name="mode" value="sets" checked> عدد أطقم ثابت في اليوم
+          <input type="number" id="optSets" value="30" min="1" max="500" class="num"></label>
+        <label class="radio"><input type="radio" name="mode" value="sheets"> حوالي عدد شيتات في اليوم
+          <input type="number" id="optSheets" value="90" min="1" max="1000" class="num"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="optNest"> مع نستنج (أبطأ بكتير، المستطيلات القديمة)</label>
+      <div>
+        <div>يتقص الأول (بالترتيب) <span class="muted">· اضغط على موديل عشان تضيفه أو تشيله</span></div>
+        <div id="firstList" class="chips"></div>
+        <div id="otherList" class="chips dim"></div>
+      </div>
+    </div>
+    <div id="estimate" class="muted"></div>
+    <div class="bar"><button id="btnRun" class="primary big">▶ اعمل الخطة</button></div>
+  </div>
+
+  <div class="card" id="runCard" hidden>
+    <h2>3. البناء</h2>
+    <div id="runState"></div>
+    <pre id="runLog" class="log"></pre>
+  </div>
+
+  <div class="card">
+    <h2>الخطط اللي اتعملت من البرنامج</h2>
+    <div id="runsTbl"></div>
+  </div>
+</section>
+
+<!-- ===================== LIBRARY ===================== -->
+<section id="tab-lib" class="tab">
+  <div class="lib">
+    <aside id="libList"></aside>
+    <div class="lib-main">
+      <div class="bar">
+        <h2 id="libTitle">-</h2>
+        <span class="grow"></span>
+        <label>موديل <select id="libModel"><option value="">الكل</option></select></label>
+        <input type="search" id="libSearch" placeholder="بحث...">
+      </div>
+      <div id="libInfo" class="muted"></div>
+      <div id="libTbl" class="scroll" dir="ltr"></div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

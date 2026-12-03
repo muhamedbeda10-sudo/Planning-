@@ -1,0 +1,3124 @@
+{
+ "64025E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "64024E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "64024E12M12": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "71005E14M16": [
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "71039E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Upper Supporting Rod Angle",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "71049E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "14002E13M13": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "14002E17M18": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge (Ready channel)",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "14006E15M16": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "03"
+  },
+  {
+   "name": "Outer Supporting Rod Angle Left & Right",
+   "qty": 2,
+   "item": "7"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": "10"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "04"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Mono Block Supporting Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14006E17M17": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "03"
+  },
+  {
+   "name": "Outer Supporting Rod Angle Left & Right",
+   "qty": 2,
+   "item": "7"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": "10"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "04"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Mono Block Supporting Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14006E16M16": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "03"
+  },
+  {
+   "name": "Outer Supporting Rod Angle Left & Right",
+   "qty": 2,
+   "item": "7"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": "10"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "04"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Mono Block Supporting Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14006E19M17": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "03"
+  },
+  {
+   "name": "Outer Supporting Rod Angle Left & Right",
+   "qty": 2,
+   "item": "7"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": "10"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "04"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Mono Block Supporting Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14003E16M17": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support Rib",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "14007E14M13": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "26"
+  },
+  {
+   "name": "Inner/Outer SupportingRod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Mono Block Support Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14005E18M15": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer SupportingRod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "14005E15M13": [
+  {
+   "name": "HV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper Assembly",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower Assembly",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer SupportingRod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support Stiffener",
+   "qty": 2,
+   "item": null
+  }
+ ],
+ "60027E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "60026E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "60002E13M13": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "60009E12M12": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "60024E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "60025E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "(A) Pressing Beam Stiffener",
+   "qty": 18,
+   "item": null
+  },
+  {
+   "name": "Winding upper / lower supporting block",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "(UnBend View)",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "18"
+  },
+  {
+   "name": "Bakelite Support For Connection",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "Bakelite Support For Connection-1",
+   "qty": null,
+   "item": "29"
+  }
+ ],
+ "44004E13M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44008E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Upper Supporting Rod Angle",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44005E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Bottom Washer For Base Foot",
+   "qty": null,
+   "item": "14"
+  }
+ ],
+ "44001E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Upper Supporting Rod Angle",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44001E12M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Upper Supporting Rod Angle",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44006E11M11": [
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44006E12M12": [
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44002E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44002E14M13": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44002E17M14": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44002E18M14": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44002E12M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44003E19M13": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44003E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "44003E12M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "10004E13M14": [
+  {
+   "name": "HV Pressing beam upper Assembly",
+   "qty": null,
+   "item": "7"
+  },
+  {
+   "name": "LV Pressing beam upper Assembly",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Lower Pressing Beam LV Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper rib stiffener",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "10008E15M13": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Mono Block Support Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV & LV Pressing Beam Rod Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "10017E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support Rib",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "26"
+  },
+  {
+   "name": "Inner/Outer SupportingRod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Mono Block Support Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "12007E17M15": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": null
+  }
+ ],
+ "12007E15M13": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "HV & LV Pressing Beam Rod Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "12006E18M15": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": "5"
+  },
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Tap Cahnger Support Stiffener  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tap Cahnger Support  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (1 PC Right 1 PC Left)",
+   "qty": 1,
+   "item": null
+  },
+  {
+   "name": "Turret Support Angle  PCs",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "78012E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV pressing beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "40019E11M11": [
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "40020E11M11": [
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Busbar Clamping Piece",
+   "qty": null,
+   "item": "24"
+  }
+ ],
+ "40021E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "6"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": "1"
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "40014E15M14": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs )",
+   "qty": 2,
+   "item": "6"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Tap Cahnger Support Stiffener  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tap Cahnger Support  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "(5,6)Core Clamp Bridge (1 PC Right 1 PC Left)",
+   "qty": 1,
+   "item": null
+  },
+  {
+   "name": "Turret Support Angle  PCs",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "82001E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Upper Supporting Rod Angle",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "10017E12M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "26"
+  },
+  {
+   "name": "Inner/Outer SupportingRod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Mono Block Support Angle",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "12012E14M14": [],
+ "14004E17M15": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs )",
+   "qty": 2,
+   "item": "6"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Tap Cahnger Support Stiffener  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tap Cahnger Support  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (1 PC Right 1 PC Left)",
+   "qty": 1,
+   "item": null
+  },
+  {
+   "name": "Turret Support Angle  PCs",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "14004E21M16": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs )",
+   "qty": 2,
+   "item": "6"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Tap Cahnger Support Stiffener  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tap Cahnger Support  PCs",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "(4,5)Core Clamp Bridge (1 PC Right 1 PC Left)",
+   "qty": 1,
+   "item": null
+  },
+  {
+   "name": "Turret Support Angle  PCs",
+   "qty": 4,
+   "item": null
+  }
+ ],
+ "40016E12M12": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": "6"
+  }
+ ],
+ "40018E11M11": [
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "77019E12M12": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  }
+ ],
+ "77023E13M13": [
+  {
+   "name": "LV/HV Pressing Beam Upper",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener  PCs",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "Upper Pressing Beam Stiffener  PCs",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Core Clamp Bridge (2 PCs)",
+   "qty": 2,
+   "item": "5"
+  }
+ ],
+ "78014E11M11": [
+  {
+   "name": "HV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV pressing beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Inner/Outer Supporting Rod Angle Rib",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Busbar clamping piece",
+   "qty": 3,
+   "item": null
+  }
+ ],
+ "78020E11M11": [
+  {
+   "name": "HV/LV Pressing Beam Upper",
+   "qty": null,
+   "item": "3"
+  },
+  {
+   "name": "LV Pressing Beam Upper",
+   "qty": null,
+   "item": "5"
+  },
+  {
+   "name": "HV/LV Pressing Beam Lower",
+   "qty": null,
+   "item": "4"
+  },
+  {
+   "name": "Outer Supporting rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Lower Pressing Beam Stiffener",
+   "qty": 10,
+   "item": null
+  },
+  {
+   "name": "Inner Supporting Rod Angle",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener",
+   "qty": 4,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Su pport Angle",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Lead Support",
+   "qty": 3,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support",
+   "qty": 2,
+   "item": null
+  },
+  {
+   "name": "Tapchanger Support & Outer Rod Angle Rib",
+   "qty": 6,
+   "item": null
+  },
+  {
+   "name": "Base Foot",
+   "qty": null,
+   "item": "1"
+  },
+  {
+   "name": "Core Clamp Bridge",
+   "qty": null,
+   "item": "2"
+  },
+  {
+   "name": "Upper HV/LV Pressing Beam Stiffener 2",
+   "qty": 12,
+   "item": null
+  },
+  {
+   "name": "Busbar Clamping Piece",
+   "qty": null,
+   "item": "23"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+product_id,product_name,status,cutting_route,planning_unit,notes
+TX,Transformer tank set (CF+TC+TN+CB),Active,Bodor 1/2 (sheets by thickness); Hegstar (profiles); Saw (rods); Fin machine (fins),Complete set per model,Main KPI = complete sets/day
+USS,Unit sub-station,Active,Punches (fixed program set per unit),Unit,LV library to be built
+SMB,Single meter box 2.1,Active,GR + GF + Punch 4 (main door) + MB press,Unit,No nest: per-part batches from coil
+DMB,Double meter box 2.3,Active,GR + GF + MB press,Unit,No nest: per-part batches from coil
+GPANEL,G panel,Not produced now,,,Excluded (Beda 2026-12-01)
+BSS,BSS,Not produced now,,,Excluded (Beda 2026-12-01)
+PSS,PSS,Unknown,,,Status not confirmed

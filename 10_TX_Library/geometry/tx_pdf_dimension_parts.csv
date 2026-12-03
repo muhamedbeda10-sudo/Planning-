@@ -1,0 +1,4 @@
+design_code,part_name,L_mm,W_mm,thk_mm_drawing,material_drawing,hole_d_mm,hole_centres_xy_mm,bend_lines_x_mm,source_file
+045-00001D11,Earthing lug strip (cut),50,40,5,SS304,13,30:20,,045-00001D11.pdf
+032-00001D11,Pipe connection cover plate,230,40,4,MS,13,20:20;210:20,36;194,032-00001D11 (REV-02).pdf
+032-00003D11,Pipe connection cover plate,138,40,4,MS,13,20:20;118:20,36;102,032-00003D11 (REV-01).pdf

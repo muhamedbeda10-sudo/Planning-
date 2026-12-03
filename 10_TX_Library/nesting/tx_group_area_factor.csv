@@ -1,0 +1,13 @@
+plan_group,group_name,area_factor,pieces,confidence
+CF,CF Core Frame,0.905,24541,High
+TN,TN Tank,0.926,12209,High
+CB,CB Cable Box,0.927,10061,High
+TC,TC Top Cover,0.89,3661,High
+UNK,UNK not identified,0.912,3191,High
+AR,AR Arrester Bracket,0.66,2856,High
+SP,SP Support Plate (049),0.72,1531,High
+BP,BP LV Bushing/Pushing Plate (118),0.907,1488,High
+040,040 PRD Flange,0.533,406,Medium
+MB,MB Mono/Link Box,0.884,388,Medium
+EA,EA Earthing (045),0.701,83,Low
+137,137 HV/LV box,0.957,66,Low

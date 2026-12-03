@@ -1,0 +1,82 @@
+// Figures as the plant reads them: Latin digits, thousands separators, at most
+// two decimals, trailing zeros dropped.
+
+const NF = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const NF1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+export const num = (v: number | null | undefined, digits = 2): string => {
+  if (v === null || v === undefined || Number.isNaN(v)) return "—";
+  return digits === 1 ? NF1.format(v) : NF.format(v);
+};
+export const pct = (v: number | null | undefined, digits = 1) =>
+  v === null || v === undefined ? "—" : `${v.toFixed(digits).replace(/\.0+$/, "")}%`;
+
+/** A signed change: +3, −1.5, 0 */
+export const signed = (v: number, digits = 1) => {
+  const r = Math.round(v * 10 ** digits) / 10 ** digits;
+  return r > 0 ? `+${NF.format(r)}` : r < 0 ? `−${NF.format(-r)}` : "0";
+};
+
+/** "2026-12-02T15:10:12" -> "02-Dec 15:10" */
+export const stamp = (iso: string | null | undefined) => {
+  if (!iso) return "—";
+  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso.replace(" ", "T"));
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+/** epoch seconds -> "02-Dec-2026 15:10" */
+export const fromEpoch = (s: number) => {
+  const d = new Date(s * 1000);
+  return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })}-${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+/** "2026-12-03" -> "Thu 03-Dec" */
+export const isoDay = (iso: string) => {
+  const d = new Date(`${iso}T00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toLocaleString("en-US", { weekday: "short" })} ${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })}`;
+};
+
+/** The next working day from today (Friday is off), as yyyy-mm-dd. */
+export function nextWorkDay(from = new Date()): string {
+  const d = new Date(from);
+  d.setDate(d.getDate() + 1);
+  if (d.getDay() === 5) d.setDate(d.getDate() + 1);
+  return localIso(d);
+}
+export const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const isFriday = (iso: string) => new Date(`${iso}T00:00`).getDay() === 5;
+
+/** "PF01/MO/46492 PF01/MO/46493" -> "46492, 46493" */
+export const shortMo = (mo: string | null | undefined) =>
+  String(mo ?? "").replace(/PF01\/MO\//g, "").split(/[\s,]+/).filter(Boolean).join(", ");
+
+/** "Cutting_Plan_TX_pLAN1_30sets_v1.xlsx" -> "pLAN1_30sets_v1" */
+export const planLabel = (name: string) => name.replace(/^Cutting_Plan_(?:W48_)?(?:TX_)?/, "").replace(/\.xlsx$/i, "");
+
+export function modeText(r: { mode: string; per_day: string | number }) {
+  if (r.mode === "auto") return "Auto (scheduler)";
+  if (r.mode === "sets") return `${r.per_day} sets/day`;
+  if (r.mode === "sheets") return `about ${r.per_day} sheets/day`;
+  return r.mode;
+}
+
+export const releaseTone = (verdict: string | null | undefined): "success" | "danger" | "neutral" =>
+  !verdict ? "neutral" : /OK/.test(verdict) ? "success" : "danger";
+
+/** Rows to a CSV file the browser saves (UTF-8 with BOM so Excel reads non-ASCII text). */
+export function downloadCsv(rows: Record<string, unknown>[], columns: string[], filename: string) {
+  const cell = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const text = [columns.map(cell).join(","), ...rows.map((r) => columns.map((c) => cell(r[c])).join(","))].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}

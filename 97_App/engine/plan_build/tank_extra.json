@@ -1,0 +1,2276 @@
+{
+ "022-14002E17M18": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Cooling Fins A(31x225x1220,@40,Dfr=30)",
+   "material": "",
+   "size": "1.5Th"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Cooling Fins B(20x380x1220,@40,Dfr=30)",
+   "material": "",
+   "size": "1.5Th"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Tank base",
+   "material": "M.S",
+   "size": "5thx987x1306"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Tank Front wall",
+   "material": "M.S",
+   "size": "5thx1220x2032"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "Base channel short side",
+   "material": "M.S",
+   "size": "5x425xL=1000"
+  },
+  {
+   "qty": 1.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "Base channel short side",
+   "material": "M.S",
+   "size": "5x425xL=1000"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "Tank frame angle long side",
+   "material": "M.S",
+   "size": "8thx50x75x1400"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "Tank frame angle short side",
+   "material": "M.S",
+   "size": "8thx50x75x607"
+  },
+  {
+   "qty": 1.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "S.S plate for monoblock",
+   "material": "S.S",
+   "size": "5x200x590"
+  },
+  {
+   "qty": 1.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Frame LV Side Monoblock Chamber",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "11",
+   "drawing": "",
+   "desc": "Frame HV Side Chamber (36KV 630A)",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 3.0,
+   "item": "12",
+   "drawing": "045-00008D11-3",
+   "desc": "Tank Lifting Stiffener Assembly",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "13",
+   "drawing": "",
+   "desc": "Tank vertical stiffener-2",
+   "material": "M.S",
+   "size": "10thx50x877"
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "",
+   "desc": "Tank Horizantel stiffener-2",
+   "material": "M.S",
+   "size": "10thx50x645"
+  },
+  {
+   "qty": 1.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Tank Horizantel stiffener-3",
+   "material": "M.S",
+   "size": "10thx50x318"
+  },
+  {
+   "qty": 1.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Tank Horizontel stiffener-1",
+   "material": "M.S",
+   "size": "10thx50x318"
+  },
+  {
+   "qty": 2.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "Flat support for Panel assembly",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 8.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Base channel support",
+   "material": "M.S",
+   "size": "8thx90x233"
+  },
+  {
+   "qty": 2.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Tank skid support",
+   "material": "",
+   "size": "5x100xL=1020"
+  },
+  {
+   "qty": 1.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Tank Lifting Lug HV Side",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "23",
+   "drawing": "",
+   "desc": "HV angle support short side",
+   "material": "M.S",
+   "size": "3thx114x556"
+  },
+  {
+   "qty": 2.0,
+   "item": "24",
+   "drawing": "",
+   "desc": "Clamping Angle",
+   "material": "M.S",
+   "size": "65x65x6 Thk"
+  },
+  {
+   "qty": 2.0,
+   "item": "25",
+   "drawing": "",
+   "desc": "Fin supporting rod long side",
+   "material": "M.S",
+   "size": "\u00d88 x 1160"
+  },
+  {
+   "qty": 2.0,
+   "item": "26",
+   "drawing": "",
+   "desc": "Fin supporting rod short side",
+   "material": "M.S",
+   "size": "\u00d88 x 760"
+  },
+  {
+   "qty": 4.0,
+   "item": "27",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glavanized",
+   "size": "M8"
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "049-00014D11",
+   "desc": "Marking support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 4.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "S.S",
+   "size": "M16"
+  },
+  {
+   "qty": 3.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Stud for Earthing",
+   "material": "SS",
+   "size": "M10 x 30"
+  },
+  {
+   "qty": 42.0,
+   "item": "31",
+   "drawing": "",
+   "desc": "Stud",
+   "material": "S.S",
+   "size": "M10 x 60"
+  },
+  {
+   "qty": 4.0,
+   "item": "32",
+   "drawing": "",
+   "desc": "Stud",
+   "material": "S.S",
+   "size": "M6 x 30"
+  },
+  {
+   "qty": 1.0,
+   "item": "33",
+   "drawing": "C-Con-Ls-1/2-17mm",
+   "desc": "Socket for Thermometer",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "34",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "S.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "35",
+   "drawing": "049-00014D11",
+   "desc": "Caution support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Corner Fin Cover",
+   "material": "MS",
+   "size": "5thx28x223"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "049-00010D11",
+   "desc": "Logo Support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Rating plate support",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "39",
+   "drawing": "032-00001D11",
+   "desc": "Handle valve Pipe Lg=70",
+   "material": "",
+   "size": "R1\""
+  },
+  {
+   "qty": 2.0,
+   "item": "40",
+   "drawing": "",
+   "desc": "Tank base short side wall",
+   "material": "M.S",
+   "size": "5thx186xlg-618"
+  }
+ ],
+ "022-14006E15M16": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Fin Panel A (59x350x1500x@40)DFR =30",
+   "material": "",
+   "size": "1.5"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Fin Panel B (16x380x1500x@40x DFR =30)",
+   "material": "",
+   "size": "1.5"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Tank base",
+   "material": "M.S",
+   "size": "5thx816xL1396"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Tank front wall",
+   "material": "M.S",
+   "size": "5thx1406x1610"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-2",
+   "material": "M.S",
+   "size": "5thx1186x1610"
+  },
+  {
+   "qty": 1.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-1",
+   "material": "M.S",
+   "size": "5thx260x1500"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "Base channel outer short side",
+   "material": "",
+   "size": "8thx263x1099"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "Tank frame angle long side",
+   "material": "M.S",
+   "size": "8x50x75x1470"
+  },
+  {
+   "qty": 2.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "Tank frame angle short side",
+   "material": "M.S",
+   "size": "8x50x75x667"
+  },
+  {
+   "qty": 4.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Monoblock clamping support",
+   "material": "M.S",
+   "size": "5thx30x50"
+  },
+  {
+   "qty": 1.0,
+   "item": "11",
+   "drawing": "",
+   "desc": "Frame HV side chamber (36KV 630A)",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "Frame LV side monoblock chamber",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 3.0,
+   "item": "13",
+   "drawing": "045-00008D11-3",
+   "desc": "Tank stiffener with lifting lug assembly",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "",
+   "desc": "S.S plate for monoblock",
+   "material": "S.S",
+   "size": "5x270x755"
+  },
+  {
+   "qty": 2.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Base channel outer long side",
+   "material": "M.S",
+   "size": "5thx100xL1160"
+  },
+  {
+   "qty": 2.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Verticle stiffener-4 long side",
+   "material": "M.S",
+   "size": "10thx50xL1237"
+  },
+  {
+   "qty": 1.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "Horizantel stiffener-2 long side",
+   "material": "M.S",
+   "size": "10thx50xL275"
+  },
+  {
+   "qty": 1.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Horizantel stiffener-1 long side",
+   "material": "M.S",
+   "size": "10thx50xL280"
+  },
+  {
+   "qty": 2.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Clamping angle",
+   "material": "M.S",
+   "size": "6thx60x65xL60"
+  },
+  {
+   "qty": 1.0,
+   "item": "20",
+   "drawing": "",
+   "desc": "HV angle support short side",
+   "material": "M.S",
+   "size": "3thx114xL556"
+  },
+  {
+   "qty": 4.0,
+   "item": "21",
+   "drawing": "",
+   "desc": "Base channel support",
+   "material": "M.S",
+   "size": "10thx65x127"
+  },
+  {
+   "qty": 2.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Flat support for panel assembly",
+   "material": "M.S",
+   "size": "10thx100x250"
+  },
+  {
+   "qty": 2.0,
+   "item": "23",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5thx40xL476"
+  },
+  {
+   "qty": 1.0,
+   "item": "24",
+   "drawing": "",
+   "desc": "Horizantel stiffener-3 long side",
+   "material": "M.S",
+   "size": "10thx50xL790"
+  },
+  {
+   "qty": 2.0,
+   "item": "25",
+   "drawing": "",
+   "desc": "Tank bottom side wall",
+   "material": "M.S",
+   "size": "5thx121x697"
+  },
+  {
+   "qty": 4.0,
+   "item": "26",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glavanized",
+   "size": "M8"
+  },
+  {
+   "qty": 4.0,
+   "item": "27",
+   "drawing": "049-00014D11",
+   "desc": "Marking support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "S.S",
+   "size": "M16"
+  },
+  {
+   "qty": 42.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "HV (18) & LV (24) bushing fixing stud",
+   "material": "S.S",
+   "size": "M10 x 60"
+  },
+  {
+   "qty": 3.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Earthing stud",
+   "material": "S.S",
+   "size": "M10xL30"
+  },
+  {
+   "qty": 4.0,
+   "item": "31",
+   "drawing": "",
+   "desc": "Oil level indicator stud",
+   "material": "S.S",
+   "size": "M6xL30"
+  },
+  {
+   "qty": 1.0,
+   "item": "32",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "S.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "33",
+   "drawing": "049-00014D11",
+   "desc": "Caution support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "34",
+   "drawing": "C-CON-LS-1/2-17mm",
+   "desc": "Socket for thermometer",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "35",
+   "drawing": "049-00010D11",
+   "desc": "Logo plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Fin supporting rod short side",
+   "material": "M.S",
+   "size": "\u00d88 x 600"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "",
+   "desc": "Rating plate support",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5thx40xL546"
+  },
+  {
+   "qty": 2.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Fin supporting rod long side",
+   "material": "M.S",
+   "size": "\u00d88 x 2320"
+  },
+  {
+   "qty": 1.0,
+   "item": "40",
+   "drawing": "045-00007D11-3",
+   "desc": "Tank Lifting Lug HV Side",
+   "material": "MS",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "41",
+   "drawing": "032-00001D11",
+   "desc": "Connection Pipe Assembly Lg=165",
+   "material": "",
+   "size": "R1\""
+  }
+ ],
+ "022-14006E17M17": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Fin Panel A (59x350x1500x@40)DFR =30",
+   "material": "",
+   "size": "1.5"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Fin Panel B (16x380x1500x@40x DFR =30)",
+   "material": "",
+   "size": "1.5"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Tank base",
+   "material": "M.S",
+   "size": "5thx816xL1396"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Tank front wall",
+   "material": "M.S",
+   "size": "5thx1406x1610"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-2",
+   "material": "M.S",
+   "size": "5thx1186x1610"
+  },
+  {
+   "qty": 1.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-1",
+   "material": "M.S",
+   "size": "5thx260x1500"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "Base channel outer short side",
+   "material": "M.S",
+   "size": "8thx263x1099"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "Tank frame angle long side",
+   "material": "M.S",
+   "size": "8x50x75x1470"
+  },
+  {
+   "qty": 2.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "Tank frame angle short side",
+   "material": "M.S",
+   "size": "8x50x75x667"
+  },
+  {
+   "qty": 4.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Monoblock clamping support",
+   "material": "M.S",
+   "size": "5thx30x50"
+  },
+  {
+   "qty": 1.0,
+   "item": "11",
+   "drawing": "",
+   "desc": "Frame HV side chamber (36KV 630A)",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "Frame LV side monoblock chamber",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 3.0,
+   "item": "13",
+   "drawing": "045-00008D11-3",
+   "desc": "Tank stiffener with lifting lug assembly",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "",
+   "desc": "S.S plate for monoblock",
+   "material": "S.S",
+   "size": "5x270x755"
+  },
+  {
+   "qty": 2.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Base channel outer long side",
+   "material": "M.S",
+   "size": "5thx100xL1160"
+  },
+  {
+   "qty": 2.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Verticle stiffener-4 long side",
+   "material": "M.S",
+   "size": "10thx50xL1237"
+  },
+  {
+   "qty": 1.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "Horizantel stiffener-2 long side",
+   "material": "M.S",
+   "size": "10thx50xL275"
+  },
+  {
+   "qty": 1.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Horizantel stiffener-1 long side",
+   "material": "M.S",
+   "size": "10thx50xL280"
+  },
+  {
+   "qty": 2.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Clamping angle",
+   "material": "M.S",
+   "size": "6thx65x65xL60"
+  },
+  {
+   "qty": 1.0,
+   "item": "20",
+   "drawing": "",
+   "desc": "HV angle support short side",
+   "material": "M.S",
+   "size": "3thx114xL556"
+  },
+  {
+   "qty": 4.0,
+   "item": "21",
+   "drawing": "",
+   "desc": "Base channel support",
+   "material": "M.S",
+   "size": "10thx65x127"
+  },
+  {
+   "qty": 2.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Flat support for panel assembly",
+   "material": "M.S",
+   "size": "10thx100x260"
+  },
+  {
+   "qty": 2.0,
+   "item": "23",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5thx40xL476"
+  },
+  {
+   "qty": 1.0,
+   "item": "24",
+   "drawing": "",
+   "desc": "Horizantel stiffener-3 long side",
+   "material": "M.S",
+   "size": "10thx50xL790"
+  },
+  {
+   "qty": 2.0,
+   "item": "25",
+   "drawing": "",
+   "desc": "Tank bottom side wall",
+   "material": "M.S",
+   "size": "5thx121x697"
+  },
+  {
+   "qty": 4.0,
+   "item": "26",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glavanized",
+   "size": "M8"
+  },
+  {
+   "qty": 4.0,
+   "item": "27",
+   "drawing": "049-00014D11",
+   "desc": "Marking support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "S.S",
+   "size": "M16"
+  },
+  {
+   "qty": 42.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "HV (18) & LV (24) bushing fixing stud",
+   "material": "S.S",
+   "size": "M10 x 60"
+  },
+  {
+   "qty": 3.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Earthing stud",
+   "material": "S.S",
+   "size": "M10xL30"
+  },
+  {
+   "qty": 4.0,
+   "item": "31",
+   "drawing": "",
+   "desc": "Oil level indicator stud",
+   "material": "S.S",
+   "size": "M6xL30"
+  },
+  {
+   "qty": 1.0,
+   "item": "32",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "S.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "33",
+   "drawing": "049-00014D11",
+   "desc": "Caution support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "34",
+   "drawing": "C-CON-LS-1/2-17mm",
+   "desc": "Socket for thermometer",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "35",
+   "drawing": "049-00010D11",
+   "desc": "Logo plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Fin supporting rod short side",
+   "material": "M.S",
+   "size": "\u00d88 x 600"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "049-00013D11",
+   "desc": "Rating plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5thx40xL546"
+  },
+  {
+   "qty": 2.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Fin supporting rod long side",
+   "material": "M.S",
+   "size": "\u00d88 x 2320"
+  },
+  {
+   "qty": 1.0,
+   "item": "40",
+   "drawing": "045-00007D11-3",
+   "desc": "Tank Lifting Lug HV Side",
+   "material": "MS",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "41",
+   "drawing": "032-00001D11",
+   "desc": "Connection Pipe Assembly Lg=165",
+   "material": "",
+   "size": "R1\""
+  }
+ ],
+ "022-14003E16M17": [
+  {
+   "qty": 2.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Fin panel short side(14x380x1400,@40,Dfr=30)",
+   "material": "C.R. sheet",
+   "size": "1.5"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Tank base",
+   "material": "M.S",
+   "size": "5thx836xL1541"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Tank front wall",
+   "material": "M.S",
+   "size": "5thx1394x1575"
+  },
+  {
+   "qty": 1.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-2",
+   "material": "M.S",
+   "size": "5thx1116x1575"
+  },
+  {
+   "qty": 1.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "Tank short side wall with fin pocket-1",
+   "material": "M.S",
+   "size": "5thx160x1400"
+  },
+  {
+   "qty": 4.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glavanized",
+   "size": "M8"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "Tank frame angle long side",
+   "material": "M.S",
+   "size": "8x50x75x1430"
+  },
+  {
+   "qty": 2.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "Tank frame angle short side",
+   "material": "M.S",
+   "size": "8x50x75x622"
+  },
+  {
+   "qty": 4.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Base channel support",
+   "material": "M.S",
+   "size": "10thx90x162"
+  },
+  {
+   "qty": 2.0,
+   "item": "11",
+   "drawing": "",
+   "desc": "Base channel outer long side",
+   "material": "M.S",
+   "size": "5thx100xL1100"
+  },
+  {
+   "qty": 2.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "Flat support for panel assembly",
+   "material": "M.S",
+   "size": "10thx100x260"
+  },
+  {
+   "qty": 1.0,
+   "item": "13",
+   "drawing": "",
+   "desc": "S.S plate for monoblock",
+   "material": "S.S",
+   "size": "5x210x650"
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "",
+   "desc": "Horizantel stiffener-3 long side",
+   "material": "M.S",
+   "size": "10thx50xL790"
+  },
+  {
+   "qty": 1.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Horizantel stiffener-2 long side",
+   "material": "M.S",
+   "size": "10thx50xL255"
+  },
+  {
+   "qty": 1.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Horizantel stiffener-1 long side",
+   "material": "M.S",
+   "size": "10thx50xL260"
+  },
+  {
+   "qty": 2.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "Verticle stiffener-4 long side",
+   "material": "M.S",
+   "size": "10thx50xL1217"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Clamping angle",
+   "material": "",
+   "size": "6thx65x65xL60"
+  },
+  {
+   "qty": 1.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "HV angle support short side",
+   "material": "M.S",
+   "size": "3thx114xL556"
+  },
+  {
+   "qty": 3.0,
+   "item": "20",
+   "drawing": "045-00008D11-3",
+   "desc": "Tank stiffener with lifting lug assembly",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "21",
+   "drawing": "",
+   "desc": "Frame HV side chamber (36KV 630A)",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Frame LV side monoblock chamber",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 4.0,
+   "item": "24",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5thx40xL451"
+  },
+  {
+   "qty": 4.0,
+   "item": "25",
+   "drawing": "049-00014D11",
+   "desc": "Marking support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 4.0,
+   "item": "26",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "S.S",
+   "size": "M16"
+  },
+  {
+   "qty": 42.0,
+   "item": "27",
+   "drawing": "",
+   "desc": "HV (18) & LV (24) bushing fixing stud",
+   "material": "S.S",
+   "size": "M10 x 60"
+  },
+  {
+   "qty": 3.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "Earthing stud",
+   "material": "S.S",
+   "size": "M10xL30"
+  },
+  {
+   "qty": 4.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "Oil level indicator stud",
+   "material": "S.S",
+   "size": "M6xL30"
+  },
+  {
+   "qty": 1.0,
+   "item": "30",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "S.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "31",
+   "drawing": "049-00014D11",
+   "desc": "Caution support Plate",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "32",
+   "drawing": "C-CON-LS-1/2-17mm",
+   "desc": "Socket for thermometer",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "33",
+   "drawing": "",
+   "desc": "Fin supporting rod short side",
+   "material": "M.S",
+   "size": "\u00d88 x 520"
+  },
+  {
+   "qty": 1.0,
+   "item": "34",
+   "drawing": "049-00010D11",
+   "desc": "Logo plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "35",
+   "drawing": "049-00013D11",
+   "desc": "Rating plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Fin supporting rod long side",
+   "material": "M.S",
+   "size": "\u00d88 x 2160"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "",
+   "desc": "Tank Lifting Lug HV Side",
+   "material": "MS",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "38",
+   "drawing": "032-00001D11",
+   "desc": "Connection Pipe Assembly Lg=165",
+   "material": "",
+   "size": "R1\""
+  },
+  {
+   "qty": 2.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Base channel outer short side",
+   "material": "M.S",
+   "size": "8thx348x1132"
+  }
+ ],
+ "022-14005E15M13": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Cooling Fins A(50x300x1400,@40,Dfr=30)",
+   "material": "",
+   "size": "1.5Th"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Cooling Fins B(14x380x1400,@40,Dfr=30)",
+   "material": "",
+   "size": "1.5Th"
+  },
+  {
+   "qty": 1.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Tank long side wall",
+   "material": "M.S",
+   "size": "5thx1400x1357"
+  },
+  {
+   "qty": 1.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Tank base",
+   "material": "M.S",
+   "size": "5thx916x1596"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "Base channel short side",
+   "material": "",
+   "size": "5x410xL=1010"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "Tank frame angle long side",
+   "material": "M.S",
+   "size": "8thx50x75x1400"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "Tank frame angle short side",
+   "material": "M.S",
+   "size": "8thx50x75x617"
+  },
+  {
+   "qty": 1.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "S.S plate for monoblock",
+   "material": "SS-304",
+   "size": "5x210x650"
+  },
+  {
+   "qty": 1.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "Frame LV Side Monoblock Chamber",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Frame HV Side Chamber (36KV 630A)",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 3.0,
+   "item": "11",
+   "drawing": "",
+   "desc": "Tank Lifting Stiffener Assembly",
+   "material": "",
+   "size": ""
+  },
+  {
+   "qty": 2.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "Verticle stiffener-4 long side",
+   "material": "M.S",
+   "size": "10thx50x1037"
+  },
+  {
+   "qty": 1.0,
+   "item": "13",
+   "drawing": "",
+   "desc": "Horizantel stiffener-3 long side",
+   "material": "M.S",
+   "size": "10thx50x750"
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "",
+   "desc": "Horizantel stiffener-2 long side",
+   "material": "M.S",
+   "size": "10thx50x263"
+  },
+  {
+   "qty": 1.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Horizantel stiffener-1 long side",
+   "material": "M.S",
+   "size": "10thx50x263"
+  },
+  {
+   "qty": 2.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Flat support for box assembly",
+   "material": "M.S",
+   "size": "10thx100x250"
+  },
+  {
+   "qty": 4.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "Base channel support",
+   "material": "M.S",
+   "size": "10thx90x217"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Clamping Angle",
+   "material": "M.S",
+   "size": "80x65x65x6Thk"
+  },
+  {
+   "qty": 4.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Turret Clamping Support",
+   "material": "M.S",
+   "size": "50x30x5 Thk"
+  },
+  {
+   "qty": 4.0,
+   "item": "20",
+   "drawing": "049-00014D11",
+   "desc": "Marking & Caustion Plate Support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "21",
+   "drawing": "C-CON-LS-1/2-17mm",
+   "desc": "Thermometer Socket",
+   "material": "M.S",
+   "size": "M26 x 15"
+  },
+  {
+   "qty": 1.0,
+   "item": "22",
+   "drawing": "045-00008D11-3",
+   "desc": "Tank Lifting Lug USS",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "23",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "S.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "24",
+   "drawing": "049-00010D11",
+   "desc": "Logo Plate Support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "25",
+   "drawing": "049-00013D11",
+   "desc": "Rating plate support",
+   "material": "M.S",
+   "size": ""
+  },
+  {
+   "qty": 1.0,
+   "item": "26",
+   "drawing": "",
+   "desc": "Handle valve (Pipe =70mm)",
+   "material": "",
+   "size": "R1\""
+  },
+  {
+   "qty": 1.0,
+   "item": "27",
+   "drawing": "045-00007D11-3",
+   "desc": "Tank Lifting Lug HV Side",
+   "material": "MS",
+   "size": "16x174x180"
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "Base channel support 2",
+   "material": "M.S",
+   "size": "10thx70x70"
+  },
+  {
+   "qty": 2.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "Fin Filler Plate",
+   "material": "MS",
+   "size": "5thx50x377"
+  },
+  {
+   "qty": 2.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Tank side fin pocket cover",
+   "material": "M.S",
+   "size": "5x44x364"
+  },
+  {
+   "qty": 1.0,
+   "item": "31",
+   "drawing": "",
+   "desc": "HV angle support short side",
+   "material": "M.S",
+   "size": "3thx114x556"
+  },
+  {
+   "qty": 2.0,
+   "item": "32",
+   "drawing": "",
+   "desc": "Base channel Support long side",
+   "material": "",
+   "size": "5x100xL=1090"
+  },
+  {
+   "qty": 2.0,
+   "item": "33",
+   "drawing": "",
+   "desc": "Fin supporting rod short side",
+   "material": "M.S",
+   "size": "\u00d88 x 480"
+  },
+  {
+   "qty": 2.0,
+   "item": "34",
+   "drawing": "",
+   "desc": "Fin supporting rod long side",
+   "material": "M.S",
+   "size": "\u00d88 x 1960"
+  },
+  {
+   "qty": 1.0,
+   "item": "35",
+   "drawing": "",
+   "desc": "Tank short side wall",
+   "material": "M.S",
+   "size": "5thx1029x1400"
+  },
+  {
+   "qty": 4.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glavanized",
+   "size": "M8"
+  },
+  {
+   "qty": 4.0,
+   "item": "37",
+   "drawing": "",
+   "desc": "Hex nut",
+   "material": "glav",
+   "size": "M16"
+  },
+  {
+   "qty": 3.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Stud for Earthing",
+   "material": "SS",
+   "size": "M10 x 30"
+  },
+  {
+   "qty": 42.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Stud",
+   "material": "S.S",
+   "size": "M10 x 60"
+  },
+  {
+   "qty": 4.0,
+   "item": "40",
+   "drawing": "",
+   "desc": "Stud",
+   "material": "S.S",
+   "size": "M6 x 60"
+  }
+ ],
+ "022-14004E17M15": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Fins Long Side -1",
+   "material": "CRC",
+   "size": "29x1.5x220x1000@40, Dfr=39",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Short Side Fin -Left",
+   "material": "CRC",
+   "size": "13x1.5x200x1000@40, Dfr=34,",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Short Side Curb",
+   "material": "MS",
+   "size": "Angle 50x75x6x562 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Long Side Curb",
+   "material": "MS",
+   "size": "Angle 50x75x6x1315 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "USS LV Frame Short",
+   "material": "MS",
+   "size": "3thk x99x 400 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "USS LV Frame Long",
+   "material": "MS",
+   "size": "3thk x99x 1000 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "USS HV Frame Short",
+   "material": "MS",
+   "size": "3thk x114x 460 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "USS HV Frame Long",
+   "material": "MS",
+   "size": "3thk x114x 530 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "HV Cable Support",
+   "material": "MS",
+   "size": "3thk x114x 560 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Vertical Stiffner",
+   "material": "MS",
+   "size": "10thk x50x1260 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "11",
+   "drawing": "045-00008D11-3",
+   "desc": "Lifting lug",
+   "material": "MS",
+   "size": "16x150x170",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "LV Vertical Stiffner",
+   "material": "MS",
+   "size": "10thx50x840",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "13",
+   "drawing": "",
+   "desc": "Horizontal Stiffner Mid",
+   "material": "MS",
+   "size": "10thx50xL618",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "045-0007D11-3",
+   "desc": "Tank Lifitng Lug USS HV Side",
+   "material": "MS",
+   "size": "16x174x180",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Fin Rod Long",
+   "material": "MS",
+   "size": "\u00d88 x 1120",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Reincforcment Long- left",
+   "material": "MS",
+   "size": "\u00d88 x 480",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "LV Horizontal Stiffner Side",
+   "material": "MS",
+   "size": "10thx50xL260",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Core Clamping Angle",
+   "material": "MS",
+   "size": "6x65x65x65 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Stud M6X30",
+   "material": "SS",
+   "size": "M 06x 30",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "20",
+   "drawing": "049-00014D11",
+   "desc": "Marking Plate Support",
+   "material": "MS",
+   "size": "2thk x 20x 90L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 34.0,
+   "item": "21",
+   "drawing": "",
+   "desc": "Stud M10 x 60",
+   "material": "MS",
+   "size": "M10 x 60",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Earthing Stud",
+   "material": "SS",
+   "size": "M10x30",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "23",
+   "drawing": "049-00004D11",
+   "desc": "Tap Changer Caution Plate Bracket",
+   "material": "MS",
+   "size": "2thk x50x 80 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "24",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "SS",
+   "size": "",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "25",
+   "drawing": "",
+   "desc": "Female Thread - USS Thermometer MountC-CON-LS-1/2- 17mm",
+   "material": "MS",
+   "size": "",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "26",
+   "drawing": "049-00010D11",
+   "desc": "Logo Plate Bracket",
+   "material": "MS",
+   "size": "3thk x125x 200 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "27",
+   "drawing": "049-00012D11",
+   "desc": "Rating Plate Bracket",
+   "material": "MS",
+   "size": "3thk x134x 265 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "M8 Nut",
+   "material": "GI",
+   "size": "M8",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "M16 Nut",
+   "material": "GI",
+   "size": "M16",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Side Corner Angle",
+   "material": "MS",
+   "size": "L 50x5 x 977 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "31",
+   "drawing": "032-00001D11",
+   "desc": "Drain Valve Pipe",
+   "material": "MS",
+   "size": "1\" Pipe L = 80",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "35",
+   "drawing": "",
+   "desc": "USS Skid base Stiffner",
+   "material": "MS",
+   "size": "5thk x90x 355 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Tank Skid Base for USS",
+   "material": "MS",
+   "size": "4thk x549x 898 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "",
+   "desc": "Tank Skid Base for USS",
+   "material": "MS",
+   "size": "4thk x549x 898 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Tank Skid Support Member",
+   "material": "MS",
+   "size": "4thk x105x 900 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Panel Fixing Plate",
+   "material": "MS",
+   "size": "10thk x100x 365 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "40",
+   "drawing": "",
+   "desc": "Tank Base",
+   "material": "MS",
+   "size": "5thk x812x1462 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "41",
+   "drawing": "",
+   "desc": "Tank Wall LV Side",
+   "material": "MS",
+   "size": "5thk x1215x 1844 L",
+   "src": "Complete Design PDF 002-14004E17M15-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  }
+ ],
+ "022-14004E21M16": [
+  {
+   "qty": 1.0,
+   "item": "1",
+   "drawing": "",
+   "desc": "Fins Long Side -1",
+   "material": "CRC",
+   "size": "31x1.5x220x1100@42, Dfr=36",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "2",
+   "drawing": "",
+   "desc": "Short Side Fin -Left",
+   "material": "CRC",
+   "size": "14x1.5x220x1100@42, Dfr=33,",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "3",
+   "drawing": "",
+   "desc": "Short Side Curb",
+   "material": "MS",
+   "size": "Angle 50x75x6x627 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "4",
+   "drawing": "",
+   "desc": "Long Side Curb",
+   "material": "MS",
+   "size": "Angle 50x75x6x1450 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "5",
+   "drawing": "",
+   "desc": "USS LV Frame Short",
+   "material": "MS",
+   "size": "3thk x99x 400 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "6",
+   "drawing": "",
+   "desc": "USS LV Frame Long",
+   "material": "MS",
+   "size": "3thk x99x 1000 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "7",
+   "drawing": "",
+   "desc": "USS HV Frame Short",
+   "material": "MS",
+   "size": "3thk x114x 460 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "8",
+   "drawing": "",
+   "desc": "USS HV Frame Long",
+   "material": "MS",
+   "size": "3thk x114x 530 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "9",
+   "drawing": "",
+   "desc": "HV Cable Support",
+   "material": "MS",
+   "size": "3thk x114x 560 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "10",
+   "drawing": "",
+   "desc": "Vertical Stiffner",
+   "material": "MS",
+   "size": "10thk x50x1300 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "11",
+   "drawing": "045-00008D11-3",
+   "desc": "Lifting lug",
+   "material": "MS",
+   "size": "16x150x170",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "12",
+   "drawing": "",
+   "desc": "LV Vertical Stiffner",
+   "material": "MS",
+   "size": "10thx50x880",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "13",
+   "drawing": "",
+   "desc": "Horizontal Stiffner Mid",
+   "material": "MS",
+   "size": "10thx50xL685",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "14",
+   "drawing": "045-0007D11-3",
+   "desc": "Tank Lifitng Lug USS HV Side",
+   "material": "MS",
+   "size": "16x174x180",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "15",
+   "drawing": "",
+   "desc": "Fin Rod Long",
+   "material": "MS",
+   "size": "\u00d88 x 1260",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "16",
+   "drawing": "",
+   "desc": "Reincforcment Long- left",
+   "material": "MS",
+   "size": "\u00d88 x 546",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "17",
+   "drawing": "",
+   "desc": "LV Horizontal Stiffner Side",
+   "material": "MS",
+   "size": "10thx50xL300",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "18",
+   "drawing": "",
+   "desc": "Core Clamping Angle",
+   "material": "MS",
+   "size": "6x60x65x65 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "19",
+   "drawing": "",
+   "desc": "Stud M6X30",
+   "material": "SS",
+   "size": "M 06x 30",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "20",
+   "drawing": "049-00014D11",
+   "desc": "Marking Plate Support",
+   "material": "MS",
+   "size": "2thk x 20x 90L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 34.0,
+   "item": "21",
+   "drawing": "",
+   "desc": "Stud M10 x 60",
+   "material": "MS",
+   "size": "M10 x 60",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 3.0,
+   "item": "22",
+   "drawing": "",
+   "desc": "Earthing Stud",
+   "material": "SS",
+   "size": "M10x30",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "23",
+   "drawing": "049-00004D11",
+   "desc": "Tap Changer Caution Plate Bracket",
+   "material": "MS",
+   "size": "2thk x50x 80 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "24",
+   "drawing": "045-00001D11",
+   "desc": "Earthing Terminal",
+   "material": "SS",
+   "size": "",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "25",
+   "drawing": "",
+   "desc": "Female Thread - USS Thermometer MountC-CON-LS-1/2- 17mm",
+   "material": "MS",
+   "size": "",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "26",
+   "drawing": "049-00010D11",
+   "desc": "Logo Plate Bracket",
+   "material": "MS",
+   "size": "3thk x125x 200 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "27",
+   "drawing": "049-00012D11",
+   "desc": "Rating Plate Bracket",
+   "material": "MS",
+   "size": "3thk x134x 265 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "28",
+   "drawing": "",
+   "desc": "M8 Nut",
+   "material": "GI",
+   "size": "M8",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "29",
+   "drawing": "",
+   "desc": "M16 Nut",
+   "material": "GI",
+   "size": "M16",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "30",
+   "drawing": "",
+   "desc": "Side Corner Angle",
+   "material": "MS",
+   "size": "L 50x5 x 1077 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "31",
+   "drawing": "032-00001D11",
+   "desc": "Drain Valve Pipe",
+   "material": "MS",
+   "size": "1\" Pipe L = 80",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 4.0,
+   "item": "35",
+   "drawing": "",
+   "desc": "USS Skid base Stiffner",
+   "material": "MS",
+   "size": "5thk x90x 315 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "36",
+   "drawing": "",
+   "desc": "Tank Skid Base for USS",
+   "material": "MS",
+   "size": "4thk x509x 898 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "37",
+   "drawing": "",
+   "desc": "Tank Skid Base for USS",
+   "material": "MS",
+   "size": "4thk x509x 898 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "38",
+   "drawing": "",
+   "desc": "Tank Skid Support Member",
+   "material": "MS",
+   "size": "4thk x105x 900 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 2.0,
+   "item": "39",
+   "drawing": "",
+   "desc": "Panel Fixing Plate",
+   "material": "MS",
+   "size": "10thk x100x 325 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "40",
+   "drawing": "",
+   "desc": "Tank Base",
+   "material": "MS",
+   "size": "5thk x817x1537 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  },
+  {
+   "qty": 1.0,
+   "item": "41",
+   "drawing": "",
+   "desc": "Tank Wall LV Side",
+   "material": "MS",
+   "size": "5thk x1255x 2044 L",
+   "src": "Complete Design PDF 002-14004E21M16-R0_Complete Design 500kVA, 33KV.pdf pages [14, 15] (visible BOM table, glued rows)"
+  }
+ ]
+}
