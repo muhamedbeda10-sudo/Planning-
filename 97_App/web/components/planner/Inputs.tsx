@@ -44,7 +44,7 @@ export function DemandPicker({ value, onChange }: { value: string; onChange: (id
     catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
-  // D087 the week's plan comes from Production Control. Connected to it, that is its only source (Beda 03-12: the
+  // D087 the week's plan comes from Production Control. Connected to it, that is its only source (D096: the
   // plan is imported once, on its Orders Registry); the file upload is the planner's own when it works alone.
   const take = async () => {
     setTaking(true);

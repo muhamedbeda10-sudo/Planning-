@@ -18,7 +18,7 @@ import { EmptyState, Kpi, KpiStrip, Ltr, PageTitle, SectionCard, Seg } from "@/c
 type Src = "all" | "app" | "other";
 type Rel = "all" | "ok" | "blocked" | "none";
 
-// Plans: the planner's home and its one list of plans (Beda 03-12: one place per function). The latest plan in
+// Plans: the planner's home and its one list of plans (D096: one place per function). The latest plan in
 // figures on top, every plan under it. The builds list lives on New plan, the what-if is its step 5, so neither is
 // repeated here; /plans/ comes here too.
 export default function Plans() {
