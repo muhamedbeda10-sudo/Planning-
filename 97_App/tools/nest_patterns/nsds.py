@@ -37,7 +37,7 @@ def decode(name, body):
     if name == 'Circle':
         # int,int? then cx,cy,r
         # find: 4 bytes flags(0x00020010), 4 bytes int, then doubles
-        k = body.find(b'\x10\x00\x02\x00', 0, 24)
+        k = body.find(MARK, 0, 24)
         off = k+4 if k >= 0 else 4
         cx, cy, r = struct.unpack_from('<ddd', body, off)
         return ('C', cx, cy, r)
