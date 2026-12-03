@@ -272,10 +272,12 @@ class Problem:
             U = self.day_units(d); cnt = {a: 0 for a in ASSY}; took = set()
             # 1 on-time sets whose latest feasible day is reached (their room was kept after the first class), 2 the rest of
             # the first class (backlog, oldest first: the hard rule, laptop test 03-12 - a set that is late anyway never
-            # takes the backlog's room), 3 the sets that cannot be on time, as early as possible, 4 the packing
+            # takes the backlog's room), 3 the sets that cannot be on time, as early as possible IN THE METHOD'S ORDER
+            # (laptop 03-12: they were in due order for every method, so on a week with many late sets as_file and
+            # by_model made almost the same plan), 4 the packing
             ontime = sorted([s for s in rem if self.LF[s] <= d and s not in self.late_set], key=lambda s: (self.LF[s], self.okey[s], s))
             backlog = [s for s in rem if self.LF[s] > d and self.is_first(s)]
-            cannot = sorted([s for s in rem if s in self.late_set], key=lambda s: (self.okey[s], s))
+            cannot = [s for s in rem if s in self.late_set]      # in the method's order (by_model: model by model)
             rest = [s for s in rem if self.LF[s] > d and not self.is_first(s)] if pack else []
             for s in ontime + backlog + cannot + rest:
                 if not self.allowed(s, d) or any(cnt[a] >= U[a] for a in SA[s]): continue

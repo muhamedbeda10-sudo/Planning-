@@ -37,8 +37,26 @@ def backlog_first():
     print('backlog first (first fit): PASS')
 
 
+def late_sets_follow_the_method():
+    """laptop 03-12: sets that cannot be on time went in due order for every method, so as_file and by_model made almost
+    the same plan on W49. They go in the method's own order: as_file by due, by_model model by model."""
+    O = []
+    def o(m, so, n, late):
+        O.append(dict(model=m, so=so, mo='MO' + so, open={'CF': n}, due_given=D0 - dt.timedelta(days=late), kind='day',
+                      src='test', row=len(O) + 1))
+    o('A', 'S1', 20, 3); o('B', 'S2', 20, 2); o('A', 'S3', 20, 1)          # all past due: none can be on time
+    rate = {(m, a): {'MS HR|3.0|1220x2440': 0.1} for m in ('A', 'B') for a in S.ASSY}
+    first = {}
+    for m in ('as_file', 'by_model'):
+        r = S.solve(O, {}, rate, D0, S.weights_of({}), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1, plan_method=m)
+        first[m] = {u['model'] for u in next(iter(r['sched'].values()))}
+    assert first == {'as_file': {'A', 'B'}, 'by_model': {'A'}}, first
+    print('late sets in the method order: PASS')
+
+
 def main():
     backlog_first()
+    late_sets_follow_the_method()
     for m in S.PLAN_METHODS:
         r = run(m); k = r['kpis']
         U = per_day_units(r['sched'])
