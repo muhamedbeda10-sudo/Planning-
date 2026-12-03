@@ -40,7 +40,7 @@ def _hresult(e):
 def excel():
     """Excel through COM (every Excel start goes through here). When it does not start: Microsoft 365 Click-to-Run does not
     register with DCOM in /automation mode (DCOM 10010, laptop 03-12) and a killed build can leave Excel half open, so
-    start a normal minimized Excel ('excel /x', our own: closed when this process ends) and try once more."""
+    start a normal minimized Excel ('excel /x', our own: closed when the build ends) and try once more."""
     try:
         import win32com.client as wc
     except ImportError as e:
@@ -58,35 +58,114 @@ def excel():
                 try: quit_excel(xl)
                 except Exception: pass
             if _hresult(e) == _NOT_INSTALLED: raise ExcelStartError(NO_EXCEL.format(err=e)) from e
-            if k == 0: time.sleep(8 if _start_helper() else 5)
+            if k == 0 and not _start_helper(): time.sleep(5)      # _start_helper waits for the Excel it starts
     raise ExcelStartError(EXCEL_HELP.format(err=err)) from err
 
 
-_helper = []          # the normal Excel we started so DispatchEx works (Click-to-Run): (process id, start time)
+# The normal Excel window that makes DispatchEx work on Click-to-Run. Under the app (OFFICE_PIDFILE set) it is recorded in
+# <OFFICE_PIDFILE>.helper: the engine processes of a build share ONE and the APP closes it when the build ends (end_helpers;
+# laptop 03-12: closed by each engine process at its exit it was still open after the build). Run by hand: this process
+# keeps it in _helper and closes it at exit. It is a normal Excel window: only ever asked to close, never killed, and only
+# the Excel we started is recorded, never one the user opened.
+_helper = []          # [(process id, start time)]
+HELPER_WAIT = 8       # seconds a just started Excel needs before DispatchEx works
+CLOSE_WAIT = 2        # seconds an Excel asked to close gets before it counts as still open
+_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+
+
+def _helper_file(pidfile=None):
+    f = pidfile or os.environ.get('OFFICE_PIDFILE')
+    return f + '.helper' if f else None
+
+
+def _excel_pids():
+    """ids of the EXCEL.EXE processes running now (Windows); None when they cannot be listed"""
+    try:
+        r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq EXCEL.EXE', '/FO', 'CSV', '/NH'], capture_output=True, text=True,
+                           timeout=30, creationflags=_NO_WINDOW)
+        cells = [line.split('","') for line in r.stdout.splitlines()]
+        return {int(c[1]) for c in cells if len(c) > 1 and c[1].isdigit()}
+    except Exception:
+        return None
+
+
+def _live(path):
+    """the windows listed in a helper file that still run (same id + start time): [(process id, start time)]"""
+    out = []
+    if not path or not os.path.exists(path): return out
+    for line in open(path, encoding='utf-8').read().splitlines():
+        p = line.split('\t')
+        if len(p) == 2 and p[0].isdigit() and _start_time(int(p[0])) == p[1]: out.append((int(p[0]), p[1]))
+    return out
+
+
+def helpers(pidfile=None):
+    """the helper windows engine processes may count on"""
+    return _live(_helper_file(pidfile))
+
+
+def _write(path, windows, mode):
+    with open(path, mode, encoding='utf-8') as fh: fh.writelines(f'{p}\t{t}\n' for p, t in windows)
+
+
+def _keep(windows):
+    f = _helper_file()
+    if not f: _helper.extend(windows)
+    elif windows: _write(f, windows, 'a')
 
 
 def _start_helper():
-    """start 'excel /x' minimized (Windows); -> True when it runs. Not in the reap file: it is a normal Excel window
-    the user may open a workbook in, so only this process closes it (at exit), never a later build."""
-    if _helper or os.name != 'nt': return bool(_helper)
+    """start 'excel /x' minimized and wait until it is up (Windows); -> True when this call started one (False: one runs
+    already, or it cannot start). Recorded at once, so a second engine process does not start its own. Click-to-Run may
+    hand the window over to another EXCEL.EXE and end the one we started: then, and only then, the Excel processes that
+    appeared after our start are recorded instead (never one that ran before, never when the list could not be read)."""
+    if os.name != 'nt' or _helper or helpers(): return False
+    before, t0 = _excel_pids(), time.time()
     try:
         r = subprocess.run(['powershell', '-NoProfile', '-Command',
                             "(Start-Process excel -ArgumentList '/x' -WindowStyle Minimized -PassThru).Id"],
-                           capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                           capture_output=True, text=True, timeout=60, creationflags=_NO_WINDOW)
         pid = int(r.stdout.strip())
     except Exception:
         return False
-    _helper.append((pid, _start_time(pid)))
+    born = _start_time(pid)
+    if born: _keep([(pid, born)])
+    time.sleep(HELPER_WAIT)
+    if _start_time(pid) is None and before is not None:
+        new = [(p, _born(p)) for p in sorted((_excel_pids() or set()) - before)]
+        _keep([(p, str(b)) for p, b in new if b is not None and b.timestamp() >= t0 - 1])
     return True
 
 
+def _close(windows):
+    """ask each Excel to close if it is still that process (same id + start time). A polite close, no force: an Excel
+    the user opened a workbook in asks to save, it is not killed. -> how many were asked"""
+    n = 0
+    for pid, born in windows:
+        if _start_time(pid) == born:
+            subprocess.run(['taskkill', '/PID', str(pid)], capture_output=True, creationflags=_NO_WINDOW); n += 1
+    return n
+
+
 def _end_helper():
-    """close the Excel we started, if it is still that process (same id + start time); a polite close, no force: an
-    Excel the user opened a workbook in asks to save, it is not killed"""
-    while _helper:
-        pid, born = _helper.pop()
-        if born and _start_time(pid) == born:
-            subprocess.run(['taskkill', '/PID', str(pid)], capture_output=True)
+    _close(_helper); _helper.clear()
+
+
+def end_helpers(pidfile):
+    """the app, when nothing of its own needs Excel: ask the recorded helper windows to close. Not while an engine process
+    that used Excel still runs (an orphan build of a closed app window still counts on it). A window that stays open (it
+    asks to save) moves to <helper file>.closing: no build counts on it any more, and it is asked again next time.
+    -> how many were asked"""
+    f = _helper_file(pidfile); closing = f + '.closing'
+    files = [x for x in (f, closing) if os.path.exists(x)]
+    if not files or any(_start_time(owner) == owner_born for _, _, _, owner, owner_born in _records(pidfile)): return 0
+    windows = helpers(pidfile) + _live(closing)
+    for x in files: os.remove(x)        # first: no engine process counts on a window that is closing
+    n = _close(windows)
+    if n: time.sleep(CLOSE_WAIT)
+    left = [(p, t) for p, t in windows if _start_time(p) == t]
+    if left: _write(closing, left, 'w')
+    return n
 
 
 # A build that is cut off must not leave a hidden EXCEL.EXE behind (PC 03-12): every Excel this process starts is quit at
@@ -100,7 +179,7 @@ def _quit_all():
     for xl in list(_opened):
         try: quit_excel(xl)
         except Exception: pass
-    _end_helper()                 # kept for the whole run: every later Excel start of this process needs it too
+    _end_helper()                 # a run by hand: kept until now, every later Excel start of this process needs it too
 
 
 def _open_process(pid, terminate=False):
@@ -108,15 +187,21 @@ def _open_process(pid, terminate=False):
     try:
         import win32api, win32con, win32process
         h = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION | (win32con.PROCESS_TERMINATE if terminate else 0), False, pid)
-        return h, str(win32process.GetProcessTimes(h)['CreationTime'])
+        return h, win32process.GetProcessTimes(h)['CreationTime']
     except Exception:
         return None, None
 
 
-def _start_time(pid):
+def _born(pid):
     h, t = _open_process(pid)
     if h is not None: h.Close()
     return t
+
+
+def _start_time(pid):
+    """the start time of a live process as text (what the id files hold), None when it is gone"""
+    t = _born(pid)
+    return None if t is None else str(t)
 
 
 def _record(xl):
@@ -139,22 +224,30 @@ def quit_excel(xl):
         if xl in _opened: _opened.remove(xl)
 
 
+def _records(pidfile):
+    """the lines of the Excel id file: [(line, Excel id, its start time, owner engine process id, its start time)]"""
+    out = []
+    if not pidfile or not os.path.exists(pidfile): return out
+    for line in open(pidfile, encoding='utf-8').read().splitlines():
+        parts = line.split('\t')
+        if len(parts) != 4: continue
+        try:
+            out.append((line, int(parts[0]), parts[1], int(parts[2]), parts[3]))
+        except ValueError:
+            continue
+    return out
+
+
 def reap(pidfile):
     """end the Excel processes a killed build left: same id + start time as recorded, and the engine process that started
     it is gone (an orphan build of a closed app window may still be using it). -> how many; the ended ones leave the file."""
     if not os.path.exists(pidfile): return 0
     n, keep = 0, []
-    for line in open(pidfile, encoding='utf-8').read().splitlines():
-        parts = line.split('\t')
-        if len(parts) != 4: continue
-        try:
-            pid, born, owner, owner_born = int(parts[0]), parts[1], int(parts[2]), parts[3]
-        except ValueError:
-            continue
+    for line, pid, born, owner, owner_born in _records(pidfile):
         if _start_time(owner) == owner_born: keep.append(line); continue    # its build still runs (an orphan of a closed app window)
         h, now = _open_process(pid, terminate=True)
         try:
-            if now == born:                                         # same process (not gone, id not reused)
+            if now is not None and str(now) == born:                # same process (not gone, id not reused)
                 import win32api; win32api.TerminateProcess(h, 1); n += 1
         except Exception:
             keep.append(line)

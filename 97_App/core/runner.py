@@ -53,6 +53,18 @@ def reap_excel(cfg):
     return _engine_module(cfg['engine_dir'], 'office').reap(EXCEL_PIDS)
 
 
+def end_excel_helper(cfg):
+    """close the normal Excel window the engine opened so Excel starts on Microsoft 365 (office.py helper), once no build
+    and no one-day sheet runs: only they use Excel, and each calls this when it ends; so do the app's start and exit.
+    Never raises."""
+    try:
+        now = busy()
+        if os.name != 'nt' or now['run'] or now['day_sheet']: return 0
+        return _engine_module(cfg['engine_dir'], 'office').end_helpers(EXCEL_PIDS)
+    except Exception as e:
+        print('Could not close the helper Excel:', e); return 0
+
+
 def engine_env(**extra):
     """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
     were broken by the string hash), and none of the app's own nesting switches leaking in"""
@@ -749,6 +761,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(status=st, exit_code=str(rc), seconds=str(int(time.time() - t0)),
                                                                   excel=os.path.relpath(xl, cfg['library_root']) if os.path.exists(xl) else '',
                                                                   release=rel, error=err))
+            end_excel_helper(cfg)
         threading.Thread(target=wait, daemon=True).start()
         return dict(run_id=run_id, folder=row['folder'])
 
@@ -930,6 +943,7 @@ def day_excel(cfg, rel, day):
                            env=engine_env(), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     finally:
         with _LOCK: _DAY_RUNS -= 1
+        threading.Thread(target=end_excel_helper, args=(cfg,), daemon=True).start()     # the sheet does not wait for it
     if r.returncode != 0 or not os.path.exists(out):
         raise RuntimeError('Could not make the one-day sheet: ' + (r.stderr or r.stdout)[-400:])
     return out

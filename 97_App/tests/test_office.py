@@ -12,6 +12,15 @@ def _load(path):
     return m
 
 
+class Born(str):
+    """a process start time: its text is what the id files hold"""
+    def __new__(cls, text, secs):
+        b = super().__new__(cls, text); b.secs = secs
+        return b
+
+    def timestamp(self): return self.secs
+
+
 class FakeXl:
     Visible = DisplayAlerts = None
 
@@ -61,27 +70,106 @@ class OfficeTest(unittest.TestCase):
             self.assertIsInstance(self.o.excel(), FakeXl)
         self.assertEqual(len(calls), 2)
 
-    def test_click_to_run_starts_a_normal_excel_then_closes_it(self):
-        mods, calls = _fake_com(1)
-        ran = []
+    def _windows(self, tasklists, born=None, created=None):
+        """a fake Windows: 'powershell' starts Excel 4242, 'tasklist' gives the next list of Excel ids (None = it fails),
+        'taskkill' is noted. born = {process id: start time; None = gone}, default 'T<id>'."""
+        ran, lists = [], list(tasklists)
         def run(cmd, **k):
-            ran.append(cmd[0]); return types.SimpleNamespace(stdout='4242\n', returncode=0)
-        with mock.patch.dict(sys.modules, mods), mock.patch('time.sleep'), mock.patch.object(self.o.os, 'name', 'nt'), \
-                mock.patch.object(self.o.subprocess, 'run', side_effect=run), mock.patch.object(self.o, '_start_time', return_value='T'):
-            xl = self.o.excel()
-            self.assertEqual((len(calls), ran, self.o._helper), (2, ['powershell'], [(4242, 'T')]))
-            self.o.quit_excel(xl)
-            self.assertEqual(ran, ['powershell'])           # kept for the next Excel start of this run
-            self.o._quit_all()
-        self.assertEqual((ran, self.o._helper), (['powershell', 'taskkill'], []))    # closed when the process ends
+            ran.append(' '.join(cmd[:3]) if cmd[0] == 'taskkill' else cmd[0])
+            out = '4242\n' if cmd[0] == 'powershell' else ''
+            if cmd[0] == 'tasklist':
+                ids = lists.pop(0)
+                if ids is None: raise OSError('tasklist timed out')
+                out = ''.join(f'"EXCEL.EXE","{p}","Console","1","90 K"\n' for p in ids)
+            return types.SimpleNamespace(stdout=out, returncode=0)
+        self.born = born = {} if born is None else born
+        return ran, [mock.patch('time.sleep'), mock.patch.object(self.o.os, 'name', 'nt'),
+                     mock.patch.object(self.o.subprocess, 'run', side_effect=run),
+                     mock.patch.object(self.o, '_start_time', side_effect=lambda pid: born.get(pid, f'T{pid}')),
+                     mock.patch.object(self.o, '_born', side_effect=lambda pid: Born(f'T{pid}', (created or {}).get(pid, 2e9))),
+                     mock.patch.object(self.o, '_records', return_value=[])]
 
-    def test_helper_not_closed_when_its_id_is_another_process_now(self):
-        ran = []
-        self.o._helper.append((4242, 'T'))
-        with mock.patch.object(self.o.subprocess, 'run', side_effect=lambda cmd, **k: ran.append(cmd)), \
-                mock.patch.object(self.o, '_start_time', return_value='OTHER'):
-            self.o._end_helper()
-        self.assertEqual((ran, self.o._helper), ([], []))
+    def _run(self, patches):
+        from contextlib import ExitStack
+        st = ExitStack()
+        for p in patches: st.enter_context(p)
+        return st
+
+    def test_click_to_run_starts_a_normal_excel_then_closes_it(self):
+        """run by hand (no app): the process that started the helper closes it when it ends. The user's own Excel (7, and
+        9 opened while the helper started) is never recorded."""
+        mods, calls = _fake_com(1)
+        ran, patches = self._windows([[7], [7, 9, 4242]])
+        with mock.patch.dict(sys.modules, mods), self._run(patches):
+            xl = self.o.excel()
+            self.assertEqual((len(calls), ran, self.o._helper), (2, ['tasklist', 'powershell'], [(4242, 'T4242')]))
+            self.o.quit_excel(xl)
+            self.assertNotIn('taskkill /PID 4242', ran)     # kept for the next Excel start of this run
+            self.o._quit_all()
+        self.assertEqual((ran[2:], self.o._helper), (['taskkill /PID 4242'], []))    # closed when the process ends
+
+    def test_helper_of_an_app_build_is_shared_and_closed_by_the_app(self):
+        """laptop 03-12: the helper was still open after the build. Under the app every engine process of the build uses
+        ONE helper (recorded next to the Excel id file) and the app closes it when the build ends (end_helpers)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            mods, calls = _fake_com(1)
+            ran, patches = self._windows([[7]])
+            with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), mock.patch.dict(sys.modules, mods), \
+                    mock.patch.object(self.o, '_record'), self._run(patches):
+                self.o.excel(); self.o._quit_all()
+                self.assertEqual(ran, ['tasklist', 'powershell'])                         # not closed by the engine process
+                self.assertEqual(self.o.helpers(pidfile), [(4242, 'T4242')])
+                other = _load(self.path)                                                  # the next engine process of the build
+                with mock.patch.object(other.subprocess, 'run', side_effect=AssertionError('a second helper')), \
+                        mock.patch.object(other, '_start_time', side_effect=lambda pid: f'T{pid}'):
+                    self.assertFalse(other._start_helper())                               # one runs already
+                self.born[4242] = 'T4242'
+                def closes(cmd, **k):
+                    ran.append(' '.join(cmd[:3])); self.born[4242] = None                 # Excel closes when asked
+                with mock.patch.object(self.o.subprocess, 'run', side_effect=closes):
+                    self.assertEqual(self.o.end_helpers(pidfile), 1)
+                self.assertEqual(ran[2:], ['taskkill /PID 4242'])
+                self.assertEqual(os.listdir(tmp), [])
+
+    def test_click_to_run_hand_over_records_only_what_started_after(self):
+        """Click-to-Run may end the Excel we started and show the window in another EXCEL.EXE: that one is the helper.
+        An Excel that ran before (7), one older than our start (8) and anything when the list cannot be read are not."""
+        for lists, want in (([[7], [7, 8, 5000]], [(5000, 'T5000')]), ([None, [7, 8, 5000]], [])):
+            with tempfile.TemporaryDirectory() as tmp:
+                pidfile = os.path.join(tmp, 'excel_pids.txt')
+                ran, patches = self._windows(lists, born={4242: None}, created={8: 1.0})
+                with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches):
+                    self.assertTrue(self.o._start_helper())
+                    self.assertEqual(self.o.helpers(pidfile), want)
+
+    def test_helper_not_closed_while_a_build_uses_it_or_when_its_id_is_another_process(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            def helper_file(text):
+                with open(pidfile + '.helper', 'w') as f: f.write(text)
+            ran, patches = self._windows([], born={4242: 'T', 77: 'OWNER', 4343: 'OTHER'})
+            with self._run(patches):
+                helper_file('4242\tT\n')
+                with mock.patch.object(self.o, '_records', return_value=[('l', 1, 'x', 77, 'OWNER')]):   # an orphan build's engine process
+                    self.assertEqual(self.o.end_helpers(pidfile), 0)
+                self.assertEqual((ran, self.o.helpers(pidfile)), ([], [(4242, 'T')]))
+                helper_file('4343\tT\nbad line\n')                 # the id is another process now
+                self.assertEqual(self.o.end_helpers(pidfile), 0)
+                self.assertEqual((ran, os.listdir(tmp)), ([], []))
+
+    def test_helper_that_stays_open_is_asked_again_and_not_reused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = os.path.join(tmp, 'excel_pids.txt')
+            with open(pidfile + '.helper', 'w') as f: f.write('4242\tT4242\n')
+            ran, patches = self._windows([])
+            with self._run(patches):
+                self.assertEqual(self.o.end_helpers(pidfile), 1)                    # it asks to save: still open
+                self.assertEqual((self.o.helpers(pidfile), os.listdir(tmp)), ([], ['excel_pids.txt.helper.closing']))
+                self.assertEqual(self.o.end_helpers(pidfile), 1)                    # asked again the next time
+                self.born[4242] = None
+                self.assertEqual(self.o.end_helpers(pidfile), 0)
+                self.assertEqual((ran, os.listdir(tmp)), (['taskkill /PID 4242'] * 2, []))
 
     def test_not_installed_no_retry(self):
         mods, calls = _fake_com(9, code=self.o._NOT_INSTALLED)
