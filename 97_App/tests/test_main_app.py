@@ -154,5 +154,25 @@ class ChunkedBodyTest(unittest.TestCase):
             s.shutdown(); s.server_close()
 
 
+class KeepAliveTest(unittest.TestCase):
+    """PC 03-12: HTTP/1.1 keep-alive; a body the route does not read never spoils the next request; /api/busy"""
+    def test_one_connection_many_requests(self):
+        import http.client
+        s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            c = http.client.HTTPConnection('127.0.0.1', s.server_address[1], timeout=10)
+            got = []
+            socks = []
+            for m, p, b in (('GET', '/api/busy', None), ('POST', '/api/nope', b'x' * 5000), ('POST', '/api/run/start', b'{bad'),
+                            ('GET', '/api/busy', b'a GET with a body')):
+                c.request(m, p, body=b); r = c.getresponse(); got.append((r.status, r.version, r.read()))
+                socks.append(c.sock)
+            self.assertEqual([g[:2] for g in got], [(200, 11), (404, 11), (400, 11), (200, 11)])
+            self.assertTrue(all(x is socks[0] for x in socks))     # the same connection served all four
+            self.assertEqual(json.loads(got[0][2])['busy'], False)
+        finally:
+            s.shutdown(); s.server_close()
+
+
 if __name__ == '__main__':
     unittest.main()

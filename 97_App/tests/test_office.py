@@ -88,6 +88,24 @@ class OfficeTest(unittest.TestCase):
         with mock.patch.dict(sys.modules, {'win32com': None, 'win32com.client': None}), self.assertRaises(self.o.ExcelStartError):
             self.o.excel()
 
+    def test_reap_ends_only_orphans_of_a_killed_build(self):
+        f = os.path.join(tempfile.mkdtemp(), 'pids.txt')
+        with open(f, 'w') as fh:     # excel, its start, the engine that started it, its start
+            fh.write('11\tT1\t91\tE1\n22\tT2\t92\tE2\n33\tT3\t93\tE3\n44\tT4\t94\tE4\nbad line\n')
+        now = {11: 'T1', 91: None,          # Excel alive, its build gone -> ended
+               22: 'OTHER', 92: None,       # the id now belongs to another process -> left alone, dropped
+               33: None,                    # Excel gone -> dropped
+               44: 'T4', 94: 'E4'}          # its build still runs (an orphan of a closed app window) -> kept
+        ended, closed = [], []
+        H = lambda pid: types.SimpleNamespace(pid=pid, Close=lambda: closed.append(pid))
+        api = types.SimpleNamespace(TerminateProcess=lambda h, c: ended.append(h.pid))
+        with mock.patch.object(self.o, '_start_time', side_effect=lambda pid: now.get(pid)), \
+                mock.patch.object(self.o, '_started', side_effect=lambda pid, terminate=False: (H(pid), now[pid]) if now.get(pid) else (None, None)), \
+                mock.patch.dict(sys.modules, {'win32api': api}):
+            self.assertEqual(self.o.reap(f), 1)
+        self.assertEqual((ended, closed), ([11], [11, 22]))          # every handle opened is closed
+        self.assertEqual(open(f).read(), '44\tT4\t94\tE4\n')
+
     def test_libreoffice_failure_raises(self):
         d = tempfile.mkdtemp()
         with mock.patch.object(self.o, 'soffice', return_value='/x/soffice'), \

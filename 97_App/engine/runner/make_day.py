@@ -47,5 +47,5 @@ try:
             if isinstance(v, str) and v.endswith('-2026') and v != lab: ws.Rows(r).Delete()
     xl.CalculateFull(); wb.Save(); wb.Close(SaveChanges=False)
 finally:
-    xl.Quit()
+    office.quit_excel(xl)
 print('saved', out)

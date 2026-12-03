@@ -38,7 +38,16 @@ VERSION = '2.0'
 BASE_PATH = (os.environ.get('ATC_BASE_PATH', '/planning') or '').rstrip('/')
 
 
+class BodyTooLarge(ValueError):
+    pass
+
+
 class H(BaseHTTPRequestHandler):
+    # keep-alive (PC 03-12: HTTP/1.0 closed every connection and the PC proxy needed workarounds). Every reply goes through
+    # _send with a Content-Length, and do_POST reads the whole body first, so the next request on the connection starts clean
+    protocol_version = 'HTTP/1.1'
+    timeout = 60                        # an idle kept-alive connection is closed after a minute (frees its thread)
+
     def log_message(self, fmt, *a):
         pass
 
@@ -129,13 +138,13 @@ class H(BaseHTTPRequestHandler):
                     break
                 size += n
                 if size > self.MAX_BODY:
-                    raise ValueError('Request body too large')
+                    raise BodyTooLarge('Request body too large')
                 parts.append(self.rfile.read(n)); self.rfile.readline(1024)          # the CRLF after the chunk
             body = b''.join(parts)
         else:
             n = int(self.headers.get('Content-Length') or 0)
             if n > self.MAX_BODY:
-                raise ValueError('Request body too large')
+                raise BodyTooLarge('Request body too large')
             body = self.rfile.read(n) if n > 0 else b''
         self._body_cache = body
         return body
@@ -152,7 +161,19 @@ class H(BaseHTTPRequestHandler):
         else:
             self.prefix = (self.headers.get('X-Forwarded-Prefix') or '').rstrip('/')
 
+    def _read_or_close(self):
+        """read the request body now (also on a GET that carries one): the next request on the connection starts clean.
+        -> False when it cannot be read (the reply is sent and the connection closes)."""
+        self._body_cache = None             # one handler serves several requests on a kept-alive connection
+        try:
+            self._body(); return True
+        except (ValueError, OSError) as e:
+            self.close_connection = True
+            self._send(413 if isinstance(e, BodyTooLarge) else 400, dict(error=str(e)), extra={'Connection': 'close'})
+            return False
+
     def do_GET(self):
+        if not self._read_or_close(): return
         self._unprefix()
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
         if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
@@ -165,6 +186,8 @@ class H(BaseHTTPRequestHandler):
                 main = bool(os.environ.get('ATC_MAIN_APP')) or self.proxied or not self.own_prefix
                 return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main,   # root: which copy answers
                                             connected=main_app.configured()))   # D085-D087 machines, actuals, weekly plan from Production Control
+            if u.path == '/api/busy':           # the stop / update scripts: end the app only when nothing runs
+                return self._send(200, runner.busy())
             if u.path == '/api/main-app':
                 return self._send(200, main_app.status())
             if u.path == '/api/tables':
@@ -235,7 +258,7 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
-        self._body_cache = None             # one handler can serve several requests on a kept-alive connection
+        if not self._read_or_close(): return
         self._unprefix()
         u = urllib.parse.urlparse(self.path)
         try:
@@ -324,7 +347,7 @@ class H(BaseHTTPRequestHandler):
         try:
             self._send(code, dict(error=str(e) or e.__class__.__name__))
         except Exception:
-            pass
+            self.close_connection = True
 
 
 def main():
@@ -347,6 +370,11 @@ def main():
             print('Close that copy (its black window, or Task Manager -> python), then start this app again.'); return
         print(f'Port {port} is used by another program. Change "port" in config.json'); return
     o = db.open_db(); o.close()
+    try:
+        n = runner.reap_excel(CFG)          # hidden EXCEL.EXE a killed build of the last session left (Windows)
+        if n: print(f'Closed {n} hidden Excel left by a stopped build')
+    except Exception:
+        pass
     r = db_sync()
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
     if r.get('conflicts'):
