@@ -148,6 +148,9 @@ html.embedded.has-side body { padding-inline-start: 0; }
 /* the frame sits in Production-Control's own page padding: one margin, not two (2px keeps a focus ring whole) */
 html.embedded { --main-pad-y: 2px; }
 html.embedded main { padding-inline: 2px; }
+/* the page's bar is drawn by the framing page (components/LiftedBar FramedBar): out of sight here from the first
+   paint, unless the framing page cannot draw it (data-alone) */
+html.embedded [data-bar]:not([data-alone]) { display: none !important; }
 @media (min-width: 1024px) {
   html.has-side { --side-w: var(--side-mini); }
   html.has-side body { padding-inline-start: var(--side-w); }
@@ -354,6 +357,9 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .pill-muted { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
 .pill-info { background: var(--info-bg); color: var(--info-fg); border-color: color-mix(in srgb, var(--info-fg) 22%, transparent); }
 .pill-brand { background: var(--brand-light); color: var(--brand-ink); border-color: color-mix(in srgb, var(--brand) 30%, transparent); }
+/* a status that opens its detail (a plan's release badge): the pill, pressed — 24px of target around it */
+.pill-btn { display: inline-flex; align-items: center; min-height: 24px; border-radius: var(--r-sm); cursor: pointer; }
+.pill-btn:hover > .pill { filter: brightness(0.96); text-decoration: underline; }
 .assy-TN { background: var(--item-tn); } .assy-CB { background: var(--item-cb); } .assy-TC { background: var(--item-tc); } .assy-CF { background: var(--item-cf); }
 
 .count-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; background: var(--brand-fill); color: #fff; }
@@ -521,8 +527,15 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .sc-desc { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-end { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sc-body { padding: 0 14px 12px; }
+/* a section's head on the page itself, no card around its cards (D112, primitives SectionCard flat) */
+.section-flat { min-width: 0; }
+.section-flat > .sc-head { padding: 0; min-height: 0; margin-bottom: var(--sp-3); }
+.section-flat > .sc-body { padding: 0; }
 .page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: var(--sp-3); }
 .page-bar .actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* tabs in the bar (a plan's): they give way and scroll before the bar's actions wrap */
+.page-bar > .tab-strip { flex: 0 1 auto; min-width: 0; }
+.top-slot .tab-strip { box-shadow: none; }
 
 /* objectives compared side by side: the best value of each row */
 main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: color-mix(in srgb, var(--ok-bg) 70%, transparent) !important; }
@@ -559,8 +572,8 @@ main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: colo
   /* a switch of a few: only the chosen one keeps its name, the others their icon (tooltip + screen reader keep the name) */
   .seg-adapt > button[aria-checked="false"] > .seg-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .seg-adapt > button[aria-checked="false"] { padding: 0 8px; }
-  /* the build / run bar: one slim line over the page's foot */
-  .run-bar { padding: 8px 10px !important; gap: 8px !important; bottom: 8px !important; }
+  /* the build / run row: slim on a phone */
+  .run-bar { gap: 8px !important; }
   .run-bar .btn-lg { padding: 0.45rem 0.8rem; font-size: 13px; }
   .run-bar .text-sm { font-size: 12px; line-height: 1.35; }
 

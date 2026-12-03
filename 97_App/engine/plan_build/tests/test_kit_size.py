@@ -127,7 +127,7 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(NM.repeat_ks('hybrid_repeat'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('unit_repeat_1'), (1,))
         self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'unit_repeat_best')
-        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D112
+        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D113
         self.assertEqual(NM.repeat_ks('repeat_first'), (NM.BEST,))
         self.assertEqual(NM.OPTIONS['nest_mode'], tuple(NM.REPEAT_KS))                      # one list of the modes
         self.assertEqual(NM.search_opts(dict(nest_mode='repeat_first'), 10), {})
@@ -171,7 +171,7 @@ class BlockSeam(unittest.TestCase):
 
 
 class MixedWhenCheaper(unittest.TestCase):
-    """D112: 2 units of one 1200 x 1500 plate + 2 loose 1200 x 900 plates (pulled from a later day) on 1220 x 2440. The
+    """D113: 2 units of one 1200 x 1500 plate + 2 loose 1200 x 900 plates (pulled from a later day) on 1220 x 2440. The
     repeat layout keeps the kits apart from the loose pieces: 2 kit sheets + 1 = 3 sheets / 2 programs; mixed, a plate of
     each kind shares a sheet: 2 sheets / 1 program."""
     ROWS = [dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x1500)', units=2, qty=2, sheets=2.0,
@@ -182,7 +182,7 @@ class MixedWhenCheaper(unittest.TestCase):
     def test_default_method_takes_the_mixed_layout(self):
         bk = nest_block('repeat_first', self.ROWS); ch = bk['nest_choice']
         self.assertEqual((len(bk['bins']), ch['layout'], ch['sheets'], ch['programs']), (2, 'hybrid', 2, 1))
-        self.assertIn('D112', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
+        self.assertIn('D113', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
     def test_operator_method_keeps_the_repeat(self):

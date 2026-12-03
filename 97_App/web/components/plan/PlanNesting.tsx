@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
-import { ArrowDownToLine, ChevronLeft, ChevronRight, Cpu, Flag, Image as ImageIcon, Layers, Shapes, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, ChevronLeft, ChevronRight, Cpu, Flag, Image as ImageIcon, Layers, TriangleAlert } from "lucide-react";
 import { api, urls, type NestBlock, type NestDay, type NestPull } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { num, pct } from "@/lib/format";
@@ -13,10 +13,11 @@ import { Modal } from "@/components/Modal";
 import { Alert, EmptyState, Kpi, KpiStrip, Ltr, SectionCard } from "@/components/primitives";
 import { Tooltip } from "@/components/Tooltip";
 import { DayChips } from "@/components/plan/DayChips";
+import { GenerateNesting } from "@/components/plan/PlanExtras";
 
 interface Shot { src: string; caption: string; block: NestBlock }
 
-export function PlanNesting({ path }: { path: string }) {
+export function PlanNesting({ path, run, onRun }: { path: string; /** The nesting run started from here, kept by the plan page across its tabs. */ run?: string | null; onRun?: (runId: string) => void }) {
   const nest = useApi(`nest:${path}`, () => api.nesting(path));
   const [day, setDay] = useState<string>();
   const [shot, setShot] = useState<number | null>(null);
@@ -32,12 +33,19 @@ export function PlanNesting({ path }: { path: string }) {
   if (nest.error) return <ErrorState title="Could not read the nesting" detail={nest.error} onRetry={nest.reload} />;
   if (!n) return <TableSkeleton rows={6} cols={8} />;
   if (!n.available) {
+    // the way to the real nesting first, the rough preview (hundreds of rows) under it
     return (
       <div className="space-y-4">
-      <NestPreviewCard path={path} />
-      <div className="card">
-        <EmptyState icon={Shapes} warn title="No nesting for this plan" hint={<><span className="block">{n.reason}</span>{n.engine && <span className="block mt-1 ltr">engine: {n.engine}</span>}</>} />
-      </div>
+        <Alert tone="warn">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <b>No nesting for this plan.</b> {n.reason}
+              {n.engine && <span className="block text-xs ltr">engine: {n.engine}</span>}
+            </div>
+            <GenerateNesting path={path} className="btn btn-primary" run={run} onRun={onRun} />
+          </div>
+        </Alert>
+        <NestPreviewCard path={path} />
       </div>
     );
   }

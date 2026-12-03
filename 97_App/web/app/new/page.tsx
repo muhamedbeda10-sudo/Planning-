@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, History, Loader2, Target, Terminal } from "lucide-react";
+import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, Loader2, Target, Terminal } from "lucide-react";
 import { api, ApiError, type BuildDays, type NestMethod, type PlanMethod, type RunRow, type RunStatus, type Scenario, type Weights } from "@/lib/api";
 import { useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 import { isFriday, modeText, stamp } from "@/lib/format";
@@ -202,7 +202,7 @@ export default function NewPlan() {
       <SectionCard icon={Boxes} tone={4} title="6. Nesting" description="The same plan again with sheet drawings (same inputs, same backlog, same days). Then open the plan for release, accept and actual cuts.">
         <div className="space-y-3">
           <NestOptions value={nestVals} onChange={setNestVals} disabled={!doneRun?.excel} hide={NEST_HIDE} />
-          <div className="card run-bar p-3 flex flex-wrap items-center gap-3">
+          <div className="run-bar pt-3 border-t flex flex-wrap items-center gap-3">
             {doneRun?.excel ? <GenerateNesting path={doneRun.excel} nestVals={nestVals} nestMethod={nestMethod} label="Generate nesting for this plan" className="btn btn-primary btn-lg" /> : (
               <button type="button" className="btn btn-primary btn-lg" disabled><Boxes size={17} aria-hidden />Generate nesting for this plan</button>
             )}
@@ -224,7 +224,7 @@ export default function NewPlan() {
         ) : <p className="text-sm text-muted">No log yet.</p>}
       </SectionCard>
 
-      <SectionCard icon={History} tone={2} title="Builds" description="All plans built by the app">
+      <SectionCard flat padded={false} title="Builds" description="All plans built by the app">
         {statusErr && !status ? <ErrorState detail={statusErr} onRetry={loadStatus} /> : !status ? <TableSkeleton rows={4} cols={8} /> : (
           <DataGrid cards rows={status.runs} columns={runCols} rowKey={(r) => r.run_id} exportName="runs" maxHeight="420px" emptyTitle="No builds yet" label="Builds"
             toolbarStart={<span className="inline-flex items-center gap-1.5 text-sm text-muted"><Boxes size={14} aria-hidden />{status.runs.length} builds</span>} />
