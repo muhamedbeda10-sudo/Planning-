@@ -130,20 +130,28 @@ def to_bin(pieces, SW, SH, edge):
 
 
 def check(bins, need, gap=None, edge=None):
-    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes)."""
+    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes).
+    On a sheet with .hairline > 0 (an operator program, NR40) two pieces clash only if they still do when shrunk by that
+    hairline, and the edge is that much wider."""
     gap = ne.GAP if gap is None else gap
     bad, got = [], {}
     for n, b in enumerate(bins, 1):
         e = (getattr(b, 'm', None) if edge is None else edge)
         e = ne.MARGIN if e is None else e                     # D061: each sheet keeps the edge it was nested with (NR02 / NR23)
-        inner = box(e - 0.05, e - 0.05, b.W - e + 0.05, b.H - e + 0.05)
+        t = getattr(b, 'hairline', 0) or 0                       # NR40 hairline: an operator program sheet (nest_patterns.cover)
+        inner = box(e - 0.05 - t, e - 0.05 - t, b.W - e + 0.05 + t, b.H - e + 0.05 + t)
         G = [(p.key, getattr(p, 'geom', None) or box(p.x, p.y, p.x + p.w, p.y + p.h)) for p in b.placed]
+        thin = {}                                             # piece index -> the piece shrunk by the hairline (clashing pieces only)
+        def shrunk(i):
+            if i not in thin: thin[i] = G[i][1].buffer(-t, join_style='mitre')
+            return thin[i]
         tree = shapely.STRtree([g for _, g in G])
         for i, (k, g) in enumerate(G):
             got[k] = got.get(k, 0) + 1
             if not inner.contains(g): bad.append(f'sheet {n}: {k} outside the sheet')
             for j in tree.query(g.buffer(gap - 0.05) if gap > NS.COMMON_LINE else g):
-                if j > i and NS.clash(g, G[j][1], gap):               # gap 0 (D061): touching is fine, overlap > 0.01 mm2 is not (D068)
+                # gap 0 (D061): touching is fine, overlap > 0.01 mm2 is not (D068); NR40: not on the shrunk pieces either
+                if j > i and NS.clash(g, G[j][1], gap) and not (t > 0 and not NS.clash(shrunk(i), shrunk(j), gap)):
                     bad.append(f'sheet {n}: {k} overlaps {G[j][0]} ({g.intersection(G[j][1]).area:.3f} mm2)')
     for k, q in need.items():
         if got.get(k, 0) != q: bad.append(f'{k}: placed {got.get(k, 0)} of {q}')
