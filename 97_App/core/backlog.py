@@ -170,7 +170,7 @@ def actuals(conn, plan_id, folder):
                                 in_workshop=sum(r['in_workshop'] for r in rows if r['assy'] == a)) for a in ASSY})
 
 
-def set_actuals(conn, plan_id, cuts):
+def set_actuals(conn, plan_id, cuts, by='Beda'):
     """Beda's actual cut units of an accepted plan: cuts = [{model, so, mo, assy, cut}]. Every open row of the plan must
     be given (whole numbers 0..planned). One transaction; audit per changed row. A row a later plan already took
     (carried) or the workbook closed cannot change."""
@@ -207,7 +207,7 @@ def set_actuals(conn, plan_id, cuts):
                          'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
                          (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
             _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
-                   'actual cut units entered by Beda')
+                   f'actual cut units entered by {by}')
             n += 1
     return dict(updated=n, open_units={a: sum(rows[k]['planned_units'] - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
                                               and rows[k]['status'] == 'open') for a in ASSY})

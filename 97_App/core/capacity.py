@@ -38,12 +38,15 @@ def _f(v, d=None):
 def library(cfg):
     """machine figures from the library (read each time: Beda edits them in the library)"""
     root = cfg['library_root']
-    mach = {r['machine_id']: r for r in _csv(os.path.join(root, '02_Machines', 'machines.csv'))}
+    from . import main_app      # D085 identity + active from Production Control Plant setup, capacity from machines.csv
+    rows, msrc, mnotes = main_app.merge_machines(_csv(os.path.join(root, '02_Machines', 'machines.csv')))
+    mach = {r['machine_id']: r for r in rows}
     cut = sorted((_f(r['thk_mm']), _f(r['min_per_sheet_1220x2440']), r.get('confidence', ''))
                  for r in _csv(os.path.join(root, '02_Machines', 'sheet_cut_times.csv')) if _f(r.get('thk_mm')) is not None)
     fin = [(_f(r['kva_min'], 0), _f(r['kva_max_excl']), _f(r['units_per_day'])) for r in _csv(os.path.join(root, '02_Machines', 'fin_capacity.csv'))]
     kva = {r['model_id']: _f(r.get('kva')) for r in _csv(os.path.join(root, '10_TX_Library', 'tx_models.csv'))}
-    return dict(machines=mach, cut=[c for c in cut if c[1] is not None], fin=[b for b in fin if b[2]], kva=kva)
+    return dict(machines=mach, cut=[c for c in cut if c[1] is not None], fin=[b for b in fin if b[2]], kva=kva,
+                machine_source=msrc, machine_notes=mnotes)
 
 
 def min_per_sheet(cut, thk):
@@ -88,7 +91,10 @@ def compute(plan, lib, day_limits, bodor_load=None):
     """plan = plans.read_plan() result; lib = library(); day_limits = {day label: {assy: units}};
     bodor_load = {day label: {'Bodor 1': h, 'Bodor 2': h}} of the engine (other.json), None = estimate -> capacity view."""
     days = list(plan['days'])
-    res, cells, notes = {}, [], []
+    res, cells, notes = {}, [], list(lib.get('machine_notes') or [])
+    off = sorted(m for m, r in lib['machines'].items() if r.get('active') == 'no')
+    if off:
+        notes.append('Not active in Plant setup (no capacity): ' + ', '.join(off))
 
     def res_add(rid, **kw):
         res.setdefault(rid, dict(id=rid, **kw))
@@ -116,9 +122,9 @@ def compute(plan, lib, day_limits, bodor_load=None):
             load[mid] = load.get(mid, 0) + n * mps * area / STD_AREA / 60
         for mid in sorted(set(load) | {m for m in lib['machines'] if m.startswith('BOD')}):
             m = lib['machines'].get(mid, {})
-            cap = _f(m.get('hours_per_day'))
+            cap = 0.0 if m.get('active') == 'no' else _f(m.get('hours_per_day'))
             res_add(mid, name=m.get('machine_name') or mid, kind='machine', unit='h', confidence=m.get('confidence') or '',
-                    source='02_Machines/machines.csv hours_per_day; load = ' + ("the plan's Bodor minutes (same as the release check)"
+                    source=f"{lib.get('machine_source') or 'library'}: machine; 02_Machines/machines.csv hours_per_day; load = " + ("the plan's Bodor minutes (same as the release check)"
                                                                                  if bodor_load is not None else 'sheets to issue x sheet_cut_times.csv minutes'))
             cells.append(dict(day=d, resource=mid, load=round(load.get(mid, 0), 2), capacity=cap))
     if miss_thk:

@@ -27,6 +27,9 @@ export function PlanActuals({ path }: { path: string }) {
 
 function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onSaved: () => void }) {
   const toast = useToast();
+  // D086: with Production Control connected the cuts are recorded on the machines there and arrive here by themselves
+  const ping = useApi("ping", api.ping);
+  const fromPc = !!ping.data?.connected;
   const start = () => Object.fromEntries(data.rows.map((r) => [key(r), r.entered || !r.editable ? String(r.cut_units) : ""]));
   const [val, setVal] = useState<Record<string, string>>(start);
   const [busy, setBusy] = useState(false);
@@ -36,10 +39,12 @@ function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onS
     const n = Number(t);
     return Number.isInteger(n) && n >= 0 && n <= r.planned_units ? n : NaN;
   };
-  const edit = data.rows.filter((r) => r.editable);
+  const edit = fromPc ? [] : data.rows.filter((r) => r.editable);
   const missing = edit.filter((r) => parse(r) === null).length;
   const bad = edit.filter((r) => Number.isNaN(parse(r))).length;
-  const open = Object.fromEntries(ASSY.map((a) => [a, edit.filter((r) => r.assy === a).reduce((s, r) => s + (r.planned_units - (parse(r) ?? 0)), 0)]));
+  const open = fromPc
+    ? Object.fromEntries(ASSY.map((a) => [a, data.rows.filter((r) => r.assy === a && r.editable && r.entered).reduce((s, r) => s + r.open_units, 0)]))
+    : Object.fromEntries(ASSY.map((a) => [a, edit.filter((r) => r.assy === a).reduce((s, r) => s + (r.planned_units - (parse(r) ?? 0)), 0)]));
 
   const fillShop = () => setVal((v) => ({ ...v, ...Object.fromEntries(edit.filter((r) => (v[key(r)] ?? "") === "").map((r) => [key(r), String(r.in_workshop)])) }));
   const save = async () => {
@@ -54,7 +59,9 @@ function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onS
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      {data.entered
+      {fromPc
+        ? <Alert tone="info">Actual cuts are <b>recorded on the machines in Production Control</b> and arrive here by themselves. Read-only here; what is still open is the next plan&apos;s backlog.</Alert>
+        : data.entered
         ? <Alert tone="ok">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Alert>
         : <Alert tone="warn">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Alert>}
 
@@ -63,7 +70,7 @@ function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onS
       </KpiStrip>
 
       <SectionCard icon={ClipboardList} tone={1} title="Actual cuts" description="Units really cut per Bom + SO + MO + assembly"
-        end={<>
+        end={fromPc ? undefined : <>
           <button type="button" className="btn btn-ghost btn-sm" onClick={fillShop} disabled={!missing} title="Put the workshop-file units into the empty rows (check them before saving)">
             <Wand2 size={14} aria-hidden />Fill empty with workshop units
           </button>
@@ -96,16 +103,16 @@ function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onS
                     <td className="tabnum" data-label="In workshop file">{r.in_workshop}</td>
                     <td className={`tabnum ${r.overflow ? "text-warn-fg font-bold" : "text-muted"}`} data-label="Overflow">{r.overflow}</td>
                     <td data-label="Actually cut">
-                      {r.editable ? (
+                      {r.editable && !fromPc ? (
                         <input type="text" inputMode="numeric" className={`ctl ctl-sm w-20 tabnum text-end ${Number.isNaN(v) ? "border-bad-fg! bg-bad-bg!" : ""}`}
                           aria-label={`Actually cut ${r.model} ${r.mo} ${r.assy}`} aria-invalid={Number.isNaN(v) || undefined} placeholder={String(r.in_workshop)}
                           value={val[key(r)] ?? ""} onChange={(e) => setVal((x) => ({ ...x, [key(r)]: e.target.value }))} />
                       ) : <span className="tabnum">{r.cut_units}</span>}
                     </td>
-                    <td className="tabnum font-bold" data-label="Open">{v === null || Number.isNaN(v) ? "—" : r.planned_units - v}</td>
+                    <td className="tabnum font-bold" data-label="Open">{fromPc ? (r.entered || !r.editable ? r.open_units : "—") : v === null || Number.isNaN(v) ? "—" : r.planned_units - v}</td>
                     <td className="start text-xs" data-label="Status">
                       {!r.editable ? <span className="pill pill-muted">{r.status === "carried" ? `taken by ${r.carried_to_plan}` : "closed by workbook"}</span>
-                        : r.entered ? <span className="pill pill-ok">entered</span> : <span className="pill pill-warn">to enter</span>}
+                        : r.entered ? <span className="pill pill-ok">{fromPc ? "recorded" : "entered"}</span> : <span className="pill pill-warn">{fromPc ? "not recorded yet" : "to enter"}</span>}
                     </td>
                   </tr>
                 );

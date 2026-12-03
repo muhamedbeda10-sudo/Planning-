@@ -216,6 +216,28 @@ def list_demand(cfg):
                  size=os.path.getsize(os.path.join(inbox(), x['id'])), copies=x['copies']) for x in _dedupe(inbox(), names)]
 
 
+def demand_from_main_app(cfg):
+    """D087: the week's plan (demand + oven loading days + balances) from Production Control, written as the WEEK-nn
+    workbook the engine reads (one demand reader; the file stays the plan's input in its snapshot). The same plan again
+    = the same file (no second copy). -> {id, name, rows}"""
+    from . import main_app
+    if not main_app.configured():
+        raise ValueError('Production Control is not connected (PLANNING_SHARED_KEY is not set); upload the weekly plan file')
+    wp = main_app.weekly_plan()
+    if not isinstance(wp, dict) or not wp.get('week'):
+        raise RuntimeError('Production Control has no weekly plan to send yet')
+    sha = main_app.canonical_sha(wp)
+    name = f"Production_Control_WEEK-{int(wp['week']):02d}_{sha}.xlsx"
+    for n in sorted(os.listdir(inbox()), reverse=True):
+        if n.split('__', 1)[-1] == name:
+            return dict(id=n, name=name, new=False)
+    tmp = os.path.join(inbox(), '.' + name + '.tmp')
+    rows = main_app.weekly_workbook(wp, tmp)
+    did = dt.datetime.now().strftime('%Y-%m-%d_%H%M%S') + '__' + name
+    os.replace(tmp, os.path.join(inbox(), did))
+    return dict(id=did, name=name, new=True, rows=rows)
+
+
 def _demand_path(did):
     p = os.path.join(inbox(), os.path.basename(did))
     if not os.path.exists(p):
@@ -797,10 +819,10 @@ def plan_actuals(cfg, rel, conn):
     return out
 
 
-def save_actuals(cfg, rel, cuts, conn):
+def save_actuals(cfg, rel, cuts, conn, by='Beda'):
     from . import backlog
     _, rid = _accepted(cfg, rel)
-    return backlog.set_actuals(conn, rid, cuts or [])
+    return backlog.set_actuals(conn, rid, cuts or [], by)
 
 
 def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days=None):

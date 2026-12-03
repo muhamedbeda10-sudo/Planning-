@@ -35,10 +35,23 @@ def get_table(cfg, tid):
     for t, title, group, rel, key in TABLES:
         if t == tid:
             cols, rows = read_csv(os.path.join(cfg['library_root'], rel))
-            return dict(id=t, title=title, path=rel, key=key, columns=cols, rows=rows)
+            out = dict(id=t, title=title, path=rel, key=key, columns=cols, rows=rows)
+            if t == 'machines':
+                out.update(_machines(cols, rows))
+            return out
     raise KeyError(tid)
 
 
 def model_ids(cfg):
     _, rows = read_csv(os.path.join(cfg['library_root'], '10_TX_Library/tx_models.csv'))
     return {r['model_id']: r for r in rows}
+
+
+def _machines(cols, rows):
+    """D085: the machine list, name, section, thickness and active come from Production Control Plant setup (read-only
+    here); machines.csv keeps the capacity (hours, rates) by machine_id = Plant setup planning code"""
+    from . import main_app
+    merged, src, notes = main_app.merge_machines(rows)
+    cols = list(cols) + [c for c in ('lines', 'active', 'source') if c not in cols]
+    ro = list(main_app.IDENTITY) if src != 'library' else []
+    return dict(columns=cols, rows=merged, source=src, notes=notes, readonly_columns=ro)

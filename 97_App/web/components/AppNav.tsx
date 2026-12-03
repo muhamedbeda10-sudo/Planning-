@@ -102,6 +102,8 @@ function BuildState() {
 
 export function AppNav() {
   const isOn = useActive();
+  const ping = useApi("ping", api.ping);
+  const inMain = !!(BASE && ping.data?.main_app);     // D088 inside Production-Control: its brand, not a second one
   const here = ALL.find((i) => isOn(i.href));
   const [peek, setPeek] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -134,12 +136,19 @@ export function AppNav() {
         onFocus={(e) => { if (e.target.matches(":focus-visible")) setPeek(true); }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false); }}
       >
-        <Link href="/" className="side-brand" aria-label="ATC — Home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC — Arabian Transformers Co." className="side-logo-full" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${BASE}/brand/atc_white.svg`} alt="" aria-hidden className="side-logo-mark" />
-        </Link>
+        {inMain ? (
+          <Link href="/" className="side-brand" aria-label="Planning — Home">
+            <FolderKanban size={18} className="side-icon text-[var(--nav-active)]" aria-hidden />
+            <span className="side-text font-bold text-[var(--nav-fg)]">Planning</span>
+          </Link>
+        ) : (
+          <Link href="/" className="side-brand" aria-label="ATC — Home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC — Arabian Transformers Co." className="side-logo-full" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${BASE}/brand/atc_white.svg`} alt="" aria-hidden className="side-logo-mark" />
+          </Link>
+        )}
         <nav className="side-nav" aria-label="Pages"><NavList onPick={() => setPeek(false)} /></nav>
         <div className="side-foot">
           <div className="side-item !h-9 !cursor-default" title="Cutting planning · Transformers (TX)">

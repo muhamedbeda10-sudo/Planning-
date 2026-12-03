@@ -206,7 +206,11 @@ export interface BacklogResolveBody { plan_id: string; model: string; so: string
 
 // ---------------------------------------------------------------- library
 export interface TableInfo { id: string; title: string; group: string; path: string }
-export interface LibTable { id: string; title: string; path: string; key: string | null; columns: string[]; rows: Record<string, string>[] }
+export interface LibTable {
+  id: string; title: string; path: string; key: string | null; columns: string[]; rows: Record<string, string>[];
+  /** D085 machines: where the list comes from, what to know, and the columns Production Control owns (read-only) */
+  source?: string; notes?: string[]; readonly_columns?: string[];
+}
 
 // ---------------------------------------------------------------- database
 export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "outside_edit" | "csv_missing" | "missing";
@@ -270,7 +274,9 @@ export type NestValues = Record<string, string | number | boolean>;
 export interface NestSettings { file: string; exists: boolean; modified: string | null; values: NestValues; schema: NestOption[]; changed?: boolean }
 
 export const api = {
-  ping: () => call<{ app: string; version: string; main_app?: boolean }>("/api/ping"),
+  /** main_app: served inside Production Control (D084); connected: machines, actual cuts and the weekly plan come from it (D085-D087) */
+  ping: () => call<{ app: string; version: string; main_app?: boolean; connected?: boolean }>("/api/ping"),
+  mainApp: () => call<{ configured: boolean; url: string | null; ok: boolean | null; error: string | null; checked: string | null }>("/api/main-app"),
   plans: () => call<PlanListItem[]>("/api/plans"),
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
@@ -278,6 +284,7 @@ export const api = {
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),
   uploadDemand: (f: File) => upload<{ id: string }>("/api/demand/upload", f),
+  demandFromMainApp: () => post<{ id: string; name: string; new: boolean; rows?: number }>("/api/demand/main-app", {}),
   trackers: () => call<TrackerFile[]>("/api/trackers"),
   uploadTracker: (f: File) => upload<{ id: string }>("/api/tracker/upload", f),
   runStart: (b: RunStartBody) => post<{ run_id: string; folder: string }>("/api/run/start", b),

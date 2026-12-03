@@ -6,7 +6,7 @@ import { Database, FileText, Library as LibraryIcon, X } from "lucide-react";
 import { api, type LibTable, type TableInfo } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/DataTable";
-import { EmptyState, Field, Ltr, PageTitle, SectionCard } from "@/components/primitives";
+import { Alert, EmptyState, Field, Ltr, PageTitle, SectionCard } from "@/components/primitives";
 
 type Row = Record<string, string>;
 const isNum = (v: string) => v !== "" && Number.isFinite(Number(v));
@@ -75,13 +75,14 @@ function TableView({ t, info, model, onModel, onOpenParts }: { t: LibTable; info
   const models = useMemo(() => (hasModel ? [...new Set(t.rows.map((r) => r.model_id).filter(Boolean))].sort() : []), [t, hasModel]);
   const rows = useMemo(() => (hasModel && model ? t.rows.filter((r) => r.model_id === model) : t.rows), [t, hasModel, model]);
   const clickModel = t.id === "models";
+  const ro = useMemo(() => new Set(t.readonly_columns ?? []), [t]);
 
   const cols = useMemo<Col<Row>[]>(() => t.columns.map((c) => {
     const vals = t.rows.map((r) => r[c] ?? "").filter((v) => v !== "");
     const num = vals.length > 0 && vals.every(isNum);
     const long = !num && vals.some((v) => v.length > 40);
     const col: Col<Row> = {
-      key: c, label: c, num, start: long,
+      key: c, label: ro.has(c) ? `${c} 🔒` : c, num, start: long, title: ro.has(c) ? "From Production Control Plant setup (edit it there)" : undefined,
       value: num ? (r) => (r[c] === "" ? null : Number(r[c])) : (r) => r[c],
       className: c === t.key || c === "model_id" ? "code font-semibold whitespace-nowrap" : long ? "max-w-[28rem] whitespace-normal" : "whitespace-nowrap",
     };
@@ -96,7 +97,7 @@ function TableView({ t, info, model, onModel, onOpenParts }: { t: LibTable; info
       );
     }
     return col;
-  }), [t, clickModel, onOpenParts]);
+  }), [t, clickModel, onOpenParts, ro]);
 
   return (
     <SectionCard icon={info?.group === "TX" ? LibraryIcon : Database} tone={1} padded={false}
@@ -112,6 +113,12 @@ function TableView({ t, info, model, onModel, onOpenParts }: { t: LibTable; info
         </Field>
       ) : undefined}>
       <div className="px-4 pb-4 md:px-5 md:pb-5">
+        {t.source && (
+          <p className="text-xs text-muted mb-2">
+            {t.source === "library" ? "Machine list from the library file (Production Control not connected)." : <>Machines, names, sections, thickness and active come from <b>Production Control → Plant setup</b> (🔒, edit them there); the capacity columns come from the library.</>}
+          </p>
+        )}
+        {(t.notes ?? []).map((n) => <Alert key={n} tone="warn" className="mb-2">{n}</Alert>)}
         {t.rows.length === 0 ? <EmptyState icon={FileText} title="The table is empty" /> : (
           <DataGrid key={t.id + model} rows={rows} columns={cols} rowKey={(r, i) => (t.key ? r[t.key] : "") + "|" + i} exportName={model ? `${t.id}_${model}` : t.id} dense label={info?.title ?? t.title}
             maxHeight="calc(100dvh - 300px)" emptyTitle="No rows" />
