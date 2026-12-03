@@ -6,7 +6,8 @@
     "dev": "next dev --port 3010",
     "build": "next build",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test lib/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "1.25.0",

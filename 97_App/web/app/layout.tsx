@@ -37,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ToastProvider>
           <AppNav />
           <Suspense fallback={null}><EmbedLocation /></Suspense>
-          <main className="flex-1 w-full px-2.5 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-4">{children}</main>
+          <main className="flex-1 w-full px-2.5 py-(--main-pad-y) sm:px-4 lg:px-5">{children}</main>
         </ToastProvider>
       </body>
     </html>
