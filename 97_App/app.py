@@ -263,11 +263,13 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(CFG['port']); url = f'http://127.0.0.1:{port}/'
+    port = int(os.environ.get('ATC_PORT') or CFG['port']); url = f'http://127.0.0.1:{port}/'
+    # the PC: 127.0.0.1 only. The server container (Dockerfile) sets ATC_HOST=0.0.0.0 and sits behind the login proxy
+    host = os.environ.get('ATC_HOST') or '127.0.0.1'
     try:
         class Srv(ThreadingHTTPServer):    # Windows: SO_REUSEADDR lets a 2nd copy bind the same port and serve old code
             allow_reuse_address = False
-        srv = Srv(('127.0.0.1', port), H)
+        srv = Srv((host, port), H)
     except OSError:
         try:   # already running -> open it, but only if it is THIS copy (audit 03-12: an old copy from E:\CL held the port)
             ping = json.loads(urllib.request.urlopen(url + 'api/ping', timeout=2).read() or b'{}')
