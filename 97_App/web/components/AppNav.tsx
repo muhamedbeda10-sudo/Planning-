@@ -15,12 +15,13 @@ import { useApi, usePoll } from "@/lib/useApi";
 // laptop a drawer in place of the sidebar. The sidebar sits on the left
 // (inline-start).
 
-interface NavItem { href: string; label: string; icon: LucideIcon; hint: string }
+/** also: the routes under another path that light the entry too (a plan, opened from Plans) */
+interface NavItem { href: string; label: string; icon: LucideIcon; hint: string; also?: string }
 const GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Planning",
     items: [
-      { href: "/", label: "Plans", icon: FolderKanban, hint: "The latest plan in figures and every plan" },
+      { href: "/", label: "Plans", icon: FolderKanban, hint: "The latest plan in figures and every plan", also: "/plans/" },
       { href: "/new/", label: "New plan", icon: PlusCircle, hint: "Build a plan from the week's plan" },
     ],
   },
@@ -38,7 +39,8 @@ const ALL = GROUPS.flatMap((g) => g.items);
 const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p) || "/";
 function useActive() {
   const path = norm(usePathname() ?? "/");
-  return (href: string) => (norm(href) === "/" ? path === "/" : path === norm(href) || path.startsWith(norm(href) + "/"));
+  const under = (href: string) => (norm(href) === "/" ? path === "/" : path === norm(href) || path.startsWith(norm(href) + "/"));
+  return (it: Pick<NavItem, "href" | "also">) => under(it.href) || (!!it.also && under(it.also));
 }
 
 /** D084 one app: back to Production-Control (the site root) when the planning pages are served inside it (the app
@@ -70,7 +72,7 @@ function NavList({ onPick }: { onPick?: () => void }) {
           <p className="side-label">{g.label}</p>
           <ul className="side-list">
             {g.items.map((it) => {
-              const on = isOn(it.href);
+              const on = isOn(it);
               return (
                 <li key={it.href}>
                   <Link href={it.href} className={`side-item ${on ? "side-item-on" : ""}`} aria-current={on ? "page" : undefined} title={it.label} onClick={onPick}>
@@ -103,7 +105,7 @@ export function AppNav() {
   const isOn = useActive();
   const ping = useApi("ping", api.ping);
   const inMain = !!(BASE && ping.data?.main_app);     // D088 inside Production-Control: its brand, not a second one
-  const here = ALL.find((i) => isOn(i.href));
+  const here = ALL.find((i) => isOn(i));
   const [peek, setPeek] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const timer = useRef<number | null>(null);

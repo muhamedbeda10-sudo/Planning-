@@ -7,7 +7,7 @@ import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, 
 import { ArrowRight, CalendarDays, FolderKanban, Layers, Package, Percent, PlusCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import { api, type PlanListItem } from "@/lib/api";
 import { useApi, usePoll } from "@/lib/useApi";
-import { bytes, fromEpoch, num, pct, planLabel } from "@/lib/format";
+import { bytes, fromEpoch, num, pct, planLabel, releaseTone } from "@/lib/format";
 import { dayStats, planHref, planKpis } from "@/lib/plan";
 import { Badge, ReleaseBadge } from "@/components/Badge";
 import { DeleteButton } from "@/components/ConfirmDelete";
@@ -54,13 +54,22 @@ export default function Plans() {
   const rows = useMemo(() => (plans.data ?? []).filter((p) => {
     if (src === "app" && !p.app_run) return false;
     if (src === "other" && p.app_run) return false;
-    const v = p.check.verdict ?? "";
-    if (rel === "ok" && !/OK/.test(v)) return false;
-    if (rel === "blocked" && !(v && !/OK/.test(v))) return false;
+    const tone = releaseTone(p.check.verdict);
+    if (rel === "ok" && tone !== "success") return false;
+    if (rel === "blocked" && tone !== "danger") return false;
     if (rel === "none" && p.check.total) return false;
     return true;
   }), [plans.data, src, rel]);
   const all = plans.data ?? [];
+  const count = useMemo(() => {
+    const c = { app: 0, ok: 0, blocked: 0 };
+    for (const p of plans.data ?? []) {
+      if (p.app_run) c.app++;
+      const tone = releaseTone(p.check.verdict);
+      if (tone === "success") c.ok++; else if (tone === "danger") c.blocked++;
+    }
+    return c;
+  }, [plans.data]);
 
   const cols: Col<PlanListItem>[] = [
     {
@@ -141,12 +150,13 @@ export default function Plans() {
           {plans.data && (
             <KpiStrip tight label="Plans summary">
               <Kpi label="All plans" value={all.length} icon={FolderKanban} />
-              <Kpi label="From the app" value={all.filter((p) => p.app_run).length} />
-              <Kpi label="RELEASE OK" value={all.filter((p) => /OK/.test(p.check.verdict ?? "")).length} tone="text-ok-fg" />
-              <Kpi label="BLOCKED" value={all.filter((p) => p.check.verdict && !/OK/.test(p.check.verdict)).length} tone="text-bad-fg" />
+              <Kpi label="From the app" value={count.app} />
+              <Kpi label="RELEASE OK" value={count.ok} tone="text-ok-fg" />
+              <Kpi label="BLOCKED" value={count.blocked} tone="text-bad-fg" />
             </KpiStrip>
           )}
-          {plans.error ? <ErrorState detail={plans.error} onRetry={plans.reload} />
+          {/* a failed load is shown once, on top */}
+          {plans.error ? null
             : !plans.data ? <TableSkeleton rows={8} cols={5} />
             : (
               <DataGrid
