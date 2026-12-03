@@ -139,9 +139,20 @@ def repeat_ks(mode):
     return {'hybrid': (), 'hybrid_repeat': (BEST,), 'unit_repeat_best': (BEST,), 'unit_repeat_1': (1,), 'unit_repeat_2': (2,)}[mode]
 
 
-KIT_MAX_SHEETS = 4.0   # D091: kits up to about 4 sheets of pieces are tried
-KIT_FILL_MAX = 0.97    # D091: no operator sheet is filled above ~97 % (308 layouts): the order of the kit sizes to try
-KIT_TRIES = 6          # D091: at most this many kit sizes of the main unit type are nested per block (search time)
+def _kit_rule(param, default):
+    """D091 kit search rules NR32-NR34 of tx_nest_rules.csv (built-in default if the row is missing)."""
+    import csv
+    try:
+        with open(os.path.join(NEST, 'tx_nest_rules.csv'), encoding='utf-8') as f:
+            v = next((r['value'] for r in csv.DictReader(f) if r['parameter'] == param), None)
+        return type(default)(float(v)) if v not in (None, '') else default
+    except OSError:
+        return default
+
+
+KIT_FILL_MAX = _kit_rule('kit_fill_max', 0.97)     # NR32: no operator sheet is filled above ~97 % (308 layouts)
+KIT_MAX_SHEETS = _kit_rule('kit_max_sheets', 4.0)  # NR33: kits up to about 4 sheets of pieces are tried
+KIT_TRIES = _kit_rule('kit_tries', 6)              # NR34: kit sizes of the main unit type nested per block at most
 
 
 def _sheets(n, unit_area, sheet_area, fill):
@@ -180,7 +191,9 @@ def kit_types(rows, area=None):
     rows = block rows (as plan_repeat) with their `area` (true area of one piece), or `area` = {rid: area}."""
     rows = [r if isinstance(r, dict) else r._asdict() for r in rows]
     area = area if area is not None else {int(r['rid']): r.get('area') for r in rows}
-    ua = lambda x: sum(float(area.get(r, 0) or 0) * n for r, n in x['canon'].items())
+    def ua(x):                                    # a part without a known area -> the unit area is unknown (0: K = 1)
+        a = [float(area.get(r) or 0) for r in x['canon']]
+        return sum(v * n for v, n in zip(a, x['canon'].values())) if all(v > 0 for v in a) else 0.0
     T = [dict(model=x['model'], units=x['units'], ua=ua(x)) for x in plan_repeat(rows, 1)['kits']]
     return sorted(T, key=lambda t: (-t['units'] * t['ua'], t['model']))
 
@@ -188,15 +201,14 @@ def kit_types(rows, area=None):
 def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=()):
     """D091: the repeat layouts to nest for a block, in order -> (main unit type or None, [(k for plan_repeat, K main)]).
     ks = repeat_ks of the mode: fixed K (unit_repeat_1 / _2) -> those K for every unit type; (BEST,) -> the main unit
-    type (most units x unit area) takes its first `tries` K of kit_sizes, plus K in `always`; every other unit type takes
-    its own first K of kit_sizes (lowest sheet bound), as {model: K}."""
+    type (most units x unit area) takes its first `tries` K of kit_sizes and every other unit type its own first K of
+    kit_sizes (lowest sheet bound), as {model: K}; then each K in `always` for every unit type (K = 1: one program each)."""
     if tuple(ks) != (BEST,): return None, [(k, k) for k in ks]
     T = kit_types(rows, area)
     if not T: return None, []
     kmap = {t['model']: kit_sizes(t['ua'], t['units'], sheet_area)[0][1] for t in reversed(T)}
     main = T[0]; mk = [k for _, k in kit_sizes(main['ua'], main['units'], sheet_area)][:tries]
-    mk += [k for k in always if k not in mk and k <= main['units']]
-    return main, [(dict(kmap, **{main['model']: k}), k) for k in mk]
+    return main, [(dict(kmap, **{main['model']: k}), k) for k in mk] + [(k, k) for k in always if k not in mk]
 
 
 def search_opts(s, base_sheets):
@@ -208,13 +220,13 @@ def search_opts(s, base_sheets):
 
 def search_kit(rows, sheet_area, layout, ks=(BEST,), area=None, cap=None, always=(), tries=KIT_TRIES):
     """D091 kit size search of one block: the layouts of kit_plan in order; a searched K whose kit_floor is above `cap`
-    (default: the best layout found so far) is not nested. layout(k, k_main) -> dict(k, sheets, programs, ...) or None
+    (default: the best layout found so far) is skipped (not nested), the next K is still tried. layout(k, k_main) -> dict(k, sheets, programs, ...) or None
     (that layout cannot be nested). -> (best_kit or None, [every layout nested, best first])."""
     main, plan = kit_plan(rows, sheet_area, ks, area, tries, always)
     best, tried = None, []
     for k, km in plan:
         lim = cap if cap is not None else (best['sheets'] if best else None)
-        if main and lim is not None and kit_floor(main['ua'], main['units'], km, sheet_area) > lim: continue
+        if main and isinstance(k, dict) and lim is not None and kit_floor(main['ua'], main['units'], km, sheet_area) > lim: continue
         c = layout(k, km)
         if c is None: continue
         tried.append(c); best = best_kit([x for x in (best, c) if x])

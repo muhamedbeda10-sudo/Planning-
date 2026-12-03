@@ -27,7 +27,7 @@ ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
 # D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 1.5 mm
 # only for a block with a part that does not fit the sheet with the NR02 edge (as the operator does, #140).
 EDGE_MIN = float(_NR['NR23']) if 'NR23' in _NR.index else ne.MARGIN
-# D080 nesting method 'operator': NEST_EDGE = one plate margin for every block (the operator's 1.5 mm = NR23); never below NR23
+# D080 nesting methods: NEST_EDGE = one plate margin for every block (method edge 'NR23'; none uses it since D094); never below NR23
 if os.environ.get('NEST_EDGE', '').strip():
     _e = float(os.environ['NEST_EDGE'])
     if _e < EDGE_MIN - 1e-9: raise SystemExit(f'NEST_EDGE {_e} mm is below the library edge_min NR23 = {EDGE_MIN} mm')
@@ -538,9 +538,9 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
 def pull_rank(model, grp, t, block_models, std=False):
     """D095 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
     3 other model, 4 filler (lower first), or None = not pulled. same_model_fillers: a model of the block (2, only into a
-    sheet that holds that model: needs_sheet) or a filler (4); any: the D045 order 1 / 2 / 3."""
+    sheet that holds that model: needs_sheet) or a filler (4, any sheet, whatever its model); any: the D045 order 1 / 2 / 3."""
     if PULL_SCOPE == 'any': return 1 if std else (2 if model in block_models else 3)
-    return 2 if model in block_models else (4 if is_filler(grp, t) else None)
+    return 4 if is_filler(grp, t) else (2 if model in block_models else None)     # a filler goes on any sheet
 
 
 def needs_sheet(rank):

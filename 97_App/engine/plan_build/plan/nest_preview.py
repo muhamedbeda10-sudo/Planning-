@@ -77,14 +77,19 @@ def _hybrid(R, SW, SH):
     return N._rect(R, SW, SH)
 
 
-def _repeat(R, SW, SH):
-    """D091: the repeat layout as the build (nest_modes.search_kit, kit size searched), rectangles."""
+def _repeat_layouts(R, SW, SH, opts=None):
+    """D091: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
     def layout(k, k_main):
         bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: N._rect(N._sub(R, pcs, kk), SW, SH), N._relabel)
-        return dict(k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}), bins=bins)
+        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}),
+                    net_mm=None, bins=bins)
     rows = R.to_dict('records')
-    best, _ = NM.search_kit(rows, SW * SH, layout)
-    return best['bins'] if best else N._rect(R, SW, SH)
+    return NM.search_kit(rows, SW * SH, layout, **(opts or {}))[1]
+
+
+def _repeat(R, SW, SH):
+    c = _repeat_layouts(R, SW, SH)
+    return c[0]['bins'] if c else N._rect(R, SW, SH)
 
 
 def _sig(b):
@@ -96,11 +101,12 @@ def _nest_block(R, SW, SH, method, edge):
     try:
         if method == 'hybrid': return _hybrid(R, SW, SH), 'hybrid'
         if method in ('operator', 'repeat_fill'): return _repeat(R, SW, SH), 'repeat'
-        h = _hybrid(R, SW, SH); r = _repeat(R, SW, SH)                  # auto
-        ph, pr = len({_sig(b) for b in h}), len({_sig(b) for b in r})
-        al = NM.allowance('max(1,3%)', len(h))
-        if len(r) <= len(h) + al + 1e-9 and (len(r) < len(h) or pr < ph): return r, 'repeat'
-        return h, 'hybrid'
+        h = _hybrid(R, SW, SH)                                          # auto = hybrid_repeat, as the build (D091)
+        s = dict(nest_mode='hybrid_repeat', repeat_extra_max=NM.NEST_METHODS['auto']['repeat_extra_max'], cut_path='off',
+                 sheet_limit='none')
+        base = dict(name='hybrid', sheets=len(h), programs=len({_sig(b) for b in h}), net_mm=None, bins=h)
+        c, _ = NM.choose(base, _repeat_layouts(R, SW, SH, NM.search_opts(s, len(h))), s)
+        return c['bins'], ('hybrid' if c is base else 'repeat')
     finally:
         ne.MARGIN = m0
 

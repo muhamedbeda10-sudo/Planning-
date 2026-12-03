@@ -34,7 +34,7 @@ class KitSizes(unittest.TestCase):
         T = NM.kit_types([dict(r, area=a) for r, a in zip(rows, (0.59, 0.4))])
         self.assertEqual([t['model'] for t in T], ['A', 'B'])
         seen = []
-        NM.search_kit(rows, 1.0, lambda km, k: seen.append(km) or dict(k=k, sheets=9, programs=1), area={0: 0.59, 1: 0.4})
+        NM.search_kit(rows, 1.0, lambda kmap, k: seen.append(kmap) or dict(k=k, sheets=9, programs=1), area={0: 0.59, 1: 0.4})
         self.assertEqual(seen[0], {'A': 3, 'B': 2})            # A searched, B its own lowest-bound K (2 units on 1 sheet)
 
     def test_best_kit(self):
@@ -47,7 +47,7 @@ class KitSizes(unittest.TestCase):
     def test_search_stops_at_bound(self):
         rows = [dict(rid=0, model='M', mo='MO1', units=75, qty=75, pull_from='', assy='TC', part='p')]
         seen, bound = [], {k: lb for lb, k in NM.kit_sizes(0.59, 75, 1.0)}
-        def layout(km, k):                                       # a solver that reaches each bound exactly
+        def layout(kmap, k):                                     # a solver that reaches each bound exactly
             seen.append(k); return dict(k=k, sheets=bound[k], programs=1)
         best, tried = NM.search_kit(rows, 1.0, layout, area={0: 0.59})
         self.assertEqual(best['k'], 3)
@@ -59,7 +59,7 @@ class KitSizes(unittest.TestCase):
         best, tried = NM.search_kit(rows, 1.0, layout, area={0: 0.59}, cap=80, always=(1,))   # hybrid_repeat: K = 1 kept
         self.assertIn(1, seen); self.assertEqual(tried[0]['k'], 3); self.assertEqual(len(tried), len(seen))
         self.assertEqual(NM.search_kit([dict(rows[0], pull_from='D2')], 1.0, layout, area={0: 0.59}), (None, []))
-        got = []; NM.search_kit(rows, 1.0, lambda km, k: got.append(km) or dict(k=k, sheets=1, programs=1), ks=(2,))
+        got = []; NM.search_kit(rows, 1.0, lambda kmap, k: got.append(kmap) or dict(k=k, sheets=1, programs=1), ks=(2,))
         self.assertEqual(got, [2])                               # unit_repeat_2: K = 2 for every type, no search
 
     def test_search_opts(self):
@@ -98,6 +98,16 @@ class BlockSeam(unittest.TestCase):
         self.assertEqual(len(bk['bins']), 2)
         self.assertEqual(bk['nest_choice']['layout'], 'unit_repeat_3')
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 6)
+
+    def test_preview_same_search(self):
+        # the rough preview (D081) nests the operator / auto methods with the same kit search (rectangles)
+        import nest_preview as PV
+        R = pd.DataFrame([dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate', units=6, qty=6, sheets=6.0,
+                               filler=False, pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test')])
+        bins, lay = PV._nest_block(R, 1220, 2440, 'operator', 3.0)
+        self.assertEqual((len(bins), lay), (2, 'repeat'))
+        bins, lay = PV._nest_block(R, 1220, 2440, 'auto', 3.0)
+        self.assertEqual(len(bins), 2)
 
 
 if __name__ == '__main__':
