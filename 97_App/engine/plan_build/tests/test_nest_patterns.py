@@ -88,5 +88,51 @@ class Cover(unittest.TestCase):
         finally: NP.ON = on
 
 
+class Builder(unittest.TestCase):
+    """build_patterns.py (review 03-12 on the laptop library: 49 pieces had a wrong outer ring)."""
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'nest_patterns'))
+        import build_patterns, nsds
+        cls.B, cls.N = build_patterns, nsds
+
+    def test_open_polylines_make_one_outer(self):
+        # a 1026 x 955 plate drawn as 4 open polylines (one reversed) + a 40 x 40 closed hole
+        W, H = 1026.0, 955.0
+        chains = [[(0, 0), (W, 0)], [(W, H), (W, 0)], [(W, H), (0, H)], [(0, H), (0, 0)]]
+        hole = [(100, 100), (140, 100), (140, 140), (100, 140)]
+        rings, left = self.B.stitch([hole], chains)
+        self.assertEqual(left, [])
+        outer, holes, exact = self.B.piece_shape(rings, W * H - 1600)
+        self.assertAlmostEqual(Polygon(outer).area, W * H, places=0)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertFalse(self.B.piece_shape([hole], W * H - 1600)[2])        # only the hole read: not exact, never reused
+
+    def test_island_and_duplicate_dropped(self):
+        outer = [(0, 0), (500, 0), (500, 500), (0, 500)]
+        hole = [(100, 100), (400, 100), (400, 400), (100, 400)]
+        island = [(200, 200), (300, 200), (300, 300), (200, 300)]
+        o, holes, exact = self.B.piece_shape([outer, hole, list(hole), island], 500 * 500 - 300 * 300)
+        self.assertEqual(len(holes), 1); self.assertTrue(exact)
+        self.assertTrue(Polygon(o, holes).is_valid)
+
+    def test_line_and_bezier_decode(self):
+        import struct
+        pt = lambda x, y: struct.pack('<idd', 0x00020010, x, y)
+        g = self.N.decode('Line', pt(0.01, 119.925) + pt(645.01, 119.925))
+        self.assertEqual(g, ('L', [(0.01, 119.925), (645.01, 119.925)]))
+        seg = lambda i, cps: struct.pack('<i', i) + b''.join(pt(*c) for c in cps) + struct.pack('<i', 0)
+        body = struct.pack('<qiii', 0, 1, 0, 2) + seg(1, [(0, 0), (1, 0), (2, 0), (3, 0)]) + seg(2, [(3, 0), (3, 1), (3, 2), (3, 3)])
+        g = self.N.decode('PolyBezier', body)
+        self.assertEqual(g[0], 'B'); self.assertEqual(g[1][1][3], (3.0, 3.0))
+        closed, pts = self.B.contour(g)
+        self.assertFalse(closed); self.assertEqual(pts[0], (0.0, 0.0)); self.assertEqual(pts[-1], (3.0, 3.0))
+
+    def test_program_with_a_wrong_piece_is_not_reused(self):
+        bad = dict(GOOD, id='op#X', pieces=[dict(p, exact=(i > 0)) for i, p in enumerate(GOOD['pieces'])])
+        R = pd.DataFrame([dict(rid=7, L=1200.0, W=780.0, area=1200.0 * 780, qty=6, units=6, outline=None)])
+        self.assertEqual(NP.cover(R, 1220, 2440, 3.0, 0.0, _file([bad]))[0], [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -42,6 +42,19 @@ def decode(name, body):
             idx, x, y, b, t = struct.unpack_from('<idddi', body, p); p += 32
             pts.append((x, y, b))
         return ('P', closed, pts)
+    if name == 'Line':
+        # marker 0x00020010, x0, y0, marker, x1, y1 (review 03-12: 182 Line contours were not read)
+        x0, y0 = struct.unpack_from('<dd', body, 4); x1, y1 = struct.unpack_from('<dd', body, 24)
+        return ('L', [(x0, y0), (x1, y1)])
+    if name == 'PolyBezier':
+        # 8 zero bytes, int, int, int n segments; each: int index, 4 control points (marker + x, y), int 0 (cubic)
+        n = struct.unpack_from('<i', body, 16)[0]; p = 20; segs = []
+        for k in range(n):
+            p += 4; cp = []
+            for j in range(4):
+                cp.append(struct.unpack_from('<dd', body, p + 4)); p += 20
+            p += 4; segs.append(cp)
+        return ('B', segs)
     return ('?', name, body[:64].hex())
 
 class Nsds:

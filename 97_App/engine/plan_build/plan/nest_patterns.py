@@ -122,6 +122,7 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     bins = []
     for prog in (library(path).get((int(SW), int(SH)), []) if ON else []):
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
+        if not all(pc.get('exact', True) for pc in prog['pieces']): continue     # a piece outline not read right: never reused
         pieces = _assign(prog, rows, left, outlines or {})
         if not pieces: continue
         need = Counter(rid for rid, _ in pieces)
