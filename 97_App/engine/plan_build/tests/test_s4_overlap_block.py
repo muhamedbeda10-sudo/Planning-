@@ -84,6 +84,9 @@ def test_part_in_hole_no_overlap():
 
 def test_hybrid_block_clean():
     import tempfile, shutil
+    if not os.path.isfile(HY.EXE):                                    # the binary is not in the repo (laptop / work PC only)
+        import pytest
+        pytest.skip(f'Nestbolt is not installed here ({HY.EXE}): run this test on the laptop')
     qty, types = block_parts()
     cfg = HY.Cfg(gap=GAP, edge=EDGE, seed=1, seconds=30, rect_fill=0.85, s1_min_fill=0.85, work=tempfile.mkdtemp(prefix='t_hyb_'))
     try:
@@ -103,4 +106,5 @@ def test_hybrid_block_clean():
 if __name__ == '__main__':
     test_check_rejects_cached_overlap(); print('PASS test_check_rejects_cached_overlap')
     test_part_in_hole_no_overlap(); print('PASS test_part_in_hole_no_overlap')
-    if '--fast' not in sys.argv: test_hybrid_block_clean(); print('PASS test_hybrid_block_clean')
+    if '--fast' not in sys.argv and os.path.isfile(HY.EXE): test_hybrid_block_clean(); print('PASS test_hybrid_block_clean')
+    elif '--fast' not in sys.argv: print(f'SKIP test_hybrid_block_clean: Nestbolt is not installed here ({HY.EXE})')
