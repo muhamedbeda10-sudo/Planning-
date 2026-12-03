@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Database, FolderKanban, LayoutDashboard, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftToLine, Database, FolderKanban, LayoutDashboard, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trapTab } from "@/components/Modal";
 import { api, BASE } from "@/lib/api";
@@ -42,10 +42,33 @@ function useActive() {
   return (href: string) => (norm(href) === "/" ? path === "/" : path === norm(href) || path.startsWith(norm(href) + "/"));
 }
 
+/** D084 one app: back to Production-Control (the site root) when the planning app runs under its /planning link.
+ *  Hidden on the PC (127.0.0.1), where the root is this app itself. Set after mount: the static page has no host. */
+function MainAppLink({ onPick }: { onPick?: () => void }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value, read once after mount
+    setShow(!!BASE && !["127.0.0.1", "localhost", "::1"].includes(window.location.hostname));
+  }, []);
+  if (!show) return null;
+  return (
+    <ul className="side-list">
+      <li>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the site root is Production-Control, outside this app's /planning base */}
+        <a href="/" className="side-item" title="Production Control" onClick={onPick}>
+          <ArrowLeftToLine size={18} className="side-icon" aria-hidden />
+          <span className="side-text">Production Control</span>
+        </a>
+      </li>
+    </ul>
+  );
+}
+
 function NavList({ onPick }: { onPick?: () => void }) {
   const isOn = useActive();
   return (
     <>
+      <MainAppLink onPick={onPick} />
       {GROUPS.map((g) => (
         <div key={g.label}>
           <p className="side-label">{g.label}</p>
