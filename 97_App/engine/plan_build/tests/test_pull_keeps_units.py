@@ -15,15 +15,21 @@ MO, DAY, PREV = 'PF01/MO/46492', '07-Dec Mon', '06-Dec Sun'
 KEY = ['model', 'mo', 'assy']
 
 
-def run():
+def run(scope='any'):
+    # scope 'any' = the D045 pull order of the app run this fixture comes from (the case needs other-model pulls);
+    # same_model_fillers (D101 / NR31) is checked in test_pull_scope_same_model
     nesting.TRUE_SHAPES = False                     # rectangles: the pull logic is the same, the test runs in seconds
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
-    _, W, LG = nesting.build(L, pull=True)
-    return L, W, LG
+    keep = nesting.PULL_SCOPE; nesting.PULL_SCOPE = scope
+    try:
+        bl, W, LG = nesting.build(L, pull=True)
+    finally:
+        nesting.PULL_SCOPE = keep
+    return L, W, LG, bl
 
 
 def test_pull_keeps_units():
-    L, W, LG = run()
+    L, W, LG, _ = run()
     # the edge case is exercised: no TC row of this unit is left on 07-Dec, all its pieces are on pull rows of 06-Dec
     assert len(L[(L.day == DAY) & (L.mo == MO) & (L.assy == 'TC')]) > 0
     assert W[(W.day == DAY) & (W.mo == MO) & (W.assy == 'TC')].empty, 'expected the case where all TC pieces were pulled ahead'
@@ -44,5 +50,21 @@ def test_pull_keeps_units():
     assert (W.qty > 0).all(), 'release item 2: every row has pcs > 0'
 
 
+def test_pull_scope_same_model():
+    """D101 (Beda 03-12): a sheet takes later-day pieces of a model already on it, or fillers; never another model."""
+    L, W, LG, bl = run('same_model_fillers')
+    assert len(LG), 'the fixture should still pull something'
+    assert set(LG.priority) <= {'same model', 'filler'}, set(LG.priority)
+    for bk in bl:
+        R = bk['rows']; model = dict(zip(R.rid.astype(int), R.model)); pulled = dict(zip(R.rid.astype(int), R.pull_from != ''))
+        filler = dict(zip(R.rid.astype(int), R.filler))
+        for b in bk['bins']:
+            own = {model[int(p.key)] for p in b.placed if not pulled[int(p.key)]}
+            for p in b.placed:
+                k = int(p.key)
+                if pulled[k] and not filler[k]: assert model[k] in own, (bk['day'], model[k], own)
+    assert L.groupby(KEY + ['part']).qty.sum().to_dict() == W.assign(part=W.part.map(nesting.base_part)).groupby(KEY + ['part']).qty.sum().to_dict()
+
+
 if __name__ == '__main__':
-    test_pull_keeps_units(); print('PASS test_pull_keeps_units')
+    test_pull_keeps_units(); test_pull_scope_same_model(); print('PASS test_pull_keeps_units')

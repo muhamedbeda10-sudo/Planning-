@@ -3,9 +3,10 @@
 # compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (nest_modes.plan_repeat K=1), edge NR23 on every block, no pull-ahead
-#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the nearest
-#                 later days of the week (bigger first); pulled pieces leave their own day (that day's nest is reduced)
+#   operator    = unit-repeat kits (kit size K searched per block, D097), edge NR02 3 mm (D100), no pull-ahead
+#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the later
+#                 days of the week: a model already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their
+#                 own day (that day's nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
 #   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
@@ -76,10 +77,19 @@ def _hybrid(R, SW, SH):
     return N._rect(R, SW, SH)
 
 
+def _repeat_layouts(R, SW, SH, opts=None):
+    """D097: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
+    def layout(k, k_main):
+        bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: N._rect(N._sub(R, pcs, kk), SW, SH), N._relabel)
+        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}),
+                    net_mm=None, bins=bins)
+    rows = R.to_dict('records')
+    return NM.search_kit(rows, SW * SH, layout, **(opts or {}))[1]
+
+
 def _repeat(R, SW, SH):
-    P = NM.plan_repeat(R.to_dict('records'), 1)
-    if not P['kits']: return N._rect(R, SW, SH)
-    return NM.compose(P, lambda pcs, k: N._rect(N._sub(R, pcs, k), SW, SH), N._relabel)
+    c = _repeat_layouts(R, SW, SH)
+    return c[0]['bins'] if c else N._rect(R, SW, SH)
 
 
 def _sig(b):
@@ -91,28 +101,37 @@ def _nest_block(R, SW, SH, method, edge):
     try:
         if method == 'hybrid': return _hybrid(R, SW, SH), 'hybrid'
         if method in ('operator', 'repeat_fill'): return _repeat(R, SW, SH), 'repeat'
-        h = _hybrid(R, SW, SH); r = _repeat(R, SW, SH)                  # auto
-        ph, pr = len({_sig(b) for b in h}), len({_sig(b) for b in r})
-        al = NM.allowance('max(1,3%)', len(h))
-        if len(r) <= len(h) + al + 1e-9 and (len(r) < len(h) or pr < ph): return r, 'repeat'
-        return h, 'hybrid'
+        h = _hybrid(R, SW, SH)                                          # auto = hybrid_repeat, as the build (D097)
+        s = dict(nest_mode='hybrid_repeat', repeat_extra_max=NM.NEST_METHODS['auto']['repeat_extra_max'], cut_path='off',
+                 sheet_limit='none')
+        base = dict(name='hybrid', sheets=len(h), programs=len({_sig(b) for b in h}), net_mm=None, bins=h)
+        c, _ = NM.choose(base, _repeat_layouts(R, SW, SH, NM.search_opts(s, len(h))), s)
+        return c['bins'], ('hybrid' if c is base else 'repeat')
     finally:
         ne.MARGIN = m0
 
 
 def _pull(lib, bins, D, di, days, key, t, done):
-    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week (nearest
-    day first, bigger parts first); D rows of the source days lose those pieces. -> {rid: pcs} placed (rid = source row)."""
+    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week; D rows
+    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D101) =
+    a model already on that sheet first, then fillers on any sheet, nearest day first, bigger first; any = D045 (any model,
+    nearest day first, bigger first). -> {rid: pcs} placed (rid = source row)."""
     mt, sz = key
     src = D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]
     if not len(src): return {}
+    model_of = lambda key: D.at[key if key >= 0 else -1 - key, 'model']
+    main = lambda key: not N.is_filler(N.group_of(D.loc[key if key >= 0 else -1 - key]), t)
+    on = N.sheet_models(bins, model_of, main); on_all = set().union(*on) if on else set()
     cand = []
     for r in src.itertuples():
-        s_ = lib.shape(r, N.group_of(r)); cand.append((days.index(r.day), -(s_['L'] * s_['W']), r.Index, s_))
+        g_ = N.group_of(r)
+        rank = N.pull_rank(r.model, g_, t, on_all) if N.PULL_SCOPE != 'any' else 0     # any: nearest day, bigger first
+        if rank is None: continue
+        s_ = lib.shape(r, g_); cand.append(((rank, days.index(r.day), -(s_['L'] * s_['W']), r.Index), s_))
     got = {}
-    for _, _, ix, s_ in sorted(cand, key=lambda c: c[:3]):
-        q = int(D.at[ix, 'qty'])
-        order = sorted(range(len(bins)), key=lambda i: (bins[i].used(), i))
+    for (rank, _, _, ix), s_ in sorted(cand, key=lambda c: c[0]):
+        q = int(D.at[ix, 'qty']); m_ = D.at[ix, 'model']
+        order = [i for i in sorted(range(len(bins)), key=lambda i: (bins[i].used(), i)) if not N.needs_sheet(rank) or m_ in on[i]]
         n = 0
         while n < q:
             placed = False
