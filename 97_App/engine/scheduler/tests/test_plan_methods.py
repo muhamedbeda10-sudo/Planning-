@@ -54,9 +54,39 @@ def late_sets_follow_the_method():
     print('late sets in the method order: PASS')
 
 
+def past_due_week_rows_after_backlog():
+    """Beda 03-12 (D092): a week row already past due at the plan start is NOT backlog; it stays a late set, cut after the
+    balances in the method's order. verify_plan's backlog check holds on every method and catches a late week set put
+    in a balance's room."""
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import verify_plan as V
+    O = []
+    def o(m, op, due, kind):
+        O.append(dict(model=m, so='S' + m, mo='MO' + m, open=op, due_given=due, kind=kind, src='test', row=len(O) + 1))
+    o('B1', {'CF': 30, 'TN': 30, 'TC': 30}, D0 - dt.timedelta(days=9), 'balance wk47')
+    o('B2', {'CF': 20, 'TN': 20, 'TC': 20}, D0 - dt.timedelta(days=4), 'balance wk48')
+    o('W1', {'CF': 25, 'TN': 25, 'TC': 25}, D0 - dt.timedelta(days=2), 'day')      # past due at the start: late, not backlog
+    rate = {(m, a): {'MS HR|3.0|1220x2440': 0.1} for m in ('B1', 'B2', 'W1') for a in S.ASSY}
+    sets = S.make_sets(O, {}, [], 4, True)
+    for m in S.PLAN_METHODS:
+        Pr = S.Problem(sets, S.set_vectors(sets, rate), D0, S.weights_of({}), method=m)
+        days = Pr.fill(S.optimise(Pr, lambda *a: None, 1)['order'])
+        got = {Pr.S[s]['model']: [] for s in range(len(sets))}
+        for d, ss in enumerate(days):
+            for s in ss: got[Pr.S[s]['model']].append(d)
+        assert max(got['B2']) < max(got['W1']) and min(got['W1']) >= max(got['B1']), (m, got)
+        assert not any(Pr.is_first(s) for s in range(len(sets)) if Pr.S[s]['model'] == 'W1'), m
+        assert V.c_backlog(Pr, days) == [], (m, V.c_backlog(Pr, days))
+        b2 = next(s for s in days[1] if Pr.S[s]['model'] == 'B2'); w1 = next(s for s in days[2] if Pr.S[s]['model'] == 'W1')
+        bad = [list(ss) for ss in days]; bad[1].remove(b2); bad[2].remove(w1); bad[1].append(w1); bad[2].append(b2)
+        assert V.c_backlog(Pr, bad), (m, 'a late week set in a balance room not caught')
+    print('past-due week rows after the backlog: PASS')
+
+
 def main():
     backlog_first()
     late_sets_follow_the_method()
+    past_due_week_rows_after_backlog()
     for m in S.PLAN_METHODS:
         r = run(m); k = r['kpis']
         U = per_day_units(r['sched'])

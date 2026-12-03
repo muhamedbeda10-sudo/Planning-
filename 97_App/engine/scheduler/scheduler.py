@@ -118,7 +118,8 @@ def make_sets(orders, need, priority_first=(), lead=LEAD_DAYS, cb_own=True):
                              due_min=min([d for d in due.values() if d] or [None], key=lambda x: x or dt.date.max),
                              prio=(list(priority_first).index(o['model']) if o['model'] in priority_first else len(priority_first)),
                              # D069 (Beda: balances from earlier weeks first, oldest first): class 0 = weekly-plan balance
-                             # or backlog of an older plan (D076, app backlog_in.csv)
+                             # or backlog of an older plan (D076, app backlog_in.csv); a week row already past due is
+                             # NOT backlog (D104): it stays a late set, in the method's order (D091)
                              first=(0, str(o['due_given'])) if str(o.get('kind', '')).startswith(('balance', 'backlog')) else (1, '')))
     sets = pair_tn_tc(sets)
     return split_cb(sets) if cb_own else sets
