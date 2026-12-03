@@ -50,7 +50,6 @@ def test_pull_keeps_units():
     assert (W.qty > 0).all(), 'release item 2: every row has pcs > 0'
 
 
-
 def test_pull_scope_same_model():
     """D095 (Beda 03-12): a sheet takes later-day pieces of a model already on it, or fillers; never another model."""
     L, W, LG, bl = run('same_model_fillers')
@@ -64,8 +63,7 @@ def test_pull_scope_same_model():
             for p in b.placed:
                 k = int(p.key)
                 if pulled[k] and not filler[k]: assert model[k] in own, (bk['day'], model[k], own)
-    base_part = lambda p: re.sub(r' - pull-ahead from .*$', '', p)
-    assert L.groupby(KEY + ['part']).qty.sum().to_dict() == W.assign(part=W.part.map(base_part)).groupby(KEY + ['part']).qty.sum().to_dict()
+    assert L.groupby(KEY + ['part']).qty.sum().to_dict() == W.assign(part=W.part.map(nesting.base_part)).groupby(KEY + ['part']).qty.sum().to_dict()
 
 
 if __name__ == '__main__':

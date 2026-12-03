@@ -361,33 +361,30 @@ def _measure(name, bins, R, lib, short):
 
 
 def _repeat(lib, d, R, SW, SH, edge, bins):
-    """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts (nest_modes.plan_repeat for K in NM_KS) of the block.
-    D091: NM_KS = (BEST,) -> the kit size K is searched (nest_modes.kit_sizes, lowest sheet bound first; a K whose bound is
-    above the best layout found is not nested) and only the best repeat layout (nest_modes.best_kit) is a candidate.
+    """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts of the block (nest_modes.search_kit: fixed K of
+    unit_repeat_1 / _2, or D091 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts).
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
-    base = _measure('hybrid', bins, R, lib, short); cands, err = [], []
+    base = _measure('hybrid', bins, R, lib, short); err, solved = [], {}
     cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
     rows = R.to_dict('records')
 
-    def layout(k, k_main=None):
-        """k = units per kit (int, or {model: K} of the D091 search with k_main = the main unit type's K)."""
-        k_main = k if k_main is None else k_main; name = f'unit_repeat_{k_main}'
-        P = NM.plan_repeat(rows, k)
+    def solve(pcs, kk):                          # a kit of an unchanged unit type is solved once for every K of the search
+        key = (tuple(sorted(pcs.items())), kk)
+        if key not in solved: solved[key] = _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge)
+        return solved[key]
+
+    def layout(k, k_main):
+        """k = units per kit (int, or {model: K} of the D091 search); k_main = the main unit type's K (its name)."""
+        name = f'unit_repeat_{k_main}'; P = NM.plan_repeat(rows, k)
         if not P['kits']: return None
         try:
-            sb = NM.compose(P, lambda pcs, kk: _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge), _relabel)
+            sb = NM.compose(P, solve, _relabel)
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
             err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
         c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
 
-    if NM_KS == (NM.BEST,):                      # D091: kit size searched; hybrid_repeat weighs every layout tried vs the hybrid
-        hr = NSET['nest_mode'] == 'hybrid_repeat'
-        lim = base['sheets'] + NM.allowance(NSET['repeat_extra_max'], base['sheets']) if hr else None
-        _, cands = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout,
-                                 cap=lim, always=(1,) if hr else ())
-    else:
-        cands = [c for c in (layout(k) for k in NM_KS) if c]
+    _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
     note = why or ('hybrid' if cands else 'hybrid (no whole units to repeat)')
     if err: note += ' [' + '; '.join(err) + ']'
@@ -431,7 +428,7 @@ def _want_sparrow(d, R, SW, SH, n_rect, fast=False):
     return not (SKIP_AT_BOUND and n_rect <= max(lb, 1))
 
 
-PREFETCH_KITS = 2      # D091: kit sizes per block solved ahead in parallel (the lowest sheet bounds)
+PREFETCH_KITS = 2      # D091: searched kit sizes per block solved ahead in parallel (unit_repeat_best; hybrid_repeat: all)
 
 
 def _prefetch(lib, d, groups):
@@ -448,13 +445,10 @@ def _prefetch(lib, d, groups):
         finally: ne.MARGIN = m0
         frames = [(R, nr)]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
-            ks = NM_KS
-            if NM_KS == (NM.BEST,):              # D091: the main type's first kit sizes of the search, the others' own K
-                T = NM.kit_types(R.to_dict('records'), dict(zip(R.rid.astype(int), R.area.astype(float))))
-                km = {t['model']: NM.kit_sizes(t['ua'], t['units'], SW * SH)[0][1] for t in T}
-                ks = [dict(km, **{T[0]['model']: k}) for _, k in NM.kit_sizes(T[0]['ua'], T[0]['units'], SW * SH)[:PREFETCH_KITS]] if T else []
-            for k in ks:
-                P = NM.plan_repeat(R.to_dict('records'), k)
+            rows = R.to_dict('records')
+            _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()))
+            for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D091: as _repeat will nest them
+                P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
                 for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
                     S = _sub(R, pcs, kk); m0 = ne.MARGIN; ne.MARGIN = edge
@@ -541,10 +535,22 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     return nxt, W
 
 
-def _sheet_models(bk, i):
-    """models of the main (not filler) pieces on sheet i of block bk; a pulled filler does not open its model's sheet."""
-    R = bk['rows']; m = dict(zip(R[~R.filler].rid.astype(int), R[~R.filler].model))
-    return {m.get(int(p.key)) for p in bk['bins'][i].placed} - {None}
+def pull_rank(model, grp, t, block_models, std=False):
+    """D095 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
+    3 other model, 4 filler (lower first), or None = not pulled. same_model_fillers: a model of the block (2, only into a
+    sheet that holds that model: needs_sheet) or a filler (4); any: the D045 order 1 / 2 / 3."""
+    if PULL_SCOPE == 'any': return 1 if std else (2 if model in block_models else 3)
+    return 2 if model in block_models else (4 if is_filler(grp, t) else None)
+
+
+def needs_sheet(rank):
+    """D095: a same-model pull goes only into a sheet that already holds that model (one model per sheet)."""
+    return rank == 2 and PULL_SCOPE != 'any'
+
+
+def sheet_models(bins, model_of, main):
+    """models of the main (not filler) pieces on each sheet -> [set]; a pulled filler does not open its model's sheet."""
+    return [{model_of(p.key) for p in b.placed if main(p.key)} for b in bins]
 
 
 def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
@@ -553,23 +559,24 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
         src = W[W.day.isin(_horizon(days, di)) & (W.mat == mt) & ((W.thk - t).abs() < 1e-6) & (W['size'] == sz) & (W.pull_from == '') & (W.qty > 0)]
         cl = []
         for r in src.itertuples():
+            g_ = group_of(r)
             nm_ = norm(re.sub(r'\s*\(\d+(?:\.\d+)?×\d+(?:\.\d+)?\)$', '', base_part(r.part)))
-            if PULL_SCOPE == 'any':              # D045 order: standard/shared design, same model, other model; nearest day first
-                k = 1 if (r.model, r.assy, nm_) in STD else (2 if r.model in models else 3)
-                key = (days.index(r.day), k)
-            else:                                # D095 (NR31 same_model_fillers): same model first, then fillers only
-                k = 2 if r.model in models else (4 if is_filler(group_of(r), t) else 0)
-                if not k: continue
-                key = (k, days.index(r.day))
-            sh = lib.shape(r, group_of(r)); cl.append(key + (-(sh['L'] * sh['W']), int(r.rid), r, k))
-        for _, _, _, _, r, k in sorted(cl, key=lambda x: x[:4]):
-            s_ = lib.shape(r, group_of(r))
+            k = pull_rank(r.model, g_, t, models, (r.model, r.assy, nm_) in STD)
+            if k is None: continue
+            sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D095): same model first
+            key = (days.index(r.day), k) if PULL_SCOPE == 'any' else (k, days.index(r.day))
+            cl.append((key + (-(sh['L'] * sh['W']), int(r.rid)), r, k, sh))
+        for _, r, k, s_ in sorted(cl, key=lambda x: x[0]):
             for bk in sorted(grp, key=lambda b_: (-sum(b_['W'] * b_['H'] - x.used() for x in b_['bins']), b_['machine'])):
                 i0 = W.index[W.rid == r.rid][0]; q0 = int(W.at[i0, 'qty'])
                 if q0 <= 0: break
                 sh0 = float(W.at[i0, 'sheets']); share = sh0 / q0; mpp = float(W.at[i0, 'min'] or 0) / q0 if 'min' in W.columns else 0.0
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net_pc = float(W.at[i0, 'net']) / q0 if has_net else 0.0
                 order = sorted(range(len(bk['bins'])), key=lambda i: (bk['bins'][i].used(), i))
+                if needs_sheet(k):                   # D095: only the sheets that hold this model
+                    R_ = bk['rows']; mo_ = dict(zip(R_.rid.astype(int), R_.model)); fl_ = dict(zip(R_.rid.astype(int), R_.filler))
+                    on_ = sheet_models(bk['bins'], lambda key: mo_.get(int(key)), lambda key: not fl_.get(int(key), True))
+                    order = [i for i in order if r.model in on_[i]]
                 trial = {}; n = 0; drawn = len(bk['bins']); ld = load.get((d, bk['machine']), 0.0)
                 rest = None                                                                           # (n, trial) to fall back to if 'take all' fails
                 while n < q0:
@@ -583,7 +590,6 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                         rest = (n, {i: copy.deepcopy(b_) for i, b_ in trial.items()})
                     placed = False
                     for i in order:
-                        if k == 2 and PULL_SCOPE != 'any' and r.model not in _sheet_models(bk, i): continue   # D095: one model per sheet
                         b_ = trial.get(i) or bk['bins'][i]
                         f = b_.find(s_['L'] + ne.GAP, s_['W'] + ne.GAP)
                         if f:
