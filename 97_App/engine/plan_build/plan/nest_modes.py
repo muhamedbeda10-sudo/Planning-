@@ -103,7 +103,7 @@ def limit_ok(n, base, lim):
 # the app runner; env beats nest_settings.json, nest_modes.settings order). edge = the plate margin of every block (mm): None =
 # library rule NR02 (3 mm, NR23 1.5 mm only for a block that needs it); 'NR23' = the operator's 1.5 mm on every block.
 #   operator    = pure unit-repeat like CypNest: the parts of K units (D091: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
-#                 edge 1.5 mm (NR23), no pull-ahead
+#                 edge NR02 3 mm like the operator (D094; was NR23 1.5 mm), no pull-ahead
 #   repeat_fill = unit-repeat (D091 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
 #                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
 #                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
@@ -111,7 +111,7 @@ def limit_ok(n, base, lim):
 #   auto        = per block: the repeat layout when it adds <= max(1 sheet, 3%) over the hybrid and has fewer programs,
 #                 else the hybrid (D072 hybrid_repeat), pull-ahead on
 NEST_METHODS = {
-    'operator':    dict(nest_mode='unit_repeat_best', pull=False, edge='NR23', repeat_extra_max=None),
+    'operator':    dict(nest_mode='unit_repeat_best', pull=False, edge=None, repeat_extra_max=None),
     'repeat_fill': dict(nest_mode='unit_repeat_best', pull=True, edge=None, repeat_extra_max=None),
     'hybrid':      dict(nest_mode='hybrid', pull=True, edge=None, repeat_extra_max=None),
     'auto':        dict(nest_mode='hybrid_repeat', pull=True, edge=None, repeat_extra_max='max(1,3%)'),
@@ -140,17 +140,29 @@ def repeat_ks(mode):
 
 
 KIT_MAX_SHEETS = 4.0   # D091: kits up to about 4 sheets of pieces are tried
-KIT_FILL_MAX = 0.97    # D091: no operator sheet is filled above ~97 % (308 layouts), so a kit needs >= area / 97 % sheets
+KIT_FILL_MAX = 0.97    # D091: no operator sheet is filled above ~97 % (308 layouts): the order of the kit sizes to try
+KIT_TRIES = 6          # D091: at most this many kit sizes of the main unit type are nested per block (search time)
 
 
 def kit_sizes(unit_area, units, sheet_area, max_sheets=KIT_MAX_SHEETS, fill=KIT_FILL_MAX):
-    """D091: kit sizes K to try for a block of `units` units of `unit_area` each -> [(bound, K)] in the order to try:
-    bound = sheets of the whole repeat layout if every kit and the rest fill their sheets to `fill` (copies x kit sheets +
-    rest sheets); lowest bound first, then the smaller K. K runs from 1 to the size whose pieces need `max_sheets` sheets,
-    and never above the units. The caller stops once a bound is above the best layout found."""
+    """D091: kit sizes K to try for `units` units of one unit type of `unit_area` each -> [(bound, K)] in the order to try:
+    bound = sheets of the repeat layout if every kit and the rest fill their sheets to `fill` (copies x kit sheets + rest
+    sheets); lowest bound first, then the smaller K; one K per bound (the smallest: a bigger kit with the same bound only
+    adds programs). K runs from 1 to the size whose pieces need `max_sheets` sheets, never above the units. A unit without
+    a known area (0 / NaN) -> K = 1 only."""
+    units = int(units)
+    if not unit_area > 0 or units < 1: return [(units, 1)]
     need = lambda n: math.ceil(n * unit_area / (sheet_area * fill) - 1e-9) if n else 0
-    kmax = max(1, min(int(units), int(max_sheets * sheet_area // unit_area)))
-    return sorted(((units // k) * need(k) + need(units % k), k) for k in range(1, kmax + 1))
+    kmax = max(1, min(units, int(max_sheets * sheet_area // unit_area)))
+    out, seen = [], set()
+    for b, k in sorted(((units // k) * need(k) + need(units % k), k) for k in range(1, kmax + 1)):
+        if b not in seen: seen.add(b); out.append((b, k))
+    return out
+
+
+def kit_floor(unit_area, units, k, sheet_area):
+    """D091: sheets the kit copies of K units cannot go below (each copy on its own sheets, filled 100 %)."""
+    return (int(units) // k) * math.ceil(k * unit_area / sheet_area - 1e-9) if unit_area > 0 else 0
 
 
 def best_kit(cands):
@@ -158,37 +170,45 @@ def best_kit(cands):
     return min(cands, key=lambda c: (c['sheets'], c['programs'], c['k'])) if cands else None
 
 
-def kit_order(rows, area, sheet_area):
-    """D091: [(bound, K)] to try for a block (kit_sizes of its main unit type = most units x unit area); [] if no whole
-    units. rows = block rows (as plan_repeat), area = {rid: true area of one piece}."""
-    kits = plan_repeat(rows, 1)['kits']
-    if not kits: return []
-    ua = lambda x: sum(area[r] * n for r, n in x['canon'].items())
-    main = max(kits, key=lambda x: x['units'] * ua(x))
-    return kit_sizes(ua(main), main['units'], sheet_area)
+def kit_types(rows, area):
+    """D091: the unit types of a block -> [dict(model, units, ua = true area of one unit)], biggest (units x ua) first.
+    rows = block rows (as plan_repeat), area = {rid: true area of one piece}."""
+    ua = lambda x: sum(float(area.get(r, 0) or 0) * n for r, n in x['canon'].items())
+    T = [dict(model=x['model'], units=x['units'], ua=ua(x)) for x in plan_repeat(rows, 1)['kits']]
+    return sorted(T, key=lambda t: (-t['units'] * t['ua'], t['model']))
 
 
-def search_kit(rows, area, sheet_area, layout):
-    """D091 kit size search of one block: K in kit_order, stop once a bound is above the best found. layout(k) ->
-    dict(k, sheets, programs, ...) or None (that K cannot be nested). -> (best or None, [every layout tried])."""
+def search_kit(rows, area, sheet_area, layout, cap=None, always=(), tries=KIT_TRIES):
+    """D091 kit size search of one block. The main unit type (most units x unit area) is searched by nesting: its K in
+    kit_sizes order, at most `tries` of them, skipping a K whose kit_floor is above `cap` (default: the best layout found
+    so far); K in `always` is nested too (hybrid_repeat keeps K = 1, the one-program layout). Every other unit type takes
+    its first K of kit_sizes (lowest sheet bound) without a search. layout(kmap {model: K}, k_main) -> dict(k, sheets,
+    programs, ...) or None (that layout cannot be nested). -> (best or None, [every layout tried, best first])."""
+    T = kit_types(rows, area)
+    if not T: return None, []
+    kmap = {t['model']: kit_sizes(t['ua'], t['units'], sheet_area)[0][1] for t in reversed(T)}
+    main = T[0]; ks = [k for _, k in kit_sizes(main['ua'], main['units'], sheet_area)][:tries]
+    ks += [k for k in always if k not in ks and k <= main['units']]
     best, tried = None, []
-    for bound, k in kit_order(rows, area, sheet_area):
-        if best is not None and bound > best['sheets']: break
-        c = layout(k)
+    for k in ks:
+        lim = cap if cap is not None else (best['sheets'] if best else None)
+        if lim is not None and kit_floor(main['ua'], main['units'], k, sheet_area) > lim: continue
+        c = layout(dict(kmap, **{main['model']: k}), k)
         if c is None: continue
         tried.append(c); best = best_kit([x for x in (best, c) if x])
-    return best, tried
+    return best, ([best] + [x for x in tried if x is not best]) if best else []
 
 
 # ------------------------------------------------------------------ unit kits
 def plan_repeat(rows, k):
-    """rows = iterable of dicts / namedtuples with rid, model, mo, units, qty, pull_from, assy, part (block rows).
+    """k = units per kit: one K for every unit type, or {model: K} (D091; a model not in it: 1).
+    rows = iterable of dicts / namedtuples with rid, model, mo, units, qty, pull_from, assy, part (block rows).
     A unit = the rows of one model + MO + units count whose pieces are whole units (pull-ahead rows and rows that are not
     whole units are loose). Units of the same model with the same parts and pieces per unit are the same unit type, whatever
     their MO: K units of a type are nested ONCE (kit, with the rows of the type's first MO as canonical rows) and that nest is
     repeated (units of the type // K) times; each copy's pieces go to the MOs of the K units it covers (placement order).
     The units left over (units % K) and the loose rows go to one mixed rest nest.
-    -> dict(kits=[dict(model, canon {rid: pcs}, copies [{canon rid: [(rid, pcs), ...]}], units)], rest {rid: pcs})
+    -> dict(kits=[dict(model, k, canon {rid: pcs}, copies [{canon rid: [(rid, pcs), ...]}], units)], rest {rid: pcs})
     with every row's pcs = its pieces over all copies + rest (checked by the S4 / release piece count)."""
     from collections import Counter
     by_unit, rest = {}, {}
@@ -206,17 +226,17 @@ def plan_repeat(rows, k):
             continue
         comp = tuple(sorted((pid, p) for pid, _, p in parts))
         types.setdefault((m, comp), []).append((mo, u, {pid: rid for pid, rid, _ in parts}))
-    kits = []
+    kits, kof = [], (lambda m: int(k.get(m, 1))) if isinstance(k, dict) else (lambda m: int(k))
     for (m, comp), mem in sorted(types.items(), key=lambda kv: repr(kv[0])):
         seq = [i for i, (_, u, _) in enumerate(mem) for _ in range(u)]   # unit slots in MO order -> member index
-        n = len(seq) // k; canon = mem[0][2]
+        k_ = kof(m); n = len(seq) // k_; canon = mem[0][2]
         if n:
             copies = []
             for j in range(n):
-                cnt = sorted(Counter(seq[j * k:(j + 1) * k]).items())
+                cnt = sorted(Counter(seq[j * k_:(j + 1) * k_]).items())
                 copies.append({canon[pid]: [(mem[i][2][pid], p * c) for i, c in cnt] for pid, p in comp})
-            kits.append(dict(model=m, canon={canon[pid]: p * k for pid, p in comp}, copies=copies, units=n * k))
-        for i, c in sorted(Counter(seq[n * k:]).items()):
+            kits.append(dict(model=m, k=k_, canon={canon[pid]: p * k_ for pid, p in comp}, copies=copies, units=n * k_))
+        for i, c in sorted(Counter(seq[n * k_:]).items()):
             for pid, p in comp:
                 rid = mem[i][2][pid]; rest[rid] = rest.get(rid, 0) + p * c
     return dict(k=k, kits=kits, rest=dict(sorted(rest.items())))
@@ -235,7 +255,7 @@ def compose(plan, solve, relabel):
     sheets with every piece key c -> f(c). -> sheets of the repeat layout (kit copies in kit order, then the rest nest)."""
     sheets = []
     for kit in plan['kits']:
-        one = solve(kit['canon'], plan['k'])
+        one = solve(kit['canon'], kit['k'])
         for cp in kit['copies']: sheets += relabel(copy.deepcopy(one), assign(cp))
     if plan['rest']: sheets += solve(plan['rest'], 0)
     return sheets

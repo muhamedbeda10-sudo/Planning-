@@ -3,9 +3,10 @@
 # compare table needs (sheets, scrap %, programs). Rectangles only (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (kit size K searched per block, D091), edge NR23 on every block, no pull-ahead
-#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the nearest
-#                 later days of the week (bigger first); pulled pieces leave their own day (that day's nest is reduced)
+#   operator    = unit-repeat kits (kit size K searched per block, D091), edge NR02 3 mm (D094), no pull-ahead
+#   repeat_fill = unit-repeat kits, then the free space of each sheet takes same material + thk + size pieces of the later
+#                 days of the week: a model already on that sheet first, then fillers (D095 / NR31); pulled pieces leave their
+#                 own day (that day's nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
 #   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
@@ -80,9 +81,9 @@ def _repeat(R, SW, SH):
     """D091: the kit size K is searched as in the build (nest_modes.search_kit), rectangles."""
     rows = R.to_dict('records')
 
-    def layout(k):
+    def layout(k, k_main):
         bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: N._rect(N._sub(R, pcs, kk), SW, SH), N._relabel)
-        return dict(k=k, sheets=len(bins), programs=len({_sig(b) for b in bins}), bins=bins)
+        return dict(k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}), bins=bins)
     best, _ = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout)
     return best['bins'] if best else N._rect(R, SW, SH)
 
@@ -106,18 +107,28 @@ def _nest_block(R, SW, SH, method, edge):
 
 
 def _pull(lib, bins, D, di, days, key, t, done):
-    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week (nearest
-    day first, bigger parts first); D rows of the source days lose those pieces. -> {rid: pcs} placed (rid = source row)."""
+    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week; D rows
+    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D095) =
+    a model already on that sheet first, then fillers on any sheet, nearest day first, bigger first; any = D045 (any model,
+    nearest day first, bigger first). -> {rid: pcs} placed (rid = source row)."""
     mt, sz = key
     src = D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]
     if not len(src): return {}
+    scope = N.PULL_SCOPE != 'any'
+    model_of = lambda k: D.at[k if k >= 0 else -1 - k, 'model']
+    on = [{model_of(int(p.key)) for p in b.placed} for b in bins]
     cand = []
     for r in src.itertuples():
-        s_ = lib.shape(r, N.group_of(r)); cand.append((days.index(r.day), -(s_['L'] * s_['W']), r.Index, s_))
+        s_ = lib.shape(r, N.group_of(r))
+        cls = 0
+        if scope:
+            cls = 0 if any(r.model in m for m in on) else (1 if N.is_filler(N.group_of(r), t) else None)
+            if cls is None: continue
+        cand.append((cls, days.index(r.day), -(s_['L'] * s_['W']), r.Index, s_, cls))
     got = {}
-    for _, _, ix, s_ in sorted(cand, key=lambda c: c[:3]):
-        q = int(D.at[ix, 'qty'])
-        order = sorted(range(len(bins)), key=lambda i: (bins[i].used(), i))
+    for _, _, _, ix, s_, cls in sorted(cand, key=lambda c: c[:4]):
+        q = int(D.at[ix, 'qty']); m_ = D.at[ix, 'model']
+        order = [i for i in sorted(range(len(bins)), key=lambda i: (bins[i].used(), i)) if not (scope and cls == 0) or m_ in on[i]]
         n = 0
         while n < q:
             placed = False

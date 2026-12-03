@@ -12,13 +12,30 @@ class KitSizes(unittest.TestCase):
     def test_order_by_bound(self):
         # one unit = 0.59 sheet (12003E16M15 5 mm): 3 units fit 2 sheets -> 50 sheets for 75 units; 1 or 2 units -> 75
         order = NM.kit_sizes(0.59, 75, 1.0)
-        ks = [k for _, k in order]
-        self.assertEqual(ks[:2], [3, 6])                       # lowest bound first, then the smaller kit
-        self.assertEqual(dict((k, lb) for lb, k in order)[3], 50)
+        self.assertEqual(order[0], (50, 3))                    # lowest bound first
         self.assertEqual(dict((k, lb) for lb, k in order)[1], 75)
-        self.assertTrue(all(k <= 75 for k in ks) and max(ks) <= 6)   # up to about 4 sheets of pieces
-        self.assertEqual(NM.kit_sizes(2.5, 4, 1.0), [(12, 1)])         # one unit already fills 4 sheets: 1 only
+        self.assertNotIn(6, [k for _, k in order])            # same bound as K = 3 -> only the smaller kit is kept
+        self.assertNotIn(2, [k for _, k in order])            # same bound as K = 1
+        self.assertEqual(len({lb for lb, _ in order}), len(order))
+        self.assertTrue(all(k <= 6 for _, k in order))         # up to about 4 sheets of pieces
+        self.assertEqual(NM.kit_sizes(2.5, 4, 1.0), [(12, 1)])  # one unit already fills 4 sheets: 1 only
         self.assertEqual([k for _, k in NM.kit_sizes(0.1, 2, 1.0)], [2, 1])   # never more than the units
+        self.assertEqual(NM.kit_sizes(0.0, 10, 1.0), [(10, 1)])                # no known area: K = 1, no crash
+        self.assertEqual(NM.kit_sizes(float('nan'), 10, 1.0), [(10, 1)])
+        self.assertEqual(NM.kit_floor(0.59, 75, 3, 1.0), 50)
+        self.assertEqual(NM.kit_floor(0.495, 100, 2, 1.0), 50)                 # 99 % fill: the floor does not cut K = 2
+
+    def test_kit_per_type(self):
+        rows = [dict(rid=0, model='A', mo='M1', units=6, qty=6, pull_from='', assy='TC', part='a'),
+                dict(rid=1, model='B', mo='M2', units=2, qty=2, pull_from='', assy='TC', part='b')]
+        P = NM.plan_repeat(rows, {'A': 3})
+        self.assertEqual({k['model']: (k['k'], len(k['copies'])) for k in P['kits']}, {'A': (3, 2), 'B': (1, 2)})
+        self.assertEqual(P['rest'], {})
+        T = NM.kit_types(rows, {0: 0.59, 1: 0.4})
+        self.assertEqual([t['model'] for t in T], ['A', 'B'])
+        seen = []
+        NM.search_kit(rows, {0: 0.59, 1: 0.4}, 1.0, lambda km, k: seen.append(km) or dict(k=k, sheets=9, programs=1))
+        self.assertEqual(seen[0], {'A': 3, 'B': 2})            # A searched, B its own lowest-bound K (2 units on 1 sheet)
 
     def test_best_kit(self):
         c = [dict(name='unit_repeat_1', k=1, sheets=75, programs=1), dict(name='unit_repeat_3', k=3, sheets=50, programs=2),
@@ -30,12 +47,17 @@ class KitSizes(unittest.TestCase):
     def test_search_stops_at_bound(self):
         rows = [dict(rid=0, model='M', mo='MO1', units=75, qty=75, pull_from='', assy='TC', part='p')]
         seen, bound = [], {k: lb for lb, k in NM.kit_sizes(0.59, 75, 1.0)}
-        def layout(k):                                           # a solver that reaches each bound exactly
+        def layout(km, k):                                       # a solver that reaches each bound exactly
             seen.append(k); return dict(k=k, sheets=bound[k], programs=1)
         best, tried = NM.search_kit(rows, {0: 0.59}, 1.0, layout)
         self.assertEqual(best['k'], 3)
         self.assertEqual(seen[0], 3)                             # lowest bound first
-        self.assertTrue(all(bound[k] <= 50 for k in seen))   # nothing above the best
+        self.assertNotIn(1, seen)                                # K = 1: floor 75 > best 50, not nested
+        self.assertTrue(all(NM.kit_floor(0.59, 75, k, 1.0) <= 50 for k in seen))
+        self.assertIs(tried[0], best)
+        seen.clear()
+        best, tried = NM.search_kit(rows, {0: 0.59}, 1.0, layout, cap=80, always=(1,))   # hybrid_repeat: K = 1 kept
+        self.assertIn(1, seen); self.assertEqual(tried[0]['k'], 3); self.assertEqual(len(tried), len(seen))
         self.assertEqual(NM.search_kit([dict(rows[0], pull_from='D2')], {0: 0.59}, 1.0, layout), (None, []))
 
     def test_modes(self):

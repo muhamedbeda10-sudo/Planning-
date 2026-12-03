@@ -88,6 +88,10 @@ _CAPJ = json.load(open('capacity.json', encoding='utf-8')) if os.path.exists('ca
 BODOR_MIN = 22 * 60 if _CAPJ.get('sched_mode') == 'legacy' else float('inf')
 # NR18 pull_horizon (D049, Beda 02-12): pull-ahead takes parts from the REST OF THE WEEK's plan ('week'), or from the next N days
 _PH = str(_NRP.get('pull_horizon', 'week')).strip().lower()
+# NR31 pull_scope (D095, Beda 03-12 'same model, then fillers only'): same_model_fillers = a sheet's free space takes later-day
+# pieces of a model already on THAT sheet first, then fillers (is_filler) on any sheet; no other model (one model per sheet,
+# like the operator). any = the D045 order (standard/shared, same model, any other model).
+PULL_SCOPE = str(_NRP.get('pull_scope', 'same_model_fillers')).strip().lower()
 def _horizon(days, di):
     return days[di + 1:] if _PH == 'week' else days[di + 1:di + 1 + int(float(_PH))]
 
@@ -362,22 +366,26 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
     above the best layout found is not nested) and only the best repeat layout (nest_modes.best_kit) is a candidate.
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
-    base = _measure('hybrid', bins, R, lib, short); cands, err, tried = [], [], []
+    base = _measure('hybrid', bins, R, lib, short); cands, err = [], []
     cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
     rows = R.to_dict('records')
 
-    def layout(k):
+    def layout(k, k_main=None):
+        """k = units per kit (int, or {model: K} of the D091 search with k_main = the main unit type's K)."""
+        k_main = k if k_main is None else k_main; name = f'unit_repeat_{k_main}'
         P = NM.plan_repeat(rows, k)
         if not P['kits']: return None
         try:
             sb = NM.compose(P, lambda pcs, kk: _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge), _relabel)
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
-            err.append(f'unit_repeat_{k} failed ({type(e).__name__}: {str(e)[:60]})'); return None
-        c = _measure(f'unit_repeat_{k}', sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k; return c
+            err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
+        c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
 
-    if NM_KS == (NM.BEST,):
-        best, tried = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout)
-        cands = [best] if best else []
+    if NM_KS == (NM.BEST,):                      # D091: kit size searched; hybrid_repeat weighs every layout tried vs the hybrid
+        hr = NSET['nest_mode'] == 'hybrid_repeat'
+        lim = base['sheets'] + NM.allowance(NSET['repeat_extra_max'], base['sheets']) if hr else None
+        _, cands = NM.search_kit(rows, dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH, layout,
+                                 cap=lim, always=(1,) if hr else ())
     else:
         cands = [c for c in (layout(k) for k in NM_KS) if c]
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
@@ -385,7 +393,7 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
     if err: note += ' [' + '; '.join(err) + ']'
     ch = dict(layout=c['name'], sheets=c['sheets'], programs=c['programs'], sheets_hybrid=base['sheets'], programs_hybrid=base['programs'],
               net_mm=c['net_mm'], net_mm_hybrid=base['net_mm'], note=note,
-              cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in (tried or cands)))
+              cands='; '.join(f"{x['name']} {x['sheets']}/{x['programs']}" for x in cands))
     return c['bins'], ch
 
 
@@ -441,12 +449,14 @@ def _prefetch(lib, d, groups):
         frames = [(R, nr)]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
             ks = NM_KS
-            if NM_KS == (NM.BEST,):              # D091: the first kit sizes of the search (most blocks stop there)
-                ks = [k for _, k in NM.kit_order(R.to_dict('records'), dict(zip(R.rid.astype(int), R.area.astype(float))), SW * SH)[:PREFETCH_KITS]]
+            if NM_KS == (NM.BEST,):              # D091: the main type's first kit sizes of the search, the others' own K
+                T = NM.kit_types(R.to_dict('records'), dict(zip(R.rid.astype(int), R.area.astype(float))))
+                km = {t['model']: NM.kit_sizes(t['ua'], t['units'], SW * SH)[0][1] for t in T}
+                ks = [dict(km, **{T[0]['model']: k}) for _, k in NM.kit_sizes(T[0]['ua'], T[0]['units'], SW * SH)[:PREFETCH_KITS]] if T else []
             for k in ks:
                 P = NM.plan_repeat(R.to_dict('records'), k)
                 if not P['kits']: continue
-                for pcs, kk in [(x['canon'], k) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
+                for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
                     S = _sub(R, pcs, kk); m0 = ne.MARGIN; ne.MARGIN = edge
                     try: frames.append((S, len(_rect(S, SW, SH))))
                     finally: ne.MARGIN = m0
@@ -501,8 +511,8 @@ def _final(net, drawn):
 def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     """D045 (Beda 01-12, replaces the 'last sheet only' part of D036): the FREE SPACE of every drawn sheet of the day
     (all blocks of that material + thk + sheet size, emptiest sheets first) takes parts of the same material + thk + sheet
-    size from the rest of the week (D049 / NR18), nearest day first. Priority: standard/shared design, then the same models, then any other model; earlier day
-    first, bigger parts first. A piece moves only if it fits in the free space, the day's sheets to issue do not go up
+    size from the rest of the week (D049 / NR18). Which pieces (NR31 pull_scope, D095): same model on the same sheet first,
+    then fillers; or (any) standard/shared design, then the same models, then any other model, earlier day first; bigger parts first. A piece moves only if it fits in the free space, the day's sheets to issue do not go up
     (issue = max(ceil(net), drawn)), Bodor stays <= 22 h and its own day keeps >= its net area. Pulled pieces are a
     'pull-ahead from <day>' row, deducted from their own day."""
     Wi = W.set_index('rid')
@@ -531,6 +541,12 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     return nxt, W
 
 
+def _sheet_models(bk, i):
+    """models of the main (not filler) pieces on sheet i of block bk; a pulled filler does not open its model's sheet."""
+    R = bk['rows']; m = dict(zip(R[~R.filler].rid.astype(int), R[~R.filler].model))
+    return {m.get(int(p.key)) for p in bk['bins'][i].placed} - {None}
+
+
 def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
     if True:
         models = set(m for b_ in grp for m in b_['rows'][b_['rows'].pull_from == ''].model)
@@ -538,9 +554,15 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
         cl = []
         for r in src.itertuples():
             nm_ = norm(re.sub(r'\s*\(\d+(?:\.\d+)?×\d+(?:\.\d+)?\)$', '', base_part(r.part)))
-            k = 1 if (r.model, r.assy, nm_) in STD else (2 if r.model in models else 3)
-            sh = lib.shape(r, group_of(r)); cl.append((days.index(r.day), k, -(sh['L'] * sh['W']), int(r.rid), r))
-        for _, k, _, _, r in sorted(cl, key=lambda x: x[:4]):
+            if PULL_SCOPE == 'any':              # D045 order: standard/shared design, same model, other model; nearest day first
+                k = 1 if (r.model, r.assy, nm_) in STD else (2 if r.model in models else 3)
+                key = (days.index(r.day), k)
+            else:                                # D095 (NR31 same_model_fillers): same model first, then fillers only
+                k = 2 if r.model in models else (4 if is_filler(group_of(r), t) else 0)
+                if not k: continue
+                key = (k, days.index(r.day))
+            sh = lib.shape(r, group_of(r)); cl.append(key + (-(sh['L'] * sh['W']), int(r.rid), r, k))
+        for _, _, _, _, r, k in sorted(cl, key=lambda x: x[:4]):
             s_ = lib.shape(r, group_of(r))
             for bk in sorted(grp, key=lambda b_: (-sum(b_['W'] * b_['H'] - x.used() for x in b_['bins']), b_['machine'])):
                 i0 = W.index[W.rid == r.rid][0]; q0 = int(W.at[i0, 'qty'])
@@ -561,6 +583,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                         rest = (n, {i: copy.deepcopy(b_) for i, b_ in trial.items()})
                     placed = False
                     for i in order:
+                        if k == 2 and PULL_SCOPE != 'any' and r.model not in _sheet_models(bk, i): continue   # D095: one model per sheet
                         b_ = trial.get(i) or bk['bins'][i]
                         f = b_.find(s_['L'] + ne.GAP, s_['W'] + ne.GAP)
                         if f:
@@ -585,7 +608,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                 W.at[i0, 'qty'] = q0 - n; W.at[i0, 'sheets'] = round(sh0 - ps, 2) if q0 > n else 0.0
                 W.loc[len(W)] = new
                 ledger.append(dict(to_day=d, from_day=r.day, machine=bk['machine'], material=mt, thk_mm=t, sheet=sz, model=r.model, so=r.so, mo=r.mo,
-                                   assy=r.assy, part=r.part, pieces=n, sheets=ps, priority={1: 'standard/shared', 2: 'same model', 3: 'other model'}[k],
+                                   assy=r.assy, part=r.part, pieces=n, sheets=ps, priority={1: 'standard/shared', 2: 'same model', 3: 'other model', 4: 'filler'}[k],
                                    rid_from=int(r.rid), rid_to=nxt))
                 A = pd.DataFrame([W.iloc[-1]]); A['rid'] = A.rid.astype(int)
                 bk['rows'] = pd.concat([bk['rows'], pd.DataFrame([_row(lib, x, t) for x in A.itertuples()])], ignore_index=True)
