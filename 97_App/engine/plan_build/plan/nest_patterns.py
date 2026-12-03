@@ -143,15 +143,16 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None):
     for prog in (library(path) if ON else []):
         if not (fits(prog['W'], SW) and fits(prog['H'], SH)): continue
         if thk is not None and float(prog.get('thk') or 0) > 0 and abs(float(prog['thk']) - thk) > THK_MM: continue
-        pieces = _assign(prog, rows, left, outlines or {})
-        if not pieces: continue
-        need = Counter(x[0] for x in pieces)
-        one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.hairline = prog['id'], len(pieces), HAIRLINE_MM
-        for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
-        if check([one], dict(need), gap, edge): continue    # outside the edge / overlap / not the gap
-        n = min(left[k] // q for k, q in need.items())
-        bins += [copy.deepcopy(one) for _ in range(n)]
-        for k, q in need.items(): left[k] -= q * n
+        while True:     # again while it gives copies: the row nearest to a piece may run out before another row of its shape
+            pieces = _assign(prog, rows, left, outlines or {})
+            if not pieces: break
+            need = Counter(x[0] for x in pieces)
+            one = to_bin([x[:2] for x in pieces], SW, SH, edge); one.program, one.program_n, one.hairline = prog['id'], len(pieces), HAIRLINE_MM
+            for pl, x in zip(one.placed, pieces): pl.angle = round(x[2], 6)       # release check: the piece turned back = part size
+            if check([one], dict(need), gap, edge): break    # outside the edge / overlap / not the gap
+            n = min(left[k] // q for k, q in need.items())
+            bins += [copy.deepcopy(one) for _ in range(n)]
+            for k, q in need.items(): left[k] -= q * n
     return bins, {k: v for k, v in left.items() if v > 0}
 
 
