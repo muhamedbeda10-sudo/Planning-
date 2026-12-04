@@ -430,19 +430,15 @@ def _measure(name, bins, R, lib, short):
                 net_mm=(NM.cut_metrics(_polys(R, bins, lib.O))['net_mm'] if short else None))
 
 
-def _repeat(lib, d, R, SW, SH, edge, bins):
-    """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts of the block (nest_modes.search_kit: fixed K of
-    unit_repeat_1 / _2, or D097 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts;
-    D114 repeat_first keeps the hybrid when it needs fewer sheets with not more programs, nest_modes.choose).
-    -> (chosen bins, choice dict for nest_blocks.csv)."""
-    short = NSET['cut_path'] == 'short'
-    base = _measure('hybrid', bins, R, lib, short); err, solved = [], {}
-    cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
-    rows = R.to_dict('records')
+def _kit_search(lib, d, R, SW, SH, edge, base_sheets, short, err, engine=None):
+    """D097 kit size search of the block rows R (nest_modes.search_kit) whose hybrid layout needs base_sheets -> every
+    repeat layout it nests, best first [_measure dict + kits, k]. A layout that cannot be nested leaves its note in the
+    list err. engine: as _solve."""
+    solved = {}; rows = R.to_dict('records')
 
     def solve(pcs, kk):                          # a kit of an unchanged unit type is solved once for every K of the search
         key = (tuple(sorted(pcs.items())), kk)
-        if key not in solved: solved[key] = _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge)
+        if key not in solved: solved[key] = _solve(lib, d, _sub(R, pcs, kk), SW, SH, edge, engine)
         return solved[key]
 
     def layout(k, k_main):
@@ -451,14 +447,25 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
         if not P['kits']: return None
         try:
             sb = NM.compose(P, solve, _relabel)
-        except NM.NestTimeout: raise             # D102: voids the whole search (below)
+        except (NM.NestTimeout, _Missing): raise   # D102: voids the whole search (_repeat); D116: a nest to solve first
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
             err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
         c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
 
+    return NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base_sheets))[1]
+
+
+def _repeat(lib, d, R, SW, SH, edge, bins):
+    """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts of the block (_kit_search: fixed K of
+    unit_repeat_1 / _2, or D097 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts;
+    D114 repeat_first keeps the hybrid when it needs fewer sheets with not more programs, nest_modes.choose).
+    -> (chosen bins, choice dict for nest_blocks.csv)."""
+    short = NSET['cut_path'] == 'short'
+    base = _measure('hybrid', bins, R, lib, short); err = []
+    cap = math.ceil(round(float(R.sheets.sum()), 2) - 1e-6) if HARD_CAP else None     # the plan's own issue (zero_extra)
     flag = ''
     try:
-        _, cands = NM.search_kit(rows, SW * SH, layout, NM_KS, **NM.search_opts(NSET, base['sheets']))
+        cands = _kit_search(lib, d, R, SW, SH, edge, base['sheets'], short, err)
     except NM.NestTimeout:                       # D102: a kit that timed out may have won on an idle PC: no load-dependent
         cands = []                               # choice, the hybrid layout is kept and the block is flagged (-> Review)
         flag = 'Nestbolt safety time limit in the kit search (D102): repeat layouts dropped, re-run on an idle PC'
@@ -543,6 +550,13 @@ def _cached_engine(lib, d, S, SW, SH, edge):
     return _engine(lib, d, S, SW, SH, edge)
 
 
+def _ahead(lib, d, R, SW, SH, edge):
+    """Every nest _nest will ask for on the block rows R, in its order, from the cache alone: _Missing(rows) at the first
+    one that is not solved yet. The kit search goes by sheets and programs only, so the cut length is not measured."""
+    bins = _solve(lib, d, R, SW, SH, edge, _cached_engine)
+    if NM_KS and not IN_LOOP: _kit_search(lib, d, R, SW, SH, edge, len(bins), False, [], _cached_engine)
+
+
 def _worker(q, w):
     """worker process number w on the job folder q (nest_worker.py)."""
     import subprocess, sys
@@ -554,7 +568,7 @@ def _prefetch(lib, d, groups):
     (nest_worker.py; results land in the content-hash cache NEST_CACHE); the sequential build then reads the same results
     from the cache. Same inputs -> same plan: each solve has its own fixed seed + budget, order does not matter."""
     if not TRUE_SHAPES or NEST_WORKERS <= 1: return
-    jobs, chains = {}, []                        # cache file -> (pieces, worker job); every row set the build will _solve
+    jobs, chains = {}, []                        # cache file -> (pieces, worker job); the blocks, each with its own job
 
     def ask(S, SW, SH, edge):
         j = _true_job(lib, d, S, SW, SH, edge)
@@ -573,7 +587,8 @@ def _prefetch(lib, d, groups):
                 if not P['kits']: continue
                 frames += [_sub(R, pcs, kk) for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else [])]
         for F in frames:
-            chains.append((F, SW, SH, edge, ask(F, SW, SH, edge)))
+            own = ask(F, SW, SH, edge)
+            if F is R: chains.append((R, SW, SH, edge, own))
             pb, S = _covered(lib, F, SW, SH, edge)      # D098: the rest after the operator programs, when _patterns_first can keep it
             if pb and S is not None and _can_win(pb, S, SW, SH, len(_nrect(F, SW, SH, edge))): ask(S, SW, SH, edge)
     if len(jobs) >= 2: _solve_ahead(lib, d, jobs, chains)
@@ -582,49 +597,57 @@ def _prefetch(lib, d, groups):
 def _solve_ahead(lib, d, jobs, chains, poll=0.2):
     """D116: the worker processes take their jobs from one folder, the biggest job still waiting first (before: a fixed
     share per worker, so one worker could still hold two jobs while the others had none). jobs = {cache file: (pieces,
-    worker job)} known before any solve; chains = [(rows, SW, SH, edge, cache file of its own job or None)].
-    A nest that depends on the sheets of another one (the rest after the operator programs of D098 / D111) is not known
-    before that one is solved, and used to be solved alone by the build after all the others: when the job a chain waits
-    for is done, _solve is tried on the cache alone (_cached_engine) and the nest it misses is queued at once.
-    Nothing here changes a result: a solve is a function of its job only, and what is not solved here is solved by the
-    build itself, as before (also a job that failed in its worker)."""
+    worker job)} known before any solve; chains = [(block rows, SW, SH, edge, cache file of the block's own job or None)].
+    A nest that depends on the result of another one is not known before that one is solved (the rest after the operator
+    programs of D098 / D111 goes by the sheets of the nest alone; the kit sizes after the first PREFETCH_KITS go by the
+    layouts before them), and used to be solved alone by the build after all the others: when the job a block waits for
+    is done, the block's nests are asked for on the cache alone (_ahead) and the first one missing is queued at once.
+    Nothing here changes a result: a solve is a function of its job only, and what is not solved here (a job that failed
+    in its worker, a folder that cannot be read) is solved by the build itself, as before."""
     import pickle, shutil, tempfile, time
-    q = tempfile.mkdtemp(prefix='nestjobs_'); name = {}
+    q = tempfile.mkdtemp(prefix='nestjobs_'); alive = os.path.join(q, 'alive'); name, procs = {}, []
 
     def put(pth):                                # one file per job; the file names sort biggest first
         name[pth] = f'{10 ** 7 - jobs[pth][0]:08d}_{os.path.basename(pth)[:-4]}'; f = os.path.join(q, name[pth])
         with open(f + '.tmp', 'wb') as fh: pickle.dump(jobs[pth][1], fh)
         os.replace(f + '.tmp', f + '.job')        # whole file or no file: a worker never reads half a job
+        if len(procs) < min(NEST_WORKERS, len(name)): procs.append(_worker(q, len(procs)))
 
-    alive = os.path.join(q, 'alive'); open(alive, 'w').close()
-    for pth in jobs: put(pth)
-    procs = [_worker(q, w) for w in range(min(NEST_WORKERS, len(jobs)))]
-    wait = {i: c[4] for i, c in enumerate(chains)}       # chain -> the job it waits for
+    wait = {i: c[4] for i, c in enumerate(chains)}       # block -> the job it waits for
+    out = set()                                  # jobs that were not in the folder at the last look
     try:
+        open(alive, 'w').close()
+        for pth in list(jobs): put(pth)
         while any(p.poll() is None for p in procs):
             open_ = set()                                          # jobs waiting or being solved, by file name
             for f in os.listdir(q):
                 b, run, w = f.rpartition('.run')
                 if run and procs[int(w)].poll() is not None: os.remove(os.path.join(q, f))     # its worker died
                 elif run or f.endswith('.job'): open_.add(b or f[:-4])
-            busy = {pth for pth, n in name.items() if n in open_}
+            busy = {pth for pth, n in name.items() if n in open_}; was_out, out = out, set(name) - busy
             for i, pth in list(wait.items()):
                 if pth in busy: continue
                 F, SW, SH, edge, _ = chains[i]; os.utime(alive)   # the workers stop when this build no longer shows up
                 try:
-                    _solve(lib, d, F, SW, SH, edge, _cached_engine); del wait[i]
+                    _ahead(lib, d, F, SW, SH, edge); del wait[i]
                 except _Missing as m:
                     j = _true_job(lib, d, m.rows, SW, SH, edge)
                     if not j: continue                             # solved a moment ago: looked at again next round
-                    if j[0] in name and j[0] not in busy: del wait[i]; continue      # its job failed: left to the build
+                    if j[0] in name and j[0] not in busy:          # out of the folder with no result: its job failed and is
+                        if j[0] in was_out: del wait[i]            # left to the build (two looks: a job being taken can
+                        continue                                   # be missed by one listing)
                     if j[0] not in name: jobs[j[0]] = j[1:]; put(j[0]); busy.add(j[0])
                     wait[i] = j[0]
+                except OSError: raise
                 except Exception:                                  # e.g. a cached layout that fails S4: left to the build
                     del wait[i]
             if not wait and not busy: break
             os.utime(alive); time.sleep(poll)
+    except OSError as e:                         # the job folder cannot be read / written: the build solves what is left
+        print(f'nesting: parallel solves stopped ({type(e).__name__}: {str(e)[:80]}); the build solves the rest itself')
     finally:
-        open(os.path.join(q, 'stop'), 'w').close()
+        try: open(os.path.join(q, 'stop'), 'w').close()
+        except OSError: pass
         for p in procs: p.wait()
         shutil.rmtree(q, ignore_errors=True)
 

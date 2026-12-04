@@ -127,6 +127,7 @@ def _fill_hole(region, cands, avail, types, gap, step):
     candidate that clashed is not tested again, because the placed pieces only grow."""
     out, placed = [], None
     for k in cands:
+        if avail.get(k, 0) <= 0: continue
         pt = types[k]; grids = {rot: _hole_grid(region, pt.poly, rot, step) for rot in ROTS}
         first = {rot: 0 for rot, G in grids.items() if G and len(G[2])}     # rotation -> its first candidate that may be free
         while avail.get(k, 0) > 0:

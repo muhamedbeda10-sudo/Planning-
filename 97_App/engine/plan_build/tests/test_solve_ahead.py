@@ -113,26 +113,35 @@ def test_workers_take_each_job_once_biggest_first():
 
 
 def test_dependent_nest_is_queued_while_others_run():
-    """chains: A needs nest A then A2 (A2 is only known when A is solved); B needs B (long); C needs Cfail (fails in the
-    worker) then C2 (so never asked for here). A2 must be solved while B still runs, and nothing may hang."""
-    tmp = tempfile.mkdtemp(prefix='ahead_'); path = lambda s: os.path.join(tmp, s + '.pkl'); log = {}
-    secs = dict(A=0.2, A2=0.2, B=1.5, Cfail=0.1, C2=0.1); needs = dict(A=['A', 'A2'], B=['B'], C=['Cfail', 'C2'])
+    """blocks: A needs nest A then A2 (A2 is only known when A is solved); B needs B, which ends only when A2 is solved
+    (or after 20 s); C needs Cfail (fails in the worker) then C2 (so never asked for here). A2 must be solved while B
+    still runs, and nothing may hang."""
+    tmp = tempfile.mkdtemp(prefix='ahead_'); path = lambda s: os.path.join(tmp, s + '.pkl'); order = []; a2 = threading.Event()
+    needs = dict(A=['A', 'A2'], B=['B'], C=['Cfail', 'C2'])
     def solve(s):
-        log[s] = [time.time()]; time.sleep(secs[s]); log[s].append(time.time())
-        if s.endswith('fail'): raise RuntimeError('fails')
-        open(path(s) + '.tmp', 'w').close(); os.replace(path(s) + '.tmp', path(s))
+        if s == 'B': a2.wait(20)
+        if s.endswith('fail'): order.append(s); raise RuntimeError('fails')
+        open(path(s) + '.tmp', 'w').close(); os.replace(path(s) + '.tmp', path(s)); order.append(s)
+        if s == 'A2': a2.set()
     job = lambda lib, d, S, SW, SH, edge: None if os.path.exists(path(S)) else (path(S), {'B': 9}.get(S, 1), (S,))
-    def chain(lib, d, F, SW, SH, edge, engine):
-        for s in needs[F]: engine(lib, d, s, SW, SH, edge)
+    def ahead(lib, d, F, SW, SH, edge):
+        for s in needs[F]: nesting._cached_engine(lib, d, s, SW, SH, edge)
     jobs = {path(s): (9 if s == 'B' else 1, (s,)) for s in ('A', 'B', 'Cfail')}
     chains = [(F, 0, 0, 0, path(needs[F][0])) for F in 'ABC']
-    with mock.patch.multiple(nesting, _true_job=job, _solve=chain, _engine=lambda *a: [], NEST_WORKERS=2,
+    with mock.patch.multiple(nesting, _true_job=job, _ahead=ahead, _engine=lambda *a: [], NEST_WORKERS=2,
                              _worker=lambda q, w: _Thread(q, w, solve)), mock.patch.object(tempfile, 'tempdir', tmp):
-        t = time.time(); nesting._solve_ahead(None, 'D1', jobs, chains, poll=0.02); t = time.time() - t
-    assert sorted(log) == ['A', 'A2', 'B', 'Cfail'], log                    # each once; C2 is left to the build
-    assert log['A2'][1] < log['B'][1], log                                   # A2 was solved next to B, not after it
-    assert t < 2.5, t
+        nesting._solve_ahead(None, 'D1', jobs, chains, poll=0.02)
+    assert sorted(order) == ['A', 'A2', 'B', 'Cfail'], order                 # each once; C2 is left to the build
+    assert order.index('A2') < order.index('B'), order                       # A2 was solved next to B, not after it
     assert sorted(os.listdir(tmp)) == ['A.pkl', 'A2.pkl', 'B.pkl'], os.listdir(tmp)       # job folder removed
+
+
+def test_job_folder_error_is_left_to_the_build():
+    tmp = tempfile.mkdtemp(prefix='ahead_')
+    def no_worker(q, w): raise OSError('cannot start a worker')
+    with mock.patch.object(nesting, '_worker', no_worker), mock.patch.object(tempfile, 'tempdir', tmp):
+        nesting._solve_ahead(None, 'D1', {os.path.join(tmp, 'a.pkl'): (1, ('a',)), os.path.join(tmp, 'b.pkl'): (1, ('b',))}, [])
+    assert os.listdir(tmp) == []
 
 
 if __name__ == '__main__':

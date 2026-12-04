@@ -8,9 +8,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def serve(q, w, solve, idle=0.2, lost=600.0):
+    stale = lambda: time.time() - os.path.getmtime(os.path.join(q, 'alive')) > lost
     while True:
         try:
-            if time.time() - os.path.getmtime(os.path.join(q, 'alive')) > lost: return
+            if stale():                              # looked at twice: after the PC slept, the build touches it again at once
+                time.sleep(10 * idle)
+                if stale(): return
             names = sorted(n for n in os.listdir(q) if n.endswith('.job'))
         except OSError: return                       # the folder is gone
         for n in names:
