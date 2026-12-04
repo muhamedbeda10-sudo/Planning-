@@ -14,8 +14,9 @@ import nesting, tracker
 PULL_COLS = ['to_day', 'from_day', 'machine', 'material', 'thk_mm', 'sheet', 'model', 'so', 'mo', 'assy', 'part', 'pieces', 'sheets', 'priority', 'rid_from', 'rid_to']
 
 
-def build(L, pull=False):
-    W = L[L.qty > 0].copy().reset_index(drop=True); W['pull_from'] = ''; W['rid'] = range(len(W))
+def build(L, pull=False, days=None):
+    W = L[(L.qty > 0) & (L.day.isin(days) if days is not None else True)].copy().reset_index(drop=True)      # D118: days = the days made
+    W['pull_from'] = ''; W['rid'] = range(len(W))
     for c in ('qty', 'units', 'rid'): W[c] = W[c].astype(int)
     return [], W, pd.DataFrame(columns=PULL_COLS)
 

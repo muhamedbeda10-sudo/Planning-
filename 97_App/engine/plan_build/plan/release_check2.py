@@ -16,6 +16,10 @@ L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = p
 O = json.load(open('other.json')); PR = pd.DataFrame([x for v in O['prof'].values() for x in v]); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
 M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
+# D118 (Beda 04-12: a day of a build is that day of the week plan): CTX = the days of the plan that DAYS are days of (sched_week.json,
+# only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
+# pieces of a later day cut on a day made (pull rows on its sheet), and pieces of a day made that an earlier day cuts (not in the file)
+CTX = list(json.load(open('sched_week.json'))) if os.path.exists('sched_week.json') else DAYS
 res = collections.OrderedDict((k, []) for k in range(1, 14)); info = []
 PULLTAG = ' - pull-ahead from '
 LB = pd.read_pickle('L_base.pkl') if os.path.exists('L_base.pkl') else L.copy()
@@ -132,6 +136,9 @@ V = read_views(wb); E = expected('All')
 PLG = [r for r in rows(wb['Data_Pull'])[1:] if r[0]] if 'Data_Pull' in wb.sheetnames else []
 PO = collections.Counter()
 for r in PLG: PO[(r[1], r[6], r[8], r[9], r[10])] += int(r[11])      # (from day, model, mo, assy, part)
+PLG_IN = [r for r in PLG if r[0] in DAYS]                             # cut on a day made (all rows, unless D118)
+EARLY = [r for r in PLG if r[0] not in DAYS]                          # D118: pieces of a day made, cut on an earlier day not made
+LEDGER = pd.read_pickle('PULLS.pkl') if os.path.exists('PULLS.pkl') else None      # the build's ledger (units_src, item 6)
 # ---- 1, 2, 3, 4 on plan rows (all BOMs)
 for d in DAYS:
     for r in V[d]['bodor']:
@@ -201,7 +208,7 @@ def _np_rows(d):
 for k, d in enumerate(DAYS):
     c = collections.Counter()
     for u in S[d]: c[u['assy']] += u['units']
-    tab = nesting.day_units(L, d).groupby('assy').sum()          # D068: a unit whose pieces were all pulled ahead still counts on its day
+    tab = nesting.day_units(L, d, LEDGER).groupby('assy').sum()          # D068: a unit whose pieces were all pulled ahead still counts on its day
     _shown = _np_rows(d); _want = collections.Counter()
     for u in S[d]:
         if (u['model'], u['assy']) not in _HAS6 and str(_ST6.get(u['model'], '')) != 'COMPLETE': _want[(u['model'], u['assy'])] += u['units']
@@ -295,6 +302,11 @@ for d in DAYS:
             base, frm = part.split(PULLTAG); cut[(d, m, mo, a, base)] += r[11]; pin[(d, m, mo, a, base)] += r[11]; keys.add((m, mo, a, base))
         else:
             cut[(d, m, mo, a, part)] += r[11]; keys.add((m, mo, a, part))
+# D118: pieces that leave the days made, per part: out = of a day made, cut on an earlier day not made; in = of a later day not made
+XOUT = collections.Counter(); XIN = collections.Counter()
+for r in EARLY: XOUT[(r[6], r[8], r[9], r[10])] += int(r[11]); keys.add((r[6], r[8], r[9], r[10]))
+for r in PLG_IN:
+    if r[1] not in DAYS: XIN[(r[6], r[8], r[9], r[10])] += int(r[11])
 for (m, mo, a, part) in sorted(keys):
     if (m, mo, a, part) not in QPU: res[9].append(('part not in the base plan', m, mo, a, part)); continue
     tc = td = 0
@@ -303,17 +315,20 @@ for (m, mo, a, part) in sorted(keys):
         diff = cut[(d, m, mo, a, part)] - pin[(d, m, mo, a, part)] + PO.get((d, m, mo, a, part), 0) + CAA.get((d, m, mo, a, part), 0) - dem
         if abs(diff) > 1e-9: res[9].append((d, m, mo, a, part, 'cut', cut[(d, m, mo, a, part)], 'in', pin[(d, m, mo, a, part)], 'out', PO.get((d, m, mo, a, part), 0), 'demand', dem))
         tc += cut[(d, m, mo, a, part)] + CAA.get((d, m, mo, a, part), 0); td += dem
+    tc += XOUT[(m, mo, a, part)] - XIN[(m, mo, a, part)]
     if abs(tc - td) > 1e-9: res[9].append(('week', m, mo, a, part, 'cut', tc, 'demand', td))
 info.append((f'Carried units, pieces cut ahead in an older plan (D076): {sum(CAA.values())} pcs on {len(CAA)} rows', sorted(CAA.items())[:20]))
 # every base-plan part is still cut in the week
-for (m, mo, a, part), qpu in QPU.items():
+for (m, mo, a, part) in sorted(set(zip(*(LB[LB.day.isin(DAYS)][c_] for c_ in ('model', 'mo', 'assy', 'part'))))):      # LB = the whole plan (D118)
     if (m, mo, a, part) not in keys: res[9].append(('base part missing from the plan', m, mo, a, part))
 # ledger = pull rows, and pulls follow D036
 for r in PLG:
     to, frm, mch, mt, t, szz, m, so, mo, a, part, n, shs, pr = r[:14]
-    if not (0 < DAYS.index(frm) - DAYS.index(to) <= (len(DAYS) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
-    if pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
-if sum(int(r[11]) for r in PLG) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG), sum(pin.values())))
+    if frm not in CTX or to not in CTX or not (0 < CTX.index(frm) - CTX.index(to) <= (len(CTX) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
+    if to in DAYS and pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
+if sum(int(r[11]) for r in PLG_IN) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG_IN), sum(pin.values())))
+if CTX != DAYS: info.append((f'Days made {len(DAYS)} of the {len(CTX)} days of their plan (D118): {sum(XIN.values())} pcs of later days not made are cut here; '
+                             f'{sum(XOUT.values())} pcs of these days are cut on an earlier day not made (not in this file)', [tuple(r[:2]) + (r[6], r[10], r[11]) for r in EARLY][:20]))
 for (d, mt, t, szz), g in collections.Counter((r[0], r[3], r[4], r[5]) for r in PLG).items():
     pass
 recv = {}
@@ -324,7 +339,7 @@ _iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum(
 import nesting
 bi = fi = {}
 if PLG:      # nothing pulled: no base plan to compare with (a whole nesting run less: the check's slowest step, laptop 04-12)
-    _bl0, L0, _ = nesting.build(LB, pull=False)      # base plan after the D039 raise (drawn nest), before any pull
+    _bl0, L0, _ = nesting.build(LB, pull=False, days=DAYS)      # base plan after the D039 raise (drawn nest), before any pull
     bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
 for k, v in fi.items():
     if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
@@ -336,7 +351,7 @@ if os.path.exists(NP):
     for d in DAYS:
         for r in V[d]['bodor']:
             if nested.get((d, r[0]), 0) != r[11]: res[9].append((d, '#', r[0], r[9], 'nested', nested.get((d, r[0]), 0), 'planned', r[11]))
-    info.append((f'Pieces: planned {sum(r[11] for d in DAYS for r in V[d]["bodor"])} = nested {int(sum(nested.values()))}; pulled ahead {sum(int(r[11]) for r in PLG)} pcs', ''))
+    info.append((f'Pieces: planned {sum(r[11] for d in DAYS for r in V[d]["bodor"])} = nested {int(sum(nested.values()))}; pulled ahead {sum(int(r[11]) for r in PLG_IN)} pcs', ''))
 else: res[9].append(('nest_placements.csv missing', NP))
 
 def pair_violation(gap, tol, a, b, ga=None, gb=None):
@@ -454,8 +469,10 @@ for d in DAYS:
     for r in V[d]['bodor']:
         part = str(r[9]); k = (d, r[5], r[7], r[8], bname(part))
         got[k] += r[11] if PULLTAG not in part else 0
-        if PULLTAG in part: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day
-for (d, m_, mo_, a_, part), n_ in CAA.items(): got[(d, m_, mo_, a_, bname(part))] += n_                 # D076 cut ahead in an older plan
+        if PULLTAG in part and part.split(PULLTAG)[1] in DAYS: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day (D118: a day made)
+for r in EARLY: got[(r[1], r[6], r[8], r[9], bname(r[10]))] += int(r[11])                              # D118: pieces of a day made, cut on an earlier day not made
+for (d, m_, mo_, a_, part), n_ in CAA.items():
+    if d in DAYS: got[(d, m_, mo_, a_, bname(part))] += n_                                              # D076 cut ahead in an older plan
 for k in sorted(set(need) | set(got)):
     if abs(need[k] - got[k]) > 1e-6: res[12].append(('Bodor',) + k + ('BOM', need[k], 'plan', got[k]))
 # profiles / rods: every library part on Hegstar or saw; a raw ERP rod line (kind Rod/Pipe) only when the group has no cut rod parts
@@ -493,7 +510,7 @@ _lap('copies per BOM')
 # ---- 10 same inputs -> same plan: re-run the nesting + pull-ahead on the base plan and compare fingerprints
 import nesting
 FPJ = json.load(open('fingerprint.json'))
-BL2, L2, P2 = nesting.build(LB, pull=FPJ.get('pull', True))
+BL2, L2, P2 = nesting.build(LB, pull=FPJ.get('pull', True), days=DAYS)
 L2 = L2.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
 BL2 = nesting.number(BL2, L2)
 fp_plan = nesting.fingerprint(L2[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str)); fp_nest = nesting.fingerprint(nesting.placements(BL2))

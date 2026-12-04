@@ -1,6 +1,10 @@
-import pandas as pd, json, math, re, collections
+import pandas as pd, json, math, os, re, collections
 P=pd.read_pickle('../P.pkl'); A=pd.read_pickle('../A.pkl'); B=pd.read_pickle('../B.pkl')
-S=json.load(open('sched.json'))
+MADE=list(json.load(open('sched.json')))      # the days this build makes
+# D118 (Beda 04-12: a day of a build is that day of the week plan): when the build makes only some days, make_demand also writes
+# sched_week.json = the schedule of the plan they are days of. The Bodor rows (L.pkl) are made for ALL its days, so the pieces
+# cut ahead (D076) and the pull-ahead of the nesting are those of the week plan; profiles, fins and flags only for the days made
+S=json.load(open('sched_week.json' if os.path.exists('sched_week.json') else 'sched.json'))
 GRP={'TN':'TN','MB':'TN','FF':'TN','CF':'CF','TC':'TC','AR':'TC','CB':'CB'}
 A['grp']=A.set_group.map(GRP)
 P['grp']=P.set_group.map(GRP)
@@ -321,6 +325,9 @@ for day,dl in L.groupby('day',sort=False):
     for k,mch in asg.items(): L.loc[(L.day==day)&(L.model==k[0])&(L.thk==k[1]),'machine']=mch
     load[day]={k:float(round(v/60,1)) for k,v in ld.items()}
 L.to_pickle('L.pkl')
+if len(MADE)<len(S):      # D118: the other days of the week plan are not written by this build
+    prof,fins,load=({d:x[d] for d in MADE if d in x} for x in (prof,fins,load))
+    flags=[f for f in flags if f[0] not in S or f[0] in MADE]
 json.dump(dict(prof=prof,fins=fins,load=load,flags=flags),open('other.json','w', newline='\n'),indent=1,default=str)
 # nest_plan.py (freeze 03-12): build_xlsx3 adds flags to other.json; other_plan.json keeps plan.py's own copy so a later
 # 'Generate nesting' re-run of build_xlsx3 starts from the same input

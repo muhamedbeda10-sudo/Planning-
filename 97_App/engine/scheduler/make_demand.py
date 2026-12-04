@@ -76,7 +76,8 @@ def build_days_of(P):
     """D082 the days a build makes, from sched_params 'build_days': {'mode': 'week'} (default: the plan week, D075) |
     {'mode': 'all'} (every scheduled day, the overflow too) | {'mode': 'first', 'n': N} (the first N working days of
     the week) | {'mode': 'dates', 'dates': ['YYYY-MM-DD', ...]} (chosen days). The schedule itself is always solved for
-    the whole demand, so a range build has the same days and units as the full plan (same inputs = same plan)."""
+    the whole demand, so a range build has the same days and units as the full plan (same inputs = same plan).
+    'plan': 'all' on chosen days (D118) = they are days of a plan that makes the whole quantity (see plan_days)."""
     BD = dict(P.get('build_days') or {'mode': 'week'})
     m = BD.get('mode') or 'week'
     if m not in BUILD_DAY_MODES: sys.exit(f'build_days mode must be one of {BUILD_DAY_MODES}, got {m!r}')
@@ -87,7 +88,7 @@ def build_days_of(P):
     if m == 'dates':
         ds = sorted({str(x) for x in BD.get('dates') or []})
         if not ds: sys.exit('build_days dates: no day given')
-        return dict(mode=m, dates=ds)
+        return dict(mode=m, dates=ds, **({'plan': 'all'} if BD.get('plan') == 'all' else {}))
     return dict(mode=m)
 
 
@@ -100,6 +101,15 @@ def workshop_days(rep, DATE, BD):
     if BD['mode'] == 'first': return inweek[:BD['n']]
     if BD['mode'] == 'dates': return [d for d in days if DATE[d] in set(BD['dates'])]
     return inweek
+
+
+def plan_days(rep, DATE, BD, built):
+    """D118 (Beda 04-12): the days of the plan that the built days are days OF. A build of some days is cut out of the plan of
+    the week (every scheduled day when the plan makes the whole quantity: mode 'all', or chosen days with 'plan': 'all'), so
+    the cut-ahead pieces and the pull-ahead of each built day are those of the week plan, not of the built days alone."""
+    days = list(rep['sched']); wk = rep['kpis'].get('week_end')
+    plan = days if BD['mode'] == 'all' or BD.get('plan') == 'all' else [d for d in days if not wk or DATE[d] <= wk]
+    return plan if set(built) <= set(plan) else days
 
 
 def not_built(rep, DATE, built):
@@ -137,6 +147,8 @@ def main():
     print('backlog (D076): rows in', OD_INFO['backlog_rows'], '| added units', OD_INFO['added_units'], '| listed in the workbook (same)',
           OD_INFO['listed_in_workbook_same'], '| conflicts (workbook used)', OD_INFO['conflicts'], '| pieces cut ahead', OD_INFO['cut_ahead_pieces'])
 
+    WKF = os.path.join(RUNPLAN, 'sched_week.json')            # D118: written below, only for a build of some days of its plan
+    if os.path.exists(WKF): os.remove(WKF)                    # never an older pass's file (plan.py reads it when it is there)
     if len(sys.argv) > 1 and sys.argv[1] == 'rates':          # pass 1: plan.py gives sheets per unit per block
         S.write_rates(orders, RUNPLAN, mo_of); sys.exit(0)
 
@@ -168,6 +180,11 @@ def main():
         os.path.join(HERE, 'overflow.csv'), index=False, lineterminator='\n')
     rep['build_days'] = BD
     json.dump({d: rep['sched'][d] for d in inweek}, open(os.path.join(RUNPLAN, 'sched.json'), 'w', newline='\n'), indent=1)
+    # D118: a build of some days also gets the schedule of the plan they are days of (sched_week.json): plan.py makes its
+    # rows, the nesting walks through it, and only the days of sched.json are written. No file = the build makes its whole plan
+    week = plan_days(rep, DATE, BD, inweek)
+    if week != inweek: json.dump({d: rep['sched'][d] for d in week}, open(WKF, 'w', newline='\n'), indent=1)
+    rep['plan_days'] = week
     SPr = [x for x in rep['sets_plan'] if x['day'] in inweek]
     SP = (pd.DataFrame(SPr).groupby(['model', 'day'], sort=False).sets.sum().reset_index() if SPr
           else pd.DataFrame(columns=['model', 'day', 'sets']))
