@@ -91,39 +91,56 @@ def placed_poly(pt, rot, x, y):
 
 
 # ------------------------------------------------------------------ part in hole
-def _fill_hole(region, cands, avail, types, gap, step):
-    """Bottom-left grid fill of one hole region. cands = keys, biggest first. Returns [(key, x, y, rot)]."""
-    out, placed = [], None
+def _first_free(cand, idx, start, placed, gap):
+    """Position in idx (>= start) of the first candidate, in grid order, that does not clash with the pieces already placed
+    in the hole, or None. Same test per candidate as before (D061 / D068); tested in growing chunks until one passes."""
+    n = 4
+    while start < len(idx):
+        c = cand[idx[start:start + n]]
+        if gap > COMMON_LINE: ok = shapely.distance(c, placed) >= gap - 1e-6
+        else: ok = shapely.area(shapely.intersection(c, placed)) <= PLACE_TOL     # D061/D068: touch, no overlap
+        j = np.flatnonzero(ok)
+        if len(j): return start + int(j[0])
+        start += n; n = min(n * 2, 256)
+    return None
+
+
+def _hole_grid(region, poly, rot, step):
+    """One part type at one rotation in one hole region: (grid offsets, candidate polygons, indices of the candidates inside
+    the region in bottom-left order, bounds of the rotated part), or None when no position of the part lies in the region."""
     rx0, ry0, rx1, ry1 = region.bounds
-    pre = shapely.prepared.prep(region) if hasattr(shapely, 'prepared') else None
+    r = affinity.rotate(poly, rot, origin=(0, 0)); g = _norm(r)
+    w, h = g.bounds[2], g.bounds[3]                # g.bounds = (0, 0, w, h)
+    if w > rx1 - rx0 + 1e-6 or h > ry1 - ry0 + 1e-6: return None
+    xs = np.arange(rx0, rx1 - w + 1e-6, step); ys = np.arange(ry0, ry1 - h + 1e-6, step)
+    if not len(xs) or not len(ys): return None
+    X, Y = np.meshgrid(xs, ys)                    # row-major: y first -> bottom-left order
+    off = np.stack([X.ravel(), Y.ravel()], 1)
+    cand = shapely.polygons(np.asarray(g.exterior.coords)[None, :, :] + off[:, None, :])
+    idx = np.flatnonzero(shapely.contains(region, cand))
+    return (off, cand, idx, r.bounds) if len(idx) else None
+
+
+def _fill_hole(region, cands, avail, types, gap, step):
+    """Bottom-left grid fill of one hole region. cands = keys, biggest first. Returns [(key, x, y, rot)].
+    D116 (same fill, less work): the grid of a part type at a rotation is built once (the hole does not change); a
+    candidate is tested against the placed pieces only if it lies inside the hole, in grid order until one is free; and a
+    candidate that clashed is not tested again, because the placed pieces only grow."""
+    out, placed = [], None
     for k in cands:
-        pt = types[k]
+        if avail.get(k, 0) <= 0: continue
+        pt = types[k]; grids = {rot: _hole_grid(region, pt.poly, rot, step) for rot in ROTS}
+        first = {rot: 0 for rot, G in grids.items() if G}      # rotation -> its first candidate that may still be free
         while avail.get(k, 0) > 0:
             best = None
-            for rot in ROTS:
-                g = _norm(affinity.rotate(pt.poly, rot, origin=(0, 0)))
-                gx0, gy0, gx1, gy1 = g.bounds   # (0,0,w,h)
-                w, h = gx1, gy1
-                if w > rx1 - rx0 + 1e-6 or h > ry1 - ry0 + 1e-6:
-                    continue
-                xs = np.arange(rx0, rx1 - w + 1e-6, step); ys = np.arange(ry0, ry1 - h + 1e-6, step)
-                if not len(xs) or not len(ys):
-                    continue
-                X, Y = np.meshgrid(xs, ys)                    # row-major: y first -> bottom-left order
-                off = np.stack([X.ravel(), Y.ravel()], 1)
-                c = np.asarray(g.exterior.coords)[None, :, :] + off[:, None, :]
-                cand = shapely.polygons(c)
-                ok = shapely.contains(region, cand)
-                if placed is not None:
-                    if gap > COMMON_LINE: ok &= shapely.distance(cand, placed) >= gap - 1e-6
-                    else: ok &= shapely.area(shapely.intersection(cand, placed)) <= PLACE_TOL     # D061/D068: touch, no overlap
-                idx = np.flatnonzero(ok)
-                if len(idx):
-                    i = idx[0]; sc = (off[i, 1], off[i, 0], rot)
-                    if best is None or sc < best[0]:
-                        # rotated poly origin shift: placed = rotate(poly) translated so bbox min -> off
-                        r0 = affinity.rotate(pt.poly, rot, origin=(0, 0)).bounds
-                        best = (sc, off[i, 0] - r0[0], off[i, 1] - r0[1], rot, cand[i])
+            for rot in list(first):
+                off, cand, idx, r0 = grids[rot]
+                if placed is not None: first[rot] = _first_free(cand, idx, first[rot], placed, gap)
+                if first[rot] is None: del first[rot]; continue            # no room left for this rotation
+                i = idx[first[rot]]; sc = (off[i, 1], off[i, 0], rot)
+                if best is None or sc < best[0]:
+                    # rotated poly origin shift: placed = rotate(poly) translated so bbox min -> off
+                    best = (sc, off[i, 0] - r0[0], off[i, 1] - r0[1], rot, cand[i])
             if best is None:
                 break
             _, x, y, rot, geom = best

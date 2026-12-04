@@ -62,9 +62,10 @@ def _hyb_ver():
     return f'hybrid {nestbolt_version()} {HY.VERSION}'
 
 
-def cached(R, SW, SH, outlines, cfg, engine_ver=None):
+def cache_path(R, SW, SH, outlines, cfg, engine_ver=None):
+    """the cache file nest_rows reads / writes for these rows (it exists = the nest is solved)."""
     if getattr(cfg, 'engine', '') == 'hybrid': engine_ver = engine_ver or _hyb_ver()
-    return os.path.exists(_key(R, SW, SH, outlines, cfg, engine_ver)[2])
+    return _key(R, SW, SH, outlines, cfg, engine_ver)[2]
 
 
 _NBVER = {}
