@@ -202,6 +202,20 @@ class MixedWhenCheaper(unittest.TestCase):
         finally:
             PV._repeat_layouts = keep
 
+    def test_preview_counts_programs_as_the_build(self):
+        # two sheets with the same rectangles but different parts are two cutting programs (nesting._gsig), in the preview's
+        # choice too: by positions only they were one, and the preview took a mixed layout the build does not take
+        import nest_preview as PV
+        from types import SimpleNamespace as NS
+        R = pd.DataFrame([dict(self.ROWS[0], rid=0, part='a (1200x1500)'), dict(self.ROWS[0], rid=1, part='b (1200x1500)', outline='other')])
+        sheet = lambda rid: NS(placed=[NS(key=rid, x=3.0, y=3.0, w=1200.0, h=1500.0)])
+        keep = (PV._solve, PV._repeat_layouts); rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=1, net_mm=None, bins=['a', 'b', 'c'])
+        PV._solve, PV._repeat_layouts = (lambda *a, **k: [sheet(0), sheet(1)]), (lambda *a, **k: [rep])
+        try:
+            self.assertEqual(PV._nest_block(R, 1220, 2440, 'repeat_fill', 3.0), (rep['bins'], 'repeat'))     # mixed 2 sheets / 2 programs
+        finally:
+            PV._solve, PV._repeat_layouts = keep
+
 
 if __name__ == '__main__':
     unittest.main()
