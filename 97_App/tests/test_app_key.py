@@ -7,6 +7,11 @@ sys.path.insert(0, APP)
 import app  # noqa: E402
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
 class KeyTest(unittest.TestCase):
     def setUp(self):
         self.old = os.environ.get('PLANNING_SHARED_KEY')
@@ -21,13 +26,14 @@ class KeyTest(unittest.TestCase):
         else:
             os.environ['PLANNING_SHARED_KEY'] = self.old
 
-    def call(self, path, key=None, method='GET', body=None):
+    def call(self, path, key=None, method='GET', body=None, redirect=True):
         h = {'X-Forwarded-Prefix': '/planning'}
         if key:
             h['X-Planning-Key'] = key
         req = urllib.request.Request(self.base + '/planning' + path, headers=h, method=method, data=body)
+        opener = urllib.request.build_opener(*([] if redirect else [NoRedirect()]))
         try:
-            with urllib.request.urlopen(req, timeout=10) as r:
+            with opener.open(req, timeout=10) as r:
                 return r.status
         except urllib.error.HTTPError as e:
             return e.code
@@ -37,7 +43,7 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(self.call('/api/plans'), 401)
         self.assertEqual(self.call('/api/plans', key='wrong-key-wrong-key-x'), 401)
         self.assertEqual(self.call('/api/plan/delete', method='POST', body=b'{}'), 401)
-        self.assertEqual(self.call('/'), 401)                  # the pages too
+        self.assertEqual(self.call('/plans/', redirect=False), 302)   # a screen: sent to the same screen through PC
 
     def test_open_with_key(self):
         os.environ['PLANNING_SHARED_KEY'] = 'k' * 24

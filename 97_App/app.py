@@ -182,6 +182,12 @@ class H(BaseHTTPRequestHandler):
             return False
         if urllib.parse.urlparse(self.path).path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
             return False
+        u = urllib.parse.urlparse(self.path)
+        if self.command in ('GET', 'HEAD') and not u.path.startswith('/api/'):
+            # a screen opened on the planner's own port (Start_App, a bookmark): the same screen through Production Control
+            where = main_app.base_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
+            self._send(302, b'', 'text/plain', {'Location': where})
+            return True
         self._send(401, dict(error='Planning opens through Production Control (sign in there)'))
         return True
 
