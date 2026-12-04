@@ -238,6 +238,9 @@ export interface PlanCapacity {
 /** one row of the engine's backlog_conflicts.csv: the workbook and the backlog give different units for one
  *  SO / MO / assembly (the build used the workbook value). CSV values arrive as text. */
 export interface BacklogConflict { plan_id: string; model: string; so: string; mo: string; assy: string; backlog_units: string; workbook_units: string; note: string }
+/** D120 one row of the engine's balance_trimmed.csv: the workbook's balance was larger than the app's open units (cut after
+ *  the workbook was issued); the build used the smaller. Information only. */
+export interface BalanceTrimmed { plan_id: string; model: string; so: string; mo: string; assy: string; file_balance: string; app_open: string; used: string; note: string }
 export interface BacklogResolveBody { plan_id: string; model: string; so: string; mo: string; assy: string; keep: "workbook" | "backlog" }
 
 // ---------------------------------------------------------------- library
@@ -348,6 +351,7 @@ export const api = {
   acceptPlan: (path: string) => post<{ recorded: number; carried: number; workbook: number; conflicts: number; pieces: number }>("/api/plan/accept", { path }),
   backlog: () => call<Backlog>("/api/backlog"),
   backlogConflicts: (path: string) => call<BacklogConflict[]>(`/api/plan/backlog_conflicts?path=${q(path)}`),
+  balanceTrimmed: (path: string) => call<BalanceTrimmed[]>(`/api/plan/balance_trimmed?path=${q(path)}`),
   /** Beda's choice on a conflict (audit-logged on the server) */
   resolveBacklog: (b: BacklogResolveBody) => post<Record<string, string>>("/api/backlog/resolve", b),
   manualStart: (b: ManualStartBody) => post<{ session_id: string }>("/api/manual/start", b),

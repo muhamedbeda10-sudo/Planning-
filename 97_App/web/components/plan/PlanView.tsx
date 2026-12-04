@@ -18,7 +18,7 @@ import { PlanOverview } from "@/components/plan/PlanOverview";
 import { PlanDays } from "@/components/plan/PlanDays";
 import { PlanNesting } from "@/components/plan/PlanNesting";
 import { CheckList } from "@/components/plan/CheckList";
-import { AcceptPlan, BacklogConflicts } from "@/components/plan/PlanExtras";
+import { AcceptPlan, BacklogConflicts, BalanceTrimmedTable } from "@/components/plan/PlanExtras";
 import { PlanCapacity } from "@/components/plan/PlanCapacity";
 import { PlanActuals } from "@/components/plan/PlanActuals";
 
@@ -90,6 +90,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
       </nav>
 
       <BacklogConflicts path={p.path} />
+      <BalanceTrimmedTable path={p.path} />
 
       <KpiStrip label="Plan figures">
         <Kpi icon={CalendarDays} label="Working days" value={k.days} />
