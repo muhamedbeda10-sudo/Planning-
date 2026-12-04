@@ -107,9 +107,8 @@ def plan_days(rep, DATE, BD, built):
     """D118 (Beda 04-12): the days of the plan that the built days are days OF. A build of some days is cut out of the plan of
     the week (every scheduled day when the plan makes the whole quantity: mode 'all', or chosen days with 'plan': 'all'), so
     the cut-ahead pieces and the pull-ahead of each built day are those of the week plan, not of the built days alone."""
-    days = list(rep['sched']); wk = rep['kpis'].get('week_end')
-    plan = days if BD['mode'] == 'all' or BD.get('plan') == 'all' else [d for d in days if not wk or DATE[d] <= wk]
-    return plan if set(built) <= set(plan) else days
+    plan = workshop_days(rep, DATE, {'mode': 'all' if 'all' in (BD['mode'], BD.get('plan')) else 'week'})
+    return plan if set(built) <= set(plan) else list(rep['sched'])
 
 
 def not_built(rep, DATE, built):
@@ -184,7 +183,7 @@ def main():
     # rows, the nesting walks through it, and only the days of sched.json are written. No file = the build makes its whole plan
     week = plan_days(rep, DATE, BD, inweek)
     if week != inweek: json.dump({d: rep['sched'][d] for d in week}, open(WKF, 'w', newline='\n'), indent=1)
-    rep['plan_days'] = week
+    rep['plan_days'] = week; rep['plan_all'] = len(week) > len(workshop_days(rep, DATE, {'mode': 'week'}))      # the plan goes past the week (core/runner._nest_days)
     SPr = [x for x in rep['sets_plan'] if x['day'] in inweek]
     SP = (pd.DataFrame(SPr).groupby(['model', 'day'], sort=False).sets.sum().reset_index() if SPr
           else pd.DataFrame(columns=['model', 'day', 'sets']))

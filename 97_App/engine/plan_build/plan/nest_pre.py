@@ -5,7 +5,7 @@ import json, os, sys, pandas as pd
 os.environ['NEST_LOOP'] = '1'          # D060: inside the D039 loop the hybrid engine nests with rectangles (hybrid once after the loop)
 import nesting
 L = pd.read_pickle('L.pkl'); S = json.load(open('sched.json')); DAYS = list(S)
-CTX = list(json.load(open('sched_week.json'))) if os.path.exists('sched_week.json') else DAYS      # D118: L.pkl = the rows of the whole plan
+CTX = list(nesting.week_sched(S))      # D118: L.pkl = the rows of the whole plan
 L['mat'] = L.mat.fillna('MS HR'); L['o'] = L.mat.map(nesting.ORDER_M)
 L = L.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'],
                   key=lambda c: c.map({d: i for i, d in enumerate(CTX)}) if c.name == 'day' else c).reset_index(drop=True)

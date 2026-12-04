@@ -797,6 +797,23 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
     return nxt
 
 
+LEDGER_COLS = ['to_day', 'from_day', 'machine', 'material', 'thk_mm', 'sheet', 'model', 'so', 'mo', 'assy', 'part', 'pieces', 'sheets', 'priority',
+               'rid_from', 'rid_to', 'units_src']      # the pull ledger of build(), also when nothing was pulled
+
+
+def week_sched(S):
+    """D118: the schedule of the plan that the days of S (sched.json, the days this build makes) are days of: sched_week.json of
+    the working copy, written by make_demand only when the build makes some of the plan's days; else S itself."""
+    return json.load(open('sched_week.json', encoding='utf-8')) if os.path.exists('sched_week.json') else S
+
+
+def walk_days(days, made, pull):
+    """D118: [(index, day)] of the plan's `days` to nest for the days `made`. With pull-ahead: every day up to the last one made
+    (an earlier day takes pieces of the later ones); without it a day depends on its own rows only."""
+    last = max((i for i, d in enumerate(days) if d in made), default=-1)
+    return [(i, d) for i, d in enumerate(days) if d in made or (pull and i < last)]
+
+
 def build(L, pull=False, days=None):
     """L = plan rows in day-sheet order. Returns (blocks, rows, pull ledger).
     days (D118, Beda 04-12: a day of a build is that day of the week plan): the days this build makes, when L holds more (the
@@ -813,20 +830,24 @@ def build(L, pull=False, days=None):
     where all its pieces were pulled ahead, from the pull rows' units_src (unit cards = day tables = schedule, item 6)."""
     lib = library(); made = set(L.day if days is None else days); days = list(dict.fromkeys(L.day)); STD = _std_parts()
     _FIRST_DAY[0] = days[0] if days else ''
-    last = max((i for i, d in enumerate(days) if d in made), default=-1)
     W = L.copy().reset_index(drop=True); W['pull_from'] = ''; W['rid'] = range(len(W)); nxt = len(W); W['units_src'] = 0
     W['pc_area'] = [float(r.sheets) * int(r.size.split('x')[0]) * int(r.size.split('x')[1]) * U_DEFAULT / max(int(r.qty), 1) for r in W.itertuples()]
     ledger, blocks = [], []
     load = W.groupby(['day', 'machine'])['min'].sum().to_dict() if 'min' in W.columns else {}
-    for di, d in enumerate(days[:last + 1]):
-        if d not in made and not pull: continue
+    for di, d in walk_days(days, made, pull):
         groups = list(W[(W.day == d) & (W.qty > 0)].groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True))
+        if d not in made and BODOR_MIN == float('inf'):
+            # a day that is not made is nested only for what it takes from the later days: its blocks of a material + thk + size
+            # that no later day has take nothing (legacy mode keeps them: the day's 22 h load reads every block)
+            later = W[W.day.isin(_horizon(days, di)) & (W.pull_from == '') & (W.qty > 0)]
+            keys = set(zip(later.mat, later.thk.astype(float).round(3), later['size']))
+            groups = [g for g in groups if (g[0][2], round(float(g[0][3]), 3), g[0][4]) in keys]
         _prefetch(lib, d, groups)                # D058: parallel true-shape solves into the cache
         dbl = [_nest(lib, d, mch, mt, t, sz, blk) for (mch, o_, mt, t, sz), blk in groups]
         for bk in dbl: bk['net_own'], bk['drawn_own'] = bk['net'], len(bk['bins'])     # before any pull (release item 11 / review)
         if pull:
             nxt, W = _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt)
-        for bk in dbl:                          # D039: issued sheets >= drawn sheets (after the pulls)
+        for bk in (dbl if d in made else []):   # D039: issued sheets >= drawn sheets (after the pulls); a day not made is not written
             if len(bk['bins']) > bk['issue'] and HARD_CAP:
                 # sheet_limit zero_extra = a real cap on the sheets ISSUED (Beda 03-12, audit): never raised over the plan
                 # figure; the block is flagged and the release check fails (drawn > issued) until the plan is changed
@@ -841,7 +862,7 @@ def build(L, pull=False, days=None):
     for c_ in ('qty', 'units', 'rid', 'units_src'): W[c_] = W[c_].astype(int)
     for c_ in ('sheets', 'thk', 'L', 'W', 'net', 'floor', 'min'):
         if c_ in W.columns: W[c_] = pd.to_numeric(W[c_], errors='coerce')
-    return blocks, W, pd.DataFrame(ledger)
+    return blocks, W, pd.DataFrame(ledger, columns=LEDGER_COLS)
 
 
 def day_units(L, d, ledger=None):
@@ -850,11 +871,9 @@ def day_units(L, d, ledger=None):
     that unit with pull_from == d carry them in units_src). ledger (D118) = the build's pull ledger, for a build that makes
     only some days of the week: a unit all cut on an earlier day that is not made has no row in L, its ledger rows have."""
     own = L[(L.day == d) & (L.pull_from.fillna('') == '' if 'pull_from' in L.columns else True)].groupby(['model', 'mo', 'assy']).units.max()
-    if 'units_src' in L.columns and 'pull_from' in L.columns:
-        pl = L[L.pull_from == d].groupby(['model', 'mo', 'assy']).units_src.max()
-        own = pd.concat([own, pl[~pl.index.isin(own.index)]]).sort_index()
-    if ledger is not None and len(ledger) and 'units_src' in ledger.columns:
-        pl = ledger[ledger.from_day == d].groupby(['model', 'mo', 'assy']).units_src.max()
+    pulled = ledger[ledger.from_day == d] if ledger is not None else L[L.pull_from == d] if 'units_src' in L.columns and 'pull_from' in L.columns else None
+    if pulled is not None:      # the ledger has every pull row of L, and the pieces cut on a day that is not made
+        pl = pulled.groupby(['model', 'mo', 'assy']).units_src.max()
         own = pd.concat([own, pl[~pl.index.isin(own.index)]]).sort_index()
     return own.astype(int)
 
@@ -1051,22 +1070,19 @@ def add_to_workbook(wb, blocks, img_dir, day_labels, fonts, pulls=None, remnants
     put(ix, r, ['Total', '', '', '', '', sum(b['issue'] for b in blocks), sum(b['expected'] for b in blocks), sum(len(b['bins']) for b in blocks),
                 sum(len(b['lay']) for b in blocks), '', int(sum(b['rows'].qty.sum() for b in blocks)), '', '', '',
                 int((RM.kind == 'full sheet').sum()), int((RM.kind == 'offcut').sum()), round(float(RM[RM.kind == 'offcut'].area_m2.sum()), 2)], font=B, fill=TOT); r += 2
-    ix.cell(r, 1, 'Pull-ahead (D045): parts of later days of the week (D049) cut in the free space of the drawn sheets of the day (same material + thk + sheet size), emptiest sheets first').font = B; r += 1
-    hdr(ix, r, ['Cut on', 'Taken from', 'Machine', 'Material', 'Thk (mm)', 'Sheet size', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Pieces', 'Sheets', 'Priority']); r += 1
-    if pulls is not None and len(pulls):
-        for x in pulls.itertuples():
-            put(ix, r, [day_labels.get(x.to_day, x.to_day), day_labels.get(x.from_day, x.from_day), x.machine, x.material, x.thk_mm, x.sheet.replace('x', ' x '),
-                        x.model, x.mo, x.assy, x.part, int(x.pieces), float(x.sheets), x.priority], left=(9,)); r += 1
-        put(ix, r, ['Total', '', '', '', '', '', '', '', '', '', int(pulls.pieces.sum()), round(float(pulls.sheets.sum()), 2), ''], font=B, fill=TOT); r += 2
-    else:
-        ix.cell(r, 1, 'No pull-ahead in this plan.').font = N; r += 2
-    if early is not None and len(early):      # D118: a file of some days of the week plan
-        ix.cell(r, 1, 'NOT in this file (D118): pieces of these days that an earlier day of the week plan cuts (pull-ahead). Cut them with that day.').font = B; r += 1
+    def pull_table(r, title, rows, fill=None):
+        """a table of pull ledger rows from row r -> the next free row"""
+        ix.cell(r, 1, title).font = B; r += 1
         hdr(ix, r, ['Cut on', 'Taken from', 'Machine', 'Material', 'Thk (mm)', 'Sheet size', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Pieces', 'Sheets', 'Priority']); r += 1
-        for x in early.itertuples():
+        if rows is None or not len(rows):
+            ix.cell(r, 1, 'No pull-ahead in this plan.').font = N; return r + 2
+        for x in rows.itertuples():
             put(ix, r, [day_labels.get(x.to_day, x.to_day), day_labels.get(x.from_day, x.from_day), x.machine, x.material, x.thk_mm, x.sheet.replace('x', ' x '),
-                        x.model, x.mo, x.assy, x.part, int(x.pieces), float(x.sheets), x.priority], left=(9,), fill=WARN); r += 1
-        put(ix, r, ['Total', '', '', '', '', '', '', '', '', '', int(early.pieces.sum()), round(float(early.sheets.sum()), 2), ''], font=B, fill=TOT); r += 2
+                        x.model, x.mo, x.assy, x.part, int(x.pieces), float(x.sheets), x.priority], left=(9,), fill=fill); r += 1
+        put(ix, r, ['Total', '', '', '', '', '', '', '', '', '', int(rows.pieces.sum()), round(float(rows.sheets.sum()), 2), ''], font=B, fill=TOT); return r + 2
+    r = pull_table(r, 'Pull-ahead (D045): parts of later days of the week (D049) cut in the free space of the drawn sheets of the day (same material + thk + sheet size), emptiest sheets first', pulls)
+    if early is not None and len(early):      # D118: a file of some days of the week plan
+        r = pull_table(r, 'NOT in this file (D118): pieces of these days that an earlier day of the week plan cuts (pull-ahead). Cut them with that day.', early, WARN)
     for t in ['Expected sheets (R3) = max( ceil( sum(true part area x qty) / (sheet area x utilization) ), pieces that fit only once and are bigger than half the sheet ).',
               'Utilization = actual CypNest utilization by material + thickness + sheet size (Sep-Nov 2026 nests). 85% where no nests exist.',
               'Fillers (arrester brackets, 118 plates, 049 support plates, earthing strips, CB 5 mm welding parts) are placed last into the free space of the block (R2).',

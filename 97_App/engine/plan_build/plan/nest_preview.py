@@ -173,14 +173,14 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True, days=None)
         return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[], warnings=[])
     D['pulled'] = 0
     made = set(D.day if days is None else days); days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
-    last = max((i for i, d in enumerate(days) if d in made), default=-1)
     edge_all = float(N._NR['NR23']) if NM.NEST_METHODS[method]['edge'] == 'NR23' else None
     sheets, blocks = [], []
     T = dict(sheets=0, lower_bound=0, area=0.0, sheet_area=0.0, programs=0, pulled_pcs=0, operator_sheets=0)
-    for di, d in enumerate(days[:last + 1]):
-        if d not in made and not pull: continue         # without pull-ahead a day depends on its own rows only
+    for di, d in N.walk_days(days, made, pull):
         G = D[(D.day == d) & (D.qty > 0)]
         for (mch, o_, mt, t, sz), blk in G.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True):
+            if d not in made and not len(D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]):
+                continue                                # a day that is not shown, and no later day has this material + thk + size: it takes nothing
             SW, SH = [int(x) for x in sz.split('x')]
             R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
             edge = edge_all if edge_all is not None else N._edge_for(R, SW, SH)
@@ -252,8 +252,7 @@ if __name__ == '__main__':          # run_thu.py (preview build): python nest_pr
     import json, os, sys, time
     t0 = time.time()
     L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
-    wk_ = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'sched_week.json')      # D118: the plan these days are days of
-    out = preview(L_, json.load(open(wk_, encoding='utf-8')), sys.argv[3], days=list(S_)) if os.path.exists(wk_) else preview(L_, S_, sys.argv[3])
+    out = preview(L_, N.week_sched(S_), sys.argv[3], days=list(S_))      # D118: the days of sched.json, as days of their plan (cwd = the working copy)
     out['seconds'] = round(time.time() - t0, 1)
     with open(sys.argv[4], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
         json.dump(out, f_, ensure_ascii=False, separators=(',', ':'), default=str)

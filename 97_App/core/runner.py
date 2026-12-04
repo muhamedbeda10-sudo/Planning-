@@ -240,11 +240,15 @@ def build_days_tag(v):
     return f"_{len(v['dates'])}d{v['dates'][0][5:].replace('-', '')}"
 
 
+def _schedule_report(folder):
+    f = os.path.join(folder, 'schedule_report.json')
+    return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else None
+
+
 def built_days(folder):
     """[(day label, ISO date)] of the days a plan folder's build made (schedule_report.json workshop_days)"""
-    f = os.path.join(folder, 'schedule_report.json')
-    if not os.path.exists(f): return []
-    r = json.load(open(f, encoding='utf-8'))
+    r = _schedule_report(folder)
+    if not r: return []
     w = set(r.get('workshop_days') or [x['day'] for x in r['per_day']])
     return [(x['day'], str(x['date'])) for x in r['per_day'] if x['day'] in w]
 
@@ -840,8 +844,7 @@ def accept_plan(cfg, rel, conn):
         raise ValueError(f'The release check is not OK ({rel_line or "no check"})')
     # D118: a build of later days of the week without the days before them: the pieces those days cut for its units are in no
     # file (cut_on_earlier_day.csv of the build), so cutting from it alone would leave the units short
-    ce = os.path.join(folder, 'cut_on_earlier_day.csv')
-    early = read_csv(ce)[1] if os.path.exists(ce) else []
+    early = read_csv(os.path.join(folder, 'cut_on_earlier_day.csv'))[1]
     if early:
         n = sum(int(float(r.get('qty') or 0)) for r in early); ds = ', '.join(sorted({r.get('cut_day') or '' for r in early}))
         raise ValueError(f'This plan is cut out of the week plan without its earlier days: {n} pieces of its units are cut on {ds} in the week plan '
@@ -933,12 +936,8 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
 
 def _plan_is_all(folder, pv):
     """D118: is the preview's plan the whole quantity (days after the week end too)? Its build days say so (mode / plan 'all'),
-    or its schedule report does (plan_days: chosen days after the week end make the plan every scheduled day)."""
-    if 'all' in (pv.get('mode'), pv.get('plan')): return True
-    f = os.path.join(folder, 'schedule_report.json')
-    r = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
-    wk = (r.get('kpis') or {}).get('week_end'); date = {x['day']: str(x['date']) for x in r.get('per_day') or []}
-    return bool(wk) and any(date.get(d, '') > str(wk) for d in r.get('plan_days') or [])
+    or its schedule report does (plan_all: chosen days after the week end made the plan every scheduled day)."""
+    return 'all' in (pv.get('mode'), pv.get('plan')) or bool((_schedule_report(folder) or {}).get('plan_all'))
 
 
 def _nest_days(folder, preview_days, days):

@@ -16,7 +16,7 @@ DAYS = list(S.keys())
 # D118 (Beda 04-12: a day of a build is that day of the week plan): sched_week.json = the days of the plan that DAYS are days of,
 # when the build makes only some of them. L.pkl holds the rows of all of them; the nesting walks through them and gives back the
 # days made, and everything written here is of DAYS
-CTX = list(json.load(open('sched_week.json'))) if os.path.exists('sched_week.json') else DAYS
+CTX = list(nesting.week_sched(S))
 DL = {'Tue 01-Dec': 'Tue 01-Dec-2026', 'Wed 02-Dec': 'Wed 02-Dec-2026', 'Thu 03-Dec': 'Thu 03-Dec-2026'}
 ORDER_M = {'MS HR': 0, 'GI': 1, 'SS': 2, 'Aluzinc': 3, 'Aluminium': 4}
 ASSY_ORDER = ['CF', 'TC', 'TN', 'CB']
@@ -68,7 +68,7 @@ L_base = L.copy(); L_base.to_pickle('L_base.pkl')
 BL, L, PULLS = nesting.build(L, pull=PULL, days=DAYS)
 # the pull ledger of a build of some days (D118): CUTS = the pieces cut on a day made (the pull rows of the day sheets); EARLY = the
 # pieces of a day made that an EARLIER day of the week plan cuts and this build does not make: not on the day sheet, flagged
-CUTS = PULLS[PULLS.to_day.isin(DAYS)] if len(PULLS) else PULLS; EARLY = PULLS[~PULLS.to_day.isin(DAYS)] if len(PULLS) else PULLS
+CUTS, EARLY = PULLS[PULLS.to_day.isin(DAYS)], PULLS[~PULLS.to_day.isin(DAYS)]
 L = L.sort_values(SORTK, key=DKEY).reset_index(drop=True); BL = nesting.number(BL, L)
 O['load'] = {d: {m: float(round(L[(L.day == d) & (L.machine == m)]['min'].sum() / 60, 1)) for m in ['Bodor 1', 'Bodor 2']} for d in DAYS}
 for b_ in BL:      # D039: blocks raised to the drawn nest go to the plan flags
@@ -85,14 +85,14 @@ for b_ in BL:      # drawing needed more than the own plan before pulls; pull-ah
     if b_.get('drawing_need'):
         O['flags'].append([b_['day'], ', '.join(sorted(b_['rows'][b_['rows'].pull_from == ''].model.unique())), b_['machine'], b_['thk'],
                            f"drawing needs {b_['drawing_need'][1]} sheets for the own parts (plan {b_['drawing_need'][0]:.2f}, {b_['mat']} {b_['thk']:g} mm {b_['size']}); extra space filled by pull-ahead (D039/D045)", b_['drawing_need'][1], b_['drawing_need'][0]])
-for (frm_, to_, m_, a_, t_), g_ in (EARLY.groupby(['from_day', 'to_day', 'model', 'assy', 'thk_mm'], sort=False) if len(EARLY) else []):
+for (frm_, to_, m_, a_, t_), g_ in EARLY.groupby(['from_day', 'to_day', 'model', 'assy', 'thk_mm'], sort=False):
     O['flags'].append([frm_, m_, a_, t_, f"{int(g_.pieces.sum())} pcs of {frm_} are cut on {to_} in the week plan (pull-ahead), not in this build (D118): "
                        + ', '.join(f'{int(n_)} x {p_}' for p_, n_ in g_.groupby('part', sort=False).pieces.sum().items()), 0, 0])
 json.dump(O, open('other.json', 'w', newline='\n'), indent=1, default=str)
 PL = nesting.placements(BL); NS = nesting.summary(BL); RM = nesting.remnants(BL)
 RM.to_csv(os.path.join(OUTDIR, 'remnants.csv'), index=False, lineterminator='\n')
 PL.to_csv(os.path.join(OUTDIR, 'nest_placements.csv'), index=False, lineterminator='\n'); NS.to_csv(os.path.join(OUTDIR, 'nest_blocks.csv'), index=False, lineterminator='\n')
-(CUTS if len(CUTS) else pd.DataFrame(columns=['to_day', 'from_day', 'machine', 'material', 'thk_mm', 'sheet', 'model', 'so', 'mo', 'assy', 'part', 'pieces', 'sheets', 'priority'])).drop(columns=['rid_from', 'rid_to', 'units_src'], errors='ignore').to_csv(os.path.join(OUTDIR, 'pull_ahead.csv'), index=False, lineterminator='\n')
+CUTS.drop(columns=['rid_from', 'rid_to', 'units_src'], errors='ignore').to_csv(os.path.join(OUTDIR, 'pull_ahead.csv'), index=False, lineterminator='\n')
 FP_PLAN = nesting.fingerprint(L[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str))
 FP_NEST = nesting.fingerprint(PL)
 ISS = L.groupby(['day', 'machine', 'mat', 'thk', 'size'], sort=False).sheets.sum().reset_index()
@@ -441,7 +441,6 @@ _PA.to_csv(os.path.join('..', '..', 'pulled_ahead.csv'), index=False, linetermin
 # D118: <plan folder>/cut_on_earlier_day.csv = the pieces of the days made that an earlier day of the week plan cuts and this
 # build does not make (EARLY): they are in no file of this build, so the app does not accept it as the plan being cut while the
 # file has rows. Always written (header only = the days made are complete on their own).
-(EARLY.assign(cut_day=EARLY.to_day.map(lambda d: _DD.get(d, d)), day=EARLY.from_day.map(lambda d: _DD.get(d, d))).rename(columns={'part': 'part_id', 'pieces': 'qty'})
- if len(EARLY) else pd.DataFrame(columns=['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']))[['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']].to_csv(
-    os.path.join('..', '..', 'cut_on_earlier_day.csv'), index=False, lineterminator=chr(10))
+EARLY.assign(cut_day=EARLY.to_day.map(lambda d: _DD.get(d, d)), day=EARLY.from_day.map(lambda d: _DD.get(d, d))).rename(columns={'part': 'part_id', 'pieces': 'qty'})[
+    ['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']].to_csv(os.path.join('..', '..', 'cut_on_earlier_day.csv'), index=False, lineterminator=chr(10))
 print(SETS.groupby('day', sort=False).sets.sum())

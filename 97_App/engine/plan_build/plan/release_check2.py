@@ -19,7 +19,7 @@ DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
 # D118 (Beda 04-12: a day of a build is that day of the week plan): CTX = the days of the plan that DAYS are days of (sched_week.json,
 # only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
 # pieces of a later day cut on a day made (pull rows on its sheet), and pieces of a day made that an earlier day cuts (not in the file)
-CTX = list(json.load(open('sched_week.json'))) if os.path.exists('sched_week.json') else DAYS
+CTX = list(nesting.week_sched(S))
 res = collections.OrderedDict((k, []) for k in range(1, 14)); info = []
 PULLTAG = ' - pull-ahead from '
 LB = pd.read_pickle('L_base.pkl') if os.path.exists('L_base.pkl') else L.copy()
