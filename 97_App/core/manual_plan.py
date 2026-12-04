@@ -1,4 +1,4 @@
-"""D118 manual plan method (Beda 04-12): Beda places the units on the days himself. The app keeps a manual session per
+"""D119 manual plan method (Beda 04-12): Beda places the units on the days himself. The app keeps a manual session per
 demand + inputs in 97_App/data/manual/<id>/ (a what-if folder: input/, sched_params.json, backlog_in.csv) and calls the
 engine's scheduler/manual_session.py: 'start' (rates pass + the four automatic methods, their layouts and numbers) and
 'check' (a layout on the stored session: issues, the plan's numbers and the comparison with the four methods). The draft

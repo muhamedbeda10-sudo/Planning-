@@ -1,4 +1,4 @@
-# D118 manual plan method (manual.py): Beda's layout -> the same report as a method's plan + issues.
+# D119 manual plan method (manual.py): Beda's layout -> the same report as a method's plan + issues.
 # An automatic plan's own layout gives the same days; each hard rule is an error (the build stops); late and backlog not
 # first are warnings only; same layout = same plan.        python tests/test_manual.py   (exit 0 = pass)
 import copy, datetime as dt, json, os, sys

@@ -1,4 +1,4 @@
-# D118 manual plan session (Beda 04-12), no Excel. Two commands on a work folder made by the app like a what-if folder
+# D119 manual plan session (Beda 04-12), no Excel. Two commands on a work folder made by the app like a what-if folder
 # (input/, sched_params.json, backlog_in.csv):
 #   python manual_session.py start <folder>                  rates pass (simulate.rates_pass) + the four automatic methods
 #                                                            -> <folder>/manual_session.json: the demand lines, the days and

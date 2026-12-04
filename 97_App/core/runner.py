@@ -192,7 +192,8 @@ def lead_value(v):
 
 # D079 plan methods / D080 nesting methods (Beda 03-12): one fixed choice each, explicit engine logic (scheduler.py
 # PLAN_METHODS, nest_modes.NEST_METHODS); these lists are the app's copy of the names, checked against the engine at start.
-PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
+AUTO_PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
+PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D119: manual = Beda's own layout (manual_days), checked by the engine
 NEST_METHODS = ('operator', 'repeat_fill', 'hybrid', 'auto')
 DEFAULT_PLAN_METHOD, DEFAULT_NEST_METHOD = 'by_model', 'repeat_fill'
 
@@ -261,9 +262,10 @@ def nest_method_env(cfg, method):
 
 
 def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days=4, weekly_plan_file=None, per_day_units=None,
-                 plan_method=None, build_days=None):
+                 plan_method=None, build_days=None, manual_days=None):
     """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
-    plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset)."""
+    plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset) | manual
+    (D119: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
     if isinstance(weights, str):
         if weights not in ('balanced', 'delivery', 'sets', 'sheets'):
             raise ValueError('unknown objective preset')
@@ -272,11 +274,16 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
         if len(weights) != 3 or min(weights) < 0 or sum(weights) <= 0:
             raise ValueError('weights must be 3 numbers >= 0')
     lead_days = lead_value(lead_days)
+    plan_method = plan_method_value(plan_method)
+    if plan_method == 'manual':
+        from .manual_plan import layout_value
+        manual_days = layout_value(manual_days)
     return dict(demand_file='input/pLAN 1.xlsx', tracker_file=tracker_file, start_date=start_date, weights=weights, lead_days=lead_days,
                 priority_first=first, so_fix=cfg.get('so_fix') or {}, scenario=scenario or {},
                 weekly_plan_file=weekly_plan_file,       # D068: weekly plan = demand + due dates (tracker not needed)
-                plan_method=plan_method_value(plan_method),
+                plan_method=plan_method,
                 build_days=build_days_value(build_days),        # D082
+                **({'manual_days': manual_days} if plan_method == 'manual' else {}),
                 **({'per_day_units': day_units(per_day_units)} if day_units(per_day_units) else {}))
 
 
@@ -522,7 +529,7 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
 
 
 # ---------------- compare plan methods x nesting methods (Beda 03-12, D079 / D080 / D081) ----------------
-OBJECTIVES = PLAN_METHODS        # one compare folder per plan method; each also previews the four nesting methods
+OBJECTIVES = AUTO_PLAN_METHODS   # one compare folder per plan method; each also previews the four nesting methods
 _CMP = dict(id=None, procs={})
 
 
@@ -620,9 +627,14 @@ def busy():
     """what runs now (the stop / update scripts check this before they end the app): build, simulation, compare, redraw,
     one-day sheet"""
     out = dict(run=_alive(_STATE['proc']), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
-               redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0)
+               redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0, manual=_manual_running())
     out['busy'] = any(out.values())
     return out
+
+
+def _manual_running():
+    from . import manual_plan
+    return manual_plan.running()
 
 
 def status():
@@ -636,7 +648,7 @@ def status():
 
 def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced', tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
-          plan_method=None, nest_method=None, build_days=None):
+          plan_method=None, nest_method=None, build_days=None, manual_days=None):
     """mode 'auto' (default in the app) = the scheduler decides the days (delivery dates / complete sets / sheet use,
     Beda 02-12 11:35); 'sets' / 'sheets' = the fixed per-day split of the demand-file runner. snapshot_from = the
     preview folder whose backlog files and pinned scheduler this build reuses (Generate nesting)."""
@@ -704,7 +716,8 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
             wpf = None
             if pv.get('kind') == 'weekly_plan':
                 wpf = 'input/weekly_plan.xlsx'; shutil.copy(_demand_path(did), os.path.join(folder, wpf))
-            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method, build_days)
+            SP = sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method, build_days,
+                              manual_days)
             if wpf: SP['weekly_sheet'] = pv['weekly']['sheet']        # the week sheet Beda picked (D069)
             json.dump(SP, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
             # release item 6: the day target is the scheduler's planned complete sets of that day (not a fixed 30)
@@ -749,6 +762,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
                        runner_source=os.path.relpath(src_dir, cfg['library_root']), created=now.isoformat(timespec='seconds'),
                        demand_id=did, lead_days=lead_days, sheet=sheet, per_day_units=per_day_units, nest_vals=nest_vals,
                        plan_method=plan_method, nest_method=nest_method, nest_env=nenv if nesting else None, build_days=build_days,
+                       manual_days=SP.get('manual_days') if mode == 'auto' else None,
                        snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None),
                   open(os.path.join(folder, 'app_run_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
         # rolling carry-over (Beda 03-12): open units of older plans. A failure stops the build (a plan without its
@@ -931,7 +945,7 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
                  p.get('weights') or 'balanced', p.get('tracker'), p.get('scenario'), nest_vals or p.get('nest_vals'), db_conn,
                  p.get('lead_days', 4), p.get('sheet'), p.get('per_day_units'), snapshot_from=os.path.dirname(xl),
                  plan_method=p.get('plan_method'), nest_method=nest_method or p.get('nest_method'),
-                 build_days=_nest_days(os.path.dirname(xl), p.get('build_days'), days))
+                 manual_days=p.get('manual_days'), build_days=_nest_days(os.path.dirname(xl), p.get('build_days'), days))
 
 
 def _plan_is_all(folder, pv):

@@ -1,4 +1,4 @@
-# D118 manual session (manual_session.py): start = the four methods + the editor's lines and days, stored units and rates;
+# D119 manual session (manual_session.py): start = the four methods + the editor's lines and days, stored units and rates;
 # check = a layout on the stored session, compared with the methods. The rates pass is replaced by the test case.
 #        python tests/test_manual_session.py   (exit 0 = pass)
 import copy, json, os, shutil, sys, tempfile

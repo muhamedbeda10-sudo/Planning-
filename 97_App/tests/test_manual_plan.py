@@ -1,4 +1,4 @@
-"""D118 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
+"""D119 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
 layout is checked by the engine in its own process and compared with the four methods; the draft is kept."""
 import json, os, shutil, sys, tempfile, unittest
 from unittest import mock
@@ -54,6 +54,33 @@ class ManualPlanApiTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError): MP.session('../etc')
         with self.assertRaises(ValueError): MP.check(self.cfg, self.sid, {})
         with self.assertRaises(ValueError): MP.save(self.sid, {'not a date': []})
+
+
+class ManualBuildTest(unittest.TestCase):
+    """D119 the build path: manual is a plan method of the build, never of the comparison; its layout is in sched_params
+    and in the plan's run parameters, and Generate nesting builds the same layout again"""
+    def test_method_and_params(self):
+        from core import runner as R
+        self.assertEqual(R.plan_method_value('manual'), 'manual')
+        self.assertNotIn('manual', R.OBJECTIVES)
+        lay = {'2026-12-05': [dict(model='M1', so='S1', mo='MO1', CF=2, TC=1, TN=1)]}
+        cfg = dict(so_fix={})
+        P = R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'manual', None, lay)
+        self.assertEqual(P['plan_method'], 'manual'); self.assertEqual(P['manual_days']['2026-12-05'][0]['CB'], 0)
+        self.assertNotIn('manual_days', R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'by_model'))
+        with self.assertRaises(ValueError): R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'manual')
+
+    def test_generate_nesting_keeps_the_layout(self):
+        from core import runner as R
+        d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True)
+        xl = os.path.join(d, 'Cutting_Plan_TX_x_v1.xlsx'); open(xl, 'w').close()
+        lay = {'2026-12-05': [dict(model='M1', so='S1', mo='MO1', CF=2, TC=1, TN=1, CB=0)]}
+        json.dump(dict(run_id='R1', demand_id='d.xlsx', mode='auto', start_date='2026-12-05', plan_method='manual', manual_days=lay,
+                       nesting=False, build_days={'mode': 'week'}), open(os.path.join(d, 'app_run_params.json'), 'w'))
+        with mock.patch.object(R, 'plan_file', return_value=xl), mock.patch.object(R, 'start', return_value={}) as st:
+            R.nest_existing({}, 'x')
+        kw = st.call_args.kwargs
+        self.assertEqual(kw['plan_method'], 'manual'); self.assertEqual(kw['manual_days'], lay)
 
 
 if __name__ == '__main__':

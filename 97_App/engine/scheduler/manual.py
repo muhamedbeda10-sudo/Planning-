@@ -1,4 +1,4 @@
-# Manual plan method (D118, Beda 04-12): Beda places the units of each order line on the days himself; the engine checks
+# Manual plan method (D119, Beda 04-12): Beda places the units of each order line on the days himself; the engine checks
 # the layout and reports it exactly like an automatic method (scheduler.report), so the build, nesting, Excel and release
 # check run on it unchanged (plan first, nesting after: only the day of each unit is his).
 #
