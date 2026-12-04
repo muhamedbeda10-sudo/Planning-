@@ -1,8 +1,9 @@
-# D115: the rectangle nest and the part shape are looked up once per content. The memo must give exactly what the engine
-# gives (same plan, same placements), hand out its own copy every time (callers add pieces to the sheets), and miss when
-# anything the engine reads changes. Rectangles only (no Nestbolt), runs in seconds.
+# D115: the rectangle nest and the part shape are looked up once per process, and Bin.put compares only the new free
+# rectangles. All three must give exactly what the engine gave (same plan, same placements): the memo hands out its own copy
+# every time (callers add pieces to the sheets) and misses when anything the engine reads changes. Rectangles only (no
+# Nestbolt), runs in seconds.
 # Usage: python tests/test_rect_memo.py   (exit code 0 = pass)
-import os, sys, tempfile
+import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
 import pandas as pd
 import nesting
@@ -23,55 +24,69 @@ def counted():
     return calls, lambda: setattr(nesting, '_rect_solve', keep)
 
 
-def fresh():
-    for k in [k for k in nesting._RECTS if k != 'code']: del nesting._RECTS[k]
-
-
 def test_same_sheets_solved_once_own_copy():
-    fresh(); want = placed(nesting._rect_solve(R, 1220, 2440)); calls, restore = counted()
+    nesting._RECTS.clear(); want = placed(nesting._rect_solve(R, 1220, 2440)); calls, restore = counted()
     try:
         a = nesting._rect(R, 1220, 2440); a[0].placed.clear(); a.append('x')     # a caller changing its sheets (pull-ahead)
         b = nesting._rect(R.copy(), 1220, 2440)
+        nesting._rect(R.assign(part='other name', mo='MO9', sheets=9.0), 1220, 2440)   # not read by the engine: same nest
+        assert placed(b) == want and len(calls) == 1, (len(calls), placed(b)[:1])
+        # anything the engine reads gives another nest: pieces, kit units, size, filler, model, row number, row order, sheet
+        other = [R.assign(qty=R.qty + 1), R.assign(units=1), R.assign(L=R.L + 0.5), R.assign(W=R.W - 0.5), R.assign(filler=False),
+                 R.assign(model='M'), R.assign(rid=R.rid + 10), R.iloc[::-1], R.iloc[:2]]
+        for X in other: nesting._rect(X, 1220, 2440)
+        nesting._rect(R, 1500, 3000)
+        for name in ('MARGIN', 'GAP'):                              # the block's edge (D061) and the gap
+            v = getattr(ne, name); setattr(ne, name, v + 1.5)
+            try: nesting._rect(R, 1220, 2440)
+            finally: setattr(ne, name, v)
+        assert len(calls) == 1 + len(other) + 3, len(calls)
     finally:
-        restore()
-    assert placed(b) == want and len(calls) == 1, (len(calls), placed(b)[:1])
+        restore(); nesting._RECTS.clear()
     assert nesting._rect(R.iloc[:0], 1220, 2440) == []
 
 
-def test_key_follows_every_input():
-    k = nesting._rect_key(R, 1220, 2440); keys = {k}
-    assert nesting._rect_key(R.copy(), 1220, 2440) == k
-    assert nesting._rect_key(R.assign(part='other name', mo='MO9', sheets=9.0), 1220, 2440) == k      # not read by the engine
-    for X in (R.assign(qty=R.qty + 1), R.assign(units=1), R.assign(L=R.L + 0.5), R.assign(W=R.W - 0.5), R.assign(filler=False),
-              R.assign(model='M'), R.assign(rid=R.rid + 10), R.iloc[::-1], R.iloc[:2]):
-        keys.add(nesting._rect_key(X, 1220, 2440))
-    keys.add(nesting._rect_key(R, 1500, 3000))
-    for name in ('MARGIN', 'GAP'):                                  # the block's edge (D061) and the gap
-        v = getattr(ne, name); setattr(ne, name, v + 1.5)
-        try: keys.add(nesting._rect_key(R, 1220, 2440))
-        finally: setattr(ne, name, v)
-    assert len(keys) == 13, len(keys)
-    code = nesting._RECTS.pop('code'); nesting._RECTS['code'] = 'another engine'
-    try: assert nesting._rect_key(R, 1220, 2440) != k                # a changed engine never reads an old answer
-    finally: nesting._RECTS['code'] = code
+def _put_all_pairs(self, key, x, y, w, h, rot):
+    """Bin.put as it was before D115 (every pair of free rectangles compared): the reference of test_put_same_free_list."""
+    new = []
+    for (fx, fy, fw, fh) in self.free:
+        if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy:
+            new.append((fx, fy, fw, fh)); continue
+        if x > fx: new.append((fx, fy, x - fx, fh))
+        if x + w < fx + fw: new.append((x + w, fy, fx + fw - (x + w), fh))
+        if y > fy: new.append((fx, fy, fw, y - fy))
+        if y + h < fy + fh: new.append((fx, y + h, fw, fy + fh - (y + h)))
+    new = [r for r in new if r[2] > 1 and r[3] > 1]
+    self.free = [a for i, a in enumerate(new)
+                 if not any(i != j and a[0] >= b[0] and a[1] >= b[1] and a[0] + a[2] <= b[0] + b[2] and a[1] + a[3] <= b[1] + b[3]
+                            and (a != b or i > j) for j, b in enumerate(new))]
+    self.placed.append(ne.Placed(key, x + self.m, y + self.m, w - ne.GAP, h - ne.GAP, rot))
 
 
-def test_shared_cache_on_disk():
-    fresh(); keep = nesting.RECT_DISK; want = placed(nesting._rect_solve(R, 1220, 2440))
-    with tempfile.TemporaryDirectory() as d:
-        nesting.RECT_DISK = os.path.join(d, 'cache')
-        try:
-            assert placed(nesting._rect(R, 1220, 2440)) == want
-            assert os.listdir(nesting.RECT_DISK) == [f'rect_{nesting._rect_key(R, 1220, 2440)}.pkl']
-            fresh(); calls, restore = counted()                     # another process: the file answers, nothing is nested
-            try: got = placed(nesting._rect(R, 1220, 2440))
-            finally: restore()
-            assert got == want and not calls
-            nesting.RECT_DISK = None; fresh(); calls, restore = counted()   # NEST_RECT_CACHE=0 / no shared cache: nested here
-            try: assert placed(nesting._rect(R, 1220, 2440)) == want and len(calls) == 1
-            finally: restore()
-        finally:
-            nesting.RECT_DISK = keep; fresh()
+def test_put_same_free_list():
+    """random sheets, gaps, edges and pieces: placed where find() says, or anywhere as the true-shape sheets register their
+    pieces (boxes that overlap, repeat or stick out) -> the free list after every piece = the all-pairs reference."""
+    import random
+    rnd = random.Random(7); gap = ne.GAP; steps = 0
+    try:
+        for case in range(600):
+            ne.GAP = rnd.choice([0, 0, 5, 1.5]); m = rnd.choice([3, 1.5, 5])
+            A = ne.Bin(rnd.choice([1220, 1500, 37.3]), rnd.choice([2440, 3000, 911.7]), m=m); B = ne.Bin(A.W, A.H, m=m)
+            grid = rnd.choice([1, 10, 50, 0.1, 0.37])
+            for n in range(rnd.randint(1, 60)):
+                w, h = [max(grid, round(rnd.uniform(5, rnd.choice([80, 400, 1300])) / grid) * grid) for _ in '12']
+                if rnd.random() < 0.7:
+                    f = A.find(w, h, rnd.choice(ne.MODES))
+                    if not f: continue
+                    args = f[1:]
+                else:
+                    args = (round(rnd.uniform(-20, A.W) / grid) * grid, round(rnd.uniform(-20, A.H) / grid) * grid, w, h, False)
+                    if rnd.random() < 0.2 and A.placed: p = A.placed[-1]; args = (p.x - m, p.y - m, p.w + ne.GAP, p.h + ne.GAP, False)
+                _put_all_pairs(A, n, *args); B.put(n, *args); steps += 1
+                assert A.free == B.free and A.placed == B.placed, (case, n, args)
+    finally:
+        ne.GAP = gap
+    assert steps > 5000, steps
 
 
 def test_shape_looked_up_once():
@@ -81,8 +96,9 @@ def test_shape_looked_up_once():
     a = lib.shape(r, 'TC'); a['L'] = -1; b = lib.shape(r, 'TC')
     assert b['L'] == 1200.0 and len(calls) == 1
     lib.shape(r.replace({1200.0: 1100.0}), 'TC'); lib.shape(r, 'TN')                # another size, another group
-    u = r.copy(); u['L'] = float('nan'); lib.shape(u, 'TC'); u['sheets'] = 2.0; lib.shape(u, 'TC'); lib.shape(u, 'TC')   # no size: area from the row
+    u = r.copy(); u['L'] = float('nan'); lib.shape(u, 'TC'); lib.shape(u, 'TC')     # no drawing size: looked up each time
     assert len(calls) == 5, len(calls)
+    assert lib.shape(u.drop(['thk', 'qty', 'sheets']).rename({'size': 'pc_area'}).replace({'1220x2440': 5e5}), 'TC')['conf'] == 'Low'   # reads no more than before
     assert nesting.library() is nesting.library()
 
 
@@ -94,7 +110,7 @@ def test_build_same_plan_as_without_memo():
         return (nesting.fingerprint(W[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str)),
                 nesting.fingerprint(nesting.placements(bl)), len(LG))
     keep = (nesting.TRUE_SHAPES, nesting._rect, nesting.Library.shape, list(nesting._LIB))
-    nesting.TRUE_SHAPES = False; fresh(); del nesting._LIB[:]
+    nesting.TRUE_SHAPES = False; nesting._RECTS.clear(); del nesting._LIB[:]
     try:
         memo = fp(); again = fp()                                    # second build: every rectangle nest from the memo
         nesting._rect = nesting._rect_solve; del nesting._LIB[:]

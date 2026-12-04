@@ -8,7 +8,7 @@
 #     into the free space of their block's sheets (R2).
 # - Deterministic: same inputs -> same placements (no random, every sort has a full tie-break). fingerprint() hashes it.
 import clroot as _CLR  # D059 portable paths
-import os, re, math, json, hashlib, collections, copy, pickle, inspect
+import os, re, math, json, hashlib, collections, copy, pickle
 import pandas as pd
 import nest_engine as ne
 import shapely
@@ -172,11 +172,8 @@ class Library:
         """-> dict(L, W, area, outline_key, conf, src). L x W = drawing size when the plan has it. Looked up once per part of
         this library (D115): the same part of another MO, day or pass (prefetch, nest, pull-ahead) reads the first answer."""
         sized = not (pd.isna(r.L) or pd.isna(r.W) or r.L <= 0 or r.W <= 0)
-        if sized: k = (r.model, r.part, float(r.L), float(r.W), float(r.thk), g)
-        else:                                       # no drawing size: the area comes from the row (pc_area, or its sheets)
-            pa = getattr(r, 'pc_area', None)
-            k = (r.model, r.part, float(r.thk), g) + ((float(pa),) if pa is not None and not pd.isna(pa) else
-                                                      (float(r.sheets), str(r['size'] if isinstance(r, pd.Series) else r.size), int(r.qty)))
+        if not sized: return self._shape(r, g, sized)      # rare (no drawing size): the area comes from the row, looked up each time
+        k = (r.model, r.part, float(r.L), float(r.W), float(r.thk), g)
         if k not in self._shapes: self._shapes[k] = self._shape(r, g, sized)
         return dict(self._shapes[k])
 
@@ -240,7 +237,8 @@ _LIB = []
 
 
 def library():
-    """the Library of this process, read once: the release check builds twice and shares the part shapes looked up (D115)."""
+    """the Library of this process, read once: the release check builds twice and shares the part shapes looked up (D115).
+    The library files do not change during a build; a tool that rewrites them and builds again empties _LIB first."""
     if not _LIB: _LIB.append(Library())
     return _LIB[0]
 
@@ -480,35 +478,19 @@ def _cfg(edge):
     c = _c.copy(_NSCFG); c.edge = edge; return c
 
 
-_RECTS = {}                      # D115: rectangle nests of this process by content key -> pickled sheets
-RECT_DISK = os.environ.get('NEST_CACHE') if os.environ.get('NEST_RECT_CACHE', '1') != '0' else None   # also in the shared cache (D082)
-
-
-def _rect_key(R, SW, SH):
-    """content key of a rectangle nest: all _rect_solve reads (rows in order, sheet, gap, edge) + the code that nests."""
-    if 'code' not in _RECTS:
-        _RECTS['code'] = hashlib.sha256((inspect.getsource(ne) + inspect.getsource(_rect_solve)).encode()).hexdigest()
-    rows = list(zip(R.rid.astype(int).tolist(), R.model.astype(str).tolist(), R.L.astype(float).tolist(), R.W.astype(float).tolist(),
-                    R.qty.astype(int).tolist(), R.units.astype(int).tolist(), R.filler.astype(bool).tolist()))
-    return hashlib.sha256(repr((rows, SW, SH, float(ne.GAP), float(ne.MARGIN), _RECTS['code'])).encode()).hexdigest()[:24]
+_RECTS = {}                      # D115: the rectangle nests of this process, by all that _rect_solve reads -> pickled sheets
 
 
 def _rect(R, SW, SH):
-    """Rectangle nest of the rows, solved once per content (D115): the build asks for the same rows again and again (prefetch,
-    block nest, repeat layouts, pull-ahead cost tests) and the release check re-runs the build; the rectangle engine is a pure
-    function of the key, so the answer is kept in the process and, with a shared NEST_CACHE (D082), on disk like the
-    true-shape nests. Every call gets its own copy of the sheets (callers add pieces to them). NEST_RECT_CACHE=0: no disk."""
+    """Rectangle nest of the rows, solved once per process (D115): the build asks for the same rows again and again (prefetch,
+    block nest, repeat layouts, pull-ahead cost tests) and the release check builds twice; the rectangle engine is a pure
+    function of the key (rows in order, sheet, gap, edge). Every call gets its own copy of the sheets (callers add pieces
+    to them). Nothing is kept between processes: the release check's re-run (item 10) nests again."""
     if not len(R): return _rect_solve(R, SW, SH)
-    k = _rect_key(R, SW, SH); raw = _RECTS.get(k)
-    f = os.path.join(RECT_DISK, f'rect_{k}.pkl') if RECT_DISK else None
-    if raw is None and f and os.path.exists(f):
-        raw = _RECTS[k] = open(f, 'rb').read()
-    if raw is None:
-        raw = _RECTS[k] = pickle.dumps(_rect_solve(R, SW, SH), protocol=4)
-        if f:
-            os.makedirs(RECT_DISK, exist_ok=True); tmp = f + f'.{os.getpid()}.tmp'
-            open(tmp, 'wb').write(raw); os.replace(tmp, f)             # atomic, as nest_sparrow_adapter
-    return pickle.loads(raw)
+    k = (tuple(zip(R.rid.astype(int).tolist(), R.model.astype(str).tolist(), R.L.astype(float).tolist(), R.W.astype(float).tolist(),
+                   R.qty.astype(int).tolist(), R.units.astype(int).tolist(), R.filler.astype(bool).tolist())), SW, SH, float(ne.GAP), float(ne.MARGIN))
+    if k not in _RECTS: _RECTS[k] = pickle.dumps(_rect_solve(R, SW, SH), protocol=4)
+    return pickle.loads(_RECTS[k])
 
 
 def _rect_solve(R, SW, SH):
