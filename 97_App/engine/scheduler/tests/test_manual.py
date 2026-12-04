@@ -114,6 +114,19 @@ def order_in_day_and_same_plan():
     print('order inside a day kept, same layout = same plan: PASS')
 
 
+def most_units_on_time():
+    """a line with one unit due before the plan (late anyway) and one due on day 5, cut on days 1 and 6: the on-time unit
+    goes on day 1 and only the overdue one is late (earliest due first would make both late)"""
+    O = [dict(model='A', so='S', mo='MO', open={'CF': 1}, due_given=D0 - dt.timedelta(days=3), kind='day', src='t', row=1),
+         dict(model='A', so='S', mo='MO', open={'CF': 1}, due_given=D0 + dt.timedelta(days=4), kind='day', src='t', row=2)]
+    rate = {('A', a): {'MS HR|3.0|1220x2440': 0.1} for a in S.ASSY}
+    days = S.work_days_from(D0, 7)
+    lay = {str(days[0]): [dict(model='A', so='S', mo='MO', CF=1)], str(days[5]): [dict(model='A', so='S', mo='MO', CF=1)]}
+    r = manual(lay, O=O, rate=rate)
+    assert r['ok'] and r['kpis']['late_units'] == 1, r['kpis']['late_units']
+    print('most units on time inside a line: PASS')
+
+
 def build_hook():
     _, _, a = auto()
     lay = M.layout_of(a['sched'], a['per_day']); O, rate = case()
@@ -124,4 +137,4 @@ def build_hook():
 
 
 if __name__ == '__main__':
-    same_as_method(); hard_rules(); soft_rules(); order_in_day_and_same_plan(); build_hook()
+    same_as_method(); hard_rules(); soft_rules(); order_in_day_and_same_plan(); most_units_on_time(); build_hook()

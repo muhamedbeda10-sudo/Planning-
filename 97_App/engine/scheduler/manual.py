@@ -5,7 +5,7 @@
 # Layout = {"YYYY-MM-DD": [{"model", "so", "mo", "CF", "TC", "TN", "CB"}, ...]}: units of each assembly of one line on
 # that day; the list order is the order inside the day. The units of a line + assembly are the scheduler's own sets
 # (make_sets: backlog class, TN + TC pairing, CB own set), split into one-assembly units and taken in the scheduler's
-# order (class, due, set number): the earliest due unit goes on the earliest day the layout gives that line + assembly.
+# order (due, class, set number): the earliest due unit goes on the earliest day the layout gives that line + assembly.
 #
 # Rules (Beda 04-12 decision card):
 #   error (the build stops)  - more units of an assembly on a day than its units (30, or the date's override; 0 holiday),
@@ -67,8 +67,10 @@ def _int(v):
 def place(P, layout):
     """-> (days [[unit index]], issues). P = a scheduler Problem on unit_sets. Every check of the layout is here."""
     U = P.S; issues = []; idx = {d: k for k, d in enumerate(P.dates)}
-    queue = defaultdict(list)                       # (line, assy) -> units in the scheduler's order
-    for s in sorted(range(len(U)), key=lambda s: (P.okey[s], U[s]['k'], s)):
+    # (line, assy) -> its units, earliest cut due first (then the scheduler's class order); the layout says how many of a
+    # line's units a day cuts, match() says which ones
+    queue = defaultdict(list)
+    for s in sorted(range(len(U)), key=lambda s: (U[s]['due_min'] or dt.date.max, P.okey[s], U[s]['k'], s)):
         queue[(line_of(U[s]), U[s]['assy'][0])].append(s)
     want = {k: len(v) for k, v in queue.items()}
     got = defaultdict(int); slots = defaultdict(list)   # (line, assy) -> [(day index, row rank)] in date order
@@ -103,7 +105,7 @@ def place(P, layout):
             issues.append(_issue(ERROR, 'missing', f'{m} {mo} {a}: {n - got[k]} of {n} units not placed', model=m, so=so, mo=mo, assy=a, units=n - got[k]))
     day_of = {}
     for k, sl in slots.items():
-        for s, (d, r_i) in zip(queue[k], sl):
+        for s, (d, r_i) in match(P, queue[k], sl):
             day_of[s] = d; pos[s] = (r_i, ASSY.index(U[s]['assy'][0]))
     last = max(day_of.values(), default=-1)
     days = [[] for _ in range(last + 1)]
@@ -111,6 +113,19 @@ def place(P, layout):
     for ss in days: ss.sort(key=lambda s: (pos[s], s))
     issues += _rules(P, days, day_of)
     return days, issues
+
+
+def match(P, units, slots):
+    """which units of one line + assembly go on its days: the most units on time (each day, in date order, takes the
+    unit with the earliest due it is still on time for; a unit that is late anyway waits), then the late ones earliest due
+    first on the days left (least late days). Units in due order, slots in date order -> [(unit, slot)]."""
+    left, out, free = list(units), [], []
+    for sl in slots:
+        date = P.dates[sl[0]]
+        k = next((i for i, s in enumerate(left) if P.S[s]['due_min'] is None or P.S[s]['due_min'] >= date), None)
+        if k is None: free.append(sl)
+        else: out.append((left.pop(k), sl))
+    return out + list(zip(left, free))
 
 
 def _rules(P, days, day_of):

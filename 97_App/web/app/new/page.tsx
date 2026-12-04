@@ -19,6 +19,8 @@ import { BuildDaysPicker, buildDaysValid, NestMethodPicker, PlanMethodPicker } f
 import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
 import { PlanPreview, type PreviewState } from "@/components/planner/PlanPreview";
 import { BacklogCard } from "@/components/planner/BacklogCard";
+import { ManualPlan } from "@/components/planner/ManualPlan";
+import type { Layout } from "@/lib/manual";
 import { WhatIfCard } from "@/components/planner/WhatIfCard";
 import { CapacitySummary } from "@/components/plan/PlanCapacity";
 import { GenerateNesting } from "@/components/plan/PlanExtras";
@@ -34,6 +36,11 @@ export default function NewPlan() {
   const [trackerId, setTrackerId] = useState("");
   const weights: Weights = "balanced";        // D079: the plan method sets the objective (kept for the what-if)
   const [planMethod, setPlanMethod] = useState<PlanMethod>("by_model");
+  // D119: Production Control's "Manual plan" opens this page on the manual method (?method=manual)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address after mount (static page)
+    if (new URLSearchParams(window.location.search).get("method") === "manual") setPlanMethod("manual");
+  }, []);
   const [nestMethod, setNestMethod] = useState<NestMethod>("repeat_fill");
   const [buildDays, setBuildDays] = useState<BuildDays>({ mode: "week" });
   const pickMethods = (p: PlanMethod, n: NestMethod) => { setPlanMethod(p); setNestMethod(n); };
@@ -82,10 +89,19 @@ export default function NewPlan() {
   // nesting then builds the same plan with drawings. One build at a time on the server (409 when busy): it waits for a
   // running build, never fires twice for the same inputs, and gives up after 3 refusals. The key holds EVERY input
   // (audit 03-12: a new start date did not rebuild the preview, so preview and nesting could differ).
+  // D119 manual: the editor's session is made for these inputs (a new input = a new session, Beda 04-12 grill q12); the
+  // preview is built only when Beda builds his layout, and it carries the layout
+  const manualBase = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits)
+    ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), scenario: applied }
+    : null;
+  const manualFor = JSON.stringify(manualBase);
+  const [manual, setManual] = useState<{ key: string; layout: Layout } | null>(null);
+  const manualDays = planMethod === "manual" && manual?.key === manualFor ? manual.layout : null;
   const body = { demand_id: demandId, start_date: start, first, weights, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null,
-    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, nest_method: nestMethod, build_days: buildDays };
+    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, nest_method: nestMethod, build_days: buildDays,
+    ...(manualDays ? { manual_days: manualDays } : {}) };
   const autoKey = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits) && weightsValid(weights) && buildDaysValid(buildDays) && !pending.length
-    ? JSON.stringify([body, applied]) : null;
+    && (planMethod !== "manual" || manualDays) ? JSON.stringify([body, applied]) : null;
   const [auto, setAuto] = useState<{ key: string; runId: string | null; error: string | null; tries: number } | null>(null);
   if (autoKey && auto?.key !== autoKey) setAuto({ key: autoKey, runId: null, error: null, tries: 0 });
   const fireRef = useRef<() => void>(() => {});
@@ -189,6 +205,13 @@ export default function NewPlan() {
           <BacklogCard />
         </div>
       </div>
+
+      {planMethod === "manual" && (
+        <SectionCard icon={Target} tone={2} title="Manual plan" description="You place the units on the days. Hard rules block the build (30 of each assembly per day, TN + TC on one day, every unit once); late and backlog-not-first are warnings">
+          <ManualPlan base={pending.length ? null : manualBase} blocked={simBlocked ?? (pending.length ? "Enter the actual cuts of the accepted plan first" : null)}
+            building={running && !!manualDays} onBuild={(layout) => setManual({ key: manualFor, layout })} />
+        </SectionCard>
+      )}
 
       <div id="what-if" className="scroll-mt-16">
       <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? "Enter the actual cuts of the accepted plan first" : null)}
