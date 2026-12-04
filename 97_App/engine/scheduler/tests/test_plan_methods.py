@@ -83,9 +83,11 @@ def past_due_week_rows_after_backlog():
     print('past-due week rows after the backlog: PASS')
 
 
-def weeks(n=6):
+def weeks(n=6, step=0.001):
     """n made-up weeks (fixed random seeds): balances, week rows already past due, on-time rows, mixed assemblies, models
-    that share sheet blocks, sometimes a holiday and a sheet that arrives late -> Problems of every method x priority"""
+    that share sheet blocks, sometimes a holiday and a sheet that arrives late -> Problems of every method x priority.
+    step = the grid of the sheets a set takes (0.005: day loads at k.005 sheets, where the rounding of the sheets
+    measure depends on the order the loads are added in)"""
     import random
     for seed in range(n):
         R = random.Random(seed); O = []; models = [f'M{i}' for i in range(8)]
@@ -95,7 +97,7 @@ def weeks(n=6):
             O.append(dict(model=m, so=f'S{i}', mo=f'MO{i}', open={a: R.randint(3, 28) for a in R.sample(S.ASSY, R.randint(1, 4))},
                           due_given=due, kind=kind, src='test', row=i + 1))
         blocks = [f'MS HR|{th}|1220x2440' for th in (2.0, 3.0, 4.0, 5.0, 6.0)]
-        rate = {(m, a): {b: round(R.uniform(0.02, 0.3), 3) for b in R.sample(blocks, R.randint(1, 3))} for m in models for a in S.ASSY}
+        rate = {(m, a): {b: round(round(R.uniform(0.02, 0.3) / step) * step, 3) for b in R.sample(blocks, R.randint(1, 3))} for m in models for a in S.ASSY}
         sets = S.make_sets(O, {}, [], 4, True); vec = S.set_vectors(sets, rate)
         cap = {D0 + dt.timedelta(days=2): {a: 0 for a in S.ASSY}} if seed % 3 == 1 else {}
         short = [(blocks[0], D0 + dt.timedelta(days=3))] if seed % 3 == 2 else []
@@ -143,6 +145,35 @@ def fast_fill_is_the_plain_fill():
     print(f'fast fill = plain fill ({n} orders): PASS')
 
 
+def short_replan_is_the_full_plan():
+    """the search works out a moved chunk's plan only from the first day it can change to the day the plans meet again
+    (laptop 04-12: 76 and 87 s on W49): same days as the full fill and the same score as objectives(), move after move"""
+    import random
+    R = random.Random(2); W = S.PRESETS['sheets']; ref = (7.0, 300.0, 11.0); n = short = 0
+    for seed, prio, Ps in weeks(12, 0.005):
+        P = Ps['least_scrap']
+        for order in list(S.method_seeds(P).values())[::2]:
+            fixed, segs = S._segments(P, order); tier = [P._tier[g[0][0]] for g in segs]
+            sets = lambda t: [s for g, x in zip(segs, tier) if x == t for c in g for s in c]
+            plan = S._Trial(P, W, ref, fixed)
+            for _ in range(40):
+                before = P.fill(fixed + sets(1) + sets(2))
+                assert abs(plan.base(sets(1), sets(2)) - S._weighted(W, P.objectives(before), ref)) < 1e-9, (seed, prio)
+                k = R.choice([k for k, g in enumerate(segs) if len(g) > 1] or [None])
+                if k is None: break
+                g = segs[k]; i = R.randrange(len(g)); c = g.pop(i)
+                j = R.choice([x for x in range(max(0, i - S.WINDOW), min(len(g), i + S.WINDOW) + 1) if x != i]); g.insert(j, c)
+                got = plan.moved(sets(tier[k]), c, j > i, tr := []); d, worked, met = tr
+                days = P.fill(fixed + sets(1) + sets(2))
+                assert abs(got - S._weighted(W, P.objectives(days), ref)) < 1e-9, (seed, prio, i, j)
+                pieced = before[:d] + worked + (before[d + len(worked):] if met else [])
+                assert [sorted(x) for x in pieced] == [sorted(x) for x in days], (seed, prio, i, j, d)
+                n += 1; short += len(worked) < len(days)
+                if R.random() < 0.5: g.pop(j); g.insert(i, c)          # half the moves are kept: a new remembered plan
+    assert short > n / 2, (short, n)                  # and it is a short cut: most moves leave some days alone
+    print(f'short re-plan of a move = the full plan ({n} moves, {short} with days left alone): PASS')
+
+
 def best_on_its_own_measure():
     """Beda 03-12 (D113): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
     methods, on every week and priority (laptop: least_scrap was 101.19 against 99.69) - whatever the search budget,
@@ -168,6 +199,7 @@ def best_on_its_own_measure():
 def main():
     backlog_first()
     fast_fill_is_the_plain_fill()
+    short_replan_is_the_full_plan()
     best_on_its_own_measure()
     late_sets_follow_the_method()
     past_due_week_rows_after_backlog()

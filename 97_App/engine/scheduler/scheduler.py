@@ -20,7 +20,7 @@
 # any day in the same order as its unit; CF / TC / TN of a unit stay one set, TN + TC paired.
 # A set = one unit of an order whose open assemblies are cut together (make_demand.py rule: set k needs every assembly
 # with open units >= k). Deterministic: fixed seeds, fixed move order, work budget (no clock) -> same inputs, same plan.
-import bisect, datetime as dt, functools, hashlib, json, math, os
+import bisect, datetime as dt, functools, hashlib, json, math, os, struct
 from collections import defaultdict
 from tracker_due import read_tracker, unit_dues, LEAD_DAYS
 
@@ -293,41 +293,68 @@ class Problem:
         2 the rest of the first class (backlog, oldest first: the hard rule, laptop test 03-12 - a set that is late anyway
         never takes the backlog's room), 3 the sets that cannot be on time, as early as possible IN THE METHOD'S ORDER
         (laptop 03-12: they were in due order for every method, so on a week with many late sets as_file and by_model made
-        almost the same plan), 4 the packing (pack = False: none, as_file's plan). Written for speed (the search calls it
-        for every plan it tries): the tier lists only lose what a day took; tests/test_plan_methods.py checks it against
-        the plain version."""
+        almost the same plan), 4 the packing (pack = False: none, as_file's plan). The tier lists only lose what a day
+        took; tests/test_plan_methods.py checks it against the plain version."""
         rem = sorted(order, key=self._cls.__getitem__)          # stable: by class, then the order given
         rank = {s: k for k, s in enumerate(rem)}
-        ai, am, short, every = self._ai, self._am, self.short, self._all
-        first, late, rest = tiers = [], [], []          # tiers 2, 3 (in the order given), 4
+        tiers = [], [], []                                      # tiers 2, 3 (in the order given), 4
         for s in rem: tiers[self._tier[s]].append(s)
-        if not pack: rest.clear()
-        left, carry, days, d, nA = len(rem), [], [], 0, len(ASSY)
+        if not pack: tiers[2].clear()
         taken = bytearray(b'\1') * len(self.S)                  # a set that is not in the order counts as taken
         for s in rem: taken[s] = 0
-        while left and d < self.max_days:
-            U = self._units[d]; cnt = [0] * nA; took = []
-            full = sum(1 << k for k in range(nA) if U[k] <= 0)       # bit k: assembly k has no room left today
+        days = [x[1] for x in self._days(0, taken, [], tiers, len(rem), rank)]
+        while days and not days[-1]: days.pop()
+        return days
 
-            def place(s):
-                nonlocal full
-                if am[s] & full or (short and not self.allowed(s, d)): return False
+    def _days(self, d, taken, carry, tiers, left, rank, masks=None):
+        """the days of the guarded fill from day d on, one at a time -> (the day, its sets in the order of rank, the
+        on-time sets still waiting, the tier lists and the number of sets left after it). The one loop of the fill and
+        of the search (_Trial), which stops reading when its plan meets the remembered one. masks gets, per day, the
+        full assemblies before each tier (_day)."""
+        while left and d < self.max_days:
+            m = None if masks is None else []
+            took, carry = self._day(d, taken, carry, tiers, m)
+            took.sort(key=rank.__getitem__); left -= len(took)
+            if took: tiers = [[s for s in x if not taken[s]] for x in tiers]
+            if m is not None: masks.append(m)
+            yield d, took, carry, tiers, left
+            d += 1
+        if left: raise RuntimeError(f'{left} sets could not be placed in {self.max_days} days (shortage / capacity)')
+
+    def _day(self, d, taken, carry, tiers, masks=None):
+        """one day of the guarded fill -> the sets it takes (marked in taken), the on-time sets still waiting for room.
+        carry = those of the days before; tiers = the lists of tiers 2, 3, 4 (what is left of them). masks gets the
+        assemblies that are full (bit k = ASSY[k]) before each tier is read: what the search needs to know from which
+        day a moved set can change the plan."""
+        U, ai, am, short, every = self._units[d], self._ai, self._am, self.short, self._all
+        cnt = [0] * len(U); took, wait, full = [], [], 0
+        for k, u in enumerate(U):
+            if u <= 0: full |= 1 << k
+        for s in carry + [x for x in self._bucket.get(d, ()) if not taken[x]]:          # tier 1
+            if am[s] & full or (short and not self.allowed(s, d)): wait.append(s); continue
+            for k in ai[s]:
+                cnt[k] += 1
+                if cnt[k] >= U[k]: full |= 1 << k
+            taken[s] = 1; took.append(s)
+        for tier in tiers:               # an on-time set whose latest day has come was tried above: it cannot fit now either
+            if masks is not None: masks.append(full)
+            for s in tier:
+                if full == every: break
+                if taken[s] or am[s] & full or (short and not self.allowed(s, d)): continue
                 for k in ai[s]:
                     cnt[k] += 1
                     if cnt[k] >= U[k]: full |= 1 << k
                 taken[s] = 1; took.append(s)
-                return True
-            carry = [s for s in carry + [x for x in self._bucket.get(d, ()) if not taken[x]] if not place(s)]
-            for tier in tiers:           # an on-time set whose latest day has come was tried above: it cannot fit now either
-                for s in tier:
-                    if full == every: break
-                    if not (taken[s] or am[s] & full): place(s)
-            took.sort(key=rank.__getitem__)
-            days.append(took); left -= len(took); d += 1
-            if took: tiers = first, late, rest = [[s for s in x if not taken[s]] for x in tiers]
-        while days and not days[-1]: days.pop()
-        if left: raise RuntimeError(f'{left} sets could not be placed in {self.max_days} days (shortage / capacity)')
-        return days
+        return took, wait
+
+    def day_cost(self, d, ss):
+        """what the sets ss cut on day d add to objectives(): (delivery, sets, sheets)"""
+        date = self.dates[d]; dl = 0.0; load = defaultdict(float); dues, loads = self._dues, self._loads
+        for s in ss:
+            for due in dues[s]:
+                L = late_days(due, date); dl += L + 0.1 * L * L
+            for b, x in loads[s]: load[b] += x
+        return dl, float((d + 1) * len(ss)), sum(ceil2(x) - x + BLOCK_W for x in load.values() if x > 0.004)
 
     def fill(self, order):
         """D074 / D074: each day takes the sets in priority order while every assembly of the set stays <= its day units
@@ -475,20 +502,81 @@ def _segments(P, order):
     return sorted((s for s in order if P.is_first(s)), key=lambda s: (P.okey[s], s)), [_chunks(seg[k], P.S) for k in sorted(seg)]
 
 
+class _Trial:
+    """the plan of the search's current order, remembered day by day, so that the plan of that order with ONE chunk moved
+    is worked out only from the first day the move can change to the day the two plans are the same again (a weekly
+    plan: 2 to 4 days out of 13). Same days as Problem._fill_method and, to the last digits, the same score as
+    objectives(): a day's sets are added up in the order of _fill_method's day (the sheets measure rounds a day's load,
+    and a load at k.005 sheets rounds either way with the order it was added in). tests/test_plan_methods.py checks
+    both. The order (first + late + rest) holds every set of P.S; late and rest are in class order (_segments)."""
+
+    def __init__(self, P, W, ref, first):
+        self.P, self.W, self.ref, self.first = P, W, ref, first
+        self.costs = {}                                           # (day, its sets in order) -> day_cost: most moves bring days seen before
+
+    def day_cost(self, d, took):
+        k = d, tuple(took); c = self.costs.get(k)
+        if c is None: c = self.costs[k] = self.P.day_cost(d, took)
+        return c
+
+    def base(self, late, rest):
+        """the whole plan of the order (its tier 3 and tier 4 lists) -> its weighted score"""
+        P = self.P; n = len(P.S); taken = bytearray(n); state = bytes(taken), [], [self.first, late, rest], n
+        self.rank = [0] * n                                       # the place of each set in a day of _fill_method
+        for k, s in enumerate(sorted(self.first + late + rest, key=P._cls.__getitem__)): self.rank[s] = k
+        self.places = [None, sorted(map(self.rank.__getitem__, late)), sorted(map(self.rank.__getitem__, rest))]
+        self.at, self.masks, self.cost, self.day_of = [], [], [], [0] * n       # per day: the state before it, the full
+        for d, took, *after in P._days(0, taken, *state[1:], self.rank, self.masks):    # assemblies, its cost; the day of each set
+            for s in took: self.day_of[s] = d
+            self.at.append(state); self.cost.append(self.day_cost(d, took)); state = (bytes(taken), *after)
+        self.upto = [(0.0, 0.0, 0.0)]                             # cost of the days before day d / from day d on
+        for c in self.cost: self.upto.append(tuple(x + y for x, y in zip(self.upto[-1], c)))
+        self.after = [(0.0, 0.0, 0.0)]
+        for c in reversed(self.cost): self.after.append(tuple(x + y for x, y in zip(self.after[-1], c)))
+        self.after.reverse()
+        return _weighted(self.W, self.upto[-1], self.ref)
+
+    def moved(self, sets, chunk, later, trace=None):
+        """the weighted score of the order with chunk moved inside its tier (sets = the tier's new list). The days
+        before the chunk's first day stay as they are when it moved later (it did not fit there and finds less room
+        now); when it moved earlier, also the days on which one of its assemblies was full before its tier was read.
+        From then on day by day, until the chunk is cut and the same sets are left as in the remembered plan: the rest
+        of that plan follows unchanged. trace (the test) gets the first day worked out, the days worked out and
+        whether the remembered plan was met again."""
+        P = self.P; tier = P._tier[chunk[0]]; d = first = min(self.day_of[s] for s in chunk)
+        if not later:
+            m = P._am[chunk[0]]
+            d = next((e for e in range(first) if not m & self.masks[e][tier]), first)
+        rank = self.rank[:]                                       # the tier's places, taken in its new order
+        for k, s in zip(self.places[tier], sets): rank[s] = k
+        taken, carry, tiers, left = self.at[d]
+        taken = bytearray(taken); tiers = list(tiers); tiers[tier] = [s for s in sets if not taken[s]]
+        tot = list(self.upto[d]); d0, days, met = d, [], False
+        for d, took, carry, _, _ in P._days(d, taken, carry, tiers, left, rank):
+            days.append(took)
+            for k, x in enumerate(self.day_cost(d, took)): tot[k] += x
+            if d + 1 < len(self.at) and taken == self.at[d + 1][0] and carry == self.at[d + 1][1] and all(taken[s] for s in chunk):
+                for k, x in enumerate(self.after[d + 1]): tot[k] += x
+                met = True; break
+        if trace is not None: trace[:] = d0, days, met
+        return _weighted(self.W, tot, self.ref)
+
+
 def _search_method(P, name, order, ref, preset, max_evals):
     """first-improvement insert moves of chunks inside their own group (a move across groups cannot change the plan), at
     most WINDOW places away, in a fixed order, until no move helps or max_evals plans were tried (a work budget, no
     clock) -> deterministic, the same on every machine. An order that only swaps equal sets (one order line, the same
     latest day) is a plan already tried: not filled again, not counted."""
-    W = PRESETS[preset]; fixed, segs = _segments(P, order)
+    fixed, segs = _segments(P, order); tier = [P._tier[g[0][0]] for g in segs]                  # tier 3 / tier 4 groups
     ids = {}; kind = [ids.setdefault((_kind(x), P.LF[s]), len(ids)) for s, x in enumerate(P.S)]   # equal sets: same line AND latest day
-    flat = lambda: fixed + [s for g in segs for c in g for s in c]
-    value = lambda: _weighted(W, P.objectives(P.fill(flat())), ref)
-    look = lambda: hashlib.blake2b(repr([kind[s] for g in segs for c in g for s in c]).encode(), digest_size=16).digest()
-    cur, evals, improved, seen = value(), 1, True, {look()}
+    sets = lambda t: [s for g, x in zip(segs, tier) if x == t for c in g for s in c]
+    sig = {id(c): struct.pack(f'{len(c)}I', *(kind[s] for s in c)) for g in segs for c in g}        # a chunk's kinds, packed once
+    look = lambda: hashlib.blake2b(b''.join(sig[id(c)] for g in segs for c in g), digest_size=16).digest()
+    plan = _Trial(P, PRESETS[preset], ref, fixed)
+    cur, evals, improved, seen = plan.base(sets(1), sets(2)), 1, True, {look()}
     while improved and evals < max_evals:
         improved = False
-        for g in segs:
+        for g, t in zip(segs, tier):
             for i in range(len(g)):
                 c = g.pop(i); moved = False
                 for j in range(max(0, i - WINDOW), min(len(g), i + WINDOW) + 1):
@@ -496,11 +584,12 @@ def _search_method(P, name, order, ref, preset, max_evals):
                     if evals >= max_evals: break
                     g.insert(j, c); k = look()
                     if k not in seen:
-                        seen.add(k); v = value(); evals += 1
-                        if v < cur - 1e-9: cur, improved, moved = v, True, True; break
+                        seen.add(k); evals += 1
+                        if plan.moved(sets(t), c, j > i) < cur - 1e-9:
+                            cur, improved, moved = plan.base(sets(1), sets(2)), True, True; break
                     g.pop(j)
                 if not moved: g.insert(i, c)
-    return dict(name=f'{name} / {preset}', order=flat(), evals=evals)
+    return dict(name=f'{name} / {preset}', order=fixed + sets(1) + sets(2), evals=evals)
 
 
 def _optimise_method(P, ref, log, workers, max_evals):
