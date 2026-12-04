@@ -148,6 +148,14 @@ def open_rows(conn, exclude_plan=None):
     return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
 
 
+def done_rows(conn, exclude_plan=None):
+    """D120: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
+    line down to 0 (cut after the workbook was issued) and never adds them as backlog"""
+    q = ("SELECT plan_id, model, so, mo, assy, due, 0 AS open_units FROM open_demand WHERE status='closed' AND IFNULL(cut_source, '')!='workbook' "
+         "AND actual_at IS NOT NULL" + (' AND plan_id!=?' if exclude_plan else '') + ' ORDER BY plan_id, model, so, mo, assy')
+    return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
+
+
 def pending_actuals(conn, exclude_plan=None):
     """accepted plans whose actual cuts are not entered yet -> [{plan_id, source_plan, rows, units}]"""
     q = ("SELECT plan_id, MIN(source_plan) AS source_plan, COUNT(*) AS rows, SUM(planned_units) AS units FROM open_demand "
@@ -273,7 +281,7 @@ def write_input(conn, folder, exclude_plan=None):
                              ', '.join(w['plan_id'] for w in wait) + ' first (Plans -> the plan -> Actual cuts): its open units are the '
                              "next plan's backlog")
     rows = [dict(model=b['model'], so=b['so'], mo=b['mo'], assy=b['assy'], open_units=b['open_units'], source='backlog',
-                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in open_rows(conn, exclude_plan)]
+                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in open_rows(conn, exclude_plan) + done_rows(conn, exclude_plan)]
     write_csv(rows, os.path.join(folder, 'backlog_in.csv'))
     # pieces already cut ahead for those units: the engine subtracts them (engine thread 03-12)
     keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in open_rows(conn, exclude_plan)}

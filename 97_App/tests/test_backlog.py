@@ -177,6 +177,19 @@ class Backlog(unittest.TestCase):
         self.assertEqual((info['conflicts'], info['balance_trimmed']), (1, 0))
         self.assertEqual([o['open'] for o in orders], [{'CF': 2}])
 
+    def test_balance_of_a_fully_cut_line_is_cut_to_zero(self):
+        # D120 (code-review): every unit cut after the file was issued -> the app's row is closed; the balance is cut to 0
+        import datetime as dt, open_demand as OD
+        backlog.record_plan(self.c, 'P1', self.d)
+        backlog.set_actuals(self.c, 'P1', self.cuts(CF=0, TN=1))                       # M1 TN 3 open, TC closed; M2 CF 3 open
+        d2 = tempfile.mkdtemp(); backlog.write_input(self.c, d2)
+        wbk = [dict(model='M1', so='S1', mo='MO1', open={'TN': 3, 'TC': 3}, due_given=dt.date(2026, 12, 12), kind='balance wk49', src='weekly plan', row=1),
+               dict(model='M1', so='S1', mo='MO1', open={'TC': 9}, due_given=dt.date(2026, 12, 12), kind='day', src='weekly plan', row=1)]
+        orders, _, info = OD.backlog(d2, wbk, dt.date(2026, 12, 12))
+        self.assertEqual((info['conflicts'], info['balance_trimmed'], info['balance_trimmed_units']['TC']), (0, 1, 3))
+        self.assertEqual([(o['kind'], o['open']) for o in orders], [('backlog P1', {'CF': 3}), ('balance wk49', {'TN': 3}), ('day', {'TC': 9})])
+        self.assertEqual([(r['plan_id'], r['assy'], r['app_open']) for r in backlog.balance_trimmed(d2)], [('P1', 'TC', '0')])
+
 
 if __name__ == '__main__':
     unittest.main()
