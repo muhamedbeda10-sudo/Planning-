@@ -15,11 +15,12 @@
 #     count as listed). Listed with different units -> backlog_conflicts.csv, the WORKBOOK value is used; equal -> no
 #     duplicate, nothing written. D119: when the workbook gives that assembly a BALANCE (kind 'balance wkNN', D069), the
 #     backlog is compared with the balance only: the same row's new-week day quantities are new demand, not unfinished units.
-#     D120: a balance LARGER than the backlog's open units (units cut after the workbook was issued) -> the plan takes the
-#     smaller: the balance orders are cut down to the backlog's units (the newest balance order first; 0 when the app saw
-#     the line fully cut) and the line goes to balance_trimmed.csv; its backlog rows count as listed (closed 'workbook'
-#     after release). TN and TC are cut down each by its own units (a unit's TC may be cut while its TN is not). A balance smaller than the
-#     backlog stays a conflict (rule above: the workbook value, the smaller, is used; Beda chooses).
+#     D120: a balance LARGER than the backlog's open units (all its rows; units cut after the workbook was issued) -> the
+#     plan takes the smaller: the balance orders are cut down to the backlog's units (the workbook's last balance order
+#     first; 0 for a line the latest plan's actual cuts closed) and the line goes to balance_trimmed.csv; its backlog rows
+#     count as listed (closed 'workbook' after release). TN and TC are each cut down by their own units (a unit's TC may be
+#     cut while its TN is not). A balance smaller than the backlog stays a conflict (above: the workbook value, the
+#     smaller, is used; Beda chooses).
 #   2 one backlog order per (kind, model, SO, MO): its assemblies are cut as sets, TN + TC paired (D074); it is placed
 #     before the week's own demand (D069 / D075 class 0), oldest due first; its kind stays in demand_all.csv.
 #   3 backlog_pieces_in.csv -> _run/plan/cut_ahead.json: plan.py takes the pieces off those units' first day
@@ -56,18 +57,18 @@ def _write(path, cols, rows):
         w = csv.DictWriter(f, cols, lineterminator='\n'); w.writeheader(); w.writerows(rows)
 
 
-def _trim(orders, cut):
-    """D120: take cut[k] units off the balance orders of k, the newest (last) balance order first. New dicts for the
+def _trim(orders, excess):
+    """D120: take excess[k] units off the balance orders of k, the workbook's last balance order first. New dicts for the
     orders it changes: the caller's list stays as it was (verify_plan builds both backlog variants from one list)."""
     out = list(orders)
     for i in range(len(out) - 1, -1, -1):
         o = out[i]
         if not str(o.get('kind') or '').startswith('balance'): continue
         for a in list(o['open']):
-            k = (o['model'], o['so'], str(o.get('mo') or ''), a); x = min(cut.get(k, 0), o['open'][a])
+            k = (o['model'], o['so'], str(o.get('mo') or ''), a); x = min(excess.get(k, 0), o['open'][a])
             if x <= 0: continue
             if out[i] is o: o = out[i] = dict(o, open=dict(o['open']))
-            o['open'][a] -= x; cut[k] -= x
+            o['open'][a] -= x; excess[k] -= x
             if not o['open'][a]: del o['open'][a]
     return [o for o in out if o['open']]
 
@@ -88,16 +89,16 @@ def backlog(here, orders, start):
         app[k] += max(0, int(float(r.get('open_units') or 0)))
         pid = _pid(r)
         if pid not in plans[k]: plans[k].append(pid)
-    cut = {k: bal[k] - n for k, n in app.items() if bal[k] > n}
+    excess = {k: bal[k] - n for k, n in app.items() if bal[k] > n}
     trims = [dict(plan_id=' '.join(plans[k]), model=k[0], so=k[1], mo=k[2], assy=k[3], file_balance=bal[k], app_open=app[k], used=app[k],
-                  note='balance larger than the open units (cut after the workbook was issued): the smaller used') for k in cut]
+                  note='balance larger than the open units (cut after the workbook was issued): the smaller used') for k in excess]
     add, conflicts, same = {}, [], 0
     for r in B:
         k = (r['model'], r['so'], r['mo'], r['assy']); n = int(float(r.get('open_units') or 0))
         if r['assy'] not in ASSY or n <= 0: continue
         if k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair):
             w = bal.get(k, wb.get(k, 0))        # D119: the workbook's unfinished units are its balance
-            if w != n and k not in cut:         # D120: a balance cut down to the app's units is no conflict
+            if w != n and k not in excess:         # D120: a balance cut down to the app's units is no conflict
                 conflicts.append(dict(plan_id=_pid(r), model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=w,
                                       note='workbook units used for this build; stays open in the app until Beda chooses'))
             else: same += 1
@@ -110,7 +111,7 @@ def backlog(here, orders, start):
         if d and d < o['due_given']: o['due_given'] = d
     _write(os.path.join(here, 'backlog_conflicts.csv'), CONFLICT_COLS, conflicts)
     _write(os.path.join(here, 'balance_trimmed.csv'), TRIM_COLS, trims)
-    if cut: orders = _trim(orders, cut)
+    if excess: orders = _trim(orders, excess)
     bo = list(add.values())                 # file order = oldest plan first (app), kept
     live = {(o['model'], o['so'], o['mo'], a) for o in bo for a in o['open']}
     cut_ahead = []

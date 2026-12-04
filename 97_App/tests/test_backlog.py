@@ -190,6 +190,15 @@ class Backlog(unittest.TestCase):
         self.assertEqual([(o['kind'], o['open']) for o in orders], [('backlog P1', {'CF': 3}), ('balance wk49', {'TN': 3}), ('day', {'TC': 9})])
         self.assertEqual([(r['plan_id'], r['assy'], r['app_open']) for r in backlog.balance_trimmed(d2)], [('P1', 'TC', '0')])
 
+    def test_fully_cut_lines_only_of_the_latest_plan(self):
+        # D120 (spec review): a line closed in an OLDER plan does not cut a new balance to 0, only the latest plan's lines
+        backlog.record_plan(self.c, 'P1', self.d)
+        backlog.set_actuals(self.c, 'P1', self.cuts())                                 # P1 all cut (TN, TC, CF closed)
+        _w(os.path.join(self.d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\nM3,S3,MO3,CF,2,weekly plan,2026-12-12,new\n')
+        backlog.record_plan(self.c, 'P2', self.d)
+        backlog.set_actuals(self.c, 'P2', [dict(model='M3', so='S3', mo='MO3', assy='CF', cut=2)])
+        self.assertEqual([(r['plan_id'], r['model'], r['assy']) for r in backlog.done_rows(self.c)], [('P2', 'M3', 'CF')])
+
 
 if __name__ == '__main__':
     unittest.main()

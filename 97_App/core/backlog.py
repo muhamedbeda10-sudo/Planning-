@@ -150,10 +150,16 @@ def open_rows(conn, exclude_plan=None):
 
 def done_rows(conn, exclude_plan=None):
     """D120: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
-    line down to 0 (cut after the workbook was issued) and never adds them as backlog"""
-    q = ("SELECT plan_id, model, so, mo, assy, due, 0 AS open_units FROM open_demand WHERE status='closed' AND IFNULL(cut_source, '')!='workbook' "
-         "AND actual_at IS NOT NULL" + (' AND plan_id!=?' if exclude_plan else '') + ' ORDER BY plan_id, model, so, mo, assy')
-    return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
+    line down to 0 (cut after the workbook was issued) and never adds them as backlog. Only the LATEST plan's lines (the
+    plan whose actual cuts were entered last, the week the new workbook's balances come from): a line closed weeks ago
+    says nothing about a balance the new workbook gives it (spec review: it could zero real demand)."""
+    ex = (' AND plan_id!=?' if exclude_plan else ''); args = (exclude_plan,) if exclude_plan else ()
+    last = conn.execute('SELECT plan_id FROM open_demand WHERE actual_at IS NOT NULL' + ex + ' ORDER BY actual_at DESC, plan_id DESC LIMIT 1', args).fetchone()
+    if last is None:
+        return []
+    q = ("SELECT plan_id, model, so, mo, assy, due, 0 AS open_units FROM open_demand WHERE plan_id=? AND status='closed' "
+         "AND IFNULL(cut_source, '')!='workbook' AND actual_at IS NOT NULL ORDER BY model, so, mo, assy")
+    return [dict(r) for r in conn.execute(q, (last[0],))]
 
 
 def pending_actuals(conn, exclude_plan=None):
