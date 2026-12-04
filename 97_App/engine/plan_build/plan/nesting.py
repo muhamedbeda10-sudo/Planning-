@@ -8,7 +8,7 @@
 #     into the free space of their block's sheets (R2).
 # - Deterministic: same inputs -> same placements (no random, every sort has a full tie-break). fingerprint() hashes it.
 import clroot as _CLR  # D059 portable paths
-import os, re, math, json, hashlib, collections, copy
+import os, re, math, json, hashlib, collections, copy, pickle, inspect
 import pandas as pd
 import nest_engine as ne
 import shapely
@@ -151,6 +151,7 @@ class Library:
         S = self.S.copy(); S['fam'] = S.model.astype(str).str[:5]; S['n'] = S.part_name.map(norm)
         S['a'] = S[['bbox_L_mm', 'bbox_W_mm']].max(axis=1); S['b'] = S[['bbox_L_mm', 'bbox_W_mm']].min(axis=1)
         self.S = S.sort_values(['part_key', 'thk_mm']).reset_index(drop=True)
+        self._shapes = {}
 
     def okey(self, row):
         k = row.part_key
@@ -168,8 +169,18 @@ class Library:
         return U_DEFAULT, 'default 85% (no learned nests, Low)'
 
     def shape(self, r, g):
-        """-> dict(L, W, area, outline_key, conf, src). L x W = drawing size when the plan has it."""
+        """-> dict(L, W, area, outline_key, conf, src). L x W = drawing size when the plan has it. Looked up once per part of
+        this library (D115): the same part of another MO, day or pass (prefetch, nest, pull-ahead) reads the first answer."""
         sized = not (pd.isna(r.L) or pd.isna(r.W) or r.L <= 0 or r.W <= 0)
+        if sized: k = (r.model, r.part, float(r.L), float(r.W), float(r.thk), g)
+        else:                                       # no drawing size: the area comes from the row (pc_area, or its sheets)
+            pa = getattr(r, 'pc_area', None)
+            k = (r.model, r.part, float(r.thk), g) + ((float(pa),) if pa is not None and not pd.isna(pa) else
+                                                      (float(r.sheets), str(r['size'] if isinstance(r, pd.Series) else r.size), int(r.qty)))
+        if k not in self._shapes: self._shapes[k] = self._shape(r, g, sized)
+        return dict(self._shapes[k])
+
+    def _shape(self, r, g, sized):
         S = self.S
         cands = []
         if sized:
@@ -223,6 +234,15 @@ class Library:
                 pa = float(r.sheets) * sw * sh * U_DEFAULT / max(r.qty, 1)
             area, conf, src = float(pa), 'Low', 'size not on drawing: area from plan sheets, drawn 2:1'
         W_ = max(20, int(round(math.sqrt(area / 2)))); return dict(L=2 * W_, W=W_, area=area, outline=None, conf=conf, src=src)
+
+
+_LIB = []
+
+
+def library():
+    """the Library of this process, read once: the release check builds twice and shares the part shapes looked up (D115)."""
+    if not _LIB: _LIB.append(Library())
+    return _LIB[0]
 
 
 def expected_sheets(parts, SW, SH, U):
@@ -460,7 +480,38 @@ def _cfg(edge):
     c = _c.copy(_NSCFG); c.edge = edge; return c
 
 
+_RECTS = {}                      # D115: rectangle nests of this process by content key -> pickled sheets
+RECT_DISK = os.environ.get('NEST_CACHE') if os.environ.get('NEST_RECT_CACHE', '1') != '0' else None   # also in the shared cache (D082)
+
+
+def _rect_key(R, SW, SH):
+    """content key of a rectangle nest: all _rect_solve reads (rows in order, sheet, gap, edge) + the code that nests."""
+    if 'code' not in _RECTS:
+        _RECTS['code'] = hashlib.sha256((inspect.getsource(ne) + inspect.getsource(_rect_solve)).encode()).hexdigest()
+    rows = list(zip(R.rid.astype(int).tolist(), R.model.astype(str).tolist(), R.L.astype(float).tolist(), R.W.astype(float).tolist(),
+                    R.qty.astype(int).tolist(), R.units.astype(int).tolist(), R.filler.astype(bool).tolist()))
+    return hashlib.sha256(repr((rows, SW, SH, float(ne.GAP), float(ne.MARGIN), _RECTS['code'])).encode()).hexdigest()[:24]
+
+
 def _rect(R, SW, SH):
+    """Rectangle nest of the rows, solved once per content (D115): the build asks for the same rows again and again (prefetch,
+    block nest, repeat layouts, pull-ahead cost tests) and the release check re-runs the build; the rectangle engine is a pure
+    function of the key, so the answer is kept in the process and, with a shared NEST_CACHE (D082), on disk like the
+    true-shape nests. Every call gets its own copy of the sheets (callers add pieces to them). NEST_RECT_CACHE=0: no disk."""
+    if not len(R): return _rect_solve(R, SW, SH)
+    k = _rect_key(R, SW, SH); raw = _RECTS.get(k)
+    f = os.path.join(RECT_DISK, f'rect_{k}.pkl') if RECT_DISK else None
+    if raw is None and f and os.path.exists(f):
+        raw = _RECTS[k] = open(f, 'rb').read()
+    if raw is None:
+        raw = _RECTS[k] = pickle.dumps(_rect_solve(R, SW, SH), protocol=4)
+        if f:
+            os.makedirs(RECT_DISK, exist_ok=True); tmp = f + f'.{os.getpid()}.tmp'
+            open(tmp, 'wb').write(raw); os.replace(tmp, f)             # atomic, as nest_sparrow_adapter
+    return pickle.loads(raw)
+
+
+def _rect_solve(R, SW, SH):
     """Rectangle engine (MaxRects): kits by model, part units loose, fillers last; all-mixed kept if fewer sheets."""
     whole = (~R.filler) & (R.units > 0) & (R.qty % R.units.clip(lower=1) == 0)
     kits = [([(int(x.rid), x.L, x.W, x.qty // x.units) for x in gm.itertuples()], int(u))
@@ -690,7 +741,7 @@ def build(L, pull=False):
     D068: a pull-ahead row carries 0 units (the unit stays on its scheduled day) and units_src = the units of its source row;
     source rows left with 0 pcs are dropped as before. day_units() counts a unit on its scheduled day from its own rows and,
     where all its pieces were pulled ahead, from the pull rows' units_src (unit cards = day tables = schedule, item 6)."""
-    lib = Library(); days = list(dict.fromkeys(L.day)); STD = _std_parts()
+    lib = library(); days = list(dict.fromkeys(L.day)); STD = _std_parts()
     _FIRST_DAY[0] = days[0] if days else ''
     W = L.copy().reset_index(drop=True); W['pull_from'] = ''; W['rid'] = range(len(W)); nxt = len(W); W['units_src'] = 0
     W['pc_area'] = [float(r.sheets) * int(r.size.split('x')[0]) * int(r.size.split('x')[1]) * U_DEFAULT / max(int(r.qty), 1) for r in W.itertuples()]
