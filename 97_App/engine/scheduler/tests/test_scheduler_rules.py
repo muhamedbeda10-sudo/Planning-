@@ -138,13 +138,17 @@ def backlog_files():
     backlog_pieces_in.csv -> cut_ahead only for backlog units actually added."""
     import csv, tempfile, open_demand as OD
     wbk = [dict(model='M1', so='S1', mo='MO1', open={'TN': 6}, due_given=D0, kind='day', src='weekly', row=1),
-           dict(model='M2', so='S2', mo='MO2', open={'CF': 10, 'CB': 10}, due_given=D0, kind='day', src='weekly', row=2)]
+           dict(model='M2', so='S2', mo='MO2', open={'CF': 10, 'CB': 10}, due_given=D0, kind='day', src='weekly', row=2),
+           # D119: one row with the last week's balance AND new-week days: the backlog is compared with the balance only
+           dict(model='M3', so='S3', mo='MO3', open={'CF': 5}, due_given=D0, kind='balance wk48', src='weekly', row=3),
+           dict(model='M3', so='S3', mo='MO3', open={'CF': 8}, due_given=D0, kind='day', src='weekly', row=3)]
     rows = [('M7', 'S7', 'MO7', 'CF', 4, '2026-11-20', 'backlog P47'), ('M7', 'S7', 'MO7', 'TN', 4, '2026-11-25', 'backlog P47'),
             ('M7', 'S7', 'MO7', 'TC', 4, '', 'backlog P47'),
             ('M2', 'S2', 'MO2', 'CF', 10, '', 'backlog P47'),      # listed, same units -> nothing
             ('M2', 'S2', 'MO2', 'CB', 7, '', 'backlog P48'),       # listed, different -> conflict, workbook used
             ('M1', 'S1', 'MO1', 'TC', 6, '', 'backlog P48'),       # pair: the workbook lists the line's TN -> counts as listed
-            ('M8', 'S8', 'MO8', 'CB', 3, '', 'backlog P48')]
+            ('M8', 'S8', 'MO8', 'CB', 3, '', 'backlog P48'),
+            ('M3', 'S3', 'MO3', 'CF', 5, '', 'backlog P48')]      # = the workbook's balance (not 5 + 8) -> nothing
     with tempfile.TemporaryDirectory() as t:
         with open(os.path.join(t, 'backlog_in.csv'), 'w', newline='', encoding='utf-8') as f:
             w = csv.writer(f); w.writerow(['model', 'so', 'mo', 'assy', 'open_units', 'source', 'due', 'kind'])
@@ -159,7 +163,7 @@ def backlog_files():
                                                                     ('backlog P48', 'M8', {'CB': 3})], added
     assert added[0]['due_given'] == dt.date(2026, 11, 20) and added[1]['due_given'] == D0
     assert orders[len(added):] == wbk                           # the week's own demand unchanged, after the backlog
-    assert info['listed_in_workbook_same'] == 1 and info['conflicts'] == 2 and info['added_units'] == {'CF': 4, 'TC': 4, 'TN': 4, 'CB': 3}, info
+    assert info['listed_in_workbook_same'] == 2 and info['conflicts'] == 2 and info['added_units'] == {'CF': 4, 'TC': 4, 'TN': 4, 'CB': 3}, info
     assert list(conf[0]) == ['plan_id', 'model', 'so', 'mo', 'assy', 'backlog_units', 'workbook_units', 'note'], conf
     assert {(c['plan_id'], c['model'], c['assy'], c['backlog_units'], c['workbook_units']) for c in conf} == {
         ('P48', 'M2', 'CB', '7', '10'), ('P48', 'M1', 'TC', '6', '0')}, conf

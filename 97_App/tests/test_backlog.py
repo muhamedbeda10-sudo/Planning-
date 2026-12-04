@@ -1,6 +1,7 @@
 """core/backlog.py: rolling carry-over on a synthetic plan folder (in-memory database)."""
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'scheduler'))      # open_demand (D119 test)
 from core import backlog, db
 
 
@@ -120,6 +121,28 @@ class Backlog(unittest.TestCase):
         self.assertEqual(row[0], 'open'); self.assertIn('conflict', row[1])
         backlog.resolve(self.c, 'P1', 'M2', 'S2', 'MO2', 'CF', 'workbook')
         self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'closed')
+
+    def test_balance_and_new_days_counted_once(self):
+        # D119 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week
+        # days. The remainder is the balance; the old row is closed by the new plan, never carried again on top of it.
+        import datetime as dt, open_demand as OD
+        backlog.record_plan(self.c, 'P1', self.d)
+        backlog.set_actuals(self.c, 'P1', self.cuts(TN=1, TC=1))                     # M1: 3 TN + 3 TC open; M2 CF 2 open
+        d2 = tempfile.mkdtemp(); backlog.write_input(self.c, d2)
+        wbk = [dict(model='M1', so='S1', mo='MO1', open={'TN': 3, 'TC': 3}, due_given=dt.date(2026, 12, 12), kind='balance wk49', src='weekly plan', row=1),
+               dict(model='M1', so='S1', mo='MO1', open={'TN': 9, 'TC': 9}, due_given=dt.date(2026, 12, 12), kind='day', src='weekly plan', row=1)]
+        orders, _, info = OD.backlog(d2, wbk, dt.date(2026, 12, 12))
+        self.assertEqual(info['conflicts'], 0)
+        self.assertEqual([(o['kind'], o['open']) for o in orders], [('backlog P1', {'CF': 2}), ('balance wk49', {'TN': 3, 'TC': 3}), ('day', {'TN': 9, 'TC': 9})])
+        _w(os.path.join(d2, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\n' + ''.join(
+            f"{o['model']},{o['so']},{o['mo']},{a},{n},{o['src']},,{o['kind']}\n" for o in orders for a, n in o['open'].items()))
+        r = backlog.after_release(self.c, 'P2', d2)
+        self.assertEqual((r['workbook'], r['carried'], r['conflicts']), (2, 1, 0))
+        backlog.set_actuals(self.c, 'P2', [dict(model=m, so=s, mo=mo, assy=a, cut=0) for m, s, mo, a in
+                                           self.c.execute("SELECT model, so, mo, assy FROM open_demand WHERE plan_id='P2'").fetchall()])
+        self.assertEqual(sorted((b['plan_id'], b['assy'], b['open_units']) for b in backlog.open_rows(self.c)),
+                         [('P2', 'CF', 2), ('P2', 'TC', 12), ('P2', 'TN', 12)])      # 3 + 9 once, nothing left on P1
+
 
 if __name__ == '__main__':
     unittest.main()
