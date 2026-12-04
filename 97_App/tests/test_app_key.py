@@ -1,6 +1,6 @@
 """Audit H1 (03-12): with Production Control connected (PLANNING_SHARED_KEY set) the planner answers only calls that
 carry the key; Production Control's sign-in in front adds it. /api/ping and /api/busy stay open (start/stop scripts)."""
-import json, os, sys, threading, unittest, urllib.error, urllib.request
+import json, os, sys, threading, unittest, unittest.mock, urllib.error, urllib.request
 from http.server import ThreadingHTTPServer
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
@@ -36,6 +36,7 @@ class KeyTest(unittest.TestCase):
             with opener.open(req, timeout=10) as r:
                 return r.status
         except urllib.error.HTTPError as e:
+            self.location = e.headers.get('Location')
             return e.code
 
     def test_locked_without_key(self):
@@ -46,8 +47,15 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(self.call('/plans/', redirect=False), 302)   # a screen: sent to the same screen through PC
 
     def test_open_with_key(self):
-        os.environ['PLANNING_SHARED_KEY'] = 'k' * 24
+        os.environ['PLANNING_SHARED_KEY'] = 'k' * 24 + '\n'          # an env file's newline: read trimmed, as PC does
         self.assertNotEqual(self.call('/api/plans', key='k' * 24), 401)
+        self.assertEqual(self.call('/api/plans', key='k' * 23 + 'é'), 401)  # not ASCII: refused, not a dropped call
+
+    def test_screen_goes_to_the_public_address(self):
+        os.environ['PLANNING_SHARED_KEY'] = 'k' * 24
+        with unittest.mock.patch.dict(os.environ, {'ATC_PUBLIC_URL': 'https://atc.example.test', 'ATC_APP_URL': 'http://pc:3000'}):
+            self.assertEqual(self.call('/plans/?x=1', redirect=False), 302)
+        self.assertEqual(self.location, 'https://atc.example.test/planning/plans/?x=1')
 
     def test_ping_and_busy_open(self):
         os.environ['PLANNING_SHARED_KEY'] = 'k' * 24

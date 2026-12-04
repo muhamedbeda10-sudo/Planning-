@@ -75,7 +75,8 @@ screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PAT
 ### Connection to Production-Control (D085-D088)
 
 Set the same secret on both apps: `PLANNING_SHARED_KEY` (sent as `X-Planning-Key`), and on the planner `ATC_APP_URL`
-(default `http://127.0.0.1:3000`). Then Production-Control is the one source of:
+(default `http://127.0.0.1:3000`; `ATC_PUBLIC_URL` = where a browser reaches it, when not the same address: a screen
+opened on the planner's own port is sent there). Then Production-Control is the one source of:
 - machines: `GET /api/planning/machines` (Plant setup; `planCode` = library `machine_id`; `machines.csv` keeps the capacity),
 - the week's plan: `GET /api/planning/weekly-plan` (New plan → "Take the weekly plan from Production Control"),
 - actual cuts (D125): the planner reads them live, `GET /api/planning/actuals?path=<plan Excel>` (the plan's complete

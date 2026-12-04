@@ -25,7 +25,12 @@ def base_url():
 
 
 def key():
-    return os.environ.get('PLANNING_SHARED_KEY') or ''
+    return (os.environ.get('PLANNING_SHARED_KEY') or '').strip()      # as Production Control reads it (trimmed)
+
+
+def public_url():
+    """where a person's browser reaches Production Control (ATC_PUBLIC_URL; else ATC_APP_URL, the same machine)"""
+    return (os.environ.get('ATC_PUBLIC_URL') or base_url()).rstrip('/')
 
 
 def configured():
@@ -35,7 +40,7 @@ def configured():
 def key_ok(given):
     """a call from the main app carries the same shared key (constant-time compare); no key set = nobody matches"""
     k = key()
-    return bool(k) and bool(given) and hmac.compare_digest(str(given), k)
+    return bool(k) and bool(given) and hmac.compare_digest(str(given).strip().encode('utf-8'), k.encode('utf-8'))
 
 
 def status():

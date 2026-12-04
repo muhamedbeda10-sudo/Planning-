@@ -185,7 +185,7 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if self.command in ('GET', 'HEAD') and not u.path.startswith('/api/'):
             # a screen opened on the planner's own port (Start_App, a bookmark): the same screen through Production Control
-            where = main_app.base_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
+            where = main_app.public_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
             self._send(302, b'', 'text/plain', {'Location': where})
             return True
         self._send(401, dict(error='Planning opens through Production Control (sign in there)'))
@@ -258,7 +258,8 @@ class H(BaseHTTPRequestHandler):
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
-                return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=True))
+                # live=1 (the Actual cuts screen) reads the machines first; Production Control's own checks read only
+                return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=q.get('live') == '1'))
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
                 live_error = runner.pull_actuals_quietly(CFG)       # spec #124: the machines' records, read now
