@@ -245,7 +245,7 @@ def run(folder, methods, priorities, workers, demand_file=None):
                     _, again = solve(P, orders, need, start, rate, m, pr, workers)
                     done[m] = (Pr, days, again, sec)
                 except (Exception, SystemExit) as e:          # one schedule that cannot be made is a FAIL row
-                    rows.append(dict(key, days=0, late_sets=0, seconds=0, checks={c: 'FAIL' for c in CHECKS},
+                    rows.append(dict(key, days=0, late_sets=0, seconds=0, measures={}, checks={c: 'FAIL' for c in CHECKS},
                                      problems={'solve': [f'{e.__class__.__name__}: {e}']}))
             peers = {m: dict(obj=Pr.objectives(days), pieces=pieces(Pr, days)) for m, (Pr, days, _, _) in done.items()}
             for m, (Pr, days, again, sec) in done.items():
@@ -254,16 +254,18 @@ def run(folder, methods, priorities, workers, demand_file=None):
                            determ=[] if again == days else ['two runs gave different schedules'],
                            ranges=c_ranges(Pr, days, orders), method=c_method(Pr, days, peers))
                 rows.append(dict(plan=plan, backlog=bl, method=m, priority=pr, days=len(days), late_sets=len(late_sets(Pr, days)),
-                                 seconds=round(sec, 1), checks={c: status(v) for c, v in res.items()},
+                                 seconds=round(sec, 1), measures=dict(zip(('delivery', 'sets', 'sheets'), (round(x, 2) for x in peers[m]['obj']))),
+                                 checks={c: status(v) for c, v in res.items()},
                                  problems={c: v for c, v in res.items() if v}))
     return rows
 
 
 def table(rows):
-    head = ['plan', 'backlog', 'method', 'priority', 'days', 'late', 's'] + list(CHECKS)
+    head = ['plan', 'backlog', 'method', 'priority', 'days', 'late', 's', 'sets', 'sheets'] + list(CHECKS)
     lines = [' | '.join(head), ' | '.join('---' for _ in head)]
     for r in rows:
-        lines.append(' | '.join([r['plan'][-30:], r['backlog'], r['method'], r['priority'], str(r['days']), str(r['late_sets']), str(r['seconds'])]
+        lines.append(' | '.join([r['plan'][-30:], r['backlog'], r['method'], r['priority'], str(r['days']), str(r['late_sets']), str(r['seconds']),
+                                 str(r['measures'].get('sets', '-')), str(r['measures'].get('sheets', '-'))]
                                 + [r['checks'][c] for c in CHECKS]))
     for r in rows:
         for c, v in r['problems'].items():

@@ -2,14 +2,15 @@
 # Keeps Summary, Units Summary, the chosen day sheet, its nesting tabs and the hidden data sheets; removes the other day
 # sheets, their nesting tabs and their rows on the Nesting index / Remnants sheets. Excel (COM) does the edit and recalculates.
 # Usage: python make_day.py <full plan.xlsx> <day sheet name, e.g. "03-Dec Thu"> <output.xlsx>
-# D078: on macOS / Linux (no Excel COM) openpyxl does the same edit and LibreOffice recalculates (office.py).
+# D078: on macOS / Linux (no Excel COM) openpyxl does the same edit and LibreOffice recalculates (office.py); so does
+# Windows when LibreOffice is the back end (laptop 04-12: this started a hidden Excel although the builds used LibreOffice).
 import os, sys, shutil, json
 src, day, out = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3])
 pre = day[:3]                                    # nesting tab names start with the day's first 3 characters
 shutil.copy(src, out)
 sys.path.insert(0, os.path.join(os.environ.get('ATC_ENGINE') or os.path.join(os.path.dirname(__file__), '..'), 'plan_build', 'plan'))
 import office, tempfile                          # noqa: E402
-if os.name != 'nt':
+if os.name != 'nt' or office.backend() == 'soffice':
     import openpyxl
     wb = openpyxl.load_workbook(out)
     names = wb.sheetnames
@@ -26,7 +27,8 @@ if os.name != 'nt':
             if isinstance(v, str) and v.endswith('-2026') and v != lab: ws.delete_rows(r)
     wb.save(out)
     if office.soffice():
-        tmp = tempfile.mkdtemp(); office.recalc([out], tmp); shutil.copy(os.path.join(tmp, os.path.basename(out)), out)
+        with tempfile.TemporaryDirectory() as tmp:
+            office.recalc([out], tmp); shutil.copy(os.path.join(tmp, os.path.basename(out)), out)
     print('saved', out); sys.exit(0)
 xl = office.excel()          # retry once after a killed build, else a clear message (laptop test 03-12)
 try:
