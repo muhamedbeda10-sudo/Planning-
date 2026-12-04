@@ -290,13 +290,21 @@ class PendingActuals(ValueError):
     pass
 
 
+def _plan_csv(folder, name):
+    p = os.path.join(folder, name)
+    return read_csv(p)[1] if os.path.exists(p) else []
+
+
 def conflicts(folder):
     """backlog_conflicts.csv the engine writes when the workbook and the backlog give different units for one
     SO/MO/assembly (the build used the workbook value). Shown to Beda; never settled silently."""
-    p = os.path.join(folder, 'backlog_conflicts.csv')
-    if not os.path.exists(p):
-        return []
-    return read_csv(p)[1]
+    return _plan_csv(folder, 'backlog_conflicts.csv')
+
+
+def balance_trimmed(folder):
+    """D120: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
+    after the workbook was issued): the build used the smaller. Shown to Beda for information; nothing to choose."""
+    return _plan_csv(folder, 'balance_trimmed.csv')
 
 
 def _conflict_keys(folder):

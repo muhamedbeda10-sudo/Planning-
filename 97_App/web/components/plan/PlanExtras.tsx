@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Check, GitCompareArrows, Hourglass, Loader2, Shapes } from "lucide-react";
-import { api, type BacklogConflict, type NestMethod, type NestValues } from "@/lib/api";
+import { BadgeCheck, Check, GitCompareArrows, Hourglass, Info, Loader2, Shapes } from "lucide-react";
+import { api, type BacklogConflict, type BalanceTrimmed, type NestMethod, type NestValues } from "@/lib/api";
 import { NEST_METHODS } from "@/components/planner/Methods";
 import { useApi } from "@/lib/useApi";
 import { Badge } from "@/components/Badge";
@@ -122,6 +122,47 @@ export function AcceptPlan({ path, releaseOk, cutsHere = true, onAccepted }: {
         </Modal>
       )}
     </>
+  );
+}
+
+/** D120: balances of the next week's file larger than the app's open units (cut after the file was issued): the build
+ *  planned the smaller. Information only, nothing to choose. */
+export function BalanceTrimmedTable({ path }: { path: string }) {
+  const t = useApi(`blt:${path}`, () => api.balanceTrimmed(path));
+  if (t.error || !t.data || t.data.length === 0) return null;
+  return (
+    <section className="section-card" aria-labelledby="blt-h">
+      <header className="sc-head">
+        <h2 id="blt-h" className="sc-title"><Info size={13} className="inline -mt-0.5 me-1" aria-hidden />Balances cut down · {t.data.length}</h2>
+        <p className="sc-desc">The weekly workbook&apos;s balance was larger than the units still open (cut after the workbook was issued). The build planned the smaller.</p>
+      </header>
+      <div className="sc-body">
+        <div className="dt" dir="ltr" data-dense style={{ maxHeight: "300px" }}>
+          <table aria-label="Balances cut down">
+            <thead>
+              <tr>
+                <th className="start">Bom</th><th>SO</th><th>MO</th><th>Assy</th><th>From plan</th>
+                <th>Workbook balance</th><th>Still open</th><th>Planned</th>
+              </tr>
+            </thead>
+            <tbody>
+              {t.data.map((r: BalanceTrimmed, i) => (
+                <tr key={i}>
+                  <td className="start code font-semibold">{r.model}</td>
+                  <td className="code">{r.so}</td>
+                  <td className="code">{r.mo}</td>
+                  <td className="font-bold">{r.assy}</td>
+                  <td className="code"><Ltr>{r.plan_id || "—"}</Ltr></td>
+                  <td className="tabnum">{r.file_balance}</td>
+                  <td className="tabnum">{r.app_open}</td>
+                  <td className="tabnum font-bold">{r.used}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }
 
