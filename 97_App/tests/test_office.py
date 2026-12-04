@@ -53,7 +53,9 @@ class OfficeTest(unittest.TestCase):
 
     def setUp(self):
         self.o = _load(self.path)
-        self.env = mock.patch.dict(os.environ, {'OFFICE': 'excel'}); self.env.start()
+        self.cache = self.enterContext(tempfile.TemporaryDirectory())      # LibreOffice's ready settings: never the user's own
+        self.env = mock.patch.dict(os.environ, {'OFFICE': 'excel', 'XDG_CACHE_HOME': self.cache}); self.env.start()
+        for k in ('LOCALAPPDATA', 'SOFFICE_PROCS'): os.environ.pop(k, None)
 
     def tearDown(self):
         self.env.stop()
@@ -358,7 +360,7 @@ class OfficeTest(unittest.TestCase):
 
     def test_libreoffice_failure_raises(self):
         d = tempfile.mkdtemp()
-        with mock.patch.object(self.o, 'soffice', return_value='/x/soffice'), \
+        with mock.patch.object(self.o, 'soffice', return_value=sys.executable), \
                 mock.patch('subprocess.run', return_value=types.SimpleNamespace(returncode=1, stderr=b'profile locked', stdout=b'')):
             with self.assertRaises(RuntimeError) as c:
                 self.o._soffice_pdf('a.xlsx', d)
@@ -366,33 +368,71 @@ class OfficeTest(unittest.TestCase):
 
     def test_libreoffice_recalculates_in_several_processes(self):
         """laptop 04-12: the release check's file per BOM, recalculated one after the other, was half its time. The
-        files are shared out to LibreOffice processes (half the PC's threads, 3 files or more each), each with its own
-        settings folder; one process, as before, for a few files or a small PC. A failed one fails the call."""
-        def run(cpus, n, fail=None):
+        files are shared out to LibreOffice processes (half the PC's threads, 3 files or more each); one process for a
+        few files or a small PC, and on Windows unless SOFFICE_PROCS says more (several were slower inside a build on
+        the 4-core laptop). A failed one fails the call."""
+        def run(cpus, n, fail=None, name='posix'):
             calls = []
-            def fake(args, outs, timeout, profile=None):
-                calls.append((args[args.index('--outdir') + 2:], [os.path.basename(o) for o in outs], profile))
+            def fake(args, outs, timeout):
+                calls.append((args[args.index('--outdir') + 2:], [os.path.basename(o) for o in outs]))
                 if fail in args: raise RuntimeError('LibreOffice failed')
-            with mock.patch.object(self.o, '_soffice', side_effect=fake), mock.patch.object(self.o.os, 'cpu_count', return_value=cpus):
+            with mock.patch.object(self.o, '_soffice', side_effect=fake), mock.patch.object(self.o.os, 'cpu_count', return_value=cpus), \
+                    mock.patch.object(self.o.os, 'name', name):
                 self.o._soffice_recalc([f'f{k}.xlsx' for k in range(n)], 'out')
             return calls
         calls = run(8, 13)
         self.assertEqual(len(calls), 4)
         self.assertEqual(sorted(f for c in calls for f in c[0]), sorted(f'f{k}.xlsx' for k in range(13)))   # every file once
         self.assertTrue(all(c[0] == c[1] for c in calls))                                                     # and expected back
-        self.assertEqual(len({c[2] for c in calls} - {None}), 4)                                              # own settings each
-        self.assertFalse(any(os.path.exists(c[2]) for c in calls))                                            # removed after
-        self.assertEqual([(len(c[0]), c[2]) for c in run(8, 5)], [(5, None)])        # few files: one process, as before
-        self.assertEqual([(len(c[0]), c[2]) for c in run(2, 13)], [(13, None)])      # a small PC: one process
+        self.assertEqual([len(c[0]) for c in run(8, 5)], [5])                        # few files: one process
+        self.assertEqual([len(c[0]) for c in run(2, 13)], [13])                      # a small PC: one process
         with mock.patch.dict(os.environ, {'SOFFICE_PROCS': '2'}): self.assertEqual(len(run(8, 13)), 2)      # or as set
+        with mock.patch.dict(os.environ, {'SOFFICE_PROCS': 'many'}): self.assertEqual(len(run(8, 13)), 4)   # not a number: as if not set
+        self.assertEqual([len(c[0]) for c in run(8, 13, name='nt')], [13])           # Windows: one process
+        with mock.patch.dict(os.environ, {'SOFFICE_PROCS': '4'}): self.assertEqual(len(run(8, 13, name='nt')), 4)   # unless set
         with self.assertRaises(RuntimeError): run(8, 13, fail='f5.xlsx')
-        d = self.enterContext(tempfile.TemporaryDirectory()); ran = []
+
+    def test_libreoffice_runs_start_from_the_ready_settings(self):
+        """laptop 04-12: a new settings folder costs LibreOffice ~11 s. Every run has a folder of its own (removed
+        after), started as a copy of the ready one; the first run that ends well leaves its folder as the ready one
+        (without a running LibreOffice's lock marks) and another LibreOffice has its own. A run that fails on a copy is
+        done once more with new settings, which replace the ready ones when that run ends well."""
+        d = self.enterContext(tempfile.TemporaryDirectory()); runs = []; profs = set(); fails = []
+        exe = os.path.join(d, 'soffice'); open(exe, 'w').close()
+        tmp = os.path.join(d, 'tmp dir'); os.mkdir(tmp)                  # a space in the path, as in C:\Users\First Last
         def sub(cmd, **k):
-            ran.append(cmd); open(os.path.join(d, 'a.xlsx'), 'w').close()
-            return types.SimpleNamespace(returncode=0, stderr=b'', stdout=b'')
-        with mock.patch.object(self.o, 'soffice', return_value='/x/soffice'), mock.patch('subprocess.run', side_effect=sub):
-            self.o._soffice(['--outdir', d, 'in/a.xlsx'], [os.path.join(d, 'a.xlsx')], 9, os.path.join(d, 'p 1'))
-        self.assertEqual(ran[0][:3], ['/x/soffice', '-env:UserInstallation=' + self.o.pathlib.Path(d, 'p 1').resolve().as_uri(), '--headless'])
+            prof = os.path.join(tmp, *os.listdir(tmp), 'p'); profs.add(prof)        # the one settings folder there is now
+            self.assertEqual(cmd[1:3], ['-env:UserInstallation=' + self.o.pathlib.Path(prof).resolve().as_uri(), '--headless'])
+            xcu = os.path.join(prof, 'user', 'registrymodifications.xcu')
+            runs.append(open(xcu).read() if os.path.exists(xcu) else None)          # the settings the run starts on
+            if not os.path.exists(xcu):                                  # LibreOffice makes what is not there
+                os.makedirs(os.path.dirname(xcu)); open(xcu, 'w').write(f'made by run {len(profs)}')
+            open(os.path.join(prof, '.lock'), 'w').close()
+            code = fails.pop(0) if fails else 0
+            if not code: open(os.path.join(d, 'a.xlsx'), 'w').close()
+            return types.SimpleNamespace(returncode=code, stderr=b'', stdout=b'')
+        def run(n, soffice=exe, fail=()):
+            runs.clear(); fails[:] = fail
+            with mock.patch.object(self.o, 'soffice', return_value=soffice), mock.patch('subprocess.run', side_effect=sub), \
+                    mock.patch.object(tempfile, 'tempdir', tmp):
+                for k in range(n): self.o._soffice(['--outdir', d, 'in/a.xlsx'], [os.path.join(d, 'a.xlsx')], 9)
+            self.assertEqual(os.listdir(tmp), [])                        # every run's folder is removed after
+            return runs
+        kept = lambda: sorted(os.listdir(os.path.join(self.cache, 'atc_planner')))
+        tree = lambda f: sorted(os.path.relpath(os.path.join(r, x), f) for r, _, fs in os.walk(f) for x in fs)
+        self.assertEqual(run(2), [None, 'made by run 1'])                # the second starts from the first's,
+        self.assertEqual(len(profs), 2)                                  # in a folder of its own
+        self.assertEqual(len(kept()), 1)
+        self.assertEqual(tree(os.path.join(self.cache, 'atc_planner', kept()[0])), [os.path.join('user', 'registrymodifications.xcu')])
+        self.assertEqual(run(2, fail=[1]), ['made by run 1', None, 'made by run 4'])    # fails on the ready settings: once more
+        with self.assertRaises(RuntimeError): run(1, fail=[1, 1])                       # with new ones, the ready ones after
+        self.assertEqual(runs, ['made by run 4', None])                  # fails with new settings too: an error,
+        self.assertEqual(run(1), ['made by run 4'])                      # and the ready ones stay
+        other = os.path.join(d, 'soffice 2'); open(other, 'w').write('another version')
+        with self.assertRaises(RuntimeError): run(1, other, fail=[1])
+        self.assertEqual((runs, len(kept())), ([None], 1))               # another LibreOffice starts its own; a failed first run keeps none
+        self.assertEqual((run(1, other), len(kept())), ([None], 2))
+        with mock.patch.dict(os.environ, {'XDG_CACHE_HOME': exe}): self.assertEqual(run(1), [None])     # no place to keep one: the run is as good
 
     def test_copies_with_text_change_one_cell(self):
         """the release check's copy per BOM of the drop-down: the file's parts as they are, only Summary!C5 written again
