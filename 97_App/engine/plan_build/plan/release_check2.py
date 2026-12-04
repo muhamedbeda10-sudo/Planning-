@@ -318,8 +318,10 @@ for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 # sheets to issue per day must not go up because of pulls (base plan vs this plan)
 _iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
 import nesting
-_bl0, L0, _ = nesting.build(LB, pull=False)      # base plan after the D039 raise (drawn nest), before any pull
-bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+bi = fi = {}
+if PLG:      # nothing pulled: no base plan to compare with (a whole nesting run less: the check's slowest step, laptop 04-12)
+    _bl0, L0, _ = nesting.build(LB, pull=False)      # base plan after the D039 raise (drawn nest), before any pull
+    bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
 for k, v in fi.items():
     if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
 # nested pieces = planned pieces (every row, every day)
@@ -465,6 +467,21 @@ for r in PR.itertuples(): gotp[(r.day, r.model, r.mo, r.assy, str(r.part).strip(
 for k in sorted(set(needp) | set(gotp)):
     if abs(needp[k] - gotp[k]) > 1e-6: res[12].append(('profile',) + k + ('BOM', needp[k], 'plan', gotp[k]))
 info.append((f'BOM completeness: {int(sum(need.values()))} Bodor pcs + {int(sum(needp.values()))} profile pcs in the library cut list for the scheduled units; plan has {int(sum(got.values()))} + {int(sum(gotp.values()))}', ''))
+# ---- 8, first part: the workbook once per BOM of the drop-down, recalculated (D059: LibreOffice or MS Excel). LibreOffice
+#      works in its own processes, so it starts here and runs while the nesting is run again below; Excel waits for its turn
+sels = [r[0] for r in rows(wb['Lists'])]
+if sels[0] != 'All' or sorted(sels[1:]) != sorted(L.model.unique()) and not set(L.model.unique()) <= set(sels): res[8].append(('drop-down list', sels))
+tmp = os.path.join(os.getcwd(), 'ftest'); os.makedirs(tmp, exist_ok=True)
+import office
+from concurrent.futures import ThreadPoolExecutor
+files = [(s_, f'{tmp}/sel_{s_}.xlsx') for s_ in sels[1:]]; _sel = [f for _, f in files]
+try:
+    office.copies_with_text(RAW, 'Summary', 'C5', files)      # the file's parts as they are, one cell changed
+except ValueError as e_:          # a workbook written another way: every copy through openpyxl, as before
+    print('filter test copies through openpyxl:', e_)
+    for s_, f in files:
+        w = openpyxl.load_workbook(RAW); w['Summary']['C5'] = s_; w.save(f)
+_recalc = ThreadPoolExecutor(1).submit(office.recalc, _sel, tmp + '/out') if office.backend() == 'soffice' else None
 # ---- 10 same inputs -> same plan: re-run the nesting + pull-ahead on the base plan and compare fingerprints
 import nesting
 FPJ = json.load(open('fingerprint.json'))
@@ -478,15 +495,9 @@ if BIr.get('Plan fingerprint (all Bodor rows)') != FPJ['plan'] or BIr.get('Nesti
 info.append((f'Fingerprints: plan {FPJ["plan"]}, nesting {FPJ["nest"]} (re-run identical: {not res[10]})', ''))
 # ---- 8 Excel views = plan data, for All and for every BOM in the drop-down (recalculated in LibreOffice)
 compare(V, 'All', res[8])
-sels = [r[0] for r in rows(wb['Lists'])]
-if sels[0] != 'All' or sorted(sels[1:]) != sorted(L.model.unique()) and not set(L.model.unique()) <= set(sels): res[8].append(('drop-down list', sels))
-tmp = os.path.join(os.getcwd(), 'ftest'); os.makedirs(tmp, exist_ok=True)
-files = []
-for s_ in sels[1:]:
-    w = openpyxl.load_workbook(RAW); w['Summary']['C5'] = s_; f = f'{tmp}/sel_{s_}.xlsx'; w.save(f); files.append((s_, f))
-import office; office.recalc([f for _, f in files], tmp + '/out')   # D059: LibreOffice or MS Excel
+_recalc.result() if _recalc else office.recalc(_sel, tmp + '/out')
 for s_, f in files:
-    wsel = openpyxl.load_workbook(f'{tmp}/out/sel_{s_}.xlsx', data_only=True)
+    wsel = openpyxl.load_workbook(f'{tmp}/out/sel_{s_}.xlsx', data_only=True, read_only=True)      # values only: the sheets as they are read
     Vs = read_views(wsel); compare(Vs, s_, res[8])
     Rs = rows(wsel['Summary']); Us = {r[0]: r for r in rows(wsel['Units Summary']) if r[0] in ('TN', 'CB', 'TC', 'CF', 'SET')}
     for k, d in enumerate(DAYS):
@@ -498,6 +509,7 @@ for s_, f in files:
         t_ = [r for r in Rs if r[0] == 'Total sheets'][0][3 + k]
         if abs((t_ or 0) - round(Vs[d]['itot'][6] or 0, 2)) > 0.011: res[8].append((f'[{s_}]', d, 'summary sheets', t_, Vs[d]['itot'][6]))
     if not str(rows(wsel[DAYS[0]])[3][0]).startswith(f'BOM filter: {s_}'): res[8].append((f'[{s_}]', 'filter label'))
+    wsel.close()
 info.append((f'Filter tested in {office.backend()} for All + {len(files)} BOMs', ''))
 # ---- 13 print-ready (D050): A4 + fit to width on every visible sheet; day sheets landscape, title rows repeated, a page per machine;
 #      technical sheets hidden; the delivered Excel prints to PDF in LibreOffice
