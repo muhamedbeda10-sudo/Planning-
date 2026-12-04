@@ -321,7 +321,8 @@ for d in DAYS:
             for j, v in enumerate(vals, 1): w.cell(r, j, v)
             rowfmt(w, r, [(7, '0'), (8, '0'), (9, '0.00')]); r += 1
         totrow(w, r, 'Subtotal sheets', 9, f'=ROUND(SUM(I{b0}:I{r - 1}),2)', NUM2); subs.append(r); r += 1
-    w.conditional_formatting.add(f'A{first}:{CL(NC)}{r - 1}', FormulaRule(formula=[f'AND(ISNUMBER($A{first}),MOD($A{first},2)=0)'], fill=ZEBRA))
+    if r > first:                                 # a day with no Bodor parts (e.g. a manual plan's empty day) has no rows
+        w.conditional_formatting.add(f'A{first}:{CL(NC)}{r - 1}', FormulaRule(formula=[f'AND(ISNUMBER($A{first}),MOD($A{first},2)=0)'], fill=ZEBRA))
     totrow(w, r, 'Total sheets (net)', 9, '=ROUND(' + '+'.join(f'I{x}' for x in subs) + ',2)' if subs else 0, NUM2); r += 2
     # ---- Hegstar / Saw: own page, a band + header per machine
     pbreak(w, r)
