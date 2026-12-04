@@ -53,8 +53,8 @@ def run(a, out=None):
     print(f'  [{" ".join(a)} {time.time() - t:.0f} s] exit {r.returncode}', flush=True); return r.returncode
 
 
-PA = os.path.join(HERE, 'pulled_ahead.csv')     # build_xlsx3 writes it to the plan folder; a preview must not replace it
-PA_KEEP = open(PA, 'rb').read() if PREVIEW and os.path.exists(PA) else None
+PAS = [os.path.join(HERE, n) for n in ('pulled_ahead.csv', 'cut_on_earlier_day.csv')]     # build_xlsx3 writes them to the plan folder; a preview must not replace them
+PA_KEEP = {p: open(p, 'rb').read() for p in PAS if PREVIEW and os.path.exists(p)}
 if PREVIEW:            # rectangles only: the build step with the MaxRects engine
     open(os.path.join(PLAN, '_preview_build.py'), 'w', encoding='utf-8', newline='\n').write(
         "import runpy, sys, nesting\nnesting.ENGINE = 'maxrects'\nsys.argv = ['nonest.py', 'build_xlsx3.py']\n"
@@ -62,8 +62,8 @@ if PREVIEW:            # rectangles only: the build step with the MaxRects engin
     rc = run(['_preview_build.py'])
 else:
     rc = run(['nonest.py', 'build_xlsx3.py'])
-if PREVIEW:
-    if PA_KEEP is not None: open(PA, 'wb').write(PA_KEEP)
+for PA in (PAS if PREVIEW else []):
+    if PA in PA_KEEP: open(PA, 'wb').write(PA_KEEP[PA])
     elif os.path.exists(PA): os.remove(PA)
 if rc: sys.exit('nest_plan: build_xlsx3 failed')
 sys.path.insert(0, PLAN); os.environ.update(env)
@@ -79,7 +79,7 @@ if PREVIEW:            # every sheet title says PREVIEW
     wb.save(XL)
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(PLAN, '*.py'))) + [os.path.join(RUN, f) for f in ('P.pkl', 'A.pkl', 'B.pkl')]
-       + [os.path.join(PLAN, 'sched.json'), os.path.join(PLAN, 'L.pkl')] + ([NS] if os.path.exists(NS) else []) if os.path.exists(p)}
+       + [os.path.join(PLAN, 'sched.json'), os.path.join(PLAN, 'sched_week.json'), os.path.join(PLAN, 'L.pkl')] + ([NS] if os.path.exists(NS) else []) if os.path.exists(p)}
 rec['fingerprint'] = json.load(open(os.path.join(PLAN, 'fingerprint.json')))
 rec['mode'] = 'PREVIEW (MaxRects)' if PREVIEW else 'nesting of record'
 json.dump(rec, open(os.path.join(HERE, f'{NAME}_{VER}_build_record.json'), 'w', newline='\n'), indent=1)

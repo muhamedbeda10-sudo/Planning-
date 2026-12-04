@@ -160,9 +160,11 @@ def _pull(lib, bins, D, di, days, key, t, done):
     return got
 
 
-def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
+def preview(L, sched, method, lib=None, keep_sheets=True, rects=True, days=None):
     """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`; rects = the
-    piece rectangles per sheet for its picture (a plan's own preview; not needed by simulate / compare)."""
+    piece rectangles per sheet for its picture (a plan's own preview; not needed by simulate / compare).
+    days (D118) = the days to show when `sched` is the whole week: each as the week makes it (nesting.build): it takes
+    pieces of any later day of the week and has lost what the earlier days took. None = every day of `sched`."""
     rects_on = keep_sheets and rects
     if method not in METHODS: raise ValueError(f'nest method {method!r}: not one of {METHODS}')
     lib = lib if isinstance(lib, _Lib) else _Lib(lib)
@@ -170,13 +172,15 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
     if not len(D):
         return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[], warnings=[])
     D['pulled'] = 0
-    days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
+    made = set(D.day if days is None else days); days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
     edge_all = float(N._NR['NR23']) if NM.NEST_METHODS[method]['edge'] == 'NR23' else None
     sheets, blocks = [], []
     T = dict(sheets=0, lower_bound=0, area=0.0, sheet_area=0.0, programs=0, pulled_pcs=0, operator_sheets=0)
-    for di, d in enumerate(days):
+    for di, d in N.walk_days(days, made, pull):
         G = D[(D.day == d) & (D.qty > 0)]
         for (mch, o_, mt, t, sz), blk in G.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True):
+            if d not in made and not len(D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]):
+                continue                                # a day that is not shown, and no later day has this material + thk + size: it takes nothing
             SW, SH = [int(x) for x in sz.split('x')]
             R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
             edge = edge_all if edge_all is not None else N._edge_for(R, SW, SH)
@@ -186,6 +190,7 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True):
                 m0 = ne.MARGIN; ne.MARGIN = edge
                 try: got = _pull(lib, bins, D, di, days, (mt, sz), t, None)
                 finally: ne.MARGIN = m0
+            if d not in made: continue                  # an earlier day of the week: only what it takes from the shown days
             # contents per sheet: own rows (rid = D index) and pulled pieces (key = -1 - source index)
             area = {int(x.rid): float(x.area) for x in R.itertuples()}
             for ix in got:
@@ -244,10 +249,10 @@ def compare(L, sched, selected=None, workers=None):
 
 
 if __name__ == '__main__':          # run_thu.py (preview build): python nest_preview.py L_rates.pkl sched.json <method> <out.json>
-    import json, sys, time
+    import json, os, sys, time
     t0 = time.time()
     L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
-    out = preview(L_, S_, sys.argv[3])
+    out = preview(L_, N.week_sched(S_), sys.argv[3], days=list(S_))      # D118: the days of sched.json, as days of their plan (cwd = the working copy)
     out['seconds'] = round(time.time() - t0, 1)
     with open(sys.argv[4], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
         json.dump(out, f_, ensure_ascii=False, separators=(',', ':'), default=str)
