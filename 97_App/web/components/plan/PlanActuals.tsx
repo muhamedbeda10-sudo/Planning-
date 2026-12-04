@@ -59,8 +59,11 @@ function ActualsForm({ path, data, onSaved }: { path: string; data: Actuals; onS
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {fromPc && data.live_error && (
+        <Alert tone="warn">The machines&apos; records could not be read just now ({data.live_error}). These are the cuts read last.</Alert>
+      )}
       {fromPc
-        ? <Alert tone="info">Actual cuts are <b>recorded on the machines in Production Control</b> and arrive here by themselves. Read-only here; what is still open is the next plan&apos;s backlog.</Alert>
+        ? <Alert tone="info">Actual cuts are <b>recorded on the machines in Production Control</b> and read from there each time this opens. Read-only here; what is still open is the next plan&apos;s backlog.</Alert>
         : data.entered
         ? <Alert tone="ok">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Alert>
         : <Alert tone="warn">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Alert>}

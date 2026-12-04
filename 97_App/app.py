@@ -172,9 +172,29 @@ class H(BaseHTTPRequestHandler):
             self._send(413 if isinstance(e, BodyTooLarge) else 400, dict(error=str(e)), extra={'Connection': 'close'})
             return False
 
+    OPEN_PATHS = ('/api/ping', '/api/busy')   # the start / stop scripts ask these on the port itself
+
+    def _locked(self):
+        """Audit H1: with Production Control connected (PLANNING_SHARED_KEY set) only a call that carries the key is
+        answered: Production Control's sign-in stands in front and adds it. Alone (no key) the planner stays open on
+        Beda's machine as before. -> True when the reply (401) is sent."""
+        if not main_app.configured():
+            return False
+        u = urllib.parse.urlparse(self.path)
+        if u.path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
+            return False
+        if self.command in ('GET', 'HEAD') and not u.path.startswith('/api/'):
+            # a screen opened on the planner's own port (Start_App, a bookmark): the same screen through Production Control
+            where = main_app.public_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
+            self._send(302, b'', 'text/plain', {'Location': where})
+            return True
+        self._send(401, dict(error='Planning opens through Production Control (sign in there)'))
+        return True
+
     def do_GET(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
         if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
             # the screens are built for the prefix: the PC's http://127.0.0.1:8765/ opens .../planning/
@@ -238,10 +258,12 @@ class H(BaseHTTPRequestHandler):
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
-                return self._send(200, runner.plan_actuals(CFG, q['path'], conn()))
+                # live=1 (the Actual cuts screen) reads the machines first; Production Control's own checks read only
+                return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=q.get('live') == '1'))
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
-                s_ = backlog.summary(conn())
+                live_error = runner.pull_actuals_quietly(CFG, conn=conn())     # spec #124: the machines' records, read now
+                s_ = backlog.summary(conn()); s_['live_error'] = live_error
                 for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
                 return self._send(200, s_)
             if u.path == '/api/plan/nest_preview':       # D081 rough nesting preview of a plan (no drawing)
@@ -268,6 +290,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == '/api/demand/upload':
@@ -324,15 +347,13 @@ class H(BaseHTTPRequestHandler):
                 from core import backlog
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
-            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan
-                # D086: with Production Control connected the cuts are recorded on the machines there and it posts them
-                # here with the shared key; the planning screen is read-only. Alone (no key set) Beda enters them here.
-                pc = main_app.configured()
-                if pc and not main_app.key_ok(self.headers.get('X-Planning-Key')):
+            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan, typed in: only alone
+                # spec #124: with Production Control connected the cuts are recorded on the machines there and read from
+                # it live (pull_actuals); nothing posts them. Alone (no key set) Beda enters them here.
+                if main_app.configured():
                     return self._send(403, dict(error='Actual cuts are recorded on the machines in Production Control'))
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
-                                                           by='Production Control (machine records)' if pc else 'Beda'))
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
             if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.redraw_nest_preview(CFG, b['path']))
@@ -408,6 +429,8 @@ def main():
     except Exception as e:
         print('Excel cleanup failed:', e)
     r = db_sync()
+    if main_app.configured() and len(main_app.key()) < 20:     # Production Control ignores a key this short and sends none
+        print('PLANNING_SHARED_KEY is under 20 characters: Production Control will not send it, so every call is refused. Use a longer key on both.')
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
     names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
     pulled = [x for x in r.get('imported') or [] if not x['first'] and x['table'] not in db.CSV_OWNED]

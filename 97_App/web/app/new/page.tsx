@@ -73,6 +73,9 @@ export default function NewPlan() {
   const fri = isFriday(start);
   const backlog = useApi("backlog", api.backlog);
   const pending = backlog.data?.pending ?? [];
+  // spec #124: connected to Production Control, a plan's actual cuts are read live from its machines there
+  const fromPc = !!useApi("ping", api.ping).data?.connected;
+  const waitFor = fromPc ? "Bring the accepted plan onto the machines in Production Control first" : "Enter the actual cuts of the accepted plan first";
   const problems = [
     !demandId && "Select a demand file",
     demandId && preview.data && !preview.data.ok && "The demand file has errors",
@@ -82,7 +85,7 @@ export default function NewPlan() {
     !buildDaysValid(buildDays) && "Days to build: 1–31",
     !leadValid(leadDays) && "Cutting lead must be 0–30 days",
     !dayUnitsValid(dayUnits) && "Day limit: whole numbers, at least one above zero",
-    pending.length > 0 && "Enter the actual cuts of the accepted plan first",
+    pending.length > 0 && waitFor,
   ].filter(Boolean) as string[];
 
   // Beda 03-12: the inputs build the plan at once, scheduler only (no nesting, fast), shown as a PREVIEW; Generate
@@ -163,7 +166,11 @@ export default function NewPlan() {
           The next plan waits for the <b>actual cuts</b> of {pending.map((w, i) => (
             <span key={w.plan_id}>{i ? ", " : ""}{w.excel ? <Link className="underline font-semibold" href={planHref(w.excel, "&tab=actuals")}><Ltr>{w.plan_id}</Ltr></Link> : <Ltr>{w.plan_id}</Ltr>}</span>
           ))}: its open units are this plan&apos;s backlog.
+          {fromPc && <> They come from its machines in Production Control: bring it there first (Machine plan → From Planning).</>}
         </Alert>
+      )}
+      {backlog.data?.live_error && (
+        <Alert tone="warn">The machines&apos; records could not be read just now ({backlog.data.live_error}). The backlog shown is the last one read; a build reads them again and waits if they still cannot be read.</Alert>
       )}
 
       <SectionCard icon={FileSpreadsheet} tone={1} title="1. Demand file" description="Excel with the models, SO and TN / CB / TC / CF quantities, or the weekly plan workbook (WEEK-nn sheet)">
@@ -208,13 +215,13 @@ export default function NewPlan() {
 
       {planMethod === "manual" && (
         <SectionCard icon={Target} tone={2} title="Manual plan" description="You place the units on the days. Hard rules block the build (30 of each assembly per day, TN + TC on one day, every unit once); late and backlog-not-first are warnings">
-          <ManualPlan base={pending.length ? null : manualBase} blocked={simBlocked ?? (pending.length ? "Enter the actual cuts of the accepted plan first" : null)}
+          <ManualPlan base={pending.length ? null : manualBase} blocked={simBlocked ?? (pending.length ? waitFor : null)}
             building={running && !!manualDays} onBuild={(layout) => setManual({ key: manualFor, layout })} />
         </SectionCard>
       )}
 
       <div id="what-if" className="scroll-mt-16">
-      <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? "Enter the actual cuts of the accepted plan first" : null)}
+      <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? waitFor : null)}
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>
 

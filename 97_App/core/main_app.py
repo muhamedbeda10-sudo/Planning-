@@ -5,12 +5,14 @@ one integrated app, no duplicated data). The planner reads; it never writes ther
                                               lines: ["TR","LV"], active}] (planCode = the library's machine_id)
   GET {ATC_APP_URL}/api/planning/weekly-plan  the week's plan: per MO/model the CF/TC/TN/CB units per oven loading day,
                                               plus the balances carried from earlier weeks (shape in weekly_workbook)
+  GET {ATC_APP_URL}/api/planning/actuals?plan=<id>&plan=<id>   the complete units each plan's own machine records make:
+                                              {plans: {<id>: {onMachines, units: [{order, assy, complete, ...}]}}} (spec #124)
 
 Both with the header X-Planning-Key = env PLANNING_SHARED_KEY. ATC_APP_URL defaults to http://127.0.0.1:3000 (both
 apps on one machine / one server). Without the key the main app is 'not connected' and the planner works alone on its
 library files (machines.csv, uploaded weekly plan files): the same fallback as before the merge.
 Short timeout + a small cache: a page never waits long on the main app, and a failed call is reported, never hidden."""
-import datetime as dt, hashlib, hmac, json, os, threading, time, urllib.error, urllib.request
+import datetime as dt, hashlib, hmac, json, os, threading, time, urllib.error, urllib.parse, urllib.request
 
 TIMEOUT = 5
 TTL = 30                     # seconds a good answer is reused (Beda edits Plant setup rarely; a build reads it once)
@@ -23,7 +25,12 @@ def base_url():
 
 
 def key():
-    return os.environ.get('PLANNING_SHARED_KEY') or ''
+    return (os.environ.get('PLANNING_SHARED_KEY') or '').strip()      # as Production Control reads it (trimmed)
+
+
+def public_url():
+    """where a person's browser reaches Production Control (ATC_PUBLIC_URL; else ATC_APP_URL, the same machine)"""
+    return (os.environ.get('ATC_PUBLIC_URL') or base_url()).rstrip('/')
 
 
 def configured():
@@ -33,7 +40,7 @@ def configured():
 def key_ok(given):
     """a call from the main app carries the same shared key (constant-time compare); no key set = nobody matches"""
     k = key()
-    return bool(k) and bool(given) and hmac.compare_digest(str(given), k)
+    return bool(k) and bool(given) and hmac.compare_digest(str(given).strip().encode('utf-8'), k.encode('utf-8'))
 
 
 def status():
@@ -63,6 +70,13 @@ def _get(path, fresh=False):
     with _LOCK:
         _CACHE[path] = (now, data)
     return data
+
+
+def plan_units(plan_ids):
+    """the complete units of these accepted plans on the machines in Production Control, in one call (always fresh:
+    the floor records move) -> {plan_id: {onMachines, units: [{order, assy, complete, ...}]}}; None when not connected"""
+    got = _get('/api/planning/actuals?' + urllib.parse.urlencode([('plan', p) for p in plan_ids]), fresh=True)
+    return None if got is None else got.get('plans') or {}
 
 
 def _note(ok, err):
