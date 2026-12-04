@@ -126,13 +126,13 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(NM.repeat_ks('unit_repeat_best'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('hybrid_repeat'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('unit_repeat_1'), (1,))
-        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'unit_repeat_best')
+        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'repeat_first')           # D117
         self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D114
         self.assertEqual(NM.repeat_ks('repeat_first'), (NM.BEST,))
         self.assertEqual(NM.OPTIONS['nest_mode'], tuple(NM.REPEAT_KS))                      # one list of the modes
         self.assertEqual(NM.search_opts(dict(nest_mode='repeat_first'), 10), {})
         self.assertEqual(NM.method_env('repeat_fill')['NEST_MODE'], 'repeat_first')
-        self.assertEqual(NM.method_env('operator')['NEST_MODE'], 'unit_repeat_best')
+        self.assertEqual(NM.method_env('operator')['NEST_MODE'], 'repeat_first')
 
 
 def nest_block(mode, rows):
@@ -185,15 +185,15 @@ class MixedWhenCheaper(unittest.TestCase):
         self.assertIn('D114', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
-    def test_operator_method_keeps_the_repeat(self):
-        bk = nest_block('unit_repeat_best', self.ROWS)
+    def test_pure_repeat_mode_keeps_the_repeat(self):
+        bk = nest_block('unit_repeat_best', self.ROWS)                  # the mode stays a user option; no method uses it (D117)
         self.assertEqual(len(bk['bins']), 3); self.assertTrue(bk['nest_choice']['layout'].startswith('unit_repeat_'))
 
     def test_preview_follows_the_build(self):
         import nest_preview as PV
         R = pd.DataFrame(self.ROWS)
         self.assertEqual([(len(b), lay) for b, lay in (PV._nest_block(R, 1220, 2440, m, 3.0) for m in ('repeat_fill', 'operator', 'hybrid', 'auto'))],
-                         [(2, 'hybrid'), (3, 'repeat'), (2, 'hybrid'), (2, 'hybrid')])
+                         [(2, 'hybrid')] * 4)                 # operator too (D117)
         # the mixed layout with fewer sheets but MORE programs than the repeat (2 / 1 against a repeat of 3 / 0): repeat stays
         keep = PV._repeat_layouts; rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=0, net_mm=None, bins=['a', 'b', 'c'])
         PV._repeat_layouts = lambda *a, **k: [rep]
@@ -201,6 +201,19 @@ class MixedWhenCheaper(unittest.TestCase):
             self.assertEqual(PV._nest_block(R, 1220, 2440, 'repeat_fill', 3.0), (rep['bins'], 'repeat'))
         finally:
             PV._repeat_layouts = keep
+
+    def test_operator_method_on_a_day_of_many_models(self):
+        # D117: the operator method's own case, no pulls: one unit each of two models. The pure repeat opens a sheet per unit
+        # type (2 sheets / 2 programs); the two plates share one sheet, so the method takes the mixed layout (1 / 1).
+        import nest_preview as PV
+        rows = [dict(self.ROWS[0], units=1, qty=1, sheets=1.0), dict(self.ROWS[1], model='M2', units=1, qty=1, sheets=0.5, pull_from='')]
+        self.assertEqual(len(nest_block('unit_repeat_best', rows)['bins']), 2)
+        bk = nest_block(NM.NEST_METHODS['operator']['nest_mode'], rows)
+        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid')); self.assertIn('D114', bk['nest_choice']['note'])
+        self.assertEqual([(len(b), lay) for b, lay in [PV._nest_block(pd.DataFrame(rows), 1220, 2440, 'operator', 3.0)]], [(1, 'hybrid')])
+        # the rest of the method is unchanged: no pull-ahead, the library edge (no NEST_EDGE), no extra-sheet allowance
+        env = NM.method_env('operator')
+        self.assertEqual((env['NEST_MODE'], env['PULL_AHEAD']), ('repeat_first', '0')); self.assertNotIn('NEST_EDGE', env)
 
     def test_preview_counts_programs_as_the_build(self):
         # two sheets with the same rectangles but different parts are two cutting programs (nesting._gsig), in the preview's

@@ -104,7 +104,7 @@ def test_choose_repeat_first():
     assert NM.choose(base, [rep(26, 4)], s)[0]['name'] == 'unit_repeat_3'       # same sheets: repeat
     assert NM.choose(base, [rep(25, 9)], s)[0]['name'] == 'unit_repeat_3'       # repeat has fewer sheets: repeat
     assert NM.choose(base, [], s) == (base, '')                                 # nothing to repeat
-    assert NM.choose(base, [rep(41, 4)], dict(s, nest_mode='unit_repeat_best'))[0]['name'] == 'unit_repeat_3'   # operator: pure repeat
+    assert NM.choose(base, [rep(41, 4)], dict(s, nest_mode='unit_repeat_best'))[0]['name'] == 'unit_repeat_3'   # the pure repeat mode
     assert NM.choose(base, [rep(41, 1)], dict(s, sheet_limit='zero_extra'))[0] is base                           # sheet_limit as before
 
 
