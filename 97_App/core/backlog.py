@@ -148,6 +148,20 @@ def open_rows(conn, exclude_plan=None):
     return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
 
 
+def done_rows(conn, exclude_plan=None):
+    """D120: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
+    line down to 0 (cut after the workbook was issued) and never adds them as backlog. Only the LATEST plan's lines (the
+    plan whose actual cuts were entered last, the week the new workbook's balances come from): a line closed weeks ago
+    says nothing about a balance the new workbook gives it (spec review: it could zero real demand)."""
+    ex = (' AND plan_id!=?' if exclude_plan else ''); args = (exclude_plan,) if exclude_plan else ()
+    last = conn.execute('SELECT plan_id FROM open_demand WHERE actual_at IS NOT NULL' + ex + ' ORDER BY actual_at DESC, plan_id DESC LIMIT 1', args).fetchone()
+    if last is None:
+        return []
+    q = ("SELECT plan_id, model, so, mo, assy, due, 0 AS open_units FROM open_demand WHERE plan_id=? AND status='closed' "
+         "AND IFNULL(cut_source, '')!='workbook' AND actual_at IS NOT NULL ORDER BY model, so, mo, assy")
+    return [dict(r) for r in conn.execute(q, (last[0],))]
+
+
 def pending_actuals(conn, exclude_plan=None):
     """accepted plans whose actual cuts are not entered yet -> [{plan_id, source_plan, rows, units}]"""
     q = ("SELECT plan_id, MIN(source_plan) AS source_plan, COUNT(*) AS rows, SUM(planned_units) AS units FROM open_demand "
@@ -272,11 +286,12 @@ def write_input(conn, folder, exclude_plan=None):
         raise PendingActuals('Enter the actual cuts of the accepted plan' + ('s ' if len(wait) > 1 else ' ') +
                              ', '.join(w['plan_id'] for w in wait) + ' first (Plans -> the plan -> Actual cuts): its open units are the '
                              "next plan's backlog")
+    ob = open_rows(conn, exclude_plan)
     rows = [dict(model=b['model'], so=b['so'], mo=b['mo'], assy=b['assy'], open_units=b['open_units'], source='backlog',
-                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in open_rows(conn, exclude_plan)]
+                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in ob + done_rows(conn, exclude_plan)]
     write_csv(rows, os.path.join(folder, 'backlog_in.csv'))
     # pieces already cut ahead for those units: the engine subtracts them (engine thread 03-12)
-    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in open_rows(conn, exclude_plan)}
+    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in ob}
     pcs = [dict(model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'], part_id=r['part_id'], qty_cut_ahead=r['qty_cut_ahead'],
                 source_plan=r['plan_id'])
            for r in conn.execute('SELECT * FROM open_demand_pieces WHERE qty_cut_ahead>0 ORDER BY plan_id, model, so, mo, assy, part_id')
@@ -293,10 +308,13 @@ class PendingActuals(ValueError):
 def conflicts(folder):
     """backlog_conflicts.csv the engine writes when the workbook and the backlog give different units for one
     SO/MO/assembly (the build used the workbook value). Shown to Beda; never settled silently."""
-    p = os.path.join(folder, 'backlog_conflicts.csv')
-    if not os.path.exists(p):
-        return []
-    return read_csv(p)[1]
+    return read_csv(os.path.join(folder, 'backlog_conflicts.csv'))[1]
+
+
+def balance_trimmed(folder):
+    """D120: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
+    after the workbook was issued): the build used the smaller. Shown to Beda for information; nothing to choose."""
+    return read_csv(os.path.join(folder, 'balance_trimmed.csv'))[1]
 
 
 def _conflict_keys(folder):

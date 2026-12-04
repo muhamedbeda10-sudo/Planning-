@@ -227,6 +227,9 @@ class H(BaseHTTPRequestHandler):
                 from core import backlog
                 xl = self._lib_file(q['path'])
                 return self._send(200, backlog.conflicts(os.path.dirname(xl)))
+            if u.path == '/api/plan/balance_trimmed':     # D120: balances cut down to the app's open units
+                from core import backlog
+                return self._send(200, backlog.balance_trimmed(os.path.dirname(self._lib_file(q['path']))))
             if u.path == '/api/plan/capacity':           # capacity of the plan: machines of the library vs the plan's load
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
