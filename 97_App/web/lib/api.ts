@@ -1,3 +1,4 @@
+import type { Layout, ManualDay, ManualLine } from "./manual";
 // Typed client for the local Python server (97_App/app.py). Every call is a
 // relative /api/... URL: in development next dev proxies it to 127.0.0.1:8765,
 // in production app.py serves these pages itself.
@@ -114,7 +115,9 @@ export interface Shortage { material: string; thk: number; size: string; until: 
 export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[]; shortage?: Shortage[] }
 
 // ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
-export type PlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+export type AutoPlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+/** D119: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
+export type PlanMethod = AutoPlanMethod | "manual";
 export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
 /** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
 export type BuildDays = { mode: "week" } | { mode: "all" } | { mode: "first"; n: number } | { mode: "dates"; dates: string[] };
@@ -148,7 +151,34 @@ export interface RunStartBody {
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
   plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
+  /** D119 plan_method manual: Beda's layout */
+  manual_days?: Layout | null;
 }
+
+// ---------------------------------------------------------------- D119 manual plan
+/** the numbers a plan is compared on (estimate before nesting) */
+export interface ManualSummary {
+  complete_sets_week: number; complete_sets_total: number; complete_sets_per_day: Record<string, number>; late_units: number;
+  late_unit_days: number; issued: number; waste: number; overflow_units: number; days: number;
+}
+export interface ManualIssue {
+  level: "error" | "warning"; rule: string; text: string; date: string | null; model: string | null; so: string | null; mo: string | null;
+  assy: string | null; units: number | null;
+}
+export interface ManualCompareRow { measure: keyof ManualSummary; manual: number; best: number; delta: number; better: "higher" | "lower"; methods: Record<AutoPlanMethod, number> }
+export interface ManualCheck {
+  ok: boolean; errors: number; warnings: number; issues: ManualIssue[]; summary: ManualSummary; per_day: SimDay[];
+  compare: { best: AutoPlanMethod; rows: ManualCompareRow[] };
+}
+export interface ManualSession {
+  session_id: string; days: ManualDay[]; lines: ManualLine[]; best: AutoPlanMethod; seconds: number;
+  methods: Record<AutoPlanMethod, { layout: Layout; summary: ManualSummary; per_day: SimDay[] }>;
+  draft: { layout: Layout; saved: string; note: string } | null;
+  params: { start_date: string; week_end: string | null; per_day_units: Record<Assy, number> };
+  weekly_plan?: { blocked?: { model: string; so: string; mo: string; assy: string; units: number; reason: string }[]; warnings?: string[] };
+}
+export interface ManualStatus { session_id: string; running: boolean; ready: boolean; error?: string }
+export interface ManualStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; scenario?: Scenario | null }
 
 // ---------------------------------------------------------------- simulation
 export interface SimKpis {
@@ -170,7 +200,7 @@ export interface SimStartBody { demand_id: string; start_date: string; first: st
 
 export interface CompareKpis extends SimKpis { complete_sets_total?: number; complete_sets_per_day?: number; due_infeasible_sets?: number }
 export interface CompareRow {
-  objective: PlanMethod; plan_method: PlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
+  objective: AutoPlanMethod; plan_method: AutoPlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
   /** D081 rough nesting preview of the four nesting methods on this plan */
   nest?: Record<NestMethod, NestTotals> | null; seconds?: number; nest_seconds?: number;
 }
@@ -320,6 +350,11 @@ export const api = {
   backlogConflicts: (path: string) => call<BacklogConflict[]>(`/api/plan/backlog_conflicts?path=${q(path)}`),
   /** Beda's choice on a conflict (audit-logged on the server) */
   resolveBacklog: (b: BacklogResolveBody) => post<Record<string, string>>("/api/backlog/resolve", b),
+  manualStart: (b: ManualStartBody) => post<{ session_id: string }>("/api/manual/start", b),
+  manualStatus: (id: string) => call<ManualStatus>(`/api/manual/status?id=${q(id)}`),
+  manualSession: (id: string) => call<ManualSession>(`/api/manual/session?id=${q(id)}`),
+  manualCheck: (id: string, layout: Layout) => post<ManualCheck>("/api/manual/check", { session_id: id, layout }),
+  manualSave: (id: string, layout: Layout, note?: string) => post<{ saved: boolean }>("/api/manual/save", { session_id: id, layout, note }),
   compareStart: (b: CompareStartBody) => post<{ compare_id: string }>("/api/compare/start", b),
   compareStatus: (id?: string) => call<CompareStatus>(`/api/compare/status${id ? `?id=${q(id)}` : ""}`),
   tables: () => call<TableInfo[]>("/api/tables"),
