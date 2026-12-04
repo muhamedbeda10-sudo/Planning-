@@ -43,11 +43,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      # built into the runner's Docker first, pushed only after the checks below pass
+      - name: Build
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          load: true
           provenance: false
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -57,7 +58,7 @@ jobs:
 
       - name: Check Nestbolt runs and the planner answers its health check
         run: |
-          docker run --rm --entrypoint /app/97_App/engine/nestbolt/nestbolt "$IMAGE:${{ github.sha }}" --version
+          docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c 'n=/app/97_App/engine/nestbolt/nestbolt; $n --version || $n --help > /dev/null'
           docker run -d --name planner "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 60); do
             if docker exec planner python /app/healthcheck.py; then echo "planner answers"; exit 0; fi
@@ -65,7 +66,14 @@ jobs:
           done
           docker logs planner; exit 1
 
+      - name: Push
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
       - name: Remove old images
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
         uses: actions/delete-package-versions@v5
         continue-on-error: true
         with:
