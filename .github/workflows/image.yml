@@ -1,7 +1,7 @@
 name: Planner image
 
 # Builds the planner (Dockerfile at the root: Python + LibreOffice Calc +
-# Nestbolt) on GitHub and pushes it to GHCR, so the server only pulls it
+# Nestbolt built from source) on GitHub and pushes it to GHCR, so the server only pulls it
 # (Production-Control does the same for the app: its deploy.yml).
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of dev or main
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:<sha>   one per commit (roll back)
@@ -35,6 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # the Rust build of Nestbolt + LibreOffice fill the runner's disk ("No space left on device"):
+      # drop the preinstalled SDKs this job never uses
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -43,11 +50,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      # built into the runner's Docker first, pushed only after the checks below pass
+      - name: Build
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          load: true
           provenance: false
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -55,16 +63,24 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
 
-      - name: Check the image starts and answers
+      - name: Check Nestbolt runs and the planner answers its health check
         run: |
-          docker run -d --name planner -p 8765:8765 "$IMAGE:${{ github.sha }}"
+          docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c 'n=/app/97_App/engine/nestbolt/nestbolt; $n --version || $n --help > /dev/null'
+          docker run -d --name planner "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8765/api/ping >/dev/null 2>&1 || curl -fsS http://127.0.0.1:8765/planning/api/ping >/dev/null 2>&1; then echo "planner answers"; exit 0; fi
+            if docker exec planner python /app/healthcheck.py; then echo "planner answers"; exit 0; fi
             sleep 2
           done
           docker logs planner; exit 1
 
+      - name: Push
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
       - name: Remove old images
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
         uses: actions/delete-package-versions@v5
         continue-on-error: true
         with:
