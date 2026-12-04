@@ -429,6 +429,8 @@ def main():
     except Exception as e:
         print('Excel cleanup failed:', e)
     r = db_sync()
+    if main_app.configured() and len(main_app.key()) < 20:     # Production Control ignores a key this short and sends none
+        print('PLANNING_SHARED_KEY is under 20 characters: Production Control will not send it, so every call is refused. Use a longer key on both.')
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
     names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
     pulled = [x for x in r.get('imported') or [] if not x['first'] and x['table'] not in db.CSV_OWNED]
