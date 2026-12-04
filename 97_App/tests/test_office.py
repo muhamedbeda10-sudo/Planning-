@@ -368,28 +368,32 @@ class OfficeTest(unittest.TestCase):
 
     def test_libreoffice_recalculates_in_several_processes(self):
         """laptop 04-12: the release check's file per BOM, recalculated one after the other, was half its time. The
-        files are shared out to LibreOffice processes (half the PC's threads, 3 files or more each); one process for a
-        few files or a small PC, and on Windows unless SOFFICE_PROCS says more (several were slower inside a build on
-        the 4-core laptop). A failed one fails the call."""
-        def run(cpus, n, fail=None, name='posix'):
-            calls = []
+        files are shared out to LibreOffice processes (half the PC's threads, 3 files or more each, 4 at most); one
+        process for a few files or a small PC. Without ready settings the first file is done alone, so the others
+        start on the settings it leaves. A failed one fails the call."""
+        def run(cpus, n, fail=None, ready=self.cache):
+            calls = []; live = []
             def fake(args, outs, timeout):
-                calls.append((args[args.index('--outdir') + 2:], [os.path.basename(o) for o in outs]))
+                live.append(1); calls.append((args[args.index('--outdir') + 2:], [os.path.basename(o) for o in outs], len(live)))
+                time.sleep(0.05); live.pop()
                 if fail in args: raise RuntimeError('LibreOffice failed')
             with mock.patch.object(self.o, '_soffice', side_effect=fake), mock.patch.object(self.o.os, 'cpu_count', return_value=cpus), \
-                    mock.patch.object(self.o.os, 'name', name):
+                    mock.patch.object(self.o, '_ready_profile', return_value=ready):
                 self.o._soffice_recalc([f'f{k}.xlsx' for k in range(n)], 'out')
             return calls
         calls = run(8, 13)
         self.assertEqual(len(calls), 4)
         self.assertEqual(sorted(f for c in calls for f in c[0]), sorted(f'f{k}.xlsx' for k in range(13)))   # every file once
         self.assertTrue(all(c[0] == c[1] for c in calls))                                                     # and expected back
+        self.assertGreater(max(c[2] for c in calls), 1)                                                       # at the same time
+        self.assertEqual(len(run(16, 40)), 4)                                        # a big PC: 4 at most
+        calls = run(8, 13, ready=os.path.join(self.cache, 'none yet'))
+        self.assertEqual((calls[0][0], [c[2] for c in calls][:2], len(calls)), (['f0.xlsx'], [1, 1], 5))
+        self.assertEqual(sorted(f for c in calls for f in c[0]), sorted(f'f{k}.xlsx' for k in range(13)))
         self.assertEqual([len(c[0]) for c in run(8, 5)], [5])                        # few files: one process
         self.assertEqual([len(c[0]) for c in run(2, 13)], [13])                      # a small PC: one process
         with mock.patch.dict(os.environ, {'SOFFICE_PROCS': '2'}): self.assertEqual(len(run(8, 13)), 2)      # or as set
         with mock.patch.dict(os.environ, {'SOFFICE_PROCS': 'many'}): self.assertEqual(len(run(8, 13)), 4)   # not a number: as if not set
-        self.assertEqual([len(c[0]) for c in run(8, 13, name='nt')], [13])           # Windows: one process
-        with mock.patch.dict(os.environ, {'SOFFICE_PROCS': '4'}): self.assertEqual(len(run(8, 13, name='nt')), 4)   # unless set
         with self.assertRaises(RuntimeError): run(8, 13, fail='f5.xlsx')
 
     def test_libreoffice_runs_start_from_the_ready_settings(self):
@@ -428,6 +432,8 @@ class OfficeTest(unittest.TestCase):
         with self.assertRaises(RuntimeError): run(1, fail=[1, 1])                       # with new ones, the ready ones after
         self.assertEqual(runs, ['made by run 4', None])                  # fails with new settings too: an error,
         self.assertEqual(run(1), ['made by run 4'])                      # and the ready ones stay
+        self.assertEqual(run(1, os.path.join(tmp, '..', 'soffice')), ['made by run 4'])     # the same LibreOffice, spelled another way
+        if os.name == 'nt': self.assertEqual(run(1, exe.upper()), ['made by run 4'])
         other = os.path.join(d, 'soffice 2'); open(other, 'w').write('another version')
         with self.assertRaises(RuntimeError): run(1, other, fail=[1])
         self.assertEqual((runs, len(kept())), ([None], 1))               # another LibreOffice starts its own; a failed first run keeps none

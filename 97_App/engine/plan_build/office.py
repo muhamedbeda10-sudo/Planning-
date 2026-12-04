@@ -401,8 +401,9 @@ _LOCKS = shutil.ignore_patterns('.lock', '.~lock*')      # a running LibreOffice
 
 def _ready_profile():
     """where the ready settings folder of this LibreOffice is kept: the user's own place (nobody else can put one there),
-    one per LibreOffice file (another version starts its own)"""
-    exe = soffice(); st = os.stat(exe)
+    one per LibreOffice file (another version starts its own), however its path is spelled (laptop 04-12: two folders
+    for D:\\BEDA\\tools\\... and D:\\BEDA\\Production-Control\\..\\tools\\...)"""
+    exe = os.path.normcase(os.path.realpath(soffice())); st = os.stat(exe)
     key = hashlib.blake2b(f'{exe}|{st.st_size}|{st.st_mtime_ns}'.encode(), digest_size=6).hexdigest()
     base = os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache')
     return os.path.join(base, 'atc_planner', 'lo_' + key)
@@ -467,22 +468,22 @@ def _soffice(args, outs, timeout):
 
 
 SOFFICE_MIN = 3       # files a LibreOffice process is worth starting for (its start costs about one file)
-SOFFICE_MAX = 8       # LibreOffice processes at most (each holds the whole workbook in memory); SOFFICE_PROCS sets another
+SOFFICE_MAX = 4       # LibreOffice processes at most: the most measured, and each holds the whole workbook in memory
 
 
 def _soffice_recalc(files, outdir):
     """LibreOffice recalculates one file after the other (the release check: one per BOM of the drop-down, half its time
-    on the laptop 04-12), so the files are shared out to several LibreOffice processes: half the PC's threads. On
-    Windows one process unless SOFFICE_PROCS says more: the only Windows PC measured (the 4-core laptop, 04-12) was
-    slower with several inside a build, where the check's nesting re-run has the cores at the same time (46 s against
-    24 s, each process then still starting on new settings); to be measured again now that they start on ready ones.
-    Every file is recalculated the same way whatever the number of processes."""
+    on the laptop 04-12), so the files are shared out to several LibreOffice processes: half the PC's threads (laptop,
+    4 cores, 22 files inside a build, each process starting on ready settings: 23.0 s in one process, 17.6 s in two,
+    16.7 s in four), SOFFICE_MAX at most; SOFFICE_PROCS sets another limit. Every file is recalculated the same way
+    whatever the number of processes."""
     try: most = int(os.environ['SOFFICE_PROCS'])
-    except (KeyError, ValueError): most = 1 if os.name == 'nt' else SOFFICE_MAX
+    except (KeyError, ValueError): most = SOFFICE_MAX
     files = list(files); n = max(1, min(len(files) // SOFFICE_MIN, (os.cpu_count() or 2) // 2, most))
     run = lambda part: _soffice(['--calc', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', outdir] + part,
                                 [_out(f, outdir, '.xlsx') for f in part], 1800)
     if n == 1: return run(files)              # in this thread: an interrupt of the build ends LibreOffice at once
+    if not os.path.isdir(_ready_profile()): run(files[:1]); files = files[1:]    # no ready settings yet: one file makes them
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(n) as ex: list(ex.map(run, [files[k::n] for k in range(n)]))
 
