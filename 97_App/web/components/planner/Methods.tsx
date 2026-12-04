@@ -1,17 +1,25 @@
 "use client";
 
-import { CalendarDays, CalendarRange, FileSpreadsheet, Grid2x2, Infinity as InfinityIcon, Layers, Package, Repeat, Shapes, Sparkles, Boxes } from "lucide-react";
-import type { BuildDays, NestMethod, PlanMethod } from "@/lib/api";
+import { CalendarDays, CalendarRange, FileSpreadsheet, Grid2x2, Hand, Infinity as InfinityIcon, Layers, Package, Repeat, Shapes, Sparkles, Boxes } from "lucide-react";
+import type { AutoPlanMethod, BuildDays, NestMethod, PlanMethod } from "@/lib/api";
 
 // D079 plan methods, D080 nesting methods, D082 build days (Beda 03-12). One fixed choice each; the engine holds the
 // logic (scheduler.PLAN_METHODS, nest_modes.NEST_METHODS). Hard rules for every plan method: 30 of each assembly per
-// day, nothing later than its due date, TN + TC of one MO on the same day, one week, backlog first.
+// day, TN + TC of one MO on the same day, one week; the automatic methods also keep due dates and backlog first, the
+// manual method (D124) only warns about late units and backlog cut after newer units.
 
-export const PLAN_METHODS: { id: PlanMethod; title: string; hint: string; icon: typeof Package }[] = [
+/** the four automatic methods (the comparison plans these) */
+export const PLAN_METHODS: { id: AutoPlanMethod; title: string; hint: string; icon: typeof Package }[] = [
   { id: "by_model", title: "Batch by model", hint: "One model's sets together, packed full days (default)", icon: Boxes },
   { id: "as_file", title: "As file", hint: "Each unit on its cutting due day (oven day − lead days)", icon: FileSpreadsheet },
   { id: "complete_sets", title: "Complete sets", hint: "Most complete sets as early as possible", icon: Package },
   { id: "least_scrap", title: "Least scrap", hint: "Days grouped for full sheets (fewest sheets)", icon: Layers },
+];
+
+/** D124: Beda places the units on the days himself; the engine checks it and builds it like any plan */
+const PICK_METHODS: { id: PlanMethod; title: string; hint: string; icon: typeof Package }[] = [
+  ...PLAN_METHODS,
+  { id: "manual", title: "Manual", hint: "You place the units on the days; the engine checks the rules and compares with the four methods", icon: Hand },
 ];
 
 export const NEST_METHODS: { id: NestMethod; title: string; hint: string; icon: typeof Package }[] = [
@@ -49,7 +57,7 @@ function Seg<T extends string>({ label, items, value, onChange }: { label: strin
 }
 
 export function PlanMethodPicker({ value, onChange }: { value: PlanMethod; onChange: (v: PlanMethod) => void }) {
-  return <Seg label="Plan method" items={PLAN_METHODS} value={value} onChange={onChange} />;
+  return <Seg label="Plan method" items={PICK_METHODS} value={value} onChange={onChange} />;
 }
 
 export function NestMethodPicker({ value, onChange }: { value: NestMethod; onChange: (v: NestMethod) => void }) {

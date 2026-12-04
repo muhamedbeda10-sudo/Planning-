@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import library, plans, runner, nesting, db, nest_settings, trash, main_app
+from core import library, plans, runner, nesting, db, nest_settings, trash, main_app, manual_plan
 
 CFG = load_config()
 _TL = threading.local()
@@ -221,6 +221,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.sim_status(q.get('id')))
             if u.path == '/api/sims':
                 return self._send(200, runner.list_sims())
+            if u.path == '/api/manual/status':          # D124 manual plan session: being prepared / ready / failed
+                return self._send(200, manual_plan.status(q['id']))
+            if u.path == '/api/manual/session':         # D124 the editor's days, lines, the four methods' layouts, the draft
+                return self._send(200, manual_plan.session(q['id']))
             if u.path == '/api/compare/status':
                 return self._send(200, runner.compare_status(q.get('id')))
             if u.path == '/api/plan/backlog_conflicts':   # engine's backlog_conflicts.csv of one plan
@@ -276,7 +280,7 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'), nest_method=b.get('nest_method'),
-                                                    build_days=b.get('build_days')))
+                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days')))
             if u.path == '/api/nest_settings':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
@@ -294,6 +298,20 @@ class H(BaseHTTPRequestHandler):
                                                        b.get('weights') or 'balanced', b.get('tracker_id'), b.get('scenario'),
                                                        b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                        b.get('plan_method'), b.get('nest_method')))
+            if u.path == '/api/manual/start':           # D124 a manual plan session for the inputs of New plan
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.start(CFG, b['demand_id'], b['start_date'], b.get('first') or [], b.get('tracker_id'),
+                                                         b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'), b.get('scenario')))
+            if u.path == '/api/manual/find':            # D124 the session already made for these inputs (any device)
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.find(b['demand_id'], b['start_date'], b.get('first') or [], b.get('tracker_id'),
+                                                        b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'), b.get('scenario')))
+            if u.path == '/api/manual/check':           # D124 Beda's layout: rules, numbers, comparison with the four methods
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.check(CFG, b['session_id'], b.get('layout')))
+            if u.path == '/api/manual/save':            # D124 the draft layout of a session
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.save(b['session_id'], b.get('layout'), b.get('note')))
             if u.path == '/api/compare/start':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.compare_objectives(CFG, b['demand_id'], b['start_date'], b.get('first') or [],

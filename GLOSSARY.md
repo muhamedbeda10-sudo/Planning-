@@ -59,3 +59,21 @@ _Avoid_: efficiency, yield
 
 **Split piece**:
 One drawn part cut as two smaller pieces to be welded back, as the operator sometimes does to fit a sheet. Only cut when the drawing or library has the two pieces.
+
+## Planning
+
+**Plan method**:
+How the days of a plan are chosen: As file, Batch by model, Complete sets, Least scrap (automatic), or **Manual**.
+_Avoid_: objective, mode
+
+**Manual plan**:
+A plan whose days Beda chooses himself in the editor (D124): the engine checks it and builds it like any other plan.
+_Avoid_: hand plan, custom plan
+
+**Day layout**:
+The units of each order line on each day of a **Manual plan**, in Beda's order inside the day (`manual_days` in the plan's parameters).
+_Avoid_: layout (alone: a sheet's layout is a **Cutting program**), draft (the day layout saved before building), arrangement
+
+**Order line**:
+One model + SO + MO of the demand, with its open units of CF / TC / TN / CB.
+_Avoid_: row, order (alone)
