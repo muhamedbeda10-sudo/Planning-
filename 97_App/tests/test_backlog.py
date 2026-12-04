@@ -1,6 +1,7 @@
 """core/backlog.py: rolling carry-over on a synthetic plan folder (in-memory database)."""
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'scheduler'))      # open_demand (D119 test)
 from core import backlog, db
 
 
@@ -124,7 +125,6 @@ class Backlog(unittest.TestCase):
     def test_balance_and_new_days_counted_once(self):
         # D119 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week
         # days. The remainder is the balance; the old row is closed by the new plan, never carried again on top of it.
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'scheduler'))
         import datetime as dt, open_demand as OD
         backlog.record_plan(self.c, 'P1', self.d)
         backlog.set_actuals(self.c, 'P1', self.cuts(TN=1, TC=1))                     # M1: 3 TN + 3 TC open; M2 CF 2 open
