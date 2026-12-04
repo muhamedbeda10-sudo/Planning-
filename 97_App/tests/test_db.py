@@ -23,6 +23,18 @@ def wr(path, data):
         f.write(data)
 
 
+def eol(data):
+    """the line ending of a CSV on this machine (its first line's): git on Windows may give the LF files of the library
+    out with CRLF"""
+    return b'\r\n' if data.split(b'\n', 1)[0].endswith(b'\r') else b'\n'
+
+
+def other_eol(data):
+    """the same rows with the other line ending"""
+    lf = data.replace(b'\r\n', b'\n')
+    return lf if lf != data else lf.replace(b'\n', b'\r\n')
+
+
 def read_only(path):
     """the file's read-only mark (os.access is always True for root)"""
     return not os.stat(path).st_mode & 0o222
@@ -146,7 +158,7 @@ class DbTest(unittest.TestCase):
         self.assertEqual(r['op'], 'insert')
         old, cur, diff = self._changed_lines('machines')
         self.assertEqual(diff, [len(old)])
-        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 12 + b'\n')
+        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 12 + eol(self.orig['machines']))
         db.delete_row(self.conn, 'machines', {'machine_id': 'TEST1'}, 'test')
         self.assertEqual(rd(self.path('machines')), self.orig['machines'])
         self.assertEqual([a['op'] for a in db.audit(self.conn, 'machines', 2)], ['delete', 'insert'])
@@ -155,7 +167,8 @@ class DbTest(unittest.TestCase):
                           {'erp_desc': 'x'}, 'test')
 
     def test_csv_changed_by_a_pull_is_taken_in(self):          # D105: the CSV in git is how the library reaches a machine
-        raw = self.orig['products'].replace(b'\n', b' (pulled)\n', 2).replace(b' (pulled)\n', b'\n', 1)  # edit line 2
+        e = eol(self.orig['products'])
+        raw = self.orig['products'].replace(e, b' (pulled)' + e, 2).replace(b' (pulled)' + e, e, 1)     # edit line 2
         wr(self.path('products'), raw)
         r = db.sync_all(self.conn)
         self.assertEqual((r['conflicts'], r['errors']), ([], []))
@@ -182,7 +195,7 @@ class DbTest(unittest.TestCase):
         checkout can put an older file over an uncommitted export. That file is OLDER than the database edit, not a pull."""
         db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'edited in the app'}, 'test')
         edited = rd(self.path('products'))
-        for old in (self.orig['products'], self.orig['products'].replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')):
+        for old in (self.orig['products'], other_eol(self.orig['products'])):
             wr(self.path('products'), old)
             r = db.sync_all(self.conn)
             self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
@@ -208,18 +221,18 @@ class DbTest(unittest.TestCase):
     def test_line_endings_alone_are_not_a_change(self):
         """laptop 03-12: git on Windows checks the LF library CSVs out with CRLF, and 13 tables showed as edited outside
         the database. Same rows = in sync, with or without database edits waiting."""
-        crlf = self.orig['products'].replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
-        self.assertNotEqual(crlf, self.orig['products'])
-        wr(self.path('products'), crlf)
+        other = other_eol(self.orig['products'])
+        self.assertNotEqual(other, self.orig['products'])
+        wr(self.path('products'), other)
         n = len(db.audit(self.conn, 'products', 1000))
         r = db.sync_all(self.conn)
         self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
         self.assertEqual(len(db.audit(self.conn, 'products', 1000)), n)     # no row changed
-        db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test')                 # exported (LF), then the
-        wr(self.path('machines'), rd(self.path('machines')).replace(b'\n', b'\r\n'))           # file comes back as CRLF
+        db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test')                 # exported, then the file
+        wr(self.path('machines'), other_eol(rd(self.path('machines'))))                           # comes back with the other ending
         db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test', export=False)   # no change: no audit row
         self.assertEqual(db.table_state(self.conn, 'machines')['state'], 'unchanged')   # what the Database page shows
-        self.assertEqual(rd(self.path('products')), crlf)
+        self.assertEqual(rd(self.path('products')), other)
         self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
         db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'after'}, 'test')
         self.assertIn(b'after', rd(self.path('products')))

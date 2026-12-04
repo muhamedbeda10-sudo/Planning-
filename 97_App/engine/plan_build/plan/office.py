@@ -1,6 +1,6 @@
 # D059 office back-end: recalculate an .xlsx (formula values cached) and print it to PDF.
 # LibreOffice (soffice) if present, else Microsoft Excel through COM (Windows, pywin32). Beda 02-12: his PC uses Excel.
-import atexit, os, pathlib, re, shutil, subprocess, tempfile, time, zipfile
+import atexit, contextlib, hashlib, os, pathlib, re, shutil, subprocess, tempfile, time, zipfile
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
@@ -396,48 +396,96 @@ def _out(f, outdir, ext):
     return os.path.join(outdir, os.path.splitext(os.path.basename(f))[0] + ext)
 
 
-def _soffice(args, outs, timeout, profile=None):
-    """run LibreOffice; a failed conversion is an error, never a silently missing or stale file. profile = a folder for its
-    settings: LibreOffice processes that run at the same time each need their own."""
+_LOCKS = shutil.ignore_patterns('.lock', '.~lock*')      # a running LibreOffice's marks in its settings folder: never copied
+
+
+def _ready_profile():
+    """where the ready settings folder of this LibreOffice is kept: the user's own place (nobody else can put one there),
+    one per LibreOffice file (another version starts its own), however its path is spelled (laptop 04-12: two folders
+    for D:\\BEDA\\tools\\... and D:\\BEDA\\Production-Control\\..\\tools\\...)"""
+    exe = os.path.normcase(os.path.realpath(soffice())); st = os.stat(exe)
+    key = hashlib.blake2b(f'{exe}|{st.st_size}|{st.st_mtime_ns}'.encode(), digest_size=6).hexdigest()
+    base = os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache')
+    return os.path.join(base, 'atc_planner', 'lo_' + key)
+
+
+def _keep_profile(p, ready):
+    """p becomes the ready settings folder, in place of the one there: copied beside it, then renamed, so a reader finds
+    a whole one or none. No place to keep it, or the old one is being read: the next run tries again."""
+    with contextlib.suppress(OSError):
+        os.makedirs(os.path.dirname(ready), exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='part_', dir=os.path.dirname(ready), ignore_cleanup_errors=True) as part:
+            if os.path.isdir(ready): os.rename(ready, os.path.join(part, 'old'))
+            shutil.copytree(p, os.path.join(part, 'new'), ignore=_LOCKS)
+            os.rename(os.path.join(part, 'new'), ready)     # refused when another run's is already there: that one stays
+
+
+def _remove_profile(d):
+    for wait in (0.1, 0.2, 0.4, 0.8, 1.6, 0):   # Windows: LibreOffice may hold its settings a moment after it ends
+        shutil.rmtree(d, ignore_errors=True)
+        if not os.path.exists(d): return
+        time.sleep(wait)
+    print('LibreOffice settings folder left behind:', d)
+
+
+@contextlib.contextmanager
+def _profile(new=False):
+    """-> (a settings folder of its own for one LibreOffice run, removed after; whether it started as a copy of the ready
+    folder). Its own, so runs at the same time, and the user's own LibreOffice, never share one; a copy, because a new one
+    costs LibreOffice ~11 s on Windows (laptop 04-12: 19.7 s against 8.2 s for one file). A run that ends well in a new
+    folder leaves it as the ready one: the first run, and with new = the run after one that failed on the ready one."""
+    ready = _ready_profile(); tmp = tempfile.mkdtemp(prefix='atc_lo_'); p = os.path.join(tmp, 'p'); copied = False
+    try:
+        if not new:
+            try: shutil.copytree(ready, p, ignore=_LOCKS); copied = True
+            except OSError: shutil.rmtree(p, ignore_errors=True)    # none yet (or replaced half way): LibreOffice makes a new one
+        yield p, copied
+        if new or not os.path.isdir(ready): _keep_profile(p, ready)
+    finally:
+        _remove_profile(tmp)
+
+
+def _soffice(args, outs, timeout):
+    """run LibreOffice; a failed conversion is an error, never a silently missing or stale file. A run that fails on a
+    copy of the ready settings is done once more with new ones (which then replace them), so settings gone bad cost one
+    start and not every build after."""
     ins = {os.path.abspath(a) for a in args}
-    for o in outs:
-        if os.path.abspath(o) not in ins and os.path.exists(o): os.remove(o)     # never the input itself
-    own = ['-env:UserInstallation=' + pathlib.Path(profile).resolve().as_uri()] if profile else []
-    r = subprocess.run([soffice(), *own, '--headless'] + args, capture_output=True, timeout=timeout)
-    miss = [o for o in outs if not os.path.exists(o)]
-    if r.returncode or miss:
-        tail = (r.stderr or r.stdout or b'').decode('utf-8', 'replace').strip()[-400:]
-        raise RuntimeError(f'LibreOffice failed (exit {r.returncode}, missing {", ".join(map(os.path.basename, miss)) or "-"}): {tail}')
+    copied = False
+    for new in (False, True):
+        for o in outs:
+            if os.path.abspath(o) not in ins and os.path.exists(o): os.remove(o)     # never the input itself
+        try:
+            with _profile(new) as (p, copied):
+                r = subprocess.run([soffice(), '-env:UserInstallation=' + pathlib.Path(p).resolve().as_uri(), '--headless'] + args,
+                                   capture_output=True, timeout=timeout)
+                miss = [o for o in outs if not os.path.exists(o)]
+                if r.returncode or miss:
+                    tail = (r.stderr or r.stdout or b'').decode('utf-8', 'replace').strip()[-400:]
+                    raise RuntimeError(f'LibreOffice failed (exit {r.returncode}, missing {", ".join(map(os.path.basename, miss)) or "-"}): {tail}')
+            return
+        except RuntimeError:
+            if new or not copied: raise
 
 
 SOFFICE_MIN = 3       # files a LibreOffice process is worth starting for (its start costs about one file)
-SOFFICE_MAX = 8       # LibreOffice processes at most (each holds the whole workbook in memory); SOFFICE_PROCS sets another
+SOFFICE_MAX = 4       # LibreOffice processes at most: the most measured, and each holds the whole workbook in memory
 
 
 def _soffice_recalc(files, outdir):
     """LibreOffice recalculates one file after the other (the release check: one per BOM of the drop-down, half its time
-    on the laptop 04-12), so the files are shared out to several LibreOffice processes: half the PC's threads, each with
-    its own settings folder (LibreOffice's defaults; removed after). Every file is recalculated the same way whatever the
-    number of processes."""
-    try: most = int(os.environ.get('SOFFICE_PROCS') or SOFFICE_MAX)
-    except ValueError: most = SOFFICE_MAX
+    on the laptop 04-12), so the files are shared out to several LibreOffice processes: half the PC's threads (laptop,
+    4 cores, 22 files inside a build, each process starting on ready settings: 23.0 s in one process, 17.6 s in two,
+    16.7 s in four), SOFFICE_MAX at most; SOFFICE_PROCS sets another limit. Every file is recalculated the same way
+    whatever the number of processes."""
+    try: most = int(os.environ['SOFFICE_PROCS'])
+    except (KeyError, ValueError): most = SOFFICE_MAX
     files = list(files); n = max(1, min(len(files) // SOFFICE_MIN, (os.cpu_count() or 2) // 2, most))
-
-    def run(part, profile=None):
-        _soffice(['--calc', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', outdir] + part,
-                 [_out(f, outdir, '.xlsx') for f in part], 1800, profile)
-    if n == 1: return run(files)
+    run = lambda part: _soffice(['--calc', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', outdir] + part,
+                                [_out(f, outdir, '.xlsx') for f in part], 1800)
+    if n == 1: return run(files)              # in this thread: an interrupt of the build ends LibreOffice at once
+    if not os.path.isdir(_ready_profile()): run(files[:1]); files = files[1:]    # no ready settings yet: one file makes them
     from concurrent.futures import ThreadPoolExecutor
-    tmp = tempfile.mkdtemp(prefix='atc_lo_')
-    try:
-        with ThreadPoolExecutor(n) as ex:
-            list(ex.map(run, [files[k::n] for k in range(n)], [os.path.join(tmp, str(k)) for k in range(n)]))
-    finally:
-        for k in range(5):                 # Windows: LibreOffice may hold its settings a moment after it ends
-            shutil.rmtree(tmp, ignore_errors=True)
-            if not os.path.exists(tmp): break
-            time.sleep(1)
-        else: print('LibreOffice settings folder left behind:', tmp)
+    with ThreadPoolExecutor(n) as ex: list(ex.map(run, [files[k::n] for k in range(n)]))
 
 
 def _soffice_pdf(f, outdir):
