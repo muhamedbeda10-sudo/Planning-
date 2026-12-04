@@ -9,8 +9,9 @@ import { Alert, Ltr } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { PLAN_METHODS } from "@/components/planner/Methods";
+import { num, signed } from "@/lib/format";
 
-// D122 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
+// D124 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
 // himself. The editor opens on the best automatic plan (or any method, or empty), checks the day limits, TN + TC and the
 // totals at once in the page, and asks the engine (core/manual_plan.check) for its rules and the numbers next to the four
 // methods. Units past the week go on the days after the week end (not built). Laptop: drag a card; phone: Move.
@@ -47,12 +48,17 @@ export function ManualPlan({ base, blocked, onBuild, building }: {
   const [startErr, setStartErr] = useState<string | null>(null);
   const id = sid && sid.key === key ? sid.id : null;
 
-  // a session for these inputs: the one this browser made before, else none yet (Start)
+  // a session for these inputs: the one this browser made before, else one made for the same inputs on another device,
+  // else none yet (Start)
   useEffect(() => {
     if (!key) return;
     const s = storedSession(key);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once per inputs from storage (no SSR access)
     setSid(s ? { key, id: s } : null); setStartErr(null);
+    if (s) return;
+    let live = true;
+    api.manualFind(JSON.parse(key) as ManualStartBody).then((r) => { if (live && r.session_id) { storeSession(key, r.session_id); setSid({ key, id: r.session_id }); } }, () => undefined);
+    return () => { live = false; };
   }, [key]);
 
   const start = async () => {
@@ -100,6 +106,7 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
   const first = s.draft?.layout ?? s.methods[s.best].layout;
   const [layout, setLayout] = useState<Layout>(first);
   const [history, setHistory] = useState<Layout[]>([]);
+  const [edited, setEdited] = useState(false);   // saved from the first change on (an undo back to the start is saved too)
   const [from, setFrom] = useState<string>(s.draft ? "draft" : s.best);
   const [pick, setPick] = useState<Pick | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -107,7 +114,7 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
   const line = useMemo(() => new Map(lines.map((l) => [lineKey(l), l])), [lines]);
   const local = useMemo(() => localCheck(layout, days, lines), [layout, days, lines]);
   const left = useMemo(() => unplaced(lines, local), [lines, local]);
-  const set = (l: Layout) => { setHistory((h) => [...h.slice(-49), layout]); setLayout(l); };
+  const set = (l: Layout) => { setHistory((h) => [...h.slice(-49), layout]); setLayout(l); setEdited(true); };
 
   // the engine's check (debounced) and the draft kept on the server
   const [check, setCheck] = useState<{ layout: Layout; r: ManualCheck } | null>(null);
@@ -118,10 +125,10 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
     const t = window.setTimeout(() => {
       api.manualCheck(s.session_id, layout).then((r) => { if (n === seq.current) { setCheck({ layout, r }); setCheckErr(null); } },
         (e: Error) => { if (n === seq.current) setCheckErr(e.message); });
-      if (history.length) api.manualSave(s.session_id, layout).catch(() => undefined);
+      if (edited) api.manualSave(s.session_id, layout).catch(() => undefined);
     }, 700);
     return () => window.clearTimeout(t);
-  }, [layout, s.session_id, history.length]);
+  }, [layout, s.session_id, edited]);
   const fresh = check?.layout === layout ? check.r : null;
 
   const startFrom = (v: string) => {
@@ -144,9 +151,10 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
     if (r) set(moveUnits(layout, d.date, d.index, date, r, index));
   };
 
-  const errors = local.over.length + local.tnTc.size + (local.missing ? 1 : 0) + (local.extra ? 1 : 0) + (fresh && !fresh.ok ? fresh.errors : 0);
+  const localErrs = local.over.length + local.tnTc.size + (local.missing ? 1 : 0) + (local.extra ? 1 : 0);
+  const errors = localErrs + (fresh && !fresh.ok ? fresh.errors : 0);
   const warnings = (fresh?.issues ?? []).filter((i) => i.level === "warning");
-  const canBuild = !building && !!fresh && fresh.ok && !local.over.length && !local.tnTc.size && !local.missing && !local.extra;
+  const canBuild = !building && !!fresh && fresh.ok && !localErrs;
 
   return (
     <div className="space-y-3">
@@ -161,6 +169,9 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
         <button type="button" className="btn btn-secondary btn-sm" disabled={!history.length} onClick={() => { setLayout(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); }}>
           <Undo2 size={14} aria-hidden />Undo
         </button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => startFrom(from)} title="Back to the layout you started from (Undo still works)">
+          <RotateCcw size={14} aria-hidden />Reset
+        </button>
         <span className="text-xs text-muted min-w-0 flex-1">Drag a card to another day (laptop) or tap it to move part of it. TN and TC move together. Saved as you go.</span>
       </div>
 
@@ -168,6 +179,7 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
         <div className="flex gap-2 items-start min-w-max">
           {days.map((d) => (
             <DayColumn key={d.date} day={d} rows={layout[d.date] ?? []} load={local.load[d.date] ?? zero()} late={late} tnTc={local.tnTc} line={line}
+              sets={fresh?.summary.complete_sets_per_day[d.date] ?? null}
               onDragStart={(index) => { drag.current = { date: d.date, index }; }} onDrop={(index) => dropOn(d.date, index)}
               onPick={(index) => setPick({ kind: "row", date: d.date, index })} />
           ))}
@@ -207,10 +219,11 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
             <button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Back to the editor</button>
             <button type="button" className="btn btn-primary" onClick={() => { setConfirm(false); onBuild(layout); toast("Building the preview of the manual plan"); }}>Build anyway</button>
           </>}>
-          <p className="text-sm mb-2">The plan keeps every hard rule. These are warnings only:</p>
-          <ul className="text-sm list-disc ps-5 space-y-0.5">
-            <li>{warnings.filter((w) => w.rule === "late").reduce((n, w) => n + (w.units ?? 0), 0)} units after their cutting due day</li>
-            <li>{warnings.filter((w) => w.rule === "backlog_not_first").reduce((n, w) => n + (w.units ?? 0), 0)} backlog units cut after newer units</li>
+          <p className="text-sm mb-2">The plan keeps every hard rule. These are warnings only:{" "}
+            <b>{warnings.filter((w) => w.rule === "late").reduce((n, w) => n + (w.units ?? 0), 0)}</b> units after their cutting due day,{" "}
+            <b>{warnings.filter((w) => w.rule === "backlog_not_first").reduce((n, w) => n + (w.units ?? 0), 0)}</b> backlog units cut after newer units.</p>
+          <ul className="text-sm list-disc ps-5 space-y-0.5 max-h-64 overflow-y-auto">
+            {warnings.map((w, i) => <li key={i}>{w.text}</li>)}
           </ul>
         </Modal>
       )}
@@ -222,8 +235,8 @@ function UnitsText({ u }: { u: Units }) {
   return <span className="tabnum ltr">{ASSYS.filter((a) => u[a]).map((a) => `${a} ${u[a]}`).join(" · ")}</span>;
 }
 
-function DayColumn({ day, rows, load, late, tnTc, line, onDragStart, onDrop, onPick }: {
-  day: ManualDay; rows: LayoutRow[]; load: Units; late: Set<string>; tnTc: Set<string>; line: Map<string, ManualLine>;
+function DayColumn({ day, rows, load, late, tnTc, line, sets, onDragStart, onDrop, onPick }: {
+  day: ManualDay; rows: LayoutRow[]; load: Units; late: Set<string>; tnTc: Set<string>; line: Map<string, ManualLine>; sets: number | null;
   onDragStart: (index: number) => void; onDrop: (index?: number) => void; onPick: (index: number) => void;
 }) {
   const [over, setOver] = useState(false);
@@ -235,6 +248,7 @@ function DayColumn({ day, rows, load, late, tnTc, line, onDragStart, onDrop, onP
       <header className="px-2 pt-2 pb-1.5 border-b space-y-1">
         <div className="flex items-center gap-1.5 text-sm font-semibold"><Ltr>{day.label}</Ltr>
           {!day.in_week && <span className="pill pill-muted" title="Not built in this week's file; stays open demand">after the week</span>}
+          {sets !== null && <span className="ms-auto text-xs font-normal text-muted tabnum" title="Complete sets on this day (engine check)">{sets} sets</span>}
         </div>
         <div className="grid grid-cols-4 gap-1">
           {ASSYS.map((a) => {
@@ -352,7 +366,7 @@ function Compare({ r }: { r: ManualCheck }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm tabnum">
-        <caption className="text-start text-xs text-muted pb-1">Your plan next to the four methods (sheets: estimate before nesting). Best = {METHOD_TITLE[r.compare.best]}.</caption>
+        <caption className="text-start text-xs text-muted pb-1">Your plan next to the four methods (sheets: estimate before nesting). Best method = {METHOD_TITLE[r.compare.best]}; green = the best value of each measure.</caption>
         <thead><tr className="text-xs text-muted">
           <th className="text-start font-semibold p-1">Measure</th><th className="text-end p-1">Manual</th><th className="text-end p-1">vs best</th>
           {methods.map((m) => <th key={m} className={`text-end p-1 ${m === r.compare.best ? "text-brand-ink" : ""}`}>{METHOD_TITLE[m]}</th>)}
@@ -362,12 +376,15 @@ function Compare({ r }: { r: ManualCheck }) {
             const row = r.compare.rows.find((x) => x.measure === key);
             if (!row) return null;
             const good = row.delta === 0 ? "" : (row.better === "higher") === row.delta > 0 ? "text-ok-fg" : "text-bad-fg";
-            const f = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: digits ?? 0 });
+            const f = (v: number) => num(v, digits ?? 0);
+            const vals = methods.map((m) => row.methods[m]);
+            const top = row.better === "higher" ? Math.max(...vals) : Math.min(...vals);     // the best automatic value of this measure
             return (
               <tr key={key} className="border-t">
                 <td className="p-1">{label}</td><td className="p-1 text-end font-semibold">{f(row.manual)}</td>
-                <td className={`p-1 text-end font-semibold ${good}`}>{row.delta > 0 ? "+" : ""}{f(row.delta)}</td>
-                {methods.map((m) => <td key={m} className={`p-1 text-end ${m === r.compare.best ? "font-semibold" : "text-muted"}`}>{f(row.methods[m])}</td>)}
+                <td className={`p-1 text-end font-semibold ${good}`}>{signed(row.delta, digits ?? 0)}</td>
+                {methods.map((m) => <td key={m} className={`p-1 text-end ${row.methods[m] === top ? "font-semibold text-ok-fg" : "text-muted"}`}
+                  title={row.methods[m] === top ? "Best automatic value" : undefined}>{f(row.methods[m])}</td>)}
               </tr>
             );
           })}

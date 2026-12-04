@@ -1,4 +1,4 @@
-# Manual plan method (D122, Beda 04-12): Beda places the units of each order line on the days himself; the engine checks
+# Manual plan method (D124, Beda 04-12): Beda places the units of each order line on the days himself; the engine checks
 # the layout and reports it exactly like an automatic method (scheduler.report), so the build, nesting, Excel and release
 # check run on it unchanged (plan first, nesting after: only the day of each unit is his).
 #
@@ -116,10 +116,13 @@ def place(P, layout):
 
 
 def match(P, units, slots):
-    """which units of one line + assembly go on its days: the most units on time (each day, in date order, takes the
-    unit with the earliest due it is still on time for; a unit that is late anyway waits), then the late ones earliest due
-    first on the days left (least late days). Units in due order, slots in date order -> [(unit, slot)]."""
-    left, out, free = list(units), [], []
+    """which units of one line + assembly go on its days: its backlog units on its first days (backlog first, oldest
+    first), then the most units on time (each day, in date order, takes the unit with the earliest due it is still on
+    time for; a unit that is late anyway waits), then the late ones earliest due first on the days left (least late
+    days). Units in due order, slots in date order -> [(unit, slot)]."""
+    back = [s for s in units if P.is_first(s)]      # backlog first, oldest first (firm rule): its units take the first days
+    out = list(zip(back, slots)); slots = slots[len(back):]
+    left, free = [s for s in units if not P.is_first(s)], []
     for sl in slots:
         date = P.dates[sl[0]]
         k = next((i for i, s in enumerate(left) if P.S[s]['due_min'] is None or P.S[s]['due_min'] >= date), None)
@@ -142,13 +145,12 @@ def _rules(P, days, day_of):
         for (ln, a), n in sorted(bad.items()):
             out.append(_issue(ERROR, 'shortage', f'{lab(d)}: {ln[0]} {ln[2]} {a} needs a sheet that is not available before its date ({n} units)',
                               date=lab(d), model=ln[0], so=ln[1], mo=ln[2], assy=a, units=n))
-    per = defaultdict(lambda: defaultdict(lambda: [0, 0]))              # TN + TC of one line on the same day (D074)
-    tot = defaultdict(lambda: [0, 0])
-    for s in range(len(U)):
+    per = defaultdict(lambda: defaultdict(lambda: [0, 0]))              # TN + TC of one line on the same day (D074),
+    tot = defaultdict(lambda: [0, 0])                                   # of the placed units (not placed = 'missing')
+    for s, d in day_of.items():
         a = U[s]['assy'][0]
         if a in ('TN', 'TC'):
-            tot[line_of(U[s])][a == 'TC'] += 1
-            if s in day_of: per[line_of(U[s])][day_of[s]][a == 'TC'] += 1
+            tot[line_of(U[s])][a == 'TC'] += 1; per[line_of(U[s])][d][a == 'TC'] += 1
     for ln, (tn, tc) in sorted(tot.items()):
         need = min(tn, tc); same = sum(min(x) for x in per[ln].values())
         if same < need:

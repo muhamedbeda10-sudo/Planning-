@@ -1,4 +1,4 @@
-# D122 manual plan session (Beda 04-12), no Excel. Two commands on a work folder made by the app like a what-if folder
+# D124 manual plan session (Beda 04-12), no Excel. Two commands on a work folder made by the app like a what-if folder
 # (input/, sched_params.json, backlog_in.csv):
 #   python manual_session.py start <folder>                  rates pass (simulate.rates_pass) + the four automatic methods
 #                                                            -> <folder>/manual_session.json: the demand lines, the days and
@@ -95,7 +95,8 @@ def start(W):
         shutil.rmtree(os.path.join(W, '_sim'), ignore_errors=True)
     cap, short = S.scenario_args(P); ld = int(P.get('lead_days', S.LEAD_DAYS)); pf = P.get('priority_first') or []
     CAP = S.capacity_of(P); CAP.pop('plan_method', None); CAP.pop('manual_days', None)
-    from concurrent.futures import ThreadPoolExecutor        # each solve runs its searches in its own processes
+    from concurrent.futures import ThreadPoolExecutor        # each solve runs its searches in its own processes (a full pool
+    # each: measured 20 s against 55 s with the cores split between the four, W49 in the cloud)
     with ThreadPoolExecutor(len(AUTO_METHODS)) as ex:
         fut = {m: ex.submit(S.solve, orders, need, rate, start_d, S.weights_of(dict(P, plan_method=m)), pf, cap, short, mo_of,
                             lambda *a: None, ld, plan_method=m, **CAP) for m in AUTO_METHODS}
@@ -124,7 +125,7 @@ def start(W):
 
 # ---------------------------------------------------------------- check
 def check(W, layout):
-    """Beda's layout against the stored session -> {ok, issues, kpis, per_day, sched, summary, compare}"""
+    """Beda's layout against the stored session -> {ok, errors, warnings, issues, per_day, summary, compare}"""
     J = json.load(open(os.path.join(W, SESSION), encoding='utf-8'))
     p = J['params']
     cap = {_d(k): v for k, v in p['capacity_overrides'].items()}
@@ -132,8 +133,7 @@ def check(W, layout):
     rep = M.evaluate(units_from(J['units']), rates_from(J['rates']), _d(p['start_date']), layout, cap, short,
                      p['per_day_units'], _d(p['week_end']), p['week_priority'])
     sm = summary(rep)
-    return dict(ok=rep['ok'], errors=rep['errors'], warnings=rep['warnings'], issues=rep['issues'], kpis=rep['kpis'],
-                per_day=rep['per_day'], sched=rep['sched'], overflow=rep['overflow'], summary=sm,
+    return dict(ok=rep['ok'], errors=rep['errors'], warnings=rep['warnings'], issues=rep['issues'], per_day=rep['per_day'], summary=sm,
                 compare=compare(sm, {m: v['summary'] for m, v in J['methods'].items()}))
 
 

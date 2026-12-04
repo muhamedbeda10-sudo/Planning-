@@ -10,7 +10,7 @@ import scheduler as S
 def rates_pass(W, P):
     """the what-if's inputs: orders (+ urgent what-if orders and the open backlog a build takes), tracker need, start, MO
     lookup and the sheets per unit per block from plan.py of the ONE build (in <W>/_sim, removed by the caller).
-    -> (orders, need, start, rate, mo_of, backlog info). Shared with manual_session.py (D118)."""
+    -> (orders, need, start, rate, mo_of, backlog info). Shared with manual_session.py (D124)."""
     SRC = os.path.join((os.environ.get('ATC_ENGINE') or os.path.join(CL, '99_Scripts', 'tx')), 'plan_build'); RUN = os.path.join(W, '_sim'); PLAN = os.path.join(RUN, 'plan')
     shutil.rmtree(RUN, ignore_errors=True); os.makedirs(PLAN)
     for f in ('P.pkl', 'A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), RUN)

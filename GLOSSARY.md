@@ -67,12 +67,12 @@ How the days of a plan are chosen: As file, Batch by model, Complete sets, Least
 _Avoid_: objective, mode
 
 **Manual plan**:
-A plan whose days Beda chooses himself in the editor (D119): the engine checks it and builds it like any other plan.
+A plan whose days Beda chooses himself in the editor (D124): the engine checks it and builds it like any other plan.
 _Avoid_: hand plan, custom plan
 
-**Layout**:
-The units of each order line on each day of a **Manual plan**, in Beda's order inside the day.
-_Avoid_: draft (the layout saved before building), arrangement
+**Day layout**:
+The units of each order line on each day of a **Manual plan**, in Beda's order inside the day (`manual_days` in the plan's parameters).
+_Avoid_: layout (alone: a sheet's layout is a **Cutting program**), draft (the day layout saved before building), arrangement
 
 **Order line**:
 One model + SO + MO of the demand, with its open units of CF / TC / TN / CB.

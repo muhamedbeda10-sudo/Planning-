@@ -1,4 +1,4 @@
-"""D122 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
+"""D124 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
 layout is checked by the engine in its own process and compared with the four methods; the draft is kept."""
 import json, os, shutil, sys, tempfile, unittest
 from unittest import mock
@@ -52,12 +52,31 @@ class ManualPlanApiTest(unittest.TestCase):
 
     def test_bad_input(self):
         with self.assertRaises(FileNotFoundError): MP.session('../etc')
-        with self.assertRaises(ValueError): MP.check(self.cfg, self.sid, {})
         with self.assertRaises(ValueError): MP.save(self.sid, {'not a date': []})
+        with self.assertRaises(ValueError): MP.layout_value({})             # a build needs a layout
+        with self.assertRaises(ValueError): MP.layout_value({'2026-12-05': [], '20261205': []})
+
+    def test_empty_layout_checked_and_saved(self):
+        # "Empty (place every unit yourself)": every unit is missing, nothing breaks; the empty draft is kept
+        r = MP.check(self.cfg, self.sid, {})
+        self.assertFalse(r['ok']); self.assertEqual({i['rule'] for i in r['issues'] if i['level'] == 'error'}, {'missing'})
+        MP.save(self.sid, {}); self.addCleanup(os.remove, os.path.join(self.f, MP.DRAFT))
+        self.assertEqual(MP.session(self.sid)['draft']['layout'], {})
+
+    def test_dates_normalised(self):
+        self.assertEqual(list(MP.layout_value({'20261205': []}, allow_empty=True)), ['2026-12-05'])
+
+    def test_status_after_app_restart(self):
+        # a session the app lost track of: running while its log is fresh, failed once it shows a traceback
+        sid = 'M20261204-130000'; f = os.path.join(self.root, sid); os.makedirs(f); self.addCleanup(shutil.rmtree, f, True)
+        lg = os.path.join(f, 'session.log'); open(lg, 'w').write('rates pass\n')
+        self.assertTrue(MP.status(sid)['running'])
+        open(lg, 'a').write('Traceback (most recent call last):\n')
+        st = MP.status(sid); self.assertFalse(st['running']); self.assertIn('Traceback', st['error'])
 
 
 class ManualBuildTest(unittest.TestCase):
-    """D122 the build path: manual is a plan method of the build, never of the comparison; its layout is in sched_params
+    """D124 the build path: manual is a plan method of the build, never of the comparison; its layout is in sched_params
     and in the plan's run parameters, and Generate nesting builds the same layout again"""
     def test_method_and_params(self):
         from core import runner as R

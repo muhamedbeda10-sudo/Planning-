@@ -1,4 +1,4 @@
-// D122 manual plan method (Beda 04-12): the layout Beda edits and the checks the page makes at once, before the engine's
+// D124 manual plan method (Beda 04-12): the layout Beda edits and the checks the page makes at once, before the engine's
 // own check (core/manual_plan.check). Pure functions, tested in manual.test.ts. A layout = per ISO date the order lines
 // of that day with their units of each assembly; the list order is the order inside the day.
 
@@ -35,12 +35,7 @@ export function moveUnits(layout: Layout, from: string, index: number, to: strin
   if (src.TN && src.TC) { const p = Math.max(take.TN, take.TC); take.TN = Math.min(p, src.TN); take.TC = Math.min(p, src.TC); }
   if (empty(take) || from === to) return layout;
   const next: Layout = { ...layout, [from]: layout[from].map((r, i) => (i === index ? { ...r, ...sub(r, take) } : r)) };
-  const dst = [...(next[to] ?? [])];
-  const k = dst.findIndex((r) => lineKey(r) === lineKey(src));
-  if (k >= 0) dst[k] = { ...dst[k], ...add(dst[k], take) };
-  else dst.splice(at ?? dst.length, 0, { model: src.model, so: src.so, mo: src.mo, ...take });
-  next[to] = dst;
-  return clean(next);
+  return place(next, src, to, take, at);
 }
 
 const sub = (a: Units, b: Units): Units => ({ CF: a.CF - b.CF, TC: a.TC - b.TC, TN: a.TN - b.TN, CB: a.CB - b.CB });
@@ -60,7 +55,7 @@ export interface LocalCheck {
   load: Record<string, Units>;
   /** days and assemblies over their limit (or on a day that is not a day of the plan) */
   over: { date: string; assy: MAssy; units: number; limit: number }[];
-  /** line keys with TN and TC on different days (per day TN != TC while the line has both open) */
+  /** line keys with placed TN and TC on different days */
   tnTc: Set<string>;
   /** per line: placed - open per assembly (0 = every unit placed once) */
   diff: Record<string, Units>;
@@ -91,16 +86,13 @@ export function localCheck(layout: Layout, days: ManualDay[], lines: ManualLine[
     const o = open.get(k) ?? zero(), p = placed.get(k) ?? zero(), d = zero();
     for (const a of ASSYS) { d[a] = p[a] - o[a]; if (d[a] < 0) missing -= d[a]; else extra += d[a]; }
     diff[k] = d;
-    const need = Math.min(o.TN, o.TC);
+    const need = Math.min(p.TN, p.TC);      // of the placed units: units not placed are "missing", not a split
     let same = 0;
     for (const u of perDay.get(k)?.values() ?? []) same += Math.min(u.TN, u.TC);
     if (same < need) tnTc.add(k);
   }
   return { load, over, tnTc, diff, missing, extra };
 }
-
-/** a layout that places nothing: every line waits in the "not placed" list */
-export const blank = (): Layout => ({});
 
 /** the lines with units not placed yet: what is left of each (open - placed, never below 0) */
 export function unplaced(lines: ManualLine[], check: LocalCheck): (ManualLine & { left: Units })[] {
@@ -112,12 +104,12 @@ export function unplaced(lines: ManualLine[], check: LocalCheck): (ManualLine & 
   });
 }
 
-/** a line's not-placed units put on a day (merged into the line's row there) */
-export function place(layout: Layout, line: { model: string; so: string; mo: string }, to: string, units: Units): Layout {
+/** a line's units put on a day: merged into the line's row there, else a new row at `at` (default: the end) */
+export function place(layout: Layout, line: { model: string; so: string; mo: string }, to: string, units: Units, at?: number): Layout {
   const dst = [...(layout[to] ?? [])];
   const k = dst.findIndex((r) => lineKey(r) === lineKey(line));
   if (k >= 0) dst[k] = { ...dst[k], ...add(dst[k], units) };
-  else dst.push({ model: line.model, so: line.so, mo: line.mo, ...units });
+  else dst.splice(at ?? dst.length, 0, { model: line.model, so: line.so, mo: line.mo, ...units });
   return clean({ ...layout, [to]: dst });
 }
 

@@ -193,7 +193,7 @@ def lead_value(v):
 # D079 plan methods / D080 nesting methods (Beda 03-12): one fixed choice each, explicit engine logic (scheduler.py
 # PLAN_METHODS, nest_modes.NEST_METHODS); these lists are the app's copy of the names, checked against the engine at start.
 AUTO_PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
-PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D122: manual = Beda's own layout (manual_days), checked by the engine
+PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D124: manual = Beda's own layout (manual_days), checked by the engine
 NEST_METHODS = ('operator', 'repeat_fill', 'hybrid', 'auto')
 DEFAULT_PLAN_METHOD, DEFAULT_NEST_METHOD = 'by_model', 'repeat_fill'
 
@@ -265,7 +265,7 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
                  plan_method=None, build_days=None, manual_days=None):
     """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
     plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset) | manual
-    (D122: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
+    (D124: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
     if isinstance(weights, str):
         if weights not in ('balanced', 'delivery', 'sets', 'sheets'):
             raise ValueError('unknown objective preset')
@@ -492,9 +492,10 @@ def pending_actuals():
         c.close()
 
 
-def _sim_proc(cfg, folder):
-    lf = open(os.path.join(folder, 'sim.log'), 'w', encoding='utf-8')
-    proc = subprocess.Popen([cfg['python'], '-u', os.path.join(cfg['scheduler_dir'], 'simulate.py'), folder], cwd=folder,
+def _sim_proc(cfg, folder, script='simulate.py', args=(), log='sim.log'):
+    """an engine script of the scheduler folder run in `folder` in the background, its output in `log`"""
+    lf = open(os.path.join(folder, log), 'w', encoding='utf-8')
+    proc = subprocess.Popen([cfg['python'], '-u', os.path.join(cfg['scheduler_dir'], script), *args, folder], cwd=folder,
                             env=engine_env(), stdout=lf, stderr=subprocess.STDOUT,
                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     threading.Thread(target=lambda: (proc.wait(), lf.close()), daemon=True).start()
@@ -522,6 +523,7 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
         pv, first = _sim_check(cfg, did, start_date, first, sheet)
         sid = 'S' + dt.datetime.now().strftime('%Y%m%d-%H%M%S')
         folder = os.path.join(DATA_DIR, 'sims', sid)
+        if plan_method == 'manual': plan_method = None    # D124: a what-if changes the demand, so it plans automatically
         _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units, plan_method, nest_method)
         proc = _sim_proc(cfg, folder)
         _SIM.update(proc=proc, id=sid, folder=folder, started=dt.datetime.now().isoformat(timespec='seconds'))
@@ -674,6 +676,9 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         nest_method = nest_method_value(nest_method)
         nenv = nest_method_env(cfg, nest_method)
         build_days = build_days_value(build_days) if mode == 'auto' else None
+        if plan_method == 'manual':      # D124: refused before the plan folder is made
+            from .manual_plan import layout_value
+            manual_days = layout_value(manual_days)
         if snapshot_from and build_days and build_days != build_days_value(None):
             # D082: a nesting range = days the preview built (never a day the preview does not have)
             have = {d for _, d in built_days(snapshot_from)}

@@ -48,7 +48,7 @@ PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .0
 #                   wins or ties on its own measure against the other three methods
 # No plan_method = the D075 scheduler as before (reproduces older plan folders).
 PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
-# D122 (Beda 04-12): plan_method = manual takes Beda's own layout (sched_params manual_days) instead of a method; manual.py
+# D124 (Beda 04-12): plan_method = manual takes Beda's own layout (sched_params manual_days) instead of a method; manual.py
 METHOD_WEIGHTS = {'complete_sets': 'sets', 'least_scrap': 'sheets'}
 
 
@@ -714,7 +714,7 @@ def week_report(P, days):
 def solve(orders, need, rate, start, weights, priority_first=(), cap=None, shortage=None, mo_of=lambda m, s: '-', log=print,
           lead_days=LEAD_DAYS, per_day_units=None, workers=None, week_end=None, week_priority='backlog_first', cb_own=True,
           plan_method=None, manual_days=None):
-    if plan_method == 'manual':          # D122: Beda's own layout, checked and reported like a method's plan (manual.py)
+    if plan_method == 'manual':          # D124: Beda's own layout, checked and reported like a method's plan (manual.py)
         import manual
         return manual.solve_manual(orders, need, rate, start, weights, priority_first, cap, shortage, mo_of, log, lead_days,
                                    per_day_units, week_end, week_priority, cb_own, manual_days)
@@ -849,7 +849,7 @@ def capacity_of(P):
     return dict(per_day_units=per_day_units_of(P.get('per_day_units')), week_end=week_end_of(P),
                 week_priority=P.get('week_priority') or 'backlog_first', cb_own=bool(P.get('cb_own_days', True)),
                 plan_method=P.get('plan_method') or None,
-                **({'manual_days': P.get('manual_days') or {}} if P.get('plan_method') == 'manual' else {}))   # D122
+                **({'manual_days': P.get('manual_days') or {}} if P.get('plan_method') == 'manual' else {}))   # D124
 
 
 def week_end_of(P):

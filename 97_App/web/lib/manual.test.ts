@@ -1,4 +1,4 @@
-// Run: npm test (node --test). D122 manual plan: moves, order inside a day and the checks the page makes at once.
+// Run: npm test (node --test). D124 manual plan: moves, order inside a day and the checks the page makes at once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localCheck, moveUnits, place, reorder, unplace, unplaced, type Layout, type ManualDay, type ManualLine } from "./manual.ts";
@@ -37,6 +37,7 @@ test("over the day limit, TN/TC split and missing units are seen at once", () =>
   assert.deepEqual(c2.over.map((o) => [o.assy, o.units]), [["CF", 55]]);
   const split: Layout = { "2026-12-05": [row("A", U(20, 20, 20, 20)), row("B", U(10, 10, 6))], "2026-12-06": [row("B", U(0, 0, 4))] };
   assert.deepEqual([...localCheck(split, days, lines).tnTc], ["B|SB|MOB"]);
+  assert.equal(localCheck({}, days, lines).tnTc.size, 0);       // nothing placed: missing, not a split
   const fri: Layout = { "2026-12-04": [row("B", U(1))] };
   assert.deepEqual(localCheck(fri, days, lines).over.map((o) => o.limit), [0]);
 });

@@ -300,7 +300,8 @@ for d in DAYS:
         cr = crow[(x.day, x.machine, x.mat, x.thk, x['size'])]
         put(w, r, [x.machine, x.mat, tf(x.thk), sz(x['size']), f'=Calc!H{cr}', f'=Calc!F{cr}'], c0=2, fmt=[None, None, None, None, NUM0, NUM2])
         w.cell(r, 2).fill = PatternFill('solid', fgColor=MCH_FILL.get(x.machine, 'FFFFFF')); r += 1
-    put(w, r, ['Total', '', '', '', f'=SUM(F{r0}:F{r - 1})', f'=SUM(G{r0}:G{r - 1})'], c0=2, font=B, fill=TOT, fmt=[None] * 4 + [NUM0, NUM2]); r += 2
+    put(w, r, ['Total', '', '', ''] + ([f'=SUM(F{r0}:F{r - 1})', f'=SUM(G{r0}:G{r - 1})'] if r > r0 else [0, 0]), c0=2,
+        font=B, fill=TOT, fmt=[None] * 4 + [NUM0, NUM2]); r += 2      # a day with no sheets: 0, not a SUM over its own row
     # ---- Bodor: one page block per machine, a band per material + thk + sheet size
     w.cell(r, 1, 'Bodor parts').font = Font(name=F, bold=True, size=12); r += 1
     first = r; subs = []; cur = None

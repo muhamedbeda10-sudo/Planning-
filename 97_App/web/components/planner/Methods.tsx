@@ -5,7 +5,8 @@ import type { AutoPlanMethod, BuildDays, NestMethod, PlanMethod } from "@/lib/ap
 
 // D079 plan methods, D080 nesting methods, D082 build days (Beda 03-12). One fixed choice each; the engine holds the
 // logic (scheduler.PLAN_METHODS, nest_modes.NEST_METHODS). Hard rules for every plan method: 30 of each assembly per
-// day, nothing later than its due date, TN + TC of one MO on the same day, one week, backlog first.
+// day, TN + TC of one MO on the same day, one week; the automatic methods also keep due dates and backlog first, the
+// manual method (D124) only warns about late units and backlog cut after newer units.
 
 /** the four automatic methods (the comparison plans these) */
 export const PLAN_METHODS: { id: AutoPlanMethod; title: string; hint: string; icon: typeof Package }[] = [
@@ -15,7 +16,7 @@ export const PLAN_METHODS: { id: AutoPlanMethod; title: string; hint: string; ic
   { id: "least_scrap", title: "Least scrap", hint: "Days grouped for full sheets (fewest sheets)", icon: Layers },
 ];
 
-/** D122: Beda places the units on the days himself; the engine checks it and builds it like any plan */
+/** D124: Beda places the units on the days himself; the engine checks it and builds it like any plan */
 const PICK_METHODS: { id: PlanMethod; title: string; hint: string; icon: typeof Package }[] = [
   ...PLAN_METHODS,
   { id: "manual", title: "Manual", hint: "You place the units on the days; the engine checks the rules and compares with the four methods", icon: Hand },
