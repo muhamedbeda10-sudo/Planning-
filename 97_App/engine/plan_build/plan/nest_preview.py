@@ -4,7 +4,8 @@
 # real build uses) + the operator's own programs where the build would reuse them (D108: nesting._patterns_first, the
 # rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (kit size K searched per block, D097), edge NR02 3 mm (D100), no pull-ahead
+#   operator    = unit-repeat kits (kit size K searched per block, D097; the mixed layout instead when it needs fewer sheets
+#                 with not more programs, D117), edge NR02 3 mm (D100), no pull-ahead
 #   repeat_fill = unit-repeat kits (the mixed layout instead when it needs fewer sheets with not more programs, D114), then
 #                 the free space of each sheet takes same material + thk + size pieces of the later days of the week: a model
 #                 already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their own day (that day's
@@ -111,9 +112,6 @@ def _nest_block(R, SW, SH, method, edge, lib=None):
     m = NM.NEST_METHODS[method]; mode = m['nest_mode']
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
-        if mode == 'unit_repeat_best':                                  # operator: the pure repeat, no hybrid to weigh
-            c = _repeat_layouts(lib, R, SW, SH, edge)
-            return (c[0]['bins'] if c else _solve(lib, R, SW, SH, edge)), 'repeat'
         h = _solve(lib, R, SW, SH, edge); sig = N._gsig(R)
         if mode == 'hybrid': return h, 'hybrid'
         s = dict(nest_mode=mode, repeat_extra_max=m['repeat_extra_max'] or '0', cut_path='off',

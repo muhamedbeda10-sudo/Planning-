@@ -126,13 +126,13 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(NM.repeat_ks('unit_repeat_best'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('hybrid_repeat'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('unit_repeat_1'), (1,))
-        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'unit_repeat_best')
+        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'repeat_first')           # D117
         self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D114
         self.assertEqual(NM.repeat_ks('repeat_first'), (NM.BEST,))
         self.assertEqual(NM.OPTIONS['nest_mode'], tuple(NM.REPEAT_KS))                      # one list of the modes
         self.assertEqual(NM.search_opts(dict(nest_mode='repeat_first'), 10), {})
         self.assertEqual(NM.method_env('repeat_fill')['NEST_MODE'], 'repeat_first')
-        self.assertEqual(NM.method_env('operator')['NEST_MODE'], 'unit_repeat_best')
+        self.assertEqual(NM.method_env('operator')['NEST_MODE'], 'repeat_first')
 
 
 def nest_block(mode, rows):
@@ -185,15 +185,15 @@ class MixedWhenCheaper(unittest.TestCase):
         self.assertIn('D114', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
-    def test_operator_method_keeps_the_repeat(self):
-        bk = nest_block('unit_repeat_best', self.ROWS)
+    def test_pure_repeat_mode_keeps_the_repeat(self):
+        bk = nest_block('unit_repeat_best', self.ROWS)                  # the mode stays a user option; no method uses it (D117)
         self.assertEqual(len(bk['bins']), 3); self.assertTrue(bk['nest_choice']['layout'].startswith('unit_repeat_'))
 
     def test_preview_follows_the_build(self):
         import nest_preview as PV
         R = pd.DataFrame(self.ROWS)
         self.assertEqual([(len(b), lay) for b, lay in (PV._nest_block(R, 1220, 2440, m, 3.0) for m in ('repeat_fill', 'operator', 'hybrid', 'auto'))],
-                         [(2, 'hybrid'), (3, 'repeat'), (2, 'hybrid'), (2, 'hybrid')])
+                         [(2, 'hybrid')] * 4)                 # operator too (D117)
         # the mixed layout with fewer sheets but MORE programs than the repeat (2 / 1 against a repeat of 3 / 0): repeat stays
         keep = PV._repeat_layouts; rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=0, net_mm=None, bins=['a', 'b', 'c'])
         PV._repeat_layouts = lambda *a, **k: [rep]

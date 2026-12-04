@@ -11,7 +11,7 @@
 #                    hybrid_repeat = hybrid, plus the best unit-repeat layout (D097 kit size search; was K = 1 and 2); taken when its
 #                                    sheets <= hybrid sheets + repeat_extra_max and it has fewer unique programs (or fewer
 #                                    sheets); otherwise hybrid
-#                    repeat_first = D114 (Beda 04-12): the unit_repeat_best layout, unless the hybrid needs FEWER sheets with
+#                    repeat_first = D114 (Beda 04-12; methods repeat_fill and, D117, operator): the unit_repeat_best layout, unless the hybrid needs FEWER sheets with
 #                                    NOT MORE unique programs: then the hybrid (a repeat kit that wastes sheets and saves
 #                                    no program is not worth it). Same sheets, or a hybrid with more programs: the repeat
 #   repeat_extra_max sheets a repeat layout may add per block (machine / material / thk / sheet size / day) over the hybrid:
@@ -108,18 +108,19 @@ def limit_ok(n, base, lim):
 # D080 nesting METHODS (Beda 03-12): one fixed choice per plan, each = explicit engine switches (env of the build, applied by
 # the app runner; env beats nest_settings.json, nest_modes.settings order). edge = the plate margin of every block (mm): None =
 # library rule NR02 (3 mm, NR23 1.5 mm only for a block that needs it); 'NR23' = the operator's 1.5 mm on every block.
-#   operator    = pure unit-repeat like CypNest: the parts of K units (D097: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
-#                 edge NR02 3 mm like the operator (D100; was NR23 1.5 mm), no pull-ahead
+#   operator    = unit-repeat like CypNest: the parts of K units (D097: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
+#                 edge NR02 3 mm like the operator (D100; was NR23 1.5 mm), no pull-ahead; a block whose mixed hybrid needs fewer
+#                 sheets with not more programs takes the hybrid (D117, Beda 04-12: the D114 rule, as repeat_fill; was the pure repeat)
 #   repeat_fill = unit-repeat (D097 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
 #                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
 #                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
 #                 D114 (Beda 04-12): a block whose mixed hybrid needs fewer sheets with not more programs takes the hybrid
-#                 (nest_mode repeat_first); the operator method stays the pure repeat
+#                 (nest_mode repeat_first)
 #   hybrid      = full mixed D060 hybrid per block (fewest sheets), pull-ahead on
 #   auto        = per block: the repeat layout when it adds <= max(1 sheet, 3%) over the hybrid and has fewer programs,
 #                 else the hybrid (D072 hybrid_repeat), pull-ahead on
 NEST_METHODS = {
-    'operator':    dict(nest_mode='unit_repeat_best', pull=False, edge=None, repeat_extra_max=None),
+    'operator':    dict(nest_mode='repeat_first', pull=False, edge=None, repeat_extra_max=None),
     'repeat_fill': dict(nest_mode='repeat_first', pull=True, edge=None, repeat_extra_max=None),
     'hybrid':      dict(nest_mode='hybrid', pull=True, edge=None, repeat_extra_max=None),
     'auto':        dict(nest_mode='hybrid_repeat', pull=True, edge=None, repeat_extra_max='max(1,3%)'),
