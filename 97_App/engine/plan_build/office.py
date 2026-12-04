@@ -1,6 +1,8 @@
 # D059 office back-end: recalculate an .xlsx (formula values cached) and print it to PDF.
 # LibreOffice (soffice) if present, else Microsoft Excel through COM (Windows, pywin32). Beda 02-12: his PC uses Excel.
-import atexit, os, shutil, subprocess, time
+import atexit, os, pathlib, re, shutil, subprocess, tempfile, time, zipfile
+import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 
 
 def soffice():
@@ -25,6 +27,9 @@ def backend():
 EXCEL_HELP = ('Microsoft Excel could not start ({err}). Open Excel once and close it (it may be waiting on a first-start or '
               'recovery window, or a stopped build left it half open: end EXCEL.EXE in Task Manager), then build again. '
               'Installing LibreOffice also works: the plan then uses it instead.')
+EXCEL_ENDS = ('Microsoft Excel ends by itself seconds after it starts ({n} starts in a row; {err}). Office does that while '
+              'an update waits to be applied: open Excel by hand and let it finish updating (or restart the PC), then build '
+              'again. Installing LibreOffice also works: the plan then uses it instead.')
 NO_EXCEL = ('Neither LibreOffice nor Microsoft Excel is installed ({err}): install LibreOffice (free) and build again.')
 _NOT_INSTALLED = -2147221005     # CO_E_CLASSSTRING: no Excel at all -> no retry, other advice; any other error gets one retry
 
@@ -40,7 +45,9 @@ def _hresult(e):
 def excel():
     """Excel through COM (every Excel start goes through here). When it does not start: Microsoft 365 Click-to-Run does not
     register with DCOM in /automation mode (DCOM 10010, laptop 03-12) and a killed build can leave Excel half open, so
-    start a normal minimized Excel ('excel /x', our own: closed when the build ends) and try once more."""
+    start a normal minimized Excel ('excel /x', our own: closed when the build ends) and try once more. When every
+    start of that Excel ended by itself (an Office update waiting to be applied) there is nothing to try again: the
+    error says so at once, and the caller lets LibreOffice do the work when it is there."""
     try:
         import win32com.client as wc
     except ImportError as e:
@@ -60,8 +67,10 @@ def excel():
             if _hresult(e) == _NOT_INSTALLED: raise ExcelStartError(NO_EXCEL.format(err=e)) from e
             if k == 0:
                 t0 = time.time()
-                if not _start_helper(): time.sleep(max(0, 5 - (time.time() - t0)))    # it waits for the Excel it starts
-    raise ExcelStartError(EXCEL_HELP.format(err=err)) from err
+                if _start_helper(): continue                 # it waited for the Excel it started
+                if _ended: break                             # every start ended by itself: nothing a second try could reach
+                time.sleep(max(0, 5 - (time.time() - t0)))
+    raise ExcelStartError((EXCEL_ENDS if _ended else EXCEL_HELP).format(n=_ended, err=err)) from err
 
 
 # The normal Excel window that makes DispatchEx work on Click-to-Run. Under the app (OFFICE_PIDFILE set) it is recorded in
@@ -73,8 +82,18 @@ _helper = []          # [(process id, start time)]
 HELPER_WAIT = 8       # seconds a just started Excel needs before DispatchEx works
 HELPER_TRIES = 3      # starts of the helper: the first Excel start after a long idle ends by itself (laptop 03-12)
 HELPER_RETRY_WAIT = 10    # seconds before the next start
-TURN_WAIT = HELPER_TRIES * (HELPER_WAIT + HELPER_RETRY_WAIT)     # seconds another process' start of the helper is waited for
-MARK_MAX = 300        # seconds a 'starting' marker counts at most (a start takes far less)
+HELPER_SLOW = (60, 120)   # seconds before two more starts when those all ended by themselves and no LibreOffice can do the
+                          # work instead: an Office update waiting to be applied ends every start for minutes (laptop 04-12:
+                          # 4 starts in a row ended within 2 s, one 2 minutes later stayed)
+HELPER_WAITS = (HELPER_RETRY_WAIT,) * (HELPER_TRIES - 1)      # the waits before the quick starts after the first
+HAND_OVER = HELPER_WAIT + HELPER_RETRY_WAIT    # seconds after our start in which a new Excel counts as its hand-over
+START_COST = 5        # seconds allowed for one start itself (PowerShell, the process lists)
+TURN_WAIT = (sum(HELPER_WAITS + HELPER_SLOW)      # seconds another process' start of the helper is waited for: the longest
+             + (len(HELPER_WAITS + HELPER_SLOW) + 1) * (HELPER_WAIT + START_COST))
+MARK_MAX = 2 * TURN_WAIT  # seconds a 'starting' marker counts at most (the longest start, with room)
+ENDED_MAX = 1800      # seconds a note 'Excel ends by itself' counts at most (the app takes it away when the build ends)
+_ended = 0            # starts of the helper that ended by themselves, when the last _start_helper got none to stay
+_gave_up = 0          # the same, kept: this process does not start an Excel that ends by itself all over again
 CLOSE_WAIT = 2        # seconds an Excel asked to close gets before it counts as still open
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
@@ -174,44 +193,71 @@ def _start_helper(pidfile=None, warm=False):
     The first Excel start after a long idle ends by itself within seconds (laptop 03-12: the build then failed after
     118 s): when neither our Excel nor a new one runs after the wait, it is started again, HELPER_TRIES starts in all.
     warm = the app's warm-up: ONE start (its job is to spend the start that ends by itself) and no hand-over recorded
-    (the user may have opened an Excel meanwhile)."""
+    (the user may have opened an Excel meanwhile).
+    An Office update that waits to be applied ends EVERY start for minutes (laptop 04-12): with LibreOffice there the
+    caller is told after the quick starts (excel() gives up, LibreOffice does the work); without it two more starts
+    follow, HELPER_SLOW apart. _ended = the starts that ended by themselves when none stayed. That is noted
+    (<helper file>.ended, and in this process), so the next Excel start of the build is told at once instead of
+    spending the same minutes; the app takes the note away when the build ends (end_helpers): the next build tries."""
+    global _ended, _gave_up
+    _ended = 0
     if os.name != 'nt' or _helper or _start_time(os.getpid()) is None: return False
     if _settled(helpers(pidfile)): return False              # one runs already
     f = _helper_file(pidfile); mark = _take_turn(f) if f else None
     if f and not mark: return False                          # another process is still starting it
     try:
         if _settled(helpers(pidfile)): return False          # started while this process waited for its turn
-        return _start(pidfile, adopt=not warm, tries=1 if warm else HELPER_TRIES)
+        if warm: return _start(pidfile, adopt=False, waits=())[0]
+        _ended = _gave_up or _noted(f)
+        if _ended: return False                              # it ended by itself all through this build already
+        ok, _ended = _start(pidfile, adopt=True, waits=HELPER_WAITS + (() if soffice() else HELPER_SLOW))
+        _gave_up = _ended
+        if f and _ended:
+            with open(f + '.ended', 'w', encoding='utf-8') as fh: fh.write(str(_ended))
+        return ok
     finally:
         if mark: _release(mark)
 
 
-def _start(pidfile, adopt, tries):
-    before, t0 = _excel_pids(), time.time()
+def _noted(f):
+    """the starts in a fresh note 'Excel ends by itself' of this build (<helper file>.ended), else 0"""
+    try:
+        return int(open(f + '.ended', encoding='utf-8').read()) if f and time.time() - os.path.getmtime(f + '.ended') <= ENDED_MAX else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _start(pidfile, adopt, waits):
+    """one start, and one more after each of waits (seconds) while the Excel started ends by itself -> (one stays, the
+    starts that ended by themselves when none did). A hand-over is an Excel that appeared within HAND_OVER seconds of
+    our last start: one the user opens during a long wait is not ours."""
+    before = _excel_pids()
 
     def handed_over(now):
         new = [(p, _born(p)) for p in sorted((now or set()) - before)]
-        new = [(p, str(b)) for p, b in new if b is not None and b.timestamp() >= t0 - 1]
+        new = [(p, str(b)) for p, b in new if b is not None and t0 - 1 <= b.timestamp() <= t0 + HAND_OVER]
         if adopt: _keep(new, pidfile)
         return bool(new)
-    for k in range(tries):
+    for k, wait in enumerate((0,) + tuple(waits)):
         if k:
-            time.sleep(HELPER_RETRY_WAIT)
-            if handed_over(_excel_pids()): return True       # a hand-over slower than the wait
+            print(f'Excel ended by itself: start {k + 1} in {wait} s', flush=True)
+            time.sleep(wait)
+            if handed_over(_excel_pids()): return True, 0       # a hand-over slower than the wait
+        t0 = time.time()
         try:
             r = subprocess.run(['powershell', '-NoProfile', '-Command',
                                 "(Start-Process excel -ArgumentList '/x' -WindowStyle Minimized -PassThru).Id"],
                                capture_output=True, text=True, timeout=60, creationflags=_NO_WINDOW)
             pid = int(r.stdout.strip())
         except Exception:
-            return False
+            return False, 0
         born = _start_time(pid)
         if born: _keep([(pid, born)], pidfile)
         time.sleep(HELPER_WAIT)
-        if before is None or _start_time(pid) is not None: return True      # it runs (or the list cannot tell: one start)
+        if before is None or _start_time(pid) is not None: return True, 0      # it runs (or the list cannot tell: one start)
         now = _excel_pids()
-        if now is None or pid in now or handed_over(now): return True
-    return False
+        if now is None or pid in now or handed_over(now): return True, 0
+    return False, len(waits) + 1
 
 
 def warm(pidfile):
@@ -242,7 +288,7 @@ def end_helpers(pidfile):
     Not while another process is starting the helper.
     -> how many were asked"""
     f = _helper_file(pidfile); closing = f + '.closing'
-    files = [x for x in (f, closing) if os.path.exists(x)]
+    files = [x for x in (f, closing, f + '.ended') if os.path.exists(x)]      # the note of this build goes with it
     if not files or any(p != os.getpid() for p in _held(f + '.starting')): return 0     # nothing, or being started now
     if any(_start_time(owner) == owner_born for _, _, _, owner, owner_born in _records(pidfile)): return 0
     windows = helpers(pidfile) + _live(closing)
@@ -350,25 +396,79 @@ def _out(f, outdir, ext):
     return os.path.join(outdir, os.path.splitext(os.path.basename(f))[0] + ext)
 
 
-def _soffice(args, outs, timeout):
-    """run LibreOffice; a failed conversion is an error, never a silently missing or stale file"""
+def _soffice(args, outs, timeout, profile=None):
+    """run LibreOffice; a failed conversion is an error, never a silently missing or stale file. profile = a folder for its
+    settings: LibreOffice processes that run at the same time each need their own."""
     ins = {os.path.abspath(a) for a in args}
     for o in outs:
         if os.path.abspath(o) not in ins and os.path.exists(o): os.remove(o)     # never the input itself
-    r = subprocess.run([soffice(), '--headless'] + args, capture_output=True, timeout=timeout)
+    own = ['-env:UserInstallation=' + pathlib.Path(profile).resolve().as_uri()] if profile else []
+    r = subprocess.run([soffice(), *own, '--headless'] + args, capture_output=True, timeout=timeout)
     miss = [o for o in outs if not os.path.exists(o)]
     if r.returncode or miss:
         tail = (r.stderr or r.stdout or b'').decode('utf-8', 'replace').strip()[-400:]
         raise RuntimeError(f'LibreOffice failed (exit {r.returncode}, missing {", ".join(map(os.path.basename, miss)) or "-"}): {tail}')
 
 
+SOFFICE_MIN = 3       # files a LibreOffice process is worth starting for (its start costs about one file)
+SOFFICE_MAX = 8       # LibreOffice processes at most (each holds the whole workbook in memory); SOFFICE_PROCS sets another
+
+
 def _soffice_recalc(files, outdir):
-    _soffice(['--calc', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', outdir] + list(files),
-             [_out(f, outdir, '.xlsx') for f in files], 1800)
+    """LibreOffice recalculates one file after the other (the release check: one per BOM of the drop-down, half its time
+    on the laptop 04-12), so the files are shared out to several LibreOffice processes: half the PC's threads, each with
+    its own settings folder (LibreOffice's defaults; removed after). Every file is recalculated the same way whatever the
+    number of processes."""
+    try: most = int(os.environ.get('SOFFICE_PROCS') or SOFFICE_MAX)
+    except ValueError: most = SOFFICE_MAX
+    files = list(files); n = max(1, min(len(files) // SOFFICE_MIN, (os.cpu_count() or 2) // 2, most))
+
+    def run(part, profile=None):
+        _soffice(['--calc', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', outdir] + part,
+                 [_out(f, outdir, '.xlsx') for f in part], 1800, profile)
+    if n == 1: return run(files)
+    from concurrent.futures import ThreadPoolExecutor
+    tmp = tempfile.mkdtemp(prefix='atc_lo_')
+    try:
+        with ThreadPoolExecutor(n) as ex:
+            list(ex.map(run, [files[k::n] for k in range(n)], [os.path.join(tmp, str(k)) for k in range(n)]))
+    finally:
+        for k in range(5):                 # Windows: LibreOffice may hold its settings a moment after it ends
+            shutil.rmtree(tmp, ignore_errors=True)
+            if not os.path.exists(tmp): break
+            time.sleep(1)
+        else: print('LibreOffice settings folder left behind:', tmp)
 
 
 def _soffice_pdf(f, outdir):
     _soffice(['--convert-to', 'pdf', '--outdir', outdir, f], [_out(f, outdir, '.pdf')], 900)
+
+
+def copies_with_text(src, sheet, ref, copies):
+    """the workbook src once per (text, path) of copies, with the text in cell ref of sheet. The parts of the file are
+    copied as they are and only that cell is written again (the release check's copy per BOM of the drop-down: no
+    workbook read and written again per copy). The cell must hold a text written in place, as openpyxl writes it, and
+    every new value must be a text (a number would become one); else ValueError, and nothing is written."""
+    if not all(isinstance(text, str) for text, _ in copies): raise ValueError(f'{sheet}!{ref}: not every value is a text')
+    main = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet'
+    rid = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id'
+    with zipfile.ZipFile(src) as z:
+        parts = [(i, z.read(i)) for i in z.infolist()]
+    data = {i.filename: b for i, b in parts}
+    try:
+        ids = [s.get(rid) for s in ET.fromstring(data['xl/workbook.xml']).iter(main) if s.get('name') == sheet]
+        target = [r.get('Target') for r in ET.fromstring(data['xl/_rels/workbook.xml.rels']) if r.get('Id') in ids]
+        name = target[0][1:] if target[0].startswith('/') else 'xl/' + target[0]
+        xml = data[name].decode('utf-8')
+    except (KeyError, IndexError, ET.ParseError, UnicodeDecodeError) as e:
+        raise ValueError(f'sheet {sheet} not found in {os.path.basename(src)} ({e!r})') from e
+    cell = list(re.finditer(rf'<c r="{ref}"( [^>]*t="inlineStr"[^>]*)><is><t(?: [^>]*)?>[^<]*</t></is></c>', xml))
+    if len(cell) != 1: raise ValueError(f'{sheet}!{ref} of {os.path.basename(src)} is not a text written in place')
+    head, tail = xml[:cell[0].start()], xml[cell[0].end():]
+    for text, dst in copies:
+        new = f'{head}<c r="{ref}"{cell[0][1]}><is><t xml:space="preserve">{escape(text)}</t></is></c>{tail}'.encode('utf-8')
+        with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as out:
+            for i, b in parts: out.writestr(i, new if i.filename == name else b)
 
 
 def _excel_or_soffice():

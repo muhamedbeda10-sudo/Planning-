@@ -86,7 +86,7 @@ class OfficeTest(unittest.TestCase):
         return ran, [mock.patch('time.sleep'), mock.patch.object(self.o.os, 'name', 'nt'),
                      mock.patch.object(self.o.subprocess, 'run', side_effect=run),
                      mock.patch.object(self.o, '_start_time', side_effect=lambda pid: born.get(pid, f'T{pid}')),
-                     mock.patch.object(self.o, '_born', side_effect=lambda pid: Born(f'T{pid}', (created or {}).get(pid, 2e9))),
+                     mock.patch.object(self.o, '_born', side_effect=lambda pid: Born(f'T{pid}', (created or {}).get(pid, time.time()))),
                      mock.patch.object(self.o, '_records', return_value=[])]
 
     def _run(self, patches):
@@ -155,12 +155,61 @@ class OfficeTest(unittest.TestCase):
                 self.assertEqual(self.o.helpers(pidfile), [(4343, 'T4343')])
                 sleeps = [c.args[0] for c in self.o.time.sleep.call_args_list]
                 self.assertEqual(sleeps, [self.o.HELPER_WAIT, self.o.HELPER_RETRY_WAIT, self.o.HELPER_WAIT])
-        with tempfile.TemporaryDirectory() as tmp:          # it never stays: three starts, then the caller is told
-            pidfile = os.path.join(tmp, 'excel_pids.txt')
-            ran, patches = self._windows([[7]] * 6, born={4242: None})
-            with mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}), self._run(patches):
-                self.assertFalse(self.o._start_helper())
-                self.assertEqual((ran.count('powershell'), self.o.helpers(pidfile)), (self.o.HELPER_TRIES, []))
+
+    def test_excel_that_always_ends_by_itself(self):
+        """laptop 04-12: with an Office update waiting to be applied every Excel start ended within 2 s for minutes (one 2
+        minutes later stayed) and the build failed after 151 s. With LibreOffice there: the quick starts, then Excel is
+        given up at once (no second try) and LibreOffice does the work. Without it: two more starts, minutes apart; the
+        one that stays is the helper; when none stays the error names the update. The build's next Excel start (this
+        process or another) is told at once; the next build tries again."""
+        quick = [self.o.HELPER_WAIT] + [self.o.HELPER_RETRY_WAIT, self.o.HELPER_WAIT] * (self.o.HELPER_TRIES - 1)
+        slow = [x for w in self.o.HELPER_SLOW for x in (w, self.o.HELPER_WAIT)]
+        def case(soffice, pidfile=None, **windows):          # an engine process: its own copy of the module
+            o = self.o = _load(self.path)
+            pidfile = pidfile or os.path.join(self.enterContext(tempfile.TemporaryDirectory()), 'excel_pids.txt')
+            ran, patches = self._windows([[7]] * 12, born={4242: None}, **windows)
+            self.enterContext(self._run(patches + [mock.patch.dict(os.environ, {'OFFICE_PIDFILE': pidfile}),
+                                                   mock.patch.object(o, 'soffice', return_value=soffice)]))
+            return o, ran, pidfile
+        sleeps = lambda o: [c.args[0] for c in o.time.sleep.call_args_list]
+        o, ran, pidfile = case('/x/soffice')                     # LibreOffice is there
+        mods, calls = _fake_com(9)
+        with mock.patch.dict(sys.modules, mods), mock.patch.object(o, '_soffice_recalc') as rc:
+            o.recalc(['a.xlsx'], self.enterContext(tempfile.TemporaryDirectory()))
+        rc.assert_called_once()
+        self.assertEqual((len(calls), o.backend()), (1, 'soffice'))      # Excel was not tried a second time
+        self.assertEqual((ran.count('powershell'), o.helpers(pidfile), sleeps(o)), (o.HELPER_TRIES, [], quick))
+        o, ran, _ = case('/x/soffice', pidfile)                  # the build's next engine process: told at once
+        with mock.patch.dict(sys.modules, mods), mock.patch.object(o, '_soffice_pdf') as pdf:
+            o.to_pdf('a.xlsx', self.enterContext(tempfile.TemporaryDirectory()))
+        pdf.assert_called_once()
+        self.assertEqual((ran.count('powershell'), sleeps(o), o._ended), (0, [], o.HELPER_TRIES))
+        o.end_helpers(pidfile)                                   # the app, when the build ends: the next build tries again
+        self.assertEqual(os.listdir(os.path.dirname(pidfile)), [])
+        o, ran, _ = case('/x/soffice', pidfile, starts=[4343])
+        self.assertTrue(o._start_helper())
+        o, ran, pidfile = case(None, starts=[4242] * 4 + [4343])     # no LibreOffice: the fifth start, minutes later, stays
+        self.assertTrue(o._start_helper())
+        self.assertEqual((ran.count('powershell'), o.helpers(pidfile), o._ended), (5, [(4343, 'T4343')], 0))
+        self.assertEqual(sleeps(o), quick + slow)
+        self.assertLessEqual(sum(quick + slow) + 5 * o.START_COST, o.TURN_WAIT)   # a process waiting for its turn outlasts it
+        o, ran, pidfile = case(None)                             # and none stays
+        mods, calls = _fake_com(9)
+        for _ in range(2):                                       # the second Excel start of the process: no start again
+            with mock.patch.dict(sys.modules, mods), self.assertRaises(o.ExcelStartError) as c:
+                o._excel_or_soffice()
+            self.assertIn('an update waits to be applied', str(c.exception)); self.assertIn('5 starts', str(c.exception))
+        self.assertEqual((len(calls), ran.count('powershell'), sleeps(o)), (2, 5, quick + slow))
+        # an Excel the user opens during a long wait (5000, half a minute after our last start) is not our hand-over
+        o, ran, pidfile = case(None, created={5000: time.time() + 30})
+        o.subprocess.run.side_effect = None; lists = [[7]] * 7 + [[7, 5000]] * 5
+        def run(cmd, **k):
+            ran.append(cmd[0])
+            ids = lists.pop(0) if cmd[0] == 'tasklist' else ()
+            return types.SimpleNamespace(stdout='4242\n' if cmd[0] == 'powershell' else ''.join(f'"EXCEL.EXE","{p}","Console","1","90 K"\n' for p in ids), returncode=0)
+        o.subprocess.run.side_effect = run
+        self.assertFalse(o._start_helper())
+        self.assertEqual((ran.count('powershell'), o.helpers(pidfile)), (5, []))
 
     def test_app_start_warms_excel_and_the_app_closes_it(self):
         """the app starts Excel once when it starts (the pid file is the app's, not the environment's); it is recorded as
@@ -314,6 +363,57 @@ class OfficeTest(unittest.TestCase):
             with self.assertRaises(RuntimeError) as c:
                 self.o._soffice_pdf('a.xlsx', d)
         self.assertIn('profile locked', str(c.exception))
+
+    def test_libreoffice_recalculates_in_several_processes(self):
+        """laptop 04-12: the release check's file per BOM, recalculated one after the other, was half its time. The
+        files are shared out to LibreOffice processes (half the PC's threads, 3 files or more each), each with its own
+        settings folder; one process, as before, for a few files or a small PC. A failed one fails the call."""
+        def run(cpus, n, fail=None):
+            calls = []
+            def fake(args, outs, timeout, profile=None):
+                calls.append((args[args.index('--outdir') + 2:], [os.path.basename(o) for o in outs], profile))
+                if fail in args: raise RuntimeError('LibreOffice failed')
+            with mock.patch.object(self.o, '_soffice', side_effect=fake), mock.patch.object(self.o.os, 'cpu_count', return_value=cpus):
+                self.o._soffice_recalc([f'f{k}.xlsx' for k in range(n)], 'out')
+            return calls
+        calls = run(8, 13)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(sorted(f for c in calls for f in c[0]), sorted(f'f{k}.xlsx' for k in range(13)))   # every file once
+        self.assertTrue(all(c[0] == c[1] for c in calls))                                                     # and expected back
+        self.assertEqual(len({c[2] for c in calls} - {None}), 4)                                              # own settings each
+        self.assertFalse(any(os.path.exists(c[2]) for c in calls))                                            # removed after
+        self.assertEqual([(len(c[0]), c[2]) for c in run(8, 5)], [(5, None)])        # few files: one process, as before
+        self.assertEqual([(len(c[0]), c[2]) for c in run(2, 13)], [(13, None)])      # a small PC: one process
+        with mock.patch.dict(os.environ, {'SOFFICE_PROCS': '2'}): self.assertEqual(len(run(8, 13)), 2)      # or as set
+        with self.assertRaises(RuntimeError): run(8, 13, fail='f5.xlsx')
+        d = self.enterContext(tempfile.TemporaryDirectory()); ran = []
+        def sub(cmd, **k):
+            ran.append(cmd); open(os.path.join(d, 'a.xlsx'), 'w').close()
+            return types.SimpleNamespace(returncode=0, stderr=b'', stdout=b'')
+        with mock.patch.object(self.o, 'soffice', return_value='/x/soffice'), mock.patch('subprocess.run', side_effect=sub):
+            self.o._soffice(['--outdir', d, 'in/a.xlsx'], [os.path.join(d, 'a.xlsx')], 9, os.path.join(d, 'p 1'))
+        self.assertEqual(ran[0][:3], ['/x/soffice', '-env:UserInstallation=' + self.o.pathlib.Path(d, 'p 1').resolve().as_uri(), '--headless'])
+
+    def test_copies_with_text_change_one_cell(self):
+        """the release check's copy per BOM of the drop-down: the file's parts as they are, only Summary!C5 written again
+        = the same change through openpyxl. A workbook made another way is refused before anything is written."""
+        import openpyxl
+        cells = lambda w: [(s.title, c.coordinate, c.value, c.number_format, c.font.b) for s in w for r in s.iter_rows() for c in r]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, 'raw.xlsx'); wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Summary'
+            ws['B5'] = 'BOM'; ws['C5'] = 'All'; ws['C5'].font = openpyxl.styles.Font(bold=True); ws['C6'] = '=IF(C5="All",1,2)'
+            ws['C50'] = 'far'; ws['D1'] = 7.5; ws['D1'].number_format = '0.00'
+            day = wb.create_sheet('Day'); day['A1'] = '=Summary!C5'; day['C5'] = 'another sheet'
+            wb.save(src)
+            copies = [(t, os.path.join(tmp, f'c{k}.xlsx')) for k, t in enumerate(['12007E15M16', 'A & B <1>', ' lead', 'عربي'])]
+            self.o.copies_with_text(src, 'Summary', 'C5', copies)
+            for text, f in copies:
+                ws['C5'] = text
+                self.assertEqual(cells(openpyxl.load_workbook(f)), cells(wb), text)
+            for sheet, value, text in (('Nope', 'All', 'x'), ('Summary', 5, 'x'), ('Summary', '=B5', 'x'), ('Summary', 'All', 12007)):
+                ws['C5'] = value; wb.save(src); f = os.path.join(tmp, 'no.xlsx')      # a number stays a number: openpyxl's job
+                with self.assertRaises(ValueError): self.o.copies_with_text(src, sheet, 'C5', [('ok', f), (text, f + '2')])
+                self.assertFalse(os.path.exists(f))
 
 
 class TopCopyTest(OfficeTest):
