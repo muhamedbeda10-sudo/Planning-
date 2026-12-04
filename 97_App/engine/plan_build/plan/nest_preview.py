@@ -94,13 +94,15 @@ def _repeat_layouts(lib, R, SW, SH, edge, opts=None):
     """D097: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
     def layout(k, k_main):
         bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: _solve(lib, N._sub(R, pcs, kk), SW, SH, edge), N._relabel)
-        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({_sig(b) for b in bins}),
+        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({sig(b) for b in bins}),
                     net_mm=None, bins=bins)
-    rows = R.to_dict('records')
+    rows = R.to_dict('records'); sig = N._gsig(R)                        # programs counted as the build counts them
     return NM.search_kit(rows, SW * SH, layout, **(opts or {}))[1]
 
 
 def _sig(b):
+    """a sheet's program by positions only: for the reported count of a block, whose sheets may hold pulled pieces of other
+    days; the choice between layouts counts with nesting._gsig, as the build does."""
     return tuple(sorted((round(p.x), round(p.y), round(p.w), round(p.h)) for p in b.placed))
 
 
@@ -112,11 +114,11 @@ def _nest_block(R, SW, SH, method, edge, lib=None):
         if mode == 'unit_repeat_best':                                  # operator: the pure repeat, no hybrid to weigh
             c = _repeat_layouts(lib, R, SW, SH, edge)
             return (c[0]['bins'] if c else _solve(lib, R, SW, SH, edge)), 'repeat'
-        h = _solve(lib, R, SW, SH, edge)
+        h = _solve(lib, R, SW, SH, edge); sig = N._gsig(R)
         if mode == 'hybrid': return h, 'hybrid'
         s = dict(nest_mode=mode, repeat_extra_max=m['repeat_extra_max'] or '0', cut_path='off',
                  sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D097 / D114)
-        base = dict(name='hybrid', sheets=len(h), programs=len({_sig(b) for b in h}), net_mm=None, bins=h)
+        base = dict(name='hybrid', sheets=len(h), programs=len({sig(b) for b in h}), net_mm=None, bins=h)
         c, _ = NM.choose(base, _repeat_layouts(lib, R, SW, SH, edge, NM.search_opts(s, len(h))), s)
         return c['bins'], ('hybrid' if c is base else 'repeat')
     finally:
