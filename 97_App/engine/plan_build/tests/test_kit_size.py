@@ -202,6 +202,19 @@ class MixedWhenCheaper(unittest.TestCase):
         finally:
             PV._repeat_layouts = keep
 
+    def test_operator_method_on_a_day_of_many_models(self):
+        # D117: the operator method's own case, no pulls: one unit each of two models. The pure repeat opens a sheet per unit
+        # type (2 sheets / 2 programs); the two plates share one sheet, so the method takes the mixed layout (1 / 1).
+        import nest_preview as PV
+        rows = [dict(self.ROWS[0], units=1, qty=1, sheets=1.0), dict(self.ROWS[1], model='M2', units=1, qty=1, sheets=0.5, pull_from='')]
+        self.assertEqual(len(nest_block('unit_repeat_best', rows)['bins']), 2)
+        bk = nest_block(NM.NEST_METHODS['operator']['nest_mode'], rows)
+        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid')); self.assertIn('D114', bk['nest_choice']['note'])
+        self.assertEqual([(len(b), lay) for b, lay in [PV._nest_block(pd.DataFrame(rows), 1220, 2440, 'operator', 3.0)]], [(1, 'hybrid')])
+        # the rest of the method is unchanged: no pull-ahead, the library edge (no NEST_EDGE), no extra-sheet allowance
+        env = NM.method_env('operator')
+        self.assertEqual((env['NEST_MODE'], env['PULL_AHEAD']), ('repeat_first', '0')); self.assertNotIn('NEST_EDGE', env)
+
     def test_preview_counts_programs_as_the_build(self):
         # two sheets with the same rectangles but different parts are two cutting programs (nesting._gsig), in the preview's
         # choice too: by positions only they were one, and the preview took a mixed layout the build does not take
