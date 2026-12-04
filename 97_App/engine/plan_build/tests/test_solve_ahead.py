@@ -95,7 +95,7 @@ class _Thread(threading.Thread):
 def test_workers_take_each_job_once_biggest_first():
     import pickle
     for workers in (1, 4):
-        q = tempfile.mkdtemp(prefix='q_'); open(os.path.join(q, 'alive'), 'w').close(); done = []
+        q = tempfile.mkdtemp(prefix='q_'); done = []
         names = [f'{10 ** 7 - pcs:08d}_job{pcs}' for pcs in (5, 300, 40, 41, 7, 120, 9, 64)]
         for n in names: pickle.dump((n,), open(os.path.join(q, n + '.job'), 'wb'))
         def solve(n):
@@ -104,12 +104,9 @@ def test_workers_take_each_job_once_biggest_first():
         ts = [_Thread(q, w, solve) for w in range(workers)]
         open(os.path.join(q, 'stop'), 'w').close()
         for t in ts: t.wait()
-        assert sorted(done) == sorted(n for n in names if not n.endswith('job40')), done       # each once, the failed one dropped
+        assert sorted(done) == sorted(n for n in names if not n.endswith('job40')), done       # each once
         if workers == 1: assert done == sorted(done) and done[0].endswith('job300'), done      # biggest first
-        assert sorted(os.listdir(q)) == ['alive', 'stop'], os.listdir(q)
-    q = tempfile.mkdtemp(prefix='q_'); open(os.path.join(q, 'alive'), 'w').close()
-    os.utime(os.path.join(q, 'alive'), (time.time() - 5000,) * 2)                               # the build is gone: the worker stops
-    t = _Thread(q, 0, lambda *a: None); t.wait(); assert not t.is_alive()
+        assert sorted(os.listdir(q)) == [f'{10 ** 7 - 40:08d}_job40.fail', 'stop'], os.listdir(q)   # the failed one is marked
 
 
 def test_dependent_nest_is_queued_while_others_run():
@@ -127,13 +124,36 @@ def test_dependent_nest_is_queued_while_others_run():
     def ahead(lib, d, F, SW, SH, edge):
         for s in needs[F]: nesting._cached_engine(lib, d, s, SW, SH, edge)
     jobs = {path(s): (9 if s == 'B' else 1, (s,)) for s in ('A', 'B', 'Cfail')}
-    chains = [(F, 0, 0, 0, path(needs[F][0])) for F in 'ABC']
+    blocks = [(F, 0, 0, 0) for F in 'ABC']
     with mock.patch.multiple(nesting, _true_job=job, _ahead=ahead, _engine=lambda *a: [], NEST_WORKERS=2,
                              _worker=lambda q, w: _Thread(q, w, solve)), mock.patch.object(tempfile, 'tempdir', tmp):
-        nesting._solve_ahead(None, 'D1', jobs, chains, poll=0.02)
+        nesting._solve_ahead(None, 'D1', jobs, blocks, poll=0.02)
     assert sorted(order) == ['A', 'A2', 'B', 'Cfail'], order                 # each once; C2 is left to the build
     assert order.index('A2') < order.index('B'), order                       # A2 was solved next to B, not after it
     assert sorted(os.listdir(tmp)) == ['A.pkl', 'A2.pkl', 'B.pkl'], os.listdir(tmp)       # job folder removed
+
+
+def test_build_asks_for_no_nest_the_look_ahead_left_out():
+    """the real look-ahead against the real build on the 2-day fixture, with a stand-in solver (the rectangle nest of the
+    rows, 'solved' = its cache file exists): after _prefetch, _nest must find every nest it asks for already solved,
+    also the ones that depend on earlier results (rest after the operator programs, later kit sizes)."""
+    import pandas as pd, nest_sparrow_adapter as nsa
+    L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
+    tmp = tempfile.mkdtemp(prefix='ahead_'); late, asked = [], set()
+    def mark(R, SW, SH, O, cfg): open(nsa.cache_path(R, SW, SH, O, cfg), 'w').close()                # the worker's solve
+    def nest_rows(R, SW, SH, O, cfg=None, engine_ver=None):
+        p = nsa.cache_path(R, SW, SH, O, cfg); asked.add(p)
+        if not os.path.exists(p): late.append((int(R.qty.sum()), len(R))); open(p, 'w').close()         # solved by the build itself
+        return nesting._nrect(R, SW, SH, cfg.edge)
+    pre = nesting._prefetch; rounds = []
+    def prefetch(lib, d, groups): pre(lib, d, groups); rounds.append((len(os.listdir(tmp)), len(late)))
+    with mock.patch.multiple(nesting, ENGINE='sparrow', TRUE_SHAPES=True, _NSCFG=NS.Cfg(gap=nesting.ne.GAP, edge=nesting.ne.MARGIN),
+                             nsa=nsa, NEST_WORKERS=4, _worker=lambda q, w: _Thread(q, w, mark), _prefetch=prefetch, _LIB=[], create=True), \
+            mock.patch.object(nsa, 'CACHE', tmp), mock.patch.object(nsa, 'nest_rows', nest_rows), mock.patch.object(tempfile, 'tempdir', tmp):
+        nesting._RECTS.clear(); nesting.build(L, pull=False)
+    assert rounds and rounds[0][0] >= 2, rounds                 # the workers did solve nests on the first day
+    assert not late, late                                       # and the build solved none itself
+    assert asked <= {os.path.join(tmp, f) for f in os.listdir(tmp)}
 
 
 def test_job_folder_error_is_left_to_the_build():
