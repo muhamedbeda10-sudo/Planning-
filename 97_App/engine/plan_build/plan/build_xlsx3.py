@@ -16,7 +16,7 @@ DAYS = list(S.keys())
 # D118 (Beda 04-12: a day of a build is that day of the week plan): sched_week.json = the days of the plan that DAYS are days of,
 # when the build makes only some of them. L.pkl holds the rows of all of them; the nesting walks through them and gives back the
 # days made, and everything written here is of DAYS
-CTX = list(nesting.week_sched(S))
+WEEK_DAYS = list(nesting.week_sched(S))
 DL = {'Tue 01-Dec': 'Tue 01-Dec-2026', 'Wed 02-Dec': 'Wed 02-Dec-2026', 'Thu 03-Dec': 'Thu 03-Dec-2026'}
 ORDER_M = {'MS HR': 0, 'GI': 1, 'SS': 2, 'Aluzinc': 3, 'Aluminium': 4}
 ASSY_ORDER = ['CF', 'TC', 'TN', 'CB']
@@ -53,7 +53,7 @@ def widths(ws, w):
 
 # ---------------- plan data ----------------
 L['mat'] = L.mat.fillna('MS HR'); L['o'] = L.mat.map(ORDER_M)
-L = L.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(CTX)}) if c.name == 'day' else c).reset_index(drop=True)
+L = L.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(WEEK_DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
 PR = pd.DataFrame([x for v in O['prof'].values() for x in v]); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
 def clean_size(x):
     size = re.sub(r'^\s*\d+\.\d+\s*', '', str(x['size'])).strip()
@@ -63,7 +63,7 @@ PR['size2'] = PR.apply(clean_size, axis=1); PR['part'] = PR.part.str.replace(r'\
 PR = PR.sort_values(['day', 'machine', 'model', 'mo', 'assy'], key=lambda c: c.map({d: i for i, d in enumerate(DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
 # ---- expected nesting + pull-ahead (D032-D036): last partial sheet per day takes D+1/D+2 parts; deducted from their own day
 SORTK = ['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part']
-DKEY = lambda c: c.map({d: i for i, d in enumerate(CTX)}) if c.name == 'day' else c
+DKEY = lambda c: c.map({d: i for i, d in enumerate(WEEK_DAYS)}) if c.name == 'day' else c
 L_base = L.copy(); L_base.to_pickle('L_base.pkl')
 BL, L, PULLS = nesting.build(L, pull=PULL, days=DAYS)
 # the pull ledger of a build of some days (D118): CUTS = the pieces cut on a day made (the pull rows of the day sheets); EARLY = the
@@ -377,7 +377,7 @@ INPUTS = [_CLR.CL + '/10_TX_Library/tx_cut_parts.csv', _CLR.CL + '/10_TX_Library
           nesting.NP.PATH,                                       # D098 operator pattern library
           _CLR.INPUTS + '/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912', 'sched.json', 'sched_week.json', 'L_base.pkl']
 rr = 4
-for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D118)', f"{', '.join(DAYS)}  of  {', '.join(CTX)}")] if CTX != DAYS else []) + [('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D048 / D060)', nesting.ENGINE + (' (best of true shapes + rectangles per block)' if nesting.ENGINE == 'sparrow' else
+for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D118)', f"{', '.join(DAYS)}  of  {', '.join(WEEK_DAYS)}")] if WEEK_DAYS != DAYS else []) + [('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D048 / D060)', nesting.ENGINE + (' (best of true shapes + rectangles per block)' if nesting.ENGINE == 'sparrow' else
                                                                  ' (hybrid true shapes vs rectangles per block, fewer sheets wins; rectangles inside the D039 loop)' if nesting.ENGINE == 'hybrid' else '')),
               ('spyrrow version', _spv()), ('shapely version', _shv()), ('Sparrow seed / evaluations (NR16 / NR17)', (f"{nesting._NSCFG.seed} / {nesting._NSCFG.evals}" if nesting.ENGINE == 'sparrow' else '-')),
               ('Hybrid: Nestbolt version / seconds / seed (NR25 / NR22 / NR24)', (f"{nesting._NBV} / {nesting._NSCFG.seconds:g} / {nesting._NSCFG.seed}" if nesting.ENGINE == 'hybrid' else '-')),

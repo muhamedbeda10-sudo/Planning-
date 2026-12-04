@@ -130,6 +130,8 @@ def main():
     P = json.load(open(os.path.join(HERE, 'sched_params.json'), encoding='utf-8-sig'))
     RUNPLAN = os.path.join(HERE, '_run', 'plan')
     mode = P.get('sched_mode') or 'default'
+    WKF = os.path.join(RUNPLAN, 'sched_week.json')            # D118: written below, only for a build of some days of its plan
+    if os.path.exists(WKF): os.remove(WKF)                    # never an older pass's file (plan.py reads it when it is there; legacy too)
     if mode not in ('default', 'legacy'): sys.exit(f"sched_mode must be 'default' or 'legacy', got {mode!r}")
     if mode == 'legacy': return legacy_main(P, RUNPLAN)
     OLD = os.path.join((os.environ.get('ATC_ENGINE') or os.path.join(CL, '99_Scripts', 'tx')), 'plan_build', 'plan', 'sched.json')
@@ -146,8 +148,6 @@ def main():
     print('backlog (D076): rows in', OD_INFO['backlog_rows'], '| added units', OD_INFO['added_units'], '| listed in the workbook (same)',
           OD_INFO['listed_in_workbook_same'], '| conflicts (workbook used)', OD_INFO['conflicts'], '| pieces cut ahead', OD_INFO['cut_ahead_pieces'])
 
-    WKF = os.path.join(RUNPLAN, 'sched_week.json')            # D118: written below, only for a build of some days of its plan
-    if os.path.exists(WKF): os.remove(WKF)                    # never an older pass's file (plan.py reads it when it is there)
     if len(sys.argv) > 1 and sys.argv[1] == 'rates':          # pass 1: plan.py gives sheets per unit per block
         S.write_rates(orders, RUNPLAN, mo_of); sys.exit(0)
 

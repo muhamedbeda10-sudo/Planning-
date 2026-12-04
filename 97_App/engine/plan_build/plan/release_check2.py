@@ -16,10 +16,10 @@ L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = p
 O = json.load(open('other.json')); PR = pd.DataFrame([x for v in O['prof'].values() for x in v]); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
 M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
-# D118 (Beda 04-12: a day of a build is that day of the week plan): CTX = the days of the plan that DAYS are days of (sched_week.json,
+# D118 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
 # only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
 # pieces of a later day cut on a day made (pull rows on its sheet), and pieces of a day made that an earlier day cuts (not in the file)
-CTX = list(nesting.week_sched(S))
+WEEK_DAYS = list(nesting.week_sched(S))
 res = collections.OrderedDict((k, []) for k in range(1, 14)); info = []
 PULLTAG = ' - pull-ahead from '
 LB = pd.read_pickle('L_base.pkl') if os.path.exists('L_base.pkl') else L.copy()
@@ -139,6 +139,7 @@ for r in PLG: PO[(r[1], r[6], r[8], r[9], r[10])] += int(r[11])      # (from day
 PLG_IN = [r for r in PLG if r[0] in DAYS]                             # cut on a day made (all rows, unless D118)
 EARLY = [r for r in PLG if r[0] not in DAYS]                          # D118: pieces of a day made, cut on an earlier day not made
 LEDGER = pd.read_pickle('PULLS.pkl') if os.path.exists('PULLS.pkl') else None      # the build's ledger (units_src, item 6)
+if LEDGER is not None and 'units_src' not in LEDGER.columns: LEDGER = None             # a build made before D118: its rows carry units_src
 # ---- 1, 2, 3, 4 on plan rows (all BOMs)
 for d in DAYS:
     for r in V[d]['bodor']:
@@ -324,10 +325,10 @@ for (m, mo, a, part) in sorted(set(zip(*(LB[LB.day.isin(DAYS)][c_] for c_ in ('m
 # ledger = pull rows, and pulls follow D036
 for r in PLG:
     to, frm, mch, mt, t, szz, m, so, mo, a, part, n, shs, pr = r[:14]
-    if frm not in CTX or to not in CTX or not (0 < CTX.index(frm) - CTX.index(to) <= (len(CTX) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
+    if frm not in WEEK_DAYS or to not in WEEK_DAYS or not (0 < WEEK_DAYS.index(frm) - WEEK_DAYS.index(to) <= (len(WEEK_DAYS) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
     if to in DAYS and pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
 if sum(int(r[11]) for r in PLG_IN) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG_IN), sum(pin.values())))
-if CTX != DAYS: info.append((f'Days made {len(DAYS)} of the {len(CTX)} days of their plan (D118): {sum(XIN.values())} pcs of later days not made are cut here; '
+if WEEK_DAYS != DAYS: info.append((f'Days made {len(DAYS)} of the {len(WEEK_DAYS)} days of their plan (D118): {sum(XIN.values())} pcs of later days not made are cut here; '
                              f'{sum(XOUT.values())} pcs of these days are cut on an earlier day not made (not in this file)', [tuple(r[:2]) + (r[6], r[10], r[11]) for r in EARLY][:20]))
 for (d, mt, t, szz), g in collections.Counter((r[0], r[3], r[4], r[5]) for r in PLG).items():
     pass

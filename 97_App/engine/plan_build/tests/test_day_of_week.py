@@ -76,7 +76,7 @@ def test_rough_preview_of_a_day_is_that_day_of_the_week():
     import nest_preview as NV
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
     line = ['model', 'so', 'mo', 'assy']
-    R = L[L.day == L.groupby(line, sort=False).day.transform('first')].assign(day='RATES')      # rates rows: one set per order line
+    R = L[L.day == L.groupby(line, sort=False).day.transform('first')].assign(day='RATES')      # rates rows: one unit's rows per order line
     S = {d: [dict(zip(line + ['units'], k)) for k in L[L.day == d][line + ['units']].drop_duplicates().itertuples(index=False)] for d in (D1, D2)}
     pcs = lambda pv, d: sum(p['qty'] for s in pv['sheets'] if s['day'] == d for p in s['parts'])
     wk = NV.preview(R, S, 'repeat_fill')
