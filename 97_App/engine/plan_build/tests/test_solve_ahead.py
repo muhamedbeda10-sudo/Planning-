@@ -106,29 +106,30 @@ def test_workers_take_each_job_once_biggest_first():
         for t in ts: t.wait()
         assert sorted(done) == sorted(n for n in names if not n.endswith('job40')), done       # each once
         if workers == 1: assert done == sorted(done) and done[0].endswith('job300'), done      # biggest first
-        assert sorted(os.listdir(q)) == [f'{10 ** 7 - 40:08d}_job40.fail', 'stop'], os.listdir(q)   # the failed one is marked
+        assert sorted(os.listdir(q)) == sorted([n + ('.fail' if n.endswith('job40') else '.done') for n in names] + ['stop'])   # each marked
 
 
 def test_dependent_nest_is_queued_while_others_run():
     """blocks: A needs nest A then A2 (A2 is only known when A is solved); B needs B, which ends only when A2 is solved
-    (or after 20 s); C needs Cfail (fails in the worker) then C2 (so never asked for here). A2 must be solved while B
-    still runs, and nothing may hang."""
+    (or after 20 s); C needs Cfail (fails in the worker) then C2 (so never asked for here); D needs Dlost (its solve ends
+    well but leaves no nest). A2 must be solved while B still runs, and nothing may hang."""
     tmp = tempfile.mkdtemp(prefix='ahead_'); path = lambda s: os.path.join(tmp, s + '.pkl'); order = []; a2 = threading.Event()
-    needs = dict(A=['A', 'A2'], B=['B'], C=['Cfail', 'C2'])
+    needs = dict(A=['A', 'A2'], B=['B'], C=['Cfail', 'C2'], D=['Dlost'])
     def solve(s):
         if s == 'B': a2.wait(20)
         if s.endswith('fail'): order.append(s); raise RuntimeError('fails')
+        if s.endswith('lost'): order.append(s); return
         open(path(s) + '.tmp', 'w').close(); os.replace(path(s) + '.tmp', path(s)); order.append(s)
         if s == 'A2': a2.set()
     job = lambda lib, d, S, SW, SH, edge: None if os.path.exists(path(S)) else (path(S), {'B': 9}.get(S, 1), (S,))
     def ahead(lib, d, F, SW, SH, edge):
         for s in needs[F]: nesting._cached_engine(lib, d, s, SW, SH, edge)
-    jobs = {path(s): (9 if s == 'B' else 1, (s,)) for s in ('A', 'B', 'Cfail')}
-    blocks = [(F, 0, 0, 0) for F in 'ABC']
+    jobs = {path(s): (9 if s == 'B' else 1, (s,)) for s in ('A', 'B', 'Cfail', 'Dlost')}
+    blocks = [(F, 0, 0, 0) for F in 'ABCD']
     with mock.patch.multiple(nesting, _true_job=job, _ahead=ahead, _engine=lambda *a: [], NEST_WORKERS=2,
                              _worker=lambda q, w: _Thread(q, w, solve)), mock.patch.object(tempfile, 'tempdir', tmp):
         nesting._solve_ahead(None, 'D1', jobs, blocks, poll=0.02)
-    assert sorted(order) == ['A', 'A2', 'B', 'Cfail'], order                 # each once; C2 is left to the build
+    assert sorted(order) == ['A', 'A2', 'B', 'Cfail', 'Dlost'], order        # each once; C2 is left to the build
     assert order.index('A2') < order.index('B'), order                       # A2 was solved next to B, not after it
     assert sorted(os.listdir(tmp)) == ['A.pkl', 'A2.pkl', 'B.pkl'], os.listdir(tmp)       # job folder removed
 

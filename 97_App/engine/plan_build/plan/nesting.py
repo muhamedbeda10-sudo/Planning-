@@ -590,7 +590,7 @@ def _prefetch(lib, d, groups):
             ask(F, SW, SH, edge)
             pb, S = _covered(lib, F, SW, SH, edge)      # D098: the rest after the operator programs, when _patterns_first can keep it
             if pb and S is not None and _can_win(pb, S, SW, SH, len(_nrect(F, SW, SH, edge))): ask(S, SW, SH, edge)
-    if len(jobs) >= 2: _solve_ahead(lib, d, jobs, blocks)
+    if jobs: _solve_ahead(lib, d, jobs, blocks)
 
 
 def _solve_ahead(lib, d, jobs, blocks, poll=0.2):
@@ -616,12 +616,12 @@ def _solve_ahead(lib, d, jobs, blocks, poll=0.2):
     try:
         for pth, j in jobs.items(): put(pth, *j)
         while any(p.poll() is None for p in procs):
-            busy, failed = set(), set()                            # jobs waiting or being solved / failed, by file name
+            busy, ended = set(), set()                             # jobs waiting or being solved / ended (.done, .fail), by file name
             for f in os.listdir(q):
                 b, run, w = f.rpartition('.run')
-                if run and procs[int(w)].poll() is not None: os.replace(os.path.join(q, f), os.path.join(q, b + '.fail')); failed.add(b)   # its worker died
+                if run and procs[int(w)].poll() is not None: os.replace(os.path.join(q, f), os.path.join(q, b + '.fail')); ended.add(b)   # its worker died
                 elif run or f.endswith('.job'): busy.add(b or f[:-4])
-                elif f.endswith('.fail'): failed.add(f[:-5])
+                elif f.endswith(('.done', '.fail')): ended.add(f[:-5])
             for i, pth in list(wait.items()):
                 if name.get(pth) in busy: continue
                 try:
@@ -630,7 +630,7 @@ def _solve_ahead(lib, d, jobs, blocks, poll=0.2):
                     j = _true_job(lib, d, m.rows, *blocks[i][1:])
                     if not j: continue                             # solved a moment ago: looked at again next round
                     if j[0] not in name: put(*j); busy.add(name[j[0]])
-                    if name[j[0]] in failed: del wait[i]           # its job failed: left to the build
+                    if name[j[0]] in ended: del wait[i]            # its job ended and left no nest (it failed): left to the build
                     else: wait[i] = j[0]
                 except OSError: raise
                 except Exception:                                  # e.g. a cached layout that fails S4: left to the build

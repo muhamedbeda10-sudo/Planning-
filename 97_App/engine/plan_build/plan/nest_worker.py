@@ -1,9 +1,9 @@
 # D058 worker: solves true-shape blocks into the content-hash cache (NEST_CACHE). Started by nesting._solve_ahead.
 # D116: the jobs are files '<order>_<key>.job' in one folder (argument 1), each a pickle of (rows, SW, SH, outlines, cfg);
 # cfg carries the block's gap / edge (D061: NR01 / NR02 or NR23). A worker (number = argument 2) takes the first job in
-# name order by renaming it to '.run<number>' (only one rename wins); when the solve ends it removes that file, or
-# renames it to '.fail' when the solve raised. It stops when the folder holds 'stop' and no job, and at once when the
-# build that started it is gone (its end of the worker's stdin closes).
+# name order by renaming it to '.run<number>' (only one rename wins); when the solve ends it renames that file to '.done',
+# or to '.fail' when the solve raised. It stops when the folder holds 'stop' and no job, and at once when the build that
+# started it is gone (its end of the worker's stdin closes).
 import os, sys, pickle, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -16,12 +16,13 @@ def serve(q, w, solve, idle=0.2):
             mine = os.path.join(q, n[:-4] + f'.run{w}')
             try: os.rename(os.path.join(q, n), mine)
             except OSError: continue                 # another worker took it
+            end = '.done'
             try:
                 with open(mine, 'rb') as f: job = pickle.load(f)
-                solve(*job); os.remove(mine)
+                solve(*job)
             except Exception as e:
-                print('worker: block failed', type(e).__name__, file=sys.stderr); os.replace(mine, mine.rpartition('.run')[0] + '.fail')
-            break
+                print('worker: block failed', type(e).__name__, file=sys.stderr); end = '.fail'
+            os.replace(mine, mine.rpartition('.run')[0] + end); break
         else:
             if os.path.exists(os.path.join(q, 'stop')): return
             time.sleep(idle)
