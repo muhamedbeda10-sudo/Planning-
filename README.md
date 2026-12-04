@@ -60,7 +60,9 @@ Settings: `97_App/config.json` (all paths relative to `97_App`).
 ## Server (Hostinger VPS, D083)
 
 The same app runs on the server in one container (`Dockerfile`), behind the login proxy (Authelia), so it is never
-open to the internet without a login. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`). It is published at
+open to the internet without a login. With `PLANNING_SHARED_KEY` set it answers only calls that carry that key (audit H1;
+`/api/ping` and `/api/busy` stay open for the start/stop scripts): Production-Control's `/planning` route signs the person
+in and adds the key, so the screens are reached only through it. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`). It is published at
 `atc.bedaaps.tech/planning` behind Production-Control's login: the proxy strips `/planning` (stripPrefix) and the
 screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PATH`, default `/planning`).
 

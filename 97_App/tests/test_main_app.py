@@ -124,7 +124,9 @@ class MainAppTest(unittest.TestCase):
             except urllib.error.HTTPError as e:
                 return e.code
         try:
-            self.assertEqual(post({'X-Forwarded-Prefix': '/planning'}), 403)          # a browser through the proxy
+            self.assertEqual(post({'X-Forwarded-Prefix': '/planning'}), 401)          # no key: refused at the door (H1)
+            # a browser through Production Control's proxy: the proxy adds the key and the person's id -> read-only here
+            self.assertEqual(post({'X-Forwarded-Prefix': '/planning', 'X-Planning-Key': KEY, 'X-Atc-User-Id': '7'}), 403)
             self.assertNotEqual(post({'X-Planning-Key': KEY}), 403)                  # Production Control itself
             os.environ.pop('PLANNING_SHARED_KEY')
             self.assertNotEqual(post({}), 403)                                       # planner alone: Beda enters them

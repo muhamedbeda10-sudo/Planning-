@@ -172,9 +172,23 @@ class H(BaseHTTPRequestHandler):
             self._send(413 if isinstance(e, BodyTooLarge) else 400, dict(error=str(e)), extra={'Connection': 'close'})
             return False
 
+    OPEN_PATHS = ('/api/ping', '/api/busy')   # the start / stop scripts ask these on the port itself
+
+    def _locked(self):
+        """Audit H1: with Production Control connected (PLANNING_SHARED_KEY set) only a call that carries the key is
+        answered: Production Control's sign-in stands in front and adds it. Alone (no key) the planner stays open on
+        Beda's machine as before. -> True when the reply (401) is sent."""
+        if not main_app.configured():
+            return False
+        if urllib.parse.urlparse(self.path).path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
+            return False
+        self._send(401, dict(error='Planning opens through Production Control (sign in there)'))
+        return True
+
     def do_GET(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
         if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
             # the screens are built for the prefix: the PC's http://127.0.0.1:8765/ opens .../planning/
@@ -268,6 +282,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == '/api/demand/upload':
@@ -328,7 +343,8 @@ class H(BaseHTTPRequestHandler):
                 # D086: with Production Control connected the cuts are recorded on the machines there and it posts them
                 # here with the shared key; the planning screen is read-only. Alone (no key set) Beda enters them here.
                 pc = main_app.configured()
-                if pc and not main_app.key_ok(self.headers.get('X-Planning-Key')):
+                # the proxy in front of the screens adds the key too, with the person's id: only PC's own server call has none
+                if pc and (not main_app.key_ok(self.headers.get('X-Planning-Key')) or self.headers.get('X-Atc-User-Id')):
                     return self._send(403, dict(error='Actual cuts are recorded on the machines in Production Control'))
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
