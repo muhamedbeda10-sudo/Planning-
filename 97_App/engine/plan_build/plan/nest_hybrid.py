@@ -290,9 +290,16 @@ def check(sheets, W, H, need, gap, edge):
 
 
 # ------------------------------------------------------------------ the pipeline
-def run(qty, types, W, H, cfg, log=print):
-    """qty = {key: pieces}, types = {key: nest_sparrow.PartType}. W x H any order.
-    Returns dict(sheets=[[(key, polygon)]], lb, steps, bad, util)."""
+def holes_first(qty, types, cfg):
+    """The part-in-hole stage of run(): (pieces left, composite types) for the pieces qty. A function of the pieces, shapes,
+    gap and edge only, so hybrid() does it once for its two runs (D116)."""
+    need = {k: int(v) for k, v in qty.items() if v > 0}
+    return NS.part_in_hole(need, types, NS.Cfg(gap=max(cfg.gap, 0.0), edge=cfg.edge))
+
+
+def run(qty, types, W, H, cfg, log=print, pip=None):
+    """qty = {key: pieces}, types = {key: nest_sparrow.PartType}. W x H any order. pip = holes_first() of the same pieces
+    when the caller already has it. Returns dict(sheets=[[(key, polygon)]], lb, steps, bad, util)."""
     W, H = max(W, H), min(W, H); cfg.W, cfg.H = W, H; t0 = time.time(); steps = {}
     types = dict(types); need = {k: int(v) for k, v in qty.items() if v > 0}
     usable = (W - 2 * cfg.edge) * (H - 2 * cfg.edge)
@@ -304,7 +311,7 @@ def run(qty, types, W, H, cfg, log=print):
     lb = max(math.ceil(area / usable - 1e-9), one); steps['lb'] = lb
     rem = dict(need)
     if cfg.pip:
-        rem, extra = NS.part_in_hole(rem, types, NS.Cfg(gap=max(cfg.gap, 0.0), edge=cfg.edge)); types.update(extra)
+        rem, extra = pip or holes_first(need, types, cfg); rem = dict(rem); types.update(extra)
     TYPES.clear(); TYPES.update(types)
     s1 = []
     if cfg.s1:
@@ -348,12 +355,13 @@ def hybrid(qty, types, W, H, cfg, log=print):
     Both runs are deterministic, so the choice is too."""
     import copy
     short = getattr(cfg, 'cut_path', 'off') == 'short'      # D072 cut_path=short: on equal sheets the shorter net cut wins
-    c0 = copy.copy(cfg); c0.s1 = False; a = run(qty, types, W, H, c0, log)
+    pip = holes_first(qty, types, cfg) if cfg.pip else None      # the same for both runs: done once
+    c0 = copy.copy(cfg); c0.s1 = False; a = run(qty, types, W, H, c0, log, pip)
     a['steps'] = {**{f'off_{k}': v for k, v in a['steps'].items()}, 'chosen': 'no S1'}
     if not cfg.s1 or (len(a['sheets']) <= a['lb'] and not a['bad'] and not short): return a
     c1 = copy.copy(cfg); c1.s1 = True
     if short: c1.s1_skip_empty = True
-    try: b = run(qty, types, W, H, c1, log)
+    try: b = run(qty, types, W, H, c1, log, pip)
     except RuntimeError as e: a['steps']['s1_err'] = str(e)[:80]; return a
     st = {**a['steps'], **{f'on_{k}': v for k, v in b['steps'].items()}}
     if not b['bad'] and (a['bad'] or len(b['sheets']) < len(a['sheets'])): b['steps'] = {**st, 'chosen': 'S1'}; return b   # D068: a clean run beats one that fails S4

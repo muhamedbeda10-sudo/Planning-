@@ -353,9 +353,9 @@ def _engine(lib, d, S, SW, SH, edge):
     return sp if sp is not None and len(sp) <= len(b) else b
 
 
-def _solve(lib, d, S, SW, SH, edge):
+def _solve(lib, d, S, SW, SH, edge, engine=_engine):
     """_engine, with the D098 operator programs first when that needs no more sheets."""
-    eng = lambda X: _engine(lib, d, X, SW, SH, edge)
+    eng = lambda X: engine(lib, d, X, SW, SH, edge)
     return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
@@ -521,44 +521,111 @@ def _want_sparrow(d, R, SW, SH, n_rect, fast=False):
 PREFETCH_KITS = 2      # D097: searched kit sizes per block solved ahead in parallel (unit_repeat_best, repeat_first; hybrid_repeat: all)
 
 
+class _Missing(Exception):
+    """a true-shape nest that is not in the cache (raised by _cached_engine while _solve_ahead looks ahead); .rows = its rows."""
+    def __init__(self, rows): super().__init__('true-shape nest not solved yet'); self.rows = rows
+
+
+def _true_job(lib, d, S, SW, SH, edge):
+    """(cache file, pieces, worker job) of rows S when their true-shape nest still has to be solved, else None."""
+    cfg = _cfg(edge)
+    if not _want_sparrow(d, S, SW, SH, len(_nrect(S, SW, SH, edge))): return None
+    pth = nsa._key(S, SW, SH, lib.O, cfg, nsa._hyb_ver() if ENGINE == 'hybrid' else None)[2]
+    if os.path.exists(pth): return None
+    O = {k: lib.O[k] for k in S.outline.dropna().unique() if k in lib.O}
+    return pth, int(S.qty.sum()), (S, SW, SH, O, cfg)             # each job carries its own cfg (edge, D061)
+
+
+def _cached_engine(lib, d, S, SW, SH, edge):
+    """_engine that never solves: a true-shape nest that is not in the cache raises _Missing(rows)."""
+    if _true_job(lib, d, S, SW, SH, edge): raise _Missing(S)
+    return _engine(lib, d, S, SW, SH, edge)
+
+
+def _worker(q, w):
+    """worker process number w on the job folder q (nest_worker.py)."""
+    import subprocess, sys
+    return subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nest_worker.py'), q, str(w)])
+
+
 def _prefetch(lib, d, groups):
-    """D058: the Sparrow solves of one day's blocks are independent -> run them in parallel worker processes first
+    """D058: the true-shape solves of one day's blocks are independent -> run them in parallel worker processes first
     (nest_worker.py; results land in the content-hash cache NEST_CACHE); the sequential build then reads the same results
-    from the cache. Same inputs -> same plan: each solve has its own fixed seed + evaluation budget, order does not matter."""
+    from the cache. Same inputs -> same plan: each solve has its own fixed seed + budget, order does not matter."""
     if not TRUE_SHAPES or NEST_WORKERS <= 1: return
-    jobs, seen = [], set()
+    jobs, chains = {}, []                        # cache file -> (pieces, worker job); every row set the build will _solve
+
+    def ask(S, SW, SH, edge):
+        j = _true_job(lib, d, S, SW, SH, edge)
+        if j: jobs.setdefault(j[0], j[1:])
+        return j and j[0]
+
     for (mch, o_, mt, t, sz), blk in groups:
         SW, SH = [int(x) for x in sz.split('x')]
         R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
-        edge = _edge_for(R, SW, SH); nr = len(_nrect(R, SW, SH, edge))
-        frames = [(R, nr)]
+        edge = _edge_for(R, SW, SH); frames = [R]
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
-            rows = R.to_dict('records')
+            rows = R.to_dict('records'); nr = len(_nrect(R, SW, SH, edge))
             _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()), spares=False)
             for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D097: as _repeat will nest them
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
-                for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else []):
-                    S = _sub(R, pcs, kk); frames.append((S, len(_nrect(S, SW, SH, edge))))
-        for F, n_ in list(frames):               # D098: the rest after the operator programs, when _patterns_first will nest it
-            pb, S = _covered(lib, F, SW, SH, edge)
-            if pb and S is not None and _can_win(pb, S, SW, SH, n_):
-                frames.append((S, len(_nrect(S, SW, SH, edge))))
-        for S, n_ in frames:
-            if _want_sparrow(d, S, SW, SH, n_) and not nsa.cached(S, SW, SH, lib.O, _cfg(edge)):
-                pth = nsa._key(S, SW, SH, lib.O, _cfg(edge), nsa._hyb_ver() if ENGINE == 'hybrid' else None)[2]
-                if pth in seen: continue
-                seen.add(pth)
-                O = {k: lib.O[k] for k in S.outline.dropna().unique() if k in lib.O}
-                jobs.append((S, SW, SH, O, _cfg(edge)))
-    if len(jobs) < 2: return
-    import pickle, subprocess, sys, tempfile
-    jobs.sort(key=lambda j: -len(j[0]))
-    n = min(NEST_WORKERS, len(jobs)); tmp = tempfile.mkdtemp(prefix='nestjobs_'); procs = []
-    for w in range(n):
-        f = os.path.join(tmp, f'jobs_{w}.pkl'); pickle.dump(jobs[w::n], open(f, 'wb'))      # each job carries its own cfg (edge, D061)
-        procs.append(subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nest_worker.py'), f]))
-    for pr in procs: pr.wait()
+                frames += [_sub(R, pcs, kk) for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else [])]
+        for F in frames:
+            chains.append((F, SW, SH, edge, ask(F, SW, SH, edge)))
+            pb, S = _covered(lib, F, SW, SH, edge)      # D098: the rest after the operator programs, when _patterns_first can keep it
+            if pb and S is not None and _can_win(pb, S, SW, SH, len(_nrect(F, SW, SH, edge))): ask(S, SW, SH, edge)
+    if len(jobs) >= 2: _solve_ahead(lib, d, jobs, chains)
+
+
+def _solve_ahead(lib, d, jobs, chains, poll=0.2):
+    """D116: the worker processes take their jobs from one folder, the biggest job still waiting first (before: a fixed
+    share per worker, so one worker could still hold two jobs while the others had none). jobs = {cache file: (pieces,
+    worker job)} known before any solve; chains = [(rows, SW, SH, edge, cache file of its own job or None)].
+    A nest that depends on the sheets of another one (the rest after the operator programs of D098 / D111) is not known
+    before that one is solved, and used to be solved alone by the build after all the others: when the job a chain waits
+    for is done, _solve is tried on the cache alone (_cached_engine) and the nest it misses is queued at once.
+    Nothing here changes a result: a solve is a function of its job only, and what is not solved here is solved by the
+    build itself, as before (also a job that failed in its worker)."""
+    import pickle, shutil, tempfile, time
+    q = tempfile.mkdtemp(prefix='nestjobs_'); name = {}
+
+    def put(pth):                                # one file per job; the file names sort biggest first
+        name[pth] = f'{10 ** 7 - jobs[pth][0]:08d}_{os.path.basename(pth)[:-4]}'; f = os.path.join(q, name[pth])
+        pickle.dump(jobs[pth][1], open(f + '.tmp', 'wb')); os.replace(f + '.tmp', f + '.job')
+
+    open(os.path.join(q, 'alive'), 'w').close()
+    for pth in jobs: put(pth)
+    procs = [_worker(q, w) for w in range(min(NEST_WORKERS, len(jobs)))]
+    wait = {i: c[4] for i, c in enumerate(chains)}       # chain -> the job it waits for
+    try:
+        while any(p.poll() is None for p in procs):
+            os.utime(os.path.join(q, 'alive'))                     # the workers stop when this build is gone
+            open_ = set()                                          # jobs waiting or being solved, by file name
+            for f in os.listdir(q):
+                b, run, w = f.rpartition('.run')
+                if run and procs[int(w)].poll() is not None: os.remove(os.path.join(q, f))     # its worker died
+                elif run or f.endswith('.job'): open_.add(b or f[:-4])
+            busy = {pth for pth, n in name.items() if n in open_}
+            for i, pth in list(wait.items()):
+                if pth in busy: continue
+                F, SW, SH, edge, _ = chains[i]
+                try:
+                    _solve(lib, d, F, SW, SH, edge, _cached_engine); del wait[i]
+                except _Missing as m:
+                    j = _true_job(lib, d, m.rows, SW, SH, edge)
+                    if not j: continue                             # solved a moment ago: looked at again next round
+                    if j[0] in name and j[0] not in busy: del wait[i]; continue      # its job failed: left to the build
+                    if j[0] not in name: jobs[j[0]] = j[1:]; put(j[0]); busy.add(j[0])
+                    wait[i] = j[0]
+                except Exception:                                  # e.g. a cached layout that fails S4: left to the build
+                    del wait[i]
+            if not wait and not busy: break
+            time.sleep(poll)
+    finally:
+        open(os.path.join(q, 'stop'), 'w').close()
+        for p in procs: p.wait()
+        shutil.rmtree(q, ignore_errors=True)
 
 
 def _std_parts():

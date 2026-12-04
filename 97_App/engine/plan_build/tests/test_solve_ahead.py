@@ -1,0 +1,140 @@
+"""D116: the cold nesting path does the same work faster. (1) part-in-hole: same fill as the test of every grid position
+against the placed pieces, and once per hybrid solve; (2) the workers take each job once, biggest first; (3) a nest that
+depends on another one is queued while the other jobs still run, and a job that fails does not hold the build.
+Usage: python tests/test_solve_ahead.py   (exit code 0 = pass)"""
+import os, sys, random, tempfile, threading, time
+from unittest import mock
+import numpy as np, shapely
+from shapely import affinity
+from shapely.geometry import Polygon, box
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
+import nest_sparrow as NS, nest_hybrid as NH, nest_worker, nesting
+
+
+def _fill_hole_whole_grid(region, cands, avail, types, gap, step):
+    """the fill as it was before D116: every grid position of every rotation tested against the placed pieces, each time."""
+    out, placed = [], None
+    rx0, ry0, rx1, ry1 = region.bounds
+    for k in cands:
+        pt = types[k]
+        while avail.get(k, 0) > 0:
+            best = None
+            for rot in NS.ROTS:
+                g = NS._norm(affinity.rotate(pt.poly, rot, origin=(0, 0))); w, h = g.bounds[2], g.bounds[3]
+                if w > rx1 - rx0 + 1e-6 or h > ry1 - ry0 + 1e-6: continue
+                xs = np.arange(rx0, rx1 - w + 1e-6, step); ys = np.arange(ry0, ry1 - h + 1e-6, step)
+                if not len(xs) or not len(ys): continue
+                X, Y = np.meshgrid(xs, ys); off = np.stack([X.ravel(), Y.ravel()], 1)
+                cand = shapely.polygons(np.asarray(g.exterior.coords)[None, :, :] + off[:, None, :])
+                ok = shapely.contains(region, cand)
+                if placed is not None:
+                    if gap > NS.COMMON_LINE: ok &= shapely.distance(cand, placed) >= gap - 1e-6
+                    else: ok &= shapely.area(shapely.intersection(cand, placed)) <= NS.PLACE_TOL
+                idx = np.flatnonzero(ok)
+                if len(idx):
+                    i = idx[0]; sc = (off[i, 1], off[i, 0], rot)
+                    if best is None or sc < best[0]:
+                        r0 = affinity.rotate(pt.poly, rot, origin=(0, 0)).bounds
+                        best = (sc, off[i, 0] - r0[0], off[i, 1] - r0[1], rot, cand[i])
+            if best is None: break
+            _, x, y, rot, geom = best
+            out.append((k, float(x), float(y), float(rot)))
+            placed = geom if placed is None else shapely.union(placed, geom); avail[k] -= 1
+    return out
+
+
+def _shape(rnd):
+    """a rectangle, an L or a plate with a cut corner, sizes in 0.5 mm steps."""
+    w, h = (round(rnd.uniform(15, 140) * 2) / 2 for _ in '12'); kind = rnd.choice('RLC')
+    if kind == 'R': return box(0, 0, w, h)
+    a, b = round(w * rnd.uniform(0.3, 0.7), 1), round(h * rnd.uniform(0.3, 0.7), 1)
+    if kind == 'L': return Polygon([(0, 0), (w, 0), (w, b), (a, b), (a, h), (0, h)])
+    return Polygon([(0, 0), (w, 0), (w, b), (a, h), (0, h)])
+
+
+def test_hole_fill_same_as_whole_grid():
+    rnd = random.Random(116); placed = 0
+    for case in range(60):
+        W, H = rnd.choice([120, 205, 310.5]), rnd.choice([90, 180, 260])
+        region = box(7.5, 3, 7.5 + W, 3 + H) if case % 3 else Polygon([(0, 0), (W, 0), (W, H * 0.6), (W * 0.5, H), (0, H)])
+        types = {str(n): NS.PartType(str(n), _shape(rnd), [], False) for n in range(rnd.randint(1, 5))}
+        cands = sorted(types, key=lambda k: (-types[k].poly.area, k)); avail = {k: rnd.randint(0, 9) for k in cands}
+        for gap in (0.0, 2.0):
+            a, b = dict(avail), dict(avail)
+            old = _fill_hole_whole_grid(region, cands, a, types, gap, 5.0); new = NS._fill_hole(region, cands, b, types, gap, 5.0)
+            assert old == new and a == b, (case, gap, old, new)
+            placed += len(new)
+    assert placed > 300, placed
+
+
+def test_part_in_hole_once_per_hybrid_solve():
+    host = NS.PartType('1', box(0, 0, 600, 400), [box(100, 100, 500, 300)], False)
+    types = {'1': host, '2': NS.PartType('2', box(0, 0, 90, 60), [], False)}; qty = {'1': 2, '2': 9}
+    def one_sheet(parts, sheets, cfg, *a, **k):            # stands for Nestbolt: one sheet with every piece (S4 will refuse it)
+        return [(0, [(key, NH.solid(NH.TYPES[key])) for key, n in parts.items() for _ in range(n)])]
+    cfg = NH.Cfg(gap=0.0, edge=3.0); cfg.work = tempfile.gettempdir()
+    with mock.patch.object(NS, 'part_in_hole', wraps=NS.part_in_hole) as pip, mock.patch.object(NH, 'nestbolt', one_sheet), \
+            mock.patch.object(NH, 'run', wraps=NH.run) as run:
+        NH.hybrid(qty, types, 3000, 1500, cfg, log=lambda s: None)
+    assert run.call_count == 2 and pip.call_count == 1, (run.call_count, pip.call_count)
+    assert qty == {'1': 2, '2': 9} and set(types) == {'1', '2'}                       # the caller's pieces are not changed
+    cfg.s1 = False                                         # a run on its own still fills the holes itself
+    with mock.patch.object(NS, 'part_in_hole', wraps=NS.part_in_hole) as pip, mock.patch.object(NH, 'nestbolt', one_sheet):
+        NH.run(qty, types, 3000, 1500, cfg, log=lambda s: None)
+    assert pip.call_count == 1
+
+
+class _Thread(threading.Thread):
+    """a worker 'process' for the tests: nest_worker.serve in a thread."""
+    def __init__(self, q, w, solve): super().__init__(target=nest_worker.serve, args=(q, str(w), solve, 0.01), daemon=True); self.start()
+    def poll(self): return None if self.is_alive() else 0
+    def wait(self): self.join(30)
+
+
+def test_workers_take_each_job_once_biggest_first():
+    import pickle
+    for workers in (1, 4):
+        q = tempfile.mkdtemp(prefix='q_'); open(os.path.join(q, 'alive'), 'w').close(); done = []
+        names = [f'{10 ** 7 - pcs:08d}_job{pcs}' for pcs in (5, 300, 40, 41, 7, 120, 9, 64)]
+        for n in names: pickle.dump((n,), open(os.path.join(q, n + '.job'), 'wb'))
+        def solve(n):
+            if n.endswith('job40'): raise RuntimeError('this one fails')
+            time.sleep(0.01); done.append(n)
+        ts = [_Thread(q, w, solve) for w in range(workers)]
+        open(os.path.join(q, 'stop'), 'w').close()
+        for t in ts: t.wait()
+        assert sorted(done) == sorted(n for n in names if not n.endswith('job40')), done       # each once, the failed one dropped
+        if workers == 1: assert done == sorted(done) and done[0].endswith('job300'), done      # biggest first
+        assert sorted(os.listdir(q)) == ['alive', 'stop'], os.listdir(q)
+    q = tempfile.mkdtemp(prefix='q_'); open(os.path.join(q, 'alive'), 'w').close()
+    os.utime(os.path.join(q, 'alive'), (time.time() - 500,) * 2)                               # the build is gone: the worker stops
+    t = _Thread(q, 0, lambda *a: None); t.wait(); assert not t.is_alive()
+
+
+def test_dependent_nest_is_queued_while_others_run():
+    """chains: A needs nest A then A2 (A2 is only known when A is solved); B needs B (long); C needs Cfail (fails in the
+    worker) then C2 (so never asked for here). A2 must be solved while B still runs, and nothing may hang."""
+    tmp = tempfile.mkdtemp(prefix='ahead_'); path = lambda s: os.path.join(tmp, s + '.pkl'); log = {}
+    secs = dict(A=0.2, A2=0.2, B=1.5, Cfail=0.1, C2=0.1); needs = dict(A=['A', 'A2'], B=['B'], C=['Cfail', 'C2'])
+    def solve(s):
+        log[s] = [time.time()]; time.sleep(secs[s]); log[s].append(time.time())
+        if s.endswith('fail'): raise RuntimeError('fails')
+        open(path(s) + '.tmp', 'w').close(); os.replace(path(s) + '.tmp', path(s))
+    job = lambda lib, d, S, SW, SH, edge: None if os.path.exists(path(S)) else (path(S), {'B': 9}.get(S, 1), (S,))
+    def chain(lib, d, F, SW, SH, edge, engine):
+        for s in needs[F]: engine(lib, d, s, SW, SH, edge)
+    jobs = {path(s): (9 if s == 'B' else 1, (s,)) for s in ('A', 'B', 'Cfail')}
+    chains = [(F, 0, 0, 0, path(needs[F][0])) for F in 'ABC']
+    with mock.patch.multiple(nesting, _true_job=job, _solve=chain, _engine=lambda *a: [], NEST_WORKERS=2,
+                             _worker=lambda q, w: _Thread(q, w, solve)), mock.patch.object(tempfile, 'tempdir', tmp):
+        t = time.time(); nesting._solve_ahead(None, 'D1', jobs, chains, poll=0.02); t = time.time() - t
+    assert sorted(log) == ['A', 'A2', 'B', 'Cfail'], log                    # each once; C2 is left to the build
+    assert log['A2'][1] < log['B'][1], log                                   # A2 was solved next to B, not after it
+    assert t < 2.5, t
+    assert sorted(os.listdir(tmp)) == ['A.pkl', 'A2.pkl', 'B.pkl'], os.listdir(tmp)       # job folder removed
+
+
+if __name__ == '__main__':
+    for n, f in list(globals().items()):
+        if n.startswith('test_'): f(); print('PASS', n)
