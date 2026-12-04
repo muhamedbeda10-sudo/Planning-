@@ -127,7 +127,8 @@ class MainAppTest(unittest.TestCase):
             self.assertEqual(post({'X-Forwarded-Prefix': '/planning'}), 401)          # no key: refused at the door (H1)
             # a browser through Production Control's proxy: the proxy adds the key and the person's id -> read-only here
             self.assertEqual(post({'X-Forwarded-Prefix': '/planning', 'X-Planning-Key': KEY, 'X-Atc-User-Id': '7'}), 403)
-            self.assertNotEqual(post({'X-Planning-Key': KEY}), 403)                  # Production Control itself
+            # spec #124: nothing posts them, Production Control neither -- the planner reads them live (pull_actuals)
+            self.assertEqual(post({'X-Planning-Key': KEY}), 403)
             os.environ.pop('PLANNING_SHARED_KEY')
             self.assertNotEqual(post({}), 403)                                       # planner alone: Beda enters them
         finally:

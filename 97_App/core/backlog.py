@@ -227,6 +227,31 @@ def set_actuals(conn, plan_id, cuts, by='Beda'):
                                               and rows[k]['status'] == 'open') for a in ASSY})
 
 
+def live_rows(conn, plan_id):
+    """the rows of an accepted plan whose cut the machine records give: not taken by a later plan, not closed by the
+    workbook"""
+    return [dict(r) for r in conn.execute("SELECT * FROM open_demand WHERE plan_id=? AND status!='carried' "
+                                          "AND IFNULL(cut_source, '')!='workbook' ORDER BY model, so, mo, assy", (plan_id,))]
+
+
+def live_cuts(rows, units):
+    """spec #124 decision 18: each row's actual cut units from the plan's machine records in Production Control. units
+    = [{model, mo, item, complete}] (its complete units per MO and assembly; no MO = per model). They go to the plan's rows
+    of that MO's assembly earliest due first (decision 20), none past what a row planned -> [{model, so, mo, assy, cut}]
+    for set_actuals."""
+    left = {}
+    for u in units or []:
+        k = ((u.get('mo') or '').strip() or 'BOM:' + (u.get('model') or '').strip(), (u.get('item') or '').strip().upper())
+        left[k] = left.get(k, 0) + max(0, int(u.get('complete') or 0))
+    out = []
+    for r in sorted(rows, key=lambda r: (r['due'] is None, r['due'] or '', r['so'], r['mo'], r['model'], r['assy'])):
+        k = (r['mo'] or 'BOM:' + r['model'], r['assy'])
+        cut = min(r['planned_units'], left.get(k, 0))
+        left[k] = left.get(k, 0) - cut
+        out.append(dict(model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'], cut=cut))
+    return out
+
+
 def merge(conn, new_demand, new_plan_id=None):
     """the new demand plus the backlog it does not already list. Returns (rows, carried_keys, in_workbook_keys).
     new_demand: dicts with model, so, mo, assy, open_units, due. TN and TC of one SO/MO go together: if the workbook

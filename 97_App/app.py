@@ -258,10 +258,11 @@ class H(BaseHTTPRequestHandler):
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
-                return self._send(200, runner.plan_actuals(CFG, q['path'], conn()))
+                return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=True))
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
-                s_ = backlog.summary(conn())
+                live_error = runner.pull_actuals_quietly(CFG)       # spec #124: the machines' records, read now
+                s_ = backlog.summary(conn()); s_['live_error'] = live_error
                 for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
                 return self._send(200, s_)
             if u.path == '/api/plan/nest_preview':       # D081 rough nesting preview of a plan (no drawing)
@@ -345,16 +346,13 @@ class H(BaseHTTPRequestHandler):
                 from core import backlog
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
-            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan
-                # D086: with Production Control connected the cuts are recorded on the machines there and it posts them
-                # here with the shared key; the planning screen is read-only. Alone (no key set) Beda enters them here.
-                pc = main_app.configured()
-                # the proxy in front of the screens adds the key too, with the person's id: only PC's own server call has none
-                if pc and (not main_app.key_ok(self.headers.get('X-Planning-Key')) or self.headers.get('X-Atc-User-Id')):
+            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan, typed in: only alone
+                # spec #124: with Production Control connected the cuts are recorded on the machines there and read from
+                # it live (pull_actuals); nothing posts them. Alone (no key set) Beda enters them here.
+                if main_app.configured():
                     return self._send(403, dict(error='Actual cuts are recorded on the machines in Production Control'))
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
-                                                           by='Production Control (machine records)' if pc else 'Beda'))
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
             if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.redraw_nest_preview(CFG, b['path']))

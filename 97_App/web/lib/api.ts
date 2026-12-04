@@ -213,7 +213,8 @@ export interface BacklogPlan { plan_id: string; source_plan: string; units: Reco
 export interface BacklogRow { plan_id: string; model: string; so: string; mo: string; assy: Assy | string; open_units: number; due: string | null; [k: string]: unknown }
 /** an accepted plan whose actual cut units are not entered yet (the next plan waits for them) */
 export interface PendingActuals { plan_id: string; source_plan: string; rows: number; units: number; excel?: string | null }
-export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; pending?: PendingActuals[] }
+/** live_error: why the machines' records in Production Control could not be read just now (the cuts shown are the last read) */
+export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; pending?: PendingActuals[]; live_error?: string | null }
 
 // ---------------------------------------------------------------- actual cuts of an accepted plan (Beda 03-12)
 export interface ActualRow {
@@ -221,7 +222,7 @@ export interface ActualRow {
   in_workshop: number; overflow: number; status: "open" | "carried" | "closed"; cut_source: string; entered: boolean; editable: boolean;
   carried_to_plan: string | null; actual_at: string | null;
 }
-export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }> }
+export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }>; live_error?: string | null }
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)

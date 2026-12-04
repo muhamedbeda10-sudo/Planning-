@@ -5,12 +5,14 @@ one integrated app, no duplicated data). The planner reads; it never writes ther
                                               lines: ["TR","LV"], active}] (planCode = the library's machine_id)
   GET {ATC_APP_URL}/api/planning/weekly-plan  the week's plan: per MO/model the CF/TC/TN/CB units per oven loading day,
                                               plus the balances carried from earlier weeks (shape in weekly_workbook)
+  GET {ATC_APP_URL}/api/planning/actuals?path=<plan Excel>   the complete units a plan's own machine records make:
+                                              {onMachines, units: [{model, mo, item, planned, complete}]} (spec #124)
 
 Both with the header X-Planning-Key = env PLANNING_SHARED_KEY. ATC_APP_URL defaults to http://127.0.0.1:3000 (both
 apps on one machine / one server). Without the key the main app is 'not connected' and the planner works alone on its
 library files (machines.csv, uploaded weekly plan files): the same fallback as before the merge.
 Short timeout + a small cache: a page never waits long on the main app, and a failed call is reported, never hidden."""
-import datetime as dt, hashlib, hmac, json, os, threading, time, urllib.error, urllib.request
+import datetime as dt, hashlib, hmac, json, os, threading, time, urllib.error, urllib.parse, urllib.request
 
 TIMEOUT = 5
 TTL = 30                     # seconds a good answer is reused (Beda edits Plant setup rarely; a build reads it once)
@@ -63,6 +65,12 @@ def _get(path, fresh=False):
     with _LOCK:
         _CACHE[path] = (now, data)
     return data
+
+
+def plan_units(rel):
+    """the complete units of one plan on the machines in Production Control (always fresh: the floor records move);
+    None when not connected"""
+    return _get('/api/planning/actuals?path=' + urllib.parse.quote(rel, safe=''), fresh=True)
 
 
 def _note(ok, err):

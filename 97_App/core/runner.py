@@ -492,6 +492,50 @@ def pending_actuals():
         c.close()
 
 
+def plan_excels(cfg, run_id):
+    """every plan Excel of an app run's folder (relative to library_root): the one on the machines may be any of them"""
+    import glob
+    xl = excel_of_run(cfg, run_id)
+    if not xl:
+        return []
+    folder = os.path.dirname(os.path.join(cfg['library_root'], xl))
+    xs = [x for x in glob.glob(os.path.join(folder, 'Cutting_Plan*.xlsx')) if not os.path.basename(x).startswith('~$')]
+    rel = [os.path.relpath(x, cfg['library_root']) for x in xs]
+    return [xl] + sorted(r for r in rel if r != xl)
+
+
+def pull_actuals(cfg, only=None):
+    """spec #124 decision 18: with Production Control connected, the actual cuts of every accepted plan with open rows
+    are read live from its machine records (no Send) and saved (set_actuals). A plan not on the machines there keeps
+    its rows as they are (still waiting, the build says so). None when not connected; RuntimeError when Production
+    Control does not answer. -> [{plan_id, on_machines, updated}]"""
+    from . import backlog, db, main_app
+    if not main_app.configured():
+        return None
+    c = db.connect()
+    try:
+        db.migrate(c)
+        ids = [r[0] for r in c.execute("SELECT DISTINCT plan_id FROM open_demand WHERE status='open'" +
+                                       (' AND plan_id=?' if only else '') + ' ORDER BY plan_id', (only,) if only else ())]
+        out = []
+        for pid in ids:
+            got = None
+            for rel in plan_excels(cfg, pid):
+                a = main_app.plan_units(rel)
+                if a and a.get('onMachines'):
+                    got = a
+                    break
+            if got is None:
+                out.append(dict(plan_id=pid, on_machines=False, updated=0))
+                continue
+            cuts = backlog.live_cuts(backlog.live_rows(c, pid), got.get('units'))
+            r = backlog.set_actuals(c, pid, cuts, by='Production Control (machine records)')
+            out.append(dict(plan_id=pid, on_machines=True, updated=r['updated']))
+        return out
+    finally:
+        c.close()
+
+
 def _sim_proc(cfg, folder, script='simulate.py', args=(), log='sim.log'):
     """an engine script of the scheduler folder run in `folder` in the background, its output in `log`"""
     lf = open(os.path.join(folder, log), 'w', encoding='utf-8')
@@ -661,7 +705,15 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         try: reap_excel(cfg)
         except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
+            try:     # spec #124: the backlog is what the machines did, read now (a stale one would cut parts twice)
+                live = pull_actuals(cfg)
+            except RuntimeError as e:
+                raise ValueError(f'{e}. The actual cuts come from the machines there: the plan waits for it')
             wait = pending_actuals()
+            if wait and live is not None:
+                raise ValueError('Bring the accepted plan ' + ', '.join(w['plan_id'] for w in wait) + ' onto the machines in '
+                                 'Production Control first (Machine plan -> From Planning): its actual cuts come from there '
+                                 'and its open units are the backlog of this plan')
             if wait:
                 raise ValueError('Enter the actual cuts of the accepted plan ' + ', '.join(w['plan_id'] for w in wait) +
                                  ' first (Plans -> that plan -> Actual cuts): its open units are the backlog of this plan')
@@ -914,12 +966,23 @@ def excel_of_run(cfg, run_id):
     return None
 
 
-def plan_actuals(cfg, rel, conn):
-    """the Actual cuts table of an accepted plan (empty rows = not accepted)"""
+def pull_actuals_quietly(cfg, only=None):
+    """pull_actuals for a screen: never fails the page -> the reason it could not read the machines, else None"""
+    try:
+        pull_actuals(cfg, only)
+        return None
+    except Exception as e:      # a page shows the last saved cuts and says why they may be old
+        return str(e)
+
+
+def plan_actuals(cfg, rel, conn, live=False):
+    """the Actual cuts table of an accepted plan (empty rows = not accepted); live = read the machines first"""
     from . import backlog
     folder, rid = _accepted(cfg, rel)
+    live_error = pull_actuals_quietly(cfg, rid) if live else None
     out = backlog.actuals(conn, rid, folder)
     out['accepted'] = bool(out['rows'])
+    out['live_error'] = live_error
     return out
 
 

@@ -78,5 +78,8 @@ Set the same secret on both apps: `PLANNING_SHARED_KEY` (sent as `X-Planning-Key
 (default `http://127.0.0.1:3000`). Then Production-Control is the one source of:
 - machines: `GET /api/planning/machines` (Plant setup; `planCode` = library `machine_id`; `machines.csv` keeps the capacity),
 - the week's plan: `GET /api/planning/weekly-plan` (New plan → "Take the weekly plan from Production Control"),
-- actual cuts: it posts `POST /api/plan/actuals` with the key; the planner's Actual cuts screen is read-only.
+- actual cuts (D125): the planner reads them live, `GET /api/planning/actuals?path=<plan Excel>` (the plan's complete
+  units from its own machine records), at every build and when the New plan page or a plan's Actual cuts tab opens;
+  nothing posts them and the Actual cuts screen is read-only. A build waits while Production Control does not answer
+  or an accepted plan is not on its machines yet.
 Without the key the planner works alone on its library files and uploads, as before.
