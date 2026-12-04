@@ -87,6 +87,8 @@ RC = os.path.join(HERE, f'{NAME}_{VER}_release_check.txt')
 with open(RC, 'w', encoding='utf-8', newline='\n') as f:
     if PREVIEW: f.write('PREVIEW - rectangles only; this is never RELEASE OK\n'); f.flush()
     run(['nonest.py', 'release_check2.py', XL], out=f)
+try: print('  release check seconds:', open(os.path.join(PLAN, 'release_check_times.json'), encoding='utf-8').read().replace('\n', ''), flush=True)
+except OSError: pass          # where the check's time went; a check that stopped early wrote none
 if PREVIEW:            # a preview is never released
     t = open(RC, encoding='utf-8').read().replace('RELEASE OK', 'PREVIEW (not released)'); open(RC, 'w', encoding='utf-8', newline='\n').write(t)
 for line in open(RC, encoding='utf-8', errors='replace'):
