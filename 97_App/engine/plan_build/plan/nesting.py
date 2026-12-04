@@ -173,7 +173,7 @@ class Library:
         this library (D115): the same part of another MO, day or pass (prefetch, nest, pull-ahead) reads the first answer."""
         sized = not (pd.isna(r.L) or pd.isna(r.W) or r.L <= 0 or r.W <= 0)
         if not sized: return self._shape(r, g, sized)      # rare (no drawing size): the area comes from the row, looked up each time
-        k = (r.model, r.part, float(r.L), float(r.W), float(r.thk), g)
+        k = (r.model, base_part(r.part), float(r.L), float(r.W), float(r.thk), g)      # all _shape reads of a sized row
         if k not in self._shapes: self._shapes[k] = self._shape(r, g, sized)
         return dict(self._shapes[k])
 
@@ -486,11 +486,9 @@ def _rect(R, SW, SH):
     block nest, repeat layouts, pull-ahead cost tests) and the release check builds twice; the rectangle engine is a pure
     function of the key (rows in order, sheet, gap, edge). Every call gets its own copy of the sheets (callers add pieces
     to them). Nothing is kept between processes: the release check's re-run (item 10) nests again."""
-    if not len(R): return _rect_solve(R, SW, SH)
-    k = (tuple(zip(R.rid.astype(int).tolist(), R.model.astype(str).tolist(), R.L.astype(float).tolist(), R.W.astype(float).tolist(),
-                   R.qty.astype(int).tolist(), R.units.astype(int).tolist(), R.filler.astype(bool).tolist())), SW, SH, float(ne.GAP), float(ne.MARGIN))
-    if k not in _RECTS: _RECTS[k] = pickle.dumps(_rect_solve(R, SW, SH), protocol=4)
-    return pickle.loads(_RECTS[k])
+    k = (tuple(R[['rid', 'model', 'L', 'W', 'qty', 'units', 'filler']].itertuples(index=False, name=None)), SW, SH, ne.GAP, ne.MARGIN)
+    if k not in _RECTS: _RECTS[k] = pickle.dumps(_rect_solve(R, SW, SH))
+    return pickle.loads(_RECTS[k])               # pickle: several times faster than copy.deepcopy on sheets
 
 
 def _rect_solve(R, SW, SH):

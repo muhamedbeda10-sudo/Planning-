@@ -318,7 +318,13 @@ for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 # sheets to issue per day must not go up because of pulls (base plan vs this plan)
 _iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
 import nesting
-_bl0, L0, _p0 = nesting.build(LB, pull=False)    # base plan after the D039 raise (drawn nest), before any pull
+_built = {}
+def _build(pull):
+    """nesting.build of the base plan, once per pull value (D115): a plan without pull-ahead is nested once for items 9 and 10.
+    The blocks are shared: nesting.number (item 10) renumbers them in place."""
+    if pull not in _built: _built[pull] = nesting.build(LB, pull=pull)
+    return _built[pull]
+_bl0, L0, _ = _build(False)      # base plan after the D039 raise (drawn nest), before any pull
 bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
 for k, v in fi.items():
     if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
@@ -468,7 +474,7 @@ info.append((f'BOM completeness: {int(sum(need.values()))} Bodor pcs + {int(sum(
 # ---- 10 same inputs -> same plan: re-run the nesting + pull-ahead on the base plan and compare fingerprints
 import nesting
 FPJ = json.load(open('fingerprint.json'))
-BL2, L2, P2 = nesting.build(LB, pull=True) if FPJ.get('pull', True) else (_bl0, L0, _p0)     # no pull-ahead: item 9's base plan is this re-run (D115)
+BL2, L2, P2 = _build(bool(FPJ.get('pull', True)))
 L2 = L2.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
 BL2 = nesting.number(BL2, L2)
 fp_plan = nesting.fingerprint(L2[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str)); fp_nest = nesting.fingerprint(nesting.placements(BL2))

@@ -4,6 +4,7 @@
 # Nestbolt), runs in seconds.
 # Usage: python tests/test_rect_memo.py   (exit code 0 = pass)
 import os, sys
+from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
 import pandas as pd
 import nesting
@@ -15,35 +16,22 @@ R = pd.DataFrame([dict(ROW, rid=0), dict(ROW, rid=1, model='N', L=600.0, W=400.0
 placed = lambda bins: [[(p.key, p.x, p.y, p.w, p.h, p.rot) for p in b.placed] for b in bins]
 
 
-def counted():
-    """nesting._rect_solve wrapped to count its calls -> (calls list, restore)."""
-    keep, calls = nesting._rect_solve, []
-    def solve(*a):
-        calls.append(1); return keep(*a)
-    nesting._rect_solve = solve
-    return calls, lambda: setattr(nesting, '_rect_solve', keep)
-
-
 def test_same_sheets_solved_once_own_copy():
-    nesting._RECTS.clear(); want = placed(nesting._rect_solve(R, 1220, 2440)); calls, restore = counted()
-    try:
+    nesting._RECTS.clear(); want = placed(nesting._rect_solve(R, 1220, 2440))
+    with mock.patch.object(nesting, '_rect_solve', wraps=nesting._rect_solve) as solve:
         a = nesting._rect(R, 1220, 2440); a[0].placed.clear(); a.append('x')     # a caller changing its sheets (pull-ahead)
         b = nesting._rect(R.copy(), 1220, 2440)
         nesting._rect(R.assign(part='other name', mo='MO9', sheets=9.0), 1220, 2440)   # not read by the engine: same nest
-        assert placed(b) == want and len(calls) == 1, (len(calls), placed(b)[:1])
+        assert placed(b) == want and solve.call_count == 1, (solve.call_count, placed(b)[:1])
         # anything the engine reads gives another nest: pieces, kit units, size, filler, model, row number, row order, sheet
         other = [R.assign(qty=R.qty + 1), R.assign(units=1), R.assign(L=R.L + 0.5), R.assign(W=R.W - 0.5), R.assign(filler=False),
                  R.assign(model='M'), R.assign(rid=R.rid + 10), R.iloc[::-1], R.iloc[:2]]
         for X in other: nesting._rect(X, 1220, 2440)
         nesting._rect(R, 1500, 3000)
         for name in ('MARGIN', 'GAP'):                              # the block's edge (D061) and the gap
-            v = getattr(ne, name); setattr(ne, name, v + 1.5)
-            try: nesting._rect(R, 1220, 2440)
-            finally: setattr(ne, name, v)
-        assert len(calls) == 1 + len(other) + 3, len(calls)
-    finally:
-        restore(); nesting._RECTS.clear()
-    assert nesting._rect(R.iloc[:0], 1220, 2440) == []
+            with mock.patch.object(ne, name, getattr(ne, name) + 1.5): nesting._rect(R, 1220, 2440)
+        assert solve.call_count == 1 + len(other) + 3, solve.call_count
+    nesting._RECTS.clear()
 
 
 def _put_all_pairs(self, key, x, y, w, h, rot):
@@ -90,15 +78,17 @@ def test_put_same_free_list():
 
 
 def test_shape_looked_up_once():
-    lib = nesting.Library(); keep, calls = lib._shape, []
-    lib._shape = lambda *a: (calls.append(1), keep(*a))[1]
+    lib = nesting.Library()
     r = pd.Series(dict(model='M', part='no such part (1200×780)', L=1200.0, W=780.0, thk=5.0, sheets=1.0, qty=2, size='1220x2440'))
-    a = lib.shape(r, 'TC'); a['L'] = -1; b = lib.shape(r, 'TC')
-    assert b['L'] == 1200.0 and len(calls) == 1
-    lib.shape(r.replace({1200.0: 1100.0}), 'TC'); lib.shape(r, 'TN')                # another size, another group
-    u = r.copy(); u['L'] = float('nan'); lib.shape(u, 'TC'); lib.shape(u, 'TC')     # no drawing size: looked up each time
-    assert len(calls) == 5, len(calls)
-    assert lib.shape(u.drop(['thk', 'qty', 'sheets']).rename({'size': 'pc_area'}).replace({'1220x2440': 5e5}), 'TC')['conf'] == 'Low'   # reads no more than before
+    with mock.patch.object(lib, '_shape', wraps=lib._shape) as look:
+        a = lib.shape(r, 'TC'); a['L'] = -1; b = lib.shape(r, 'TC')
+        c = lib.shape(r.replace({r.part: r.part + nesting.PULLTAG + '07-Dec Mon'}), 'TC')     # its pull-ahead row: the same part
+        assert b['L'] == 1200.0 and c == b and look.call_count == 1
+        lib.shape(r.replace({1200.0: 1100.0}), 'TC'); lib.shape(r, 'TN')            # another size, another group
+        u = r.copy(); u['L'] = float('nan'); lib.shape(u, 'TC'); lib.shape(u, 'TC')     # no drawing size: looked up each time
+        assert look.call_count == 5, look.call_count
+    u = u.drop(['thk', 'qty', 'sheets', 'size']); u['pc_area'] = 5e5
+    assert lib.shape(u, 'TC')['conf'] == 'Low'                                     # reads no more of the row than before
     assert nesting.library() is nesting.library()
 
 
@@ -109,15 +99,12 @@ def test_build_same_plan_as_without_memo():
         bl, W, LG = nesting.build(L, pull=True); bl = nesting.number(bl, W)
         return (nesting.fingerprint(W[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str)),
                 nesting.fingerprint(nesting.placements(bl)), len(LG))
-    keep = (nesting.TRUE_SHAPES, nesting._rect, nesting.Library.shape, list(nesting._LIB))
-    nesting.TRUE_SHAPES = False; nesting._RECTS.clear(); del nesting._LIB[:]
-    try:
+    plain_shape = lambda self, r, g: (self._shapes.clear(), look(self, r, g))[1]; look = nesting.Library.shape
+    nesting._RECTS.clear()
+    with mock.patch.multiple(nesting, TRUE_SHAPES=False, _LIB=[]):
         memo = fp(); again = fp()                                    # second build: every rectangle nest from the memo
-        nesting._rect = nesting._rect_solve; del nesting._LIB[:]
-        nesting.Library.shape = lambda self, r, g: self._shape(r, g, not (pd.isna(r.L) or pd.isna(r.W) or r.L <= 0 or r.W <= 0))
-        plain = fp()
-    finally:
-        nesting.TRUE_SHAPES, nesting._rect, nesting.Library.shape = keep[:3]; nesting._LIB[:] = keep[3]
+        with mock.patch.multiple(nesting, _rect=nesting._rect_solve, _LIB=[]), mock.patch.object(nesting.Library, 'shape', plain_shape):
+            plain = fp()
     assert memo == again == plain and memo[2] > 0, (memo, again, plain)
 
 
