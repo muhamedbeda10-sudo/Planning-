@@ -118,6 +118,7 @@ Nesting and pull-ahead (Beda 2026-12-01/02, D032-D048):
 | `02_Machines/machines.csv` | Machines, type, products, hours, rates and their source | machine_id |
 | `02_Machines/sheet_cut_times.csv` | Bodor speed and minutes per sheet by thickness | thk_mm |
 | `02_Machines/fin_capacity.csv` | Fin machine units/day by kVA band (D030) | band_id |
+| `02_Machines/capacity_gaps.csv` | Open data the capacity planner needs (D122): what is missing, its placeholder and confidence | gap_id |
 | `03_Products/products.csv` | Products, status (active or excluded) and cutting route | product_id |
 | `04_Codes/tx_assembly_codes.csv` | TX assembly codes (022 TN ...), plan group and machine | assy_code |
 | `10_TX_Library/tx_models.csv` | One row per BOM: kVA, assemblies, sheets/unit by thickness, status | model_id |

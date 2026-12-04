@@ -1,0 +1,11 @@
+gap_id,area,issue,need,current_value,confidence,status
+CG01,Bending,"Which bending machines exist (the 'B..' benders), and which line each bends (TR, LV or both). The app has one BND-1 entry with 4 units, shared by both lines.",Names/codes of each bender + the line it serves,BND-1 x4 shared,Low,open
+CG02,Painting TR,"How many complete sets a day each TR paint line can paint, and its crew (people per shift).",Sets/day per paint line + crew,Man-minutes per set from the old Manpower plan (StdTime),Medium,open
+CG03,Painting LV,Same for the LV paint line: boxes/panels a day and crew.,Units/day + crew,Man-minutes per item from the old LV standard hours,Medium,open
+CG04,All stages,"Are the old Manpower plan / LV standard hours (Standard Times screen removed 22 Nov 2026, #53) still valid?","Yes, or the new man-minutes per item and stage",Seeded as Medium,Medium,open
+CG05,All stages,Real crew per machine/stage (operators + helpers per shift).,People per machine and shift,"Shift log average of the last 20 days, else head count x day shift hours",Medium,open
+CG06,Setup times,Setup (changeover) minutes per machine step: 10 min is Beda's placeholder (04-12).,Measured setup minutes per machine,10 min once per order per step,Low,open
+CG07,Meter box cutting,MB Press is not in the app's plant setup (machines).,"Press code, units, hours, pieces/day",Not loaded,Low,open
+CG08,Meter box cutting,GF laser rate per box: 3200 pcs/day split over the two GF lasers / 16 GF parts per box = 100 boxes/day each.,Measured GF boxes/day (or the split between B4-11 and B4-12),100 boxes/day per GF laser,Low,open
+CG09,Meter box cutting,Punch rate for meter-box parts: ~100 pcs/h x 22 h / 3 punched parts per box = 733 boxes/day.,Measured punch pieces/hour for MB parts,733 boxes/day on B4-03..B4-06,Low,open
+CG10,USS / FP,USS and FP general routes (where no FG has its own standard time).,Per-stage times for USS and FP,"General step, Low",Low,open
