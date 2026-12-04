@@ -15,7 +15,8 @@ import { Modal } from "@/components/Modal";
 
 /** Shown only while the plan has no nesting. The server refuses (400 + message) a plan not built by the app,
  *  built before today, or already nested: that message is shown as it is. D082: nest all the plan's days or only the
- *  chosen ones (lighter run); D118: each nested day is that day of the week plan (its pull-ahead too). D080: the nesting method (picked here when
+ *  chosen ones; D118: each nested day is that day of the week plan (its pull-ahead too), so the nesting walks the week up to
+ *  the last day chosen (lighter only for the first days). D080: the nesting method (picked here when
  *  the page does not give one). */
 export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate nesting", className = "btn btn-secondary", run, onRun }: {
   path: string; nestVals?: NestValues | null; nestMethod?: NestMethod; label?: string; className?: string;

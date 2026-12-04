@@ -103,6 +103,7 @@ from tracker import sets_by_day
 SETS = sets_by_day(S)
 
 models = list(UNITS.groupby('model').units.sum().sort_values(ascending=False).index)
+models += sorted(set(L.model) - set(models))      # D118: a model whose only pieces here are pulled from a later day that is not made (0 sets)
 def status_text(st, n):
     """BOM status column of the Summary (release item 7). D073: the count is the model's rows in tx_gaps.csv (the number item 7
     checks), also for 'part list missing' / 'part list from geometry' / missing BOM, which before showed no count."""
@@ -437,4 +438,10 @@ if len(CUTS):      # D118: only what this build cuts (a day made); L_base = the 
 else:
     _PA = pd.DataFrame(columns=_PAC)
 _PA.to_csv(os.path.join('..', '..', 'pulled_ahead.csv'), index=False, lineterminator=chr(10))
+# D118: <plan folder>/cut_on_earlier_day.csv = the pieces of the days made that an earlier day of the week plan cuts and this
+# build does not make (EARLY): they are in no file of this build, so the app does not accept it as the plan being cut while the
+# file has rows. Always written (header only = the days made are complete on their own).
+(EARLY.assign(cut_day=EARLY.to_day.map(lambda d: _DD.get(d, d)), day=EARLY.from_day.map(lambda d: _DD.get(d, d))).rename(columns={'part': 'part_id', 'pieces': 'qty'})
+ if len(EARLY) else pd.DataFrame(columns=['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']))[['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']].to_csv(
+    os.path.join('..', '..', 'cut_on_earlier_day.csv'), index=False, lineterminator=chr(10))
 print(SETS.groupby('day', sort=False).sets.sum())

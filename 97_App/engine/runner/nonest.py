@@ -140,7 +140,7 @@ script = sys.argv[1]; sys.argv = sys.argv[1:]
 S_ = json.load(open('sched.json')); UNITS_ = sum(u['units'] for v in S_.values() for u in v)
 if os.path.basename(script) == 'build_xlsx3.py':
     run_sub(script, [("DL = {'Tue 01-Dec': 'Tue 01-Dec-2026', 'Wed 02-Dec': 'Wed 02-Dec-2026', 'Thu 03-Dec': 'Thu 03-Dec-2026'}",
-                      "DL = {d: d.split()[1] + ' ' + d.split()[0] + '-2026' for d in json.load(open('sched.json'))}")])              # day labels of this plan
+                      "DL = {d: d.split()[1] + ' ' + d.split()[0] + '-2026' for d in CTX}")])              # day labels of this plan (D118: of every day of its week)
 elif os.path.basename(script) == 'release_check2.py':
     NA = [] if NEST else [
         ('if os.path.exists(NP):\n', 'if False:\n'),                                         # item 9: no nesting -> nested = planned N/A

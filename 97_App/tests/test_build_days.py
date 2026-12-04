@@ -38,6 +38,10 @@ class BuildDays(unittest.TestCase):
         self.assertEqual(R._nest_days(d, {'mode': 'all'}, None), {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07'], 'plan': 'all'})
         self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07'], 'plan': 'all'}, ['2026-12-05']),
                          {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
+        # a preview of chosen days that go past the week end was cut out of the plan of every scheduled day (plan_days)
+        json.dump({'per_day': [{'day': '05-Dec Sat', 'date': '2026-12-05'}, {'day': '12-Dec Sat', 'date': '2026-12-12'}], 'kpis': {'week_end': '2026-12-10'},
+                   'workshop_days': ['05-Dec Sat', '12-Dec Sat'], 'plan_days': ['05-Dec Sat', '12-Dec Sat']}, open(os.path.join(d, 'schedule_report.json'), 'w'))
+        self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-12']}, ['2026-12-05']), {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
 
 
 if __name__ == '__main__':
