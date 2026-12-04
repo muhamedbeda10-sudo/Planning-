@@ -1,0 +1,73 @@
+name: Planner image
+
+# Builds the planner (Dockerfile at the root: Python + LibreOffice Calc +
+# Nestbolt) on GitHub and pushes it to GHCR, so the server only pulls it
+# (Production-Control does the same for the app: its deploy.yml).
+#   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of dev or main
+#   ghcr.io/muhamedbeda10-sudo/atc-planner:<sha>   one per commit (roll back)
+# The repo is private, so the package is too: the server pulls it after
+# `docker login ghcr.io` with a token that has read:packages.
+# On the server it runs beside atc-app, port 8765 inside the network only,
+# with PLANNING_SHARED_KEY (same on both) and ATC_APP_URL=http://<atc-app>:3000;
+# volumes /app/97_App/data, /app/90_Plans, /app/98_Backup.
+on:
+  push:
+    branches: [dev, main]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: planner-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/muhamedbeda10-sudo/atc-planner
+
+jobs:
+  image:
+    name: Build and push the planner image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Check the image starts and answers
+        run: |
+          docker run -d --name planner -p 8765:8765 "$IMAGE:${{ github.sha }}"
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/api/ping >/dev/null 2>&1 || curl -fsS http://127.0.0.1:8765/planning/api/ping >/dev/null 2>&1; then echo "planner answers"; exit 0; fi
+            sleep 2
+          done
+          docker logs planner; exit 1
+
+      - name: Remove old images
+        uses: actions/delete-package-versions@v5
+        continue-on-error: true
+        with:
+          package-name: atc-planner
+          package-type: container
+          min-versions-to-keep: 10
