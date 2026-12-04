@@ -180,9 +180,9 @@ class H(BaseHTTPRequestHandler):
         Beda's machine as before. -> True when the reply (401) is sent."""
         if not main_app.configured():
             return False
-        if urllib.parse.urlparse(self.path).path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
-            return False
         u = urllib.parse.urlparse(self.path)
+        if u.path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
+            return False
         if self.command in ('GET', 'HEAD') and not u.path.startswith('/api/'):
             # a screen opened on the planner's own port (Start_App, a bookmark): the same screen through Production Control
             where = main_app.public_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
@@ -262,7 +262,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=q.get('live') == '1'))
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
-                live_error = runner.pull_actuals_quietly(CFG)       # spec #124: the machines' records, read now
+                live_error = runner.pull_actuals_quietly(CFG, conn=conn())     # spec #124: the machines' records, read now
                 s_ = backlog.summary(conn()); s_['live_error'] = live_error
                 for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
                 return self._send(200, s_)

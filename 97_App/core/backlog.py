@@ -169,6 +169,11 @@ def pending_actuals(conn, exclude_plan=None):
     return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
 
 
+def _editable(r):
+    """a row whose cut can still change: not taken by a later plan (carried), not closed by the workbook"""
+    return r['status'] != 'carried' and r['cut_source'] != 'workbook'
+
+
 def actuals(conn, plan_id, folder):
     """the Actual cuts screen of one accepted plan: per row planned, in the workshop file, cut (entered or not)"""
     shop = workshop_units(folder)
@@ -178,7 +183,7 @@ def actuals(conn, plan_id, folder):
         r['in_workshop'] = min(int(shop.get(k, 0)), r['planned_units'])
         r['overflow'] = r['planned_units'] - r['in_workshop']
         r['entered'] = r['actual_at'] is not None
-        r['editable'] = r['status'] != 'carried' and r['cut_source'] != 'workbook'
+        r['editable'] = _editable(r)
     return dict(plan_id=plan_id, rows=rows, entered=bool(rows) and all(r['entered'] or not r['editable'] for r in rows),
                 totals={a: dict(planned=sum(r['planned_units'] for r in rows if r['assy'] == a),
                                 in_workshop=sum(r['in_workshop'] for r in rows if r['assy'] == a)) for a in ASSY})
@@ -205,46 +210,40 @@ def set_actuals(conn, plan_id, cuts, by='Beda'):
     miss = [k for k in need if k not in given]
     if miss:
         raise ValueError(f'{len(miss)} rows have no actual cut value (first: {"/".join(miss[0])})')
-    ts = _now(); n = 0
-    with Tx(conn):
-        for k, cut in sorted(given.items()):
-            r = rows[k]
-            if r['status'] == 'carried' or r['cut_source'] == 'workbook':
-                if cut != r['cut_units']:
-                    raise ValueError(f'{"/".join(k)}: a later plan already took this row; it cannot change')
-                continue
-            after = dict(cut_units=cut, open_units=r['planned_units'] - cut, status='closed' if cut >= r['planned_units'] else 'open',
-                         cut_source='actual', cut_confidence='High', actual_at=ts)
-            if all(r.get(x) == after[x] for x in ('cut_units', 'open_units', 'status', 'cut_source')) and r['actual_at']:
-                continue
-            conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
-                         'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
-                         (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
-            _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
-                   f'actual cut units entered by {by}')
-            n += 1
-    return dict(updated=n, open_units={a: sum(rows[k]['planned_units'] - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
+    ts = _now(); changes = []
+    for k, cut in sorted(given.items()):
+        r = rows[k]
+        if not _editable(r):
+            if cut != r['cut_units']:
+                raise ValueError(f'{"/".join(k)}: a later plan already took this row; it cannot change')
+            continue
+        after = dict(cut_units=cut, open_units=r['planned_units'] - cut, status='closed' if cut >= r['planned_units'] else 'open',
+                     cut_source='actual', cut_confidence='High', actual_at=ts)
+        if not (all(r.get(x) == after[x] for x in ('cut_units', 'open_units', 'status', 'cut_source')) and r['actual_at']):
+            changes.append((k, r, after))
+    if changes:     # nothing changed (a live read of the same records): no write lock taken
+        with Tx(conn):
+            for k, r, after in changes:
+                conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
+                             'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
+                             (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
+                _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
+                       f'actual cut units entered by {by}')
+    return dict(updated=len(changes), open_units={a: sum(rows[k]['planned_units'] - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
                                               and rows[k]['status'] == 'open') for a in ASSY})
 
 
-def live_rows(conn, plan_id):
-    """the rows of an accepted plan whose cut the machine records give: not taken by a later plan, not closed by the
-    workbook"""
-    return [dict(r) for r in conn.execute("SELECT * FROM open_demand WHERE plan_id=? AND status!='carried' "
-                                          "AND IFNULL(cut_source, '')!='workbook' ORDER BY model, so, mo, assy", (plan_id,))]
-
-
 def live_cuts(rows, units):
-    """spec #124 decision 18: each row's actual cut units from the plan's machine records in Production Control. units
-    = [{model, mo, item, complete}] (its complete units per MO and assembly; no MO = per model). They go to the plan's rows
-    of that MO's assembly earliest due first (decision 20), none past what a row planned -> [{model, so, mo, assy, cut}]
-    for set_actuals."""
+    """spec #124 decision 18: each editable row's actual cut units from the plan's machine records in Production
+    Control. units = [{order, assy, complete}] (its complete units per order -- the MO, or BOM:<model> without one --
+    and assembly, keyed as Production Control keys them). They go to the plan's rows of that order's assembly earliest
+    due first (decision 20), none past what a row planned -> [{model, so, mo, assy, cut}] for set_actuals."""
     left = {}
     for u in units or []:
-        k = ((u.get('mo') or '').strip() or 'BOM:' + (u.get('model') or '').strip(), (u.get('item') or '').strip().upper())
+        k = (u['order'], u['assy'])
         left[k] = left.get(k, 0) + max(0, int(u.get('complete') or 0))
     out = []
-    for r in sorted(rows, key=lambda r: (r['due'] is None, r['due'] or '', r['so'], r['mo'], r['model'], r['assy'])):
+    for r in sorted(filter(_editable, rows), key=lambda r: (r['due'] is None, r['due'] or '', r['so'], r['mo'], r['model'], r['assy'])):
         k = (r['mo'] or 'BOM:' + r['model'], r['assy'])
         cut = min(r['planned_units'], left.get(k, 0))
         left[k] = left.get(k, 0) - cut
