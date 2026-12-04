@@ -1,7 +1,7 @@
 name: Planner image
 
 # Builds the planner (Dockerfile at the root: Python + LibreOffice Calc +
-# Nestbolt) on GitHub and pushes it to GHCR, so the server only pulls it
+# Nestbolt built from source) on GitHub and pushes it to GHCR, so the server only pulls it
 # (Production-Control does the same for the app: its deploy.yml).
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of dev or main
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:<sha>   one per commit (roll back)
@@ -55,11 +55,12 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
 
-      - name: Check the image starts and answers
+      - name: Check Nestbolt runs and the planner answers its health check
         run: |
-          docker run -d --name planner -p 8765:8765 "$IMAGE:${{ github.sha }}"
+          docker run --rm --entrypoint /app/97_App/engine/nestbolt/nestbolt "$IMAGE:${{ github.sha }}" --version
+          docker run -d --name planner "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8765/api/ping >/dev/null 2>&1 || curl -fsS http://127.0.0.1:8765/planning/api/ping >/dev/null 2>&1; then echo "planner answers"; exit 0; fi
+            if docker exec planner python /app/healthcheck.py; then echo "planner answers"; exit 0; fi
             sleep 2
           done
           docker logs planner; exit 1
