@@ -12,7 +12,8 @@
 #   1 a backlog row is added only when the workbook does not list the same model + SO + MO + assembly (any workbook row:
 #     day quantity or balance remark); TN and TC of one SO/MO go together (if the workbook lists one of the pair, both
 #     count as listed). Listed with different units -> backlog_conflicts.csv, the WORKBOOK value is used; equal -> no
-#     duplicate, nothing written.
+#     duplicate, nothing written. D119: when the workbook gives that assembly a BALANCE (kind 'balance wkNN', D069), the
+#     backlog is compared with the balance only: the same row's new-week day quantities are new demand, not the remainder.
 #   2 one backlog order per (kind, model, SO, MO): its assemblies are cut as sets, TN + TC paired (D074); it is placed
 #     before the week's own demand (D069 / D075 class 0), oldest due first; its kind stays in demand_all.csv.
 #   3 backlog_pieces_in.csv -> _run/plan/cut_ahead.json: plan.py takes the pieces off those units' first day
@@ -41,16 +42,18 @@ def _date(s):
 def backlog(here, orders, start):
     """-> (backlog orders + orders, cut_ahead, info). orders = the week's own demand (workbook)."""
     B = _rows(os.path.join(here, 'backlog_in.csv'))
-    wb = defaultdict(int)
+    wb, bal = defaultdict(int), defaultdict(int)
     for o in orders:
-        for a, n in o['open'].items(): wb[(o['model'], o['so'], str(o.get('mo') or ''), a)] += n
+        for a, n in o['open'].items():
+            k = (o['model'], o['so'], str(o.get('mo') or ''), a); wb[k] += n
+            if str(o.get('kind') or '').startswith('balance'): bal[k] += n
     pair = {k[:3] for k in wb if k[3] in ('TN', 'TC')}
     add, conflicts, same = {}, [], 0
     for r in B:
         k = (r['model'], r['so'], r['mo'], r['assy']); n = int(float(r.get('open_units') or 0))
         if r['assy'] not in ASSY or n <= 0: continue
         if k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair):
-            w = wb.get(k, 0)
+            w = bal[k] if k in bal else wb.get(k, 0)        # D119: the remainder the workbook carries is its balance
             if w != n: conflicts.append(dict(plan_id=(r.get('kind') or '').replace('backlog', '', 1).strip(), model=k[0], so=k[1], mo=k[2],
                                              assy=k[3], backlog_units=n, workbook_units=w,
                                              note='workbook units used for this build; stays open in the app until Beda chooses'))
