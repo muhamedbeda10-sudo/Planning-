@@ -47,6 +47,10 @@ def _date(s):
     except ValueError: return None
 
 
+def _pid(r):
+    return (r.get('kind') or '').replace('backlog', '', 1).strip()
+
+
 def _write(path, cols, rows):
     with open(path, 'w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, cols, lineterminator='\n'); w.writeheader(); w.writerows(rows)
@@ -82,7 +86,7 @@ def backlog(here, orders, start):
         k = (r['model'], r['so'], r['mo'], r['assy'])
         if k not in bal: continue
         app[k] += max(0, int(float(r.get('open_units') or 0)))
-        pid = (r.get('kind') or '').replace('backlog', '', 1).strip()
+        pid = _pid(r)
         if pid not in plans[k]: plans[k].append(pid)
     cut = {k: bal[k] - n for k, n in app.items() if bal[k] > n}
     trims = [dict(plan_id=' '.join(plans[k]), model=k[0], so=k[1], mo=k[2], assy=k[3], file_balance=bal[k], app_open=app[k], used=app[k],
@@ -93,10 +97,9 @@ def backlog(here, orders, start):
         if r['assy'] not in ASSY or n <= 0: continue
         if k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair):
             w = bal.get(k, wb.get(k, 0))        # D119: the workbook's unfinished units are its balance
-            if k in cut: same += 1              # D120: the balance was cut down to the app's units
-            elif w != n: conflicts.append(dict(plan_id=(r.get('kind') or '').replace('backlog', '', 1).strip(), model=k[0], so=k[1], mo=k[2],
-                                               assy=k[3], backlog_units=n, workbook_units=w,
-                                               note='workbook units used for this build; stays open in the app until Beda chooses'))
+            if w != n and k not in cut:         # D120: a balance cut down to the app's units is no conflict
+                conflicts.append(dict(plan_id=_pid(r), model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=w,
+                                      note='workbook units used for this build; stays open in the app until Beda chooses'))
             else: same += 1
             continue
         kind = r.get('kind') or 'backlog'

@@ -280,11 +280,12 @@ def write_input(conn, folder, exclude_plan=None):
         raise PendingActuals('Enter the actual cuts of the accepted plan' + ('s ' if len(wait) > 1 else ' ') +
                              ', '.join(w['plan_id'] for w in wait) + ' first (Plans -> the plan -> Actual cuts): its open units are the '
                              "next plan's backlog")
+    ob = open_rows(conn, exclude_plan)
     rows = [dict(model=b['model'], so=b['so'], mo=b['mo'], assy=b['assy'], open_units=b['open_units'], source='backlog',
-                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in open_rows(conn, exclude_plan) + done_rows(conn, exclude_plan)]
+                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in ob + done_rows(conn, exclude_plan)]
     write_csv(rows, os.path.join(folder, 'backlog_in.csv'))
     # pieces already cut ahead for those units: the engine subtracts them (engine thread 03-12)
-    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in open_rows(conn, exclude_plan)}
+    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in ob}
     pcs = [dict(model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'], part_id=r['part_id'], qty_cut_ahead=r['qty_cut_ahead'],
                 source_plan=r['plan_id'])
            for r in conn.execute('SELECT * FROM open_demand_pieces WHERE qty_cut_ahead>0 ORDER BY plan_id, model, so, mo, assy, part_id')
@@ -298,21 +299,16 @@ class PendingActuals(ValueError):
     pass
 
 
-def _plan_csv(folder, name):
-    p = os.path.join(folder, name)
-    return read_csv(p)[1] if os.path.exists(p) else []
-
-
 def conflicts(folder):
     """backlog_conflicts.csv the engine writes when the workbook and the backlog give different units for one
     SO/MO/assembly (the build used the workbook value). Shown to Beda; never settled silently."""
-    return _plan_csv(folder, 'backlog_conflicts.csv')
+    return read_csv(os.path.join(folder, 'backlog_conflicts.csv'))[1]
 
 
 def balance_trimmed(folder):
     """D120: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
     after the workbook was issued): the build used the smaller. Shown to Beda for information; nothing to choose."""
-    return _plan_csv(folder, 'balance_trimmed.csv')
+    return read_csv(os.path.join(folder, 'balance_trimmed.csv'))[1]
 
 
 def _conflict_keys(folder):

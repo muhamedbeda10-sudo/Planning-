@@ -142,7 +142,7 @@ export function BalanceTrimmedTable({ path }: { path: string }) {
             <thead>
               <tr>
                 <th className="start">Bom</th><th>SO</th><th>MO</th><th>Assy</th><th>From plan</th>
-                <th>Workbook balance</th><th>Still open</th><th>Planned</th>
+                <th>Workbook balance</th><th>Planned (still open)</th>
               </tr>
             </thead>
             <tbody>
@@ -154,7 +154,6 @@ export function BalanceTrimmedTable({ path }: { path: string }) {
                   <td className="font-bold">{r.assy}</td>
                   <td className="code"><Ltr>{r.plan_id || "—"}</Ltr></td>
                   <td className="tabnum">{r.file_balance}</td>
-                  <td className="tabnum">{r.app_open}</td>
                   <td className="tabnum font-bold">{r.used}</td>
                 </tr>
               ))}

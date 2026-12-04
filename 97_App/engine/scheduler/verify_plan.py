@@ -53,7 +53,7 @@ RANGES = ({'mode': 'week'}, {'mode': 'all'}, {'mode': 'first', 'n': 1}, {'mode':
 
 def load(folder, demand_file=None):
     """-> P, {backlog variant: orders}, need, start, rate. OD.backlog runs on a scratch copy of the backlog files (it
-    writes backlog_conflicts.csv: a build output that stays as the build left it)."""
+    writes backlog_conflicts.csv and balance_trimmed.csv: build outputs that stay as the build left them)."""
     import shutil, tempfile
     with open(os.path.join(folder, 'sched_params.json'), encoding='utf-8-sig') as f: P = json.load(f)
     if demand_file:
