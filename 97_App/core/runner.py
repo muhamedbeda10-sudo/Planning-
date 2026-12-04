@@ -215,7 +215,9 @@ NEST_CACHE_DIR = os.path.join(DATA_DIR, 'nest_cache')      # D082 shared content
 
 def build_days_value(v):
     """D082 the days a build makes: None / {'mode': 'week'} = the plan week (default) | {'mode': 'all'} = the whole
-    quantity (overflow days too) | {'mode': 'first', 'n': N} | {'mode': 'dates', 'dates': [ISO dates]}"""
+    quantity (overflow days too) | {'mode': 'first', 'n': N} | {'mode': 'dates', 'dates': [ISO dates]}. D118: the days
+    made are days OF the week plan (pull-ahead and cut-ahead pieces as in the week); 'plan': 'all' on chosen dates = of the
+    plan of the whole quantity (a nesting range of a preview that made it)."""
     v = dict(v or {'mode': 'week'})
     m = v.get('mode') or 'week'
     if m not in BUILD_DAY_MODES: raise ValueError(f'Unknown build days {m!r} (one of {", ".join(BUILD_DAY_MODES)})')
@@ -226,7 +228,7 @@ def build_days_value(v):
     if m == 'dates':
         ds = sorted({dt.date.fromisoformat(str(x)).isoformat() for x in v.get('dates') or []})
         if not ds or len(ds) > 31: raise ValueError('Pick 1 to 31 days')
-        return dict(mode=m, dates=ds)
+        return dict(mode=m, dates=ds, **({'plan': 'all'} if v.get('plan') == 'all' else {}))
     return dict(mode=m)
 
 
@@ -238,11 +240,15 @@ def build_days_tag(v):
     return f"_{len(v['dates'])}d{v['dates'][0][5:].replace('-', '')}"
 
 
+def _schedule_report(folder):
+    f = os.path.join(folder, 'schedule_report.json')
+    return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else None
+
+
 def built_days(folder):
     """[(day label, ISO date)] of the days a plan folder's build made (schedule_report.json workshop_days)"""
-    f = os.path.join(folder, 'schedule_report.json')
-    if not os.path.exists(f): return []
-    r = json.load(open(f, encoding='utf-8'))
+    r = _schedule_report(folder)
+    if not r: return []
     w = set(r.get('workshop_days') or [x['day'] for x in r['per_day']])
     return [(x['day'], str(x['date'])) for x in r['per_day'] if x['day'] in w]
 
@@ -836,6 +842,13 @@ def accept_plan(cfg, rel, conn):
     rel_line = next((l.strip() for l in open(ck, encoding='utf-8', errors='replace') if l.startswith('RELEASE')), '') if ck and os.path.exists(ck) else ''
     if 'OK' not in rel_line or 'BLOCKED' in rel_line:
         raise ValueError(f'The release check is not OK ({rel_line or "no check"})')
+    # D118: a build of later days of the week without the days before them: the pieces those days cut for its units are in no
+    # file (cut_on_earlier_day.csv of the build), so cutting from it alone would leave the units short
+    early = read_csv(os.path.join(folder, 'cut_on_earlier_day.csv'))[1]
+    if early:
+        n = sum(int(float(r.get('qty') or 0)) for r in early); ds = ', '.join(sorted({r.get('cut_day') or '' for r in early}))
+        raise ValueError(f'This plan is cut out of the week plan without its earlier days: {n} pieces of its units are cut on {ds} in the week plan '
+                         '(pull-ahead) and are in no file. Generate nesting from the first day of the week up to these days, and accept that plan')
     src = (p.get('demand') or '') + (f" / {p['sheet']}" if p.get('sheet') else '')
     return backlog.after_release(conn, p['run_id'], folder, src)
 
@@ -901,7 +914,8 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     Until the engine's nest_plan.py lands this is a full rebuild with NEST=1. days (D082) = ISO dates of the plan to
-    nest (default: every day the preview built); pull-ahead fills only from those days."""
+    nest (default: every day the preview built). D118: each of them is that day of the preview's plan (the week): it takes
+    pieces of any later day of the week and has lost what the earlier days take, nested or not."""
     xl = plan_file(cfg, rel)
     pj = os.path.join(os.path.dirname(xl), 'app_run_params.json')
     if not os.path.exists(pj):
@@ -920,11 +934,20 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
                  build_days=_nest_days(os.path.dirname(xl), p.get('build_days'), days))
 
 
+def _plan_is_all(folder, pv):
+    """D118: is the preview's plan the whole quantity (days after the week end too)? Its build days say so (mode / plan 'all'),
+    or its schedule report does (plan_all: chosen days after the week end made the plan every scheduled day)."""
+    return 'all' in (pv.get('mode'), pv.get('plan')) or bool((_schedule_report(folder) or {}).get('plan_all'))
+
+
 def _nest_days(folder, preview_days, days):
-    """D082 build days of a Generate nesting: the chosen dates, else every day the preview built"""
-    if days: return {'mode': 'dates', 'dates': list(days)}
-    if (preview_days or {}).get('mode') in (None, 'week'): return preview_days
-    return {'mode': 'dates', 'dates': [d for _, d in built_days(folder)]}
+    """D082 build days of a Generate nesting: the chosen dates, else every day the preview built. D118: they stay days of
+    the preview's plan: the whole quantity when the preview made it ('plan': 'all'), else the week."""
+    pv = preview_days or {}
+    plan = {'plan': 'all'} if _plan_is_all(folder, pv) else {}
+    if days: return {'mode': 'dates', 'dates': list(days), **plan}
+    if pv.get('mode') in (None, 'week'): return preview_days
+    return {'mode': 'dates', 'dates': [d for _, d in built_days(folder)], **plan}
 
 
 # ---------------- one-day Excel ----------------
