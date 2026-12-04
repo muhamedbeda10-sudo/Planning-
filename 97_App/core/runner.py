@@ -193,7 +193,7 @@ def lead_value(v):
 # D079 plan methods / D080 nesting methods (Beda 03-12): one fixed choice each, explicit engine logic (scheduler.py
 # PLAN_METHODS, nest_modes.NEST_METHODS); these lists are the app's copy of the names, checked against the engine at start.
 AUTO_PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
-PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D119: manual = Beda's own layout (manual_days), checked by the engine
+PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D122: manual = Beda's own layout (manual_days), checked by the engine
 NEST_METHODS = ('operator', 'repeat_fill', 'hybrid', 'auto')
 DEFAULT_PLAN_METHOD, DEFAULT_NEST_METHOD = 'by_model', 'repeat_fill'
 
@@ -265,7 +265,7 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
                  plan_method=None, build_days=None, manual_days=None):
     """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
     plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset) | manual
-    (D119: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
+    (D122: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
     if isinstance(weights, str):
         if weights not in ('balanced', 'delivery', 'sets', 'sheets'):
             raise ValueError('unknown objective preset')

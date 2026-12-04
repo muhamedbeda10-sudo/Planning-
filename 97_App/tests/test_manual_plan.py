@@ -1,4 +1,4 @@
-"""D119 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
+"""D122 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
 layout is checked by the engine in its own process and compared with the four methods; the draft is kept."""
 import json, os, shutil, sys, tempfile, unittest
 from unittest import mock
@@ -57,7 +57,7 @@ class ManualPlanApiTest(unittest.TestCase):
 
 
 class ManualBuildTest(unittest.TestCase):
-    """D119 the build path: manual is a plan method of the build, never of the comparison; its layout is in sched_params
+    """D122 the build path: manual is a plan method of the build, never of the comparison; its layout is in sched_params
     and in the plan's run parameters, and Generate nesting builds the same layout again"""
     def test_method_and_params(self):
         from core import runner as R

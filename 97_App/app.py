@@ -221,9 +221,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.sim_status(q.get('id')))
             if u.path == '/api/sims':
                 return self._send(200, runner.list_sims())
-            if u.path == '/api/manual/status':          # D119 manual plan session: being prepared / ready / failed
+            if u.path == '/api/manual/status':          # D122 manual plan session: being prepared / ready / failed
                 return self._send(200, manual_plan.status(q['id']))
-            if u.path == '/api/manual/session':         # D119 the editor's days, lines, the four methods' layouts, the draft
+            if u.path == '/api/manual/session':         # D122 the editor's days, lines, the four methods' layouts, the draft
                 return self._send(200, manual_plan.session(q['id']))
             if u.path == '/api/manual/sessions':
                 return self._send(200, manual_plan.list_sessions())
@@ -297,14 +297,14 @@ class H(BaseHTTPRequestHandler):
                                                        b.get('weights') or 'balanced', b.get('tracker_id'), b.get('scenario'),
                                                        b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                        b.get('plan_method'), b.get('nest_method')))
-            if u.path == '/api/manual/start':           # D119 a manual plan session for the inputs of New plan
+            if u.path == '/api/manual/start':           # D122 a manual plan session for the inputs of New plan
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, manual_plan.start(CFG, b['demand_id'], b['start_date'], b.get('first') or [], b.get('tracker_id'),
                                                          b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'), b.get('scenario')))
-            if u.path == '/api/manual/check':           # D119 Beda's layout: rules, numbers, comparison with the four methods
+            if u.path == '/api/manual/check':           # D122 Beda's layout: rules, numbers, comparison with the four methods
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, manual_plan.check(CFG, b['session_id'], b.get('layout')))
-            if u.path == '/api/manual/save':            # D119 the draft layout of a session
+            if u.path == '/api/manual/save':            # D122 the draft layout of a session
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, manual_plan.save(b['session_id'], b.get('layout'), b.get('note')))
             if u.path == '/api/compare/start':

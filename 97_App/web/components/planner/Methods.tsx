@@ -15,7 +15,7 @@ export const PLAN_METHODS: { id: AutoPlanMethod; title: string; hint: string; ic
   { id: "least_scrap", title: "Least scrap", hint: "Days grouped for full sheets (fewest sheets)", icon: Layers },
 ];
 
-/** D119: Beda places the units on the days himself; the engine checks it and builds it like any plan */
+/** D122: Beda places the units on the days himself; the engine checks it and builds it like any plan */
 const PICK_METHODS: { id: PlanMethod; title: string; hint: string; icon: typeof Package }[] = [
   ...PLAN_METHODS,
   { id: "manual", title: "Manual", hint: "You place the units on the days; the engine checks the rules and compares with the four methods", icon: Hand },

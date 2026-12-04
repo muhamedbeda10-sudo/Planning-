@@ -116,7 +116,7 @@ export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[];
 
 // ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
 export type AutoPlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
-/** D119: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
+/** D122: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
 export type PlanMethod = AutoPlanMethod | "manual";
 export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
 /** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
@@ -151,11 +151,11 @@ export interface RunStartBody {
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
   plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
-  /** D119 plan_method manual: Beda's layout */
+  /** D122 plan_method manual: Beda's layout */
   manual_days?: Layout | null;
 }
 
-// ---------------------------------------------------------------- D119 manual plan
+// ---------------------------------------------------------------- D122 manual plan
 /** the numbers a plan is compared on (estimate before nesting) */
 export interface ManualSummary {
   complete_sets_week: number; complete_sets_total: number; complete_sets_per_day: Record<string, number>; late_units: number;
