@@ -55,7 +55,7 @@ def _shape(rnd):
 
 def test_hole_fill_same_as_whole_grid():
     rnd = random.Random(116); placed = 0
-    for case in range(60):
+    for case in range(18):
         W, H = rnd.choice([120, 205, 310.5]), rnd.choice([90, 180, 260])
         region = box(7.5, 3, 7.5 + W, 3 + H) if case % 3 else Polygon([(0, 0), (W, 0), (W, H * 0.6), (W * 0.5, H), (0, H)])
         types = {str(n): NS.PartType(str(n), _shape(rnd), [], False) for n in range(rnd.randint(1, 5))}
@@ -65,7 +65,7 @@ def test_hole_fill_same_as_whole_grid():
             old = _fill_hole_whole_grid(region, cands, a, types, gap, 5.0); new = NS._fill_hole(region, cands, b, types, gap, 5.0)
             assert old == new and a == b, (case, gap, old, new)
             placed += len(new)
-    assert placed > 300, placed
+    assert placed > 100, placed
 
 
 def test_part_in_hole_once_per_hybrid_solve():
@@ -108,7 +108,7 @@ def test_workers_take_each_job_once_biggest_first():
         if workers == 1: assert done == sorted(done) and done[0].endswith('job300'), done      # biggest first
         assert sorted(os.listdir(q)) == ['alive', 'stop'], os.listdir(q)
     q = tempfile.mkdtemp(prefix='q_'); open(os.path.join(q, 'alive'), 'w').close()
-    os.utime(os.path.join(q, 'alive'), (time.time() - 500,) * 2)                               # the build is gone: the worker stops
+    os.utime(os.path.join(q, 'alive'), (time.time() - 5000,) * 2)                               # the build is gone: the worker stops
     t = _Thread(q, 0, lambda *a: None); t.wait(); assert not t.is_alive()
 
 

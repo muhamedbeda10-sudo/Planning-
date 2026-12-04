@@ -353,9 +353,10 @@ def _engine(lib, d, S, SW, SH, edge):
     return sp if sp is not None and len(sp) <= len(b) else b
 
 
-def _solve(lib, d, S, SW, SH, edge, engine=_engine):
-    """_engine, with the D098 operator programs first when that needs no more sheets."""
-    eng = lambda X: engine(lib, d, X, SW, SH, edge)
+def _solve(lib, d, S, SW, SH, edge, engine=None):
+    """_engine (or the engine given: _cached_engine of the look-ahead), with the D098 operator programs first when that
+    needs no more sheets."""
+    eng = lambda X: (engine or _engine)(lib, d, X, SW, SH, edge)
     return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
@@ -592,15 +593,15 @@ def _solve_ahead(lib, d, jobs, chains, poll=0.2):
 
     def put(pth):                                # one file per job; the file names sort biggest first
         name[pth] = f'{10 ** 7 - jobs[pth][0]:08d}_{os.path.basename(pth)[:-4]}'; f = os.path.join(q, name[pth])
-        pickle.dump(jobs[pth][1], open(f + '.tmp', 'wb')); os.replace(f + '.tmp', f + '.job')
+        with open(f + '.tmp', 'wb') as fh: pickle.dump(jobs[pth][1], fh)
+        os.replace(f + '.tmp', f + '.job')        # whole file or no file: a worker never reads half a job
 
-    open(os.path.join(q, 'alive'), 'w').close()
+    alive = os.path.join(q, 'alive'); open(alive, 'w').close()
     for pth in jobs: put(pth)
     procs = [_worker(q, w) for w in range(min(NEST_WORKERS, len(jobs)))]
     wait = {i: c[4] for i, c in enumerate(chains)}       # chain -> the job it waits for
     try:
         while any(p.poll() is None for p in procs):
-            os.utime(os.path.join(q, 'alive'))                     # the workers stop when this build is gone
             open_ = set()                                          # jobs waiting or being solved, by file name
             for f in os.listdir(q):
                 b, run, w = f.rpartition('.run')
@@ -609,7 +610,7 @@ def _solve_ahead(lib, d, jobs, chains, poll=0.2):
             busy = {pth for pth, n in name.items() if n in open_}
             for i, pth in list(wait.items()):
                 if pth in busy: continue
-                F, SW, SH, edge, _ = chains[i]
+                F, SW, SH, edge, _ = chains[i]; os.utime(alive)   # the workers stop when this build no longer shows up
                 try:
                     _solve(lib, d, F, SW, SH, edge, _cached_engine); del wait[i]
                 except _Missing as m:
@@ -621,7 +622,7 @@ def _solve_ahead(lib, d, jobs, chains, poll=0.2):
                 except Exception:                                  # e.g. a cached layout that fails S4: left to the build
                     del wait[i]
             if not wait and not busy: break
-            time.sleep(poll)
+            os.utime(alive); time.sleep(poll)
     finally:
         open(os.path.join(q, 'stop'), 'w').close()
         for p in procs: p.wait()

@@ -7,7 +7,7 @@ import os, sys, pickle, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
-def serve(q, w, solve, idle=0.2, lost=120.0):
+def serve(q, w, solve, idle=0.2, lost=600.0):
     while True:
         try:
             if time.time() - os.path.getmtime(os.path.join(q, 'alive')) > lost: return

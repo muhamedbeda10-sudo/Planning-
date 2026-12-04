@@ -106,9 +106,8 @@ def _first_free(cand, idx, start, placed, gap):
 
 
 def _hole_grid(region, poly, rot, step):
-    """One part type at one rotation in one hole region: [grid offsets, candidate polygons, indices of the candidates inside
-    the region in bottom-left order, bounds of the rotated part, position of the first candidate still to test], or None
-    when the part is larger than the region."""
+    """One part type at one rotation in one hole region: (grid offsets, candidate polygons, indices of the candidates inside
+    the region in bottom-left order, bounds of the rotated part), or None when the part is larger than the region."""
     rx0, ry0, rx1, ry1 = region.bounds
     r = affinity.rotate(poly, rot, origin=(0, 0)); g = _norm(r)
     w, h = g.bounds[2], g.bounds[3]                # g.bounds = (0, 0, w, h)
@@ -118,25 +117,25 @@ def _hole_grid(region, poly, rot, step):
     X, Y = np.meshgrid(xs, ys)                    # row-major: y first -> bottom-left order
     off = np.stack([X.ravel(), Y.ravel()], 1)
     cand = shapely.polygons(np.asarray(g.exterior.coords)[None, :, :] + off[:, None, :])
-    return [off, cand, np.flatnonzero(shapely.contains(region, cand)), r.bounds, 0]
+    return off, cand, np.flatnonzero(shapely.contains(region, cand)), r.bounds
 
 
 def _fill_hole(region, cands, avail, types, gap, step):
     """Bottom-left grid fill of one hole region. cands = keys, biggest first. Returns [(key, x, y, rot)].
     D116 (same fill, less work): the grid of a part type at a rotation is built once (the hole does not change); a
     candidate is tested against the placed pieces only if it lies inside the hole, in grid order until one is free; and a
-    candidate that clashed stays out, because the placed pieces only grow."""
+    candidate that clashed is not tested again, because the placed pieces only grow."""
     out, placed = [], None
     for k in cands:
-        pt = types[k]; grids = [(rot, _hole_grid(region, pt.poly, rot, step)) for rot in ROTS]
+        pt = types[k]; grids = {rot: _hole_grid(region, pt.poly, rot, step) for rot in ROTS}
+        first = {rot: 0 for rot, G in grids.items() if G and len(G[2])}     # rotation -> its first candidate that may be free
         while avail.get(k, 0) > 0:
             best = None
-            for rot, G in grids:
-                if G is None or G[4] is None: continue
-                off, cand, idx, r0, start = G
-                if placed is not None: G[4] = start = _first_free(cand, idx, start, placed, gap)
-                if start is None or start >= len(idx): G[4] = None; continue
-                i = idx[start]; sc = (off[i, 1], off[i, 0], rot)
+            for rot in list(first):
+                off, cand, idx, r0 = grids[rot]
+                if placed is not None: first[rot] = _first_free(cand, idx, first[rot], placed, gap)
+                if first[rot] is None: del first[rot]; continue            # no room left for this rotation
+                i = idx[first[rot]]; sc = (off[i, 1], off[i, 0], rot)
                 if best is None or sc < best[0]:
                     # rotated poly origin shift: placed = rotate(poly) translated so bbox min -> off
                     best = (sc, off[i, 0] - r0[0], off[i, 1] - r0[1], rot, cand[i])
