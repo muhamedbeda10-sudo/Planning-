@@ -15,7 +15,7 @@ export const PLAN_METHODS: { id: PlanMethod; title: string; hint: string; icon: 
 ];
 
 export const NEST_METHODS: { id: NestMethod; title: string; hint: string; icon: typeof Package }[] = [
-  { id: "repeat_fill", title: "Repeat + fill", hint: "Repeat kit (units per kit chosen for fewest sheets) repeated, gaps filled with same-thickness parts of nearby days (default)", icon: Repeat },
+  { id: "repeat_fill", title: "Repeat + fill", hint: "Repeat kit (units per kit chosen for fewest sheets), gaps filled with same-thickness parts of nearby days; takes the mixed layout when it needs fewer sheets and not more cutting programs (default)", icon: Repeat },
   { id: "operator", title: "Operator", hint: "Pure repeat kit like CypNest (units per kit chosen for fewest sheets): gap 0, edge 3 mm, no pulls", icon: Grid2x2 },
   { id: "hybrid", title: "Full hybrid", hint: "Everything mixed: rectangles, true-shape fill, part in hole", icon: Shapes },
   { id: "auto", title: "Auto", hint: "Repeat when it costs at most max(1 sheet, 3%) more, else mixed", icon: Sparkles },
