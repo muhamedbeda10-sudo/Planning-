@@ -17,6 +17,7 @@ Placed on MO,"A Log row goes to the MO it names, else to the oldest open MO of i
 Paper BoM correction,"Qty a paper wrote under the wrong BoM, counted on the MO Beda named (Lists AJ:AM). The paper qty is never changed","ROUTE, routeOf","Log Check note, plan cells of the named MO",D138
 MTR supply on an MO,"A supply line counts on the MOs of its project whose BoM = the model (MSN) on the line, oldest first; then one-BoM project, one-character typo, project order","msnBom, mtrFill","TX Plan Delivery cells, MTR tab, weekly plan vs supplied, MTR FOR REVIEW",D140
 Week plan vs supplied,"Due by the report day in the weekly sheet in force (balance + oven days so far) against the supply of that week, per project + BoM + component",mtrPlanVsSupplied,MTR tab,"D123, D140"
+Component progress,"Pieces done up to the report day / pieces required, per component and stage, of the MOs in scope: the sum of the MO cells shown on MO Items (DONE TO DATE)","heat, cp(""R"")","Dashboard COMPONENT PROGRESS, second line of each delayed MO",D146
 Target / day,"TX 30 units, LV 10 units, MB 300 boxes, per stage","target, tgtOrBlank","Daily Report, Dashboard charts",D108
 Department output (report day),Whole units finished at the stage that day + the leftover pieces by name; never fractions,"deptSection, lineDeptSection",Daily Report,D106
 Pieces per stage,Log qty of the period per stage (MB welding = after grinding; earlier weld steps apart),"raw.pcs, raw.pcsSh, raw.wSteps","Dashboard month tiles + Day vs Night chart, Machine Logs",D125
