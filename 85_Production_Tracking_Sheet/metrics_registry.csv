@@ -1,0 +1,23 @@
+metric,definition,engine_function,where_shown,decision
+Planned,"Plan qty of the MOs in scope (all MOs, or the MOs planned in the picked month), in units","o.AS, so(""AS"")","Dashboard tile, plan tabs Plan qty, Delayed MOs, MO Items, Excel",D125
+Done,Units with EVERY component finished at its last stage. TX: all components the BOM has; MB: all 8 parts; LV: all parts,"o.AW = mk(""Y"")","Dashboard tile + charts, plan tabs Done, Daily Report summary, MO Items, Excel","D128, D130"
+Remaining,"Planned - Done, never below 0",o.BI,"Dashboard tile, plan tabs Remaining",D125
+Achievement,Average progress of all components of the MO (each component at its last stage); a line = weighted by plan qty,"compAch, o.BG","Dashboard tile, plan tabs, Delayed MOs",D115
+Pieces done (plan cell),Recorded pieces of the MO + component + stage. A later stage and the MTR supply are a FLOOR under an earlier stage (never added on top),"DONE_F roll-back, setsOf","Plan tabs done cells, Done per stage, MO Items",D136
+Not applicable cell,"A component the BOM of the model does not have (shown ""-"" / ""OSP""): never counts for or against Done","naCells, NO_STAGE, noStage","Plan tabs, Done, Achievement","D130, D132"
+Fins welded,"max(recorded fins welding, Tank painted): a painted tank has its fins welded",fins rule in the roll-back,"TX Plan Fins cells, Done",D131
+Finished by record,Units whose last missing component got its own Log record in the period,o.AX (day shift) + o.AY (night) = o.AZ,"Dashboard chart + caption, Daily Report, MO Items TODAY",D141
+"Supplied, no painting record","TX units known complete only from the MTR supply of the day: in Done, not in production",o.AZm,Dashboard chart (TX third bar),D141
+Done at start,Done before the report day (the opening + every earlier day),"o.AWs = mk(""W"")","Tie-out, month view",D136
+Tie-out,"Done at start + Finished by record + Supplied, no painting record = Done, per MO, per line, per day, all MOs and month scope; a day starts where the day before ended","selfCheck, chainCheck",Rules tab (checked after every recalculation and every Excel file),"D136, D143"
+Month scope,"A picked month shows only the MOs planned in that month, in every plan block and in Finished","MSCOPE, raw.byMon, monthDash","Dashboard month view, Excel month picker","D120, D137"
+Delayed MO,TX: late against the weekly sheet in force on the report day; LV / MB: after the end of the plan month. One MO counts once,"o.BF, delayedTab","Dashboard tile, Delayed MOs, plan tabs status","D118, D122"
+TX status,Finished = every applicable cell full; In Progress = anything done at any stage; else Not Started,planOut.TX.status,TX Plan column B,D139
+Placed on MO,"A Log row goes to the MO it names, else to the oldest open MO of its BoM (FG-only rows: of its FG). Never to an MO of another BoM; the rest stays ""not placed"" for review","allocZ, logIJ","Log columns L:N, Delayed MOs FOR REVIEW",D133
+Paper BoM correction,"Qty a paper wrote under the wrong BoM, counted on the MO Beda named (Lists AJ:AM). The paper qty is never changed","ROUTE, routeOf","Log Check note, plan cells of the named MO",D138
+MTR supply on an MO,"A supply line counts on the MOs of its project whose BoM = the model (MSN) on the line, oldest first; then one-BoM project, one-character typo, project order","msnBom, mtrFill","TX Plan Delivery cells, MTR tab, weekly plan vs supplied, MTR FOR REVIEW",D140
+Week plan vs supplied,"Due by the report day in the weekly sheet in force (balance + oven days so far) against the supply of that week, per project + BoM + component",mtrPlanVsSupplied,MTR tab,"D123, D140"
+Target / day,"TX 30 units, LV 10 units, MB 300 boxes, per stage","target, tgtOrBlank","Daily Report, Dashboard charts",D108
+Department output (report day),Whole units finished at the stage that day + the leftover pieces by name; never fractions,"deptSection, lineDeptSection",Daily Report,D106
+Pieces per stage,Log qty of the period per stage (MB welding = after grinding; earlier weld steps apart),"raw.pcs, raw.pcsSh, raw.wSteps","Dashboard month tiles + Day vs Night chart, Machine Logs",D125
+Workers present,Attendance rows of the day + shift; a missing row = that department + shift carried from its last recorded day,"attSection, raw.att","Daily Report, Dashboard tile",D127

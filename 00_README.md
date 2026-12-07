@@ -130,6 +130,7 @@ Nesting and pull-ahead (Beda 2026-12-01/02, D032-D048):
 | `10_TX_Library/tx_gaps.csv` | What is missing per model, and what is needed to close it | model + fb |
 | `10_TX_Library/TX_Component_Master_v1.xlsx` | Human-readable view of the TX library | - |
 | `80_Data_Log/data_sources_log.csv` | Every file received and what it was used for | source_id |
+| `85_Production_Tracking_Sheet/metrics_registry.csv` | Metrics & rules registry of the production-tracking Google Sheet (D143): every number the sheet shows, its definition, the one engine function that computes it, where it shows, its decision. Generated from `ENG.REGISTRY` in the sheet's Apps Script (Engine.gs); never edited by hand | metric |
 | `90_Plans/<PRODUCT>_<period>/` | Plans built from the library (outputs and examples) | - |
 | `98_Backup/<date>_<reason>/` | Copy of the library + scripts before a big change | - |
 | `99_Scripts/tx/` | Code that rebuilds the TX library and plans (`run_all.sh` = the one build; `nesting.py` + `nest_engine.py` = expected nesting + pull-ahead; `conest/` = how the nests were learned) | - |
