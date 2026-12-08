@@ -1,0 +1,316 @@
+sheet_row,change,model,component,part_no,legend,pcs_before,pcs_after,parts_before,parts_after,key_before,key_after
+63,changed (first pass: wrong Form TX line),10017E11M11,Core,3,Pressing beam stiffeners,16,14,Lower Pressing Beam Stiffener / Tapchanger Support Rib / Upper HV/LV Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,
+68,changed (first pass: wrong Form TX line),10017E11M11,Core,8,Tapchanger / lead support,2,4,Tapchanger Support,Tapchanger Support / Tapchanger Support Rib,,
+140,changed (first pass: wrong Form TX line),12006E18M15,Core,3,Pressing beam stiffeners,24,22,Lower Pressing Beam Stiffener / Tapchanger Support Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,,
+144,changed (first pass: wrong Form TX line),12006E18M15,Core,8,Tapchanger / lead support,15,17,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle / Tapchanger Support Stiffener,,
+336,changed (first pass: wrong Form TX line),14003E16M17,Core,3,Pressing beam stiffeners,16,14,Lower Pressing Beam Stiffener / Tapchanger Support Rib / Upper HV/LV Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,
+341,changed (first pass: wrong Form TX line),14003E16M17,Core,8,Tapchanger / lead support,2,4,Tapchanger Support,Tapchanger Support / Tapchanger Support Rib,,
+372,changed (first pass: wrong Form TX line),14004E17M15,Core,3,Pressing beam stiffeners,28,26,Lower Pressing Beam Stiffener / Tapchanger Support Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,,
+376,changed (first pass: wrong Form TX line),14004E17M15,Core,8,Tapchanger / lead support,15,17,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle / Tapchanger Support Stiffener,,
+404,changed (first pass: wrong Form TX line),14004E21M16,Core,3,Pressing beam stiffeners,28,26,Lower Pressing Beam Stiffener / Tapchanger Support Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,,
+408,changed (first pass: wrong Form TX line),14004E21M16,Core,8,Tapchanger / lead support,15,17,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle / Tapchanger Support Stiffener,,
+436,changed (first pass: wrong Form TX line),14005E15M13,Core,3,Pressing beam stiffeners,16,14,Lower Pressing Beam Stiffener / Tapchanger Support Stiffener / Upper HV/LV Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,
+441,changed (first pass: wrong Form TX line),14005E15M13,Core,8,Tapchanger / lead support,2,4,Tapchanger Support,Tapchanger Support / Tapchanger Support Stiffener,,
+711,changed (first pass: wrong Form TX line),40014E15M14,Core,3,Pressing beam stiffeners,28,26,Lower Pressing Beam Stiffener / Tapchanger Support Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper Pressing Beam Stiffener,,
+715,changed (first pass: wrong Form TX line),40014E15M14,Core,8,Tapchanger / lead support,15,17,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support / Turret Support Angle / Tapchanger Support Stiffener,,
+836,changed (first pass: wrong Form TX line),40020E11M11,Tank,6,Frame angles long side,2,6,Tank frame long side 1,Tank frame long side 1 / Tank Corner Angle,,
+1170,changed (first pass: wrong Form TX line),71049E11M11,Cable Box,1,Main body / main sheet,3,2,Main body,Main body,,
+1171,changed (first pass: wrong Form TX line),71049E11M11,Cable Box,2,Front cover,3,2,Front cover,Front cover,,
+1172,changed (first pass: wrong Form TX line),71049E11M11,Cable Box,6,Bottom back / bottom plate,3,2,Bottom back,Bottom back,,
+1173,changed (first pass: wrong Form TX line),71049E11M11,Cable Box,7,Gland plates,3,2,"Gland plate (Aluminium) / Gland plate (Aluminium, undrilled)","Gland plate (Aluminium) / Gland plate (Aluminium, undrilled)",,
+1174,changed (first pass: wrong Form TX line),71049E11M11,Cable Box,9,Welding part (bracket),18,12,Welding part (bracket),Welding part (bracket),,
+1221,changed (first pass: wrong Form TX line),78012E11M11,Mono Box,1,Cover plate / top & front,8,6,Box top cover / Front cover / Front cover bottom support angle / Top cover plate,Box top cover / Front cover / Top cover plate,,
+1224,changed (first pass: wrong Form TX line),78012E11M11,Mono Box,7,Bottom plate / support,16,18,Bottom plate / Cable box bottom support / Lifting lug / Lower mounting / Wooden support angle,Bottom plate / Cable box bottom support / Lifting lug / Lower mounting / Wooden support angle / Front cover bottom support angle,,
+1246,changed (first pass: wrong Form TX line),78014E11M11,Mono Box,1,Cover plate / top & front,8,6,Box top cover / Front cover / Front cover bottom support angle / Top cover plate,Box top cover / Front cover / Top cover plate,,
+1249,changed (first pass: wrong Form TX line),78014E11M11,Mono Box,7,Bottom plate / support,16,18,Bottom plate / Cable box bottom support / Lifting lug / Lower mounting / Wooden support angle,Bottom plate / Cable box bottom support / Lifting lug / Lower mounting / Wooden support angle / Front cover bottom support angle,,
+1264,changed (first pass: wrong Form TX line),78020E11M11,Cable Box,2,Front cover,7,4,Front cover / Side inspection cover plate / Top cover plate / Top inspection cover plate,Front cover / Side inspection cover plate,,
+1266,changed (first pass: wrong Form TX line),78020E11M11,Cable Box,4,Top plate / top cover,2,5,Box top cover,Box top cover / Top cover plate / Top inspection cover plate,,
+22,changed (first pass: each library line once),10004E13M14,Tank,13,Drain valve cover + wall,3,2,Drain Valve Cover / Drain Valve Cover Side wall / Drain pipe length=70,Drain Valve Cover / Drain Valve Cover Side wall,Yes,Yes
+47,changed (first pass: each library line once),10004E14M14,Tank,13,Drain valve cover + wall,1,1,Drain pipe length=70,Drain pipe length=70,Yes,No
+127,changed (first pass: each library line once),10017E12M12,Tank,17,Caution / marking support,2,1,Caution Plate Support,Caution Plate Support,No,No
+181,changed (first pass: each library line once),12007E15M13,Tank,6,Frame angles long side,8,4,Frame Angle for long side / Frame angle for long side,Frame Angle for long side / Frame angle for long side,Yes,Yes
+182,changed (first pass: each library line once),12007E15M13,Tank,7,Frame angles short side,8,4,Frame Angle for short side / Frame angle for short side,Frame Angle for short side / Frame angle for short side,Yes,Yes
+859,changed (first pass: each library line once),40021E11M11,Tank,13,Drain valve cover + wall,1,1,Drain Pipe Lg=30mm),Drain Pipe Lg=30mm),Yes,No
+1222,changed (first pass: each library line once),78012E11M11,Mono Box,2,Side plates / walls,10,8,Back side wall / Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,Back side wall / Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,Yes,Yes
+1247,changed (first pass: each library line once),78014E11M11,Mono Box,2,Side plates / walls,10,8,Back side wall / Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,Back side wall / Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,Yes,Yes
+1267,changed (first pass: each library line once),78020E11M11,Cable Box,5,Side plates / walls,8,6,Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,Side Wall 1 / Side wall 1 / Side wall 2 / Side walls,No,No
+1362,added (first pass: BoM had no Parts Map lines),10008E15M13,Cable Box,1,Main body / main sheet,,2,,Main body,,Yes
+1363,added (first pass: BoM had no Parts Map lines),10008E15M13,Cable Box,2,Front cover,,2,,Front cover,,Yes
+1364,added (first pass: BoM had no Parts Map lines),10008E15M13,Cable Box,6,Bottom back / bottom plate,,2,,Bottom back,,No
+1365,added (first pass: BoM had no Parts Map lines),10008E15M13,Cable Box,7,Gland plates,,6,,Gland plate 1 / Gland plate 2 (with flange) / Gland plate 2 / Gland plate 3 / Gland plate 4 (with flange),,Yes
+1366,added (first pass: BoM had no Parts Map lines),10008E15M13,Cable Box,9,Welding part (bracket),,12,,Welding part (bracket),,No
+1367,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing beam upper / LV Pressing beam upper,,Yes
+1368,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam Lower,,Yes
+1369,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,3,Pressing beam stiffeners,,14,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1370,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1371,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,5,Base foot,,2,,Base Foot,,Yes
+1372,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,6,Supporting rod angles,,8,,Inner Supporting Rod Angle / Outer Supporting rod Angle,,No
+1373,added (first pass: BoM had no Parts Map lines),10008E15M13,Core,7,Supporting rod angle ribs,,12,,HV & LV Pressing Beam Rod Rib,,No
+1374,added (first pass: BoM had no Parts Map lines),10008E15M13,Mono Box,1,Cover plate / top & front,,1,,Monoblock Cover Plate,,Yes
+1375,added (first pass: BoM had no Parts Map lines),10008E15M13,Mono Box,2,Side plates / walls,,2,,Monoblock Cover Side Plate,,Yes
+1376,added (first pass: BoM had no Parts Map lines),10008E15M13,Mono Box,3,Inner angle support,,1,,Inner Angle Support,,No
+1377,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,1,Tank walls (HV / LV / front / back),,2,,Tank wall Back / Tank wall Front,,Yes
+1378,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,2,Short side walls (fin pocket),,2,,Tank side wall,,Yes
+1379,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1380,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,4,Base channels (+ support),,2,,Tank Base Channel,,Yes
+1381,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,6,Frame angles long side,,2,,Frame Angle for long side,,Yes
+1382,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,7,Frame angles short side,,2,,Frame Angle for short side,,Yes
+1383,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,9,Clamping angles / HV angle,,4,,Clamping Angle,,No
+1384,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,10,Lifting lugs (+ stiffener),,4,,Lifting lug,,Yes
+1385,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,11,Fin pocket covers,,8,,Fin Pocket Cover,,No
+1386,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,12,Fin pocket side walls,,4,,Fin Pocket,,No
+1387,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,13,Drain valve cover + wall,,2,,Drain Valve Cover / Drain Valve Cover Side wall,,Yes
+1388,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,14,Pipe connection cover / pipe,,1,,Pipe connection cover plate,,No
+1389,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1390,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1391,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,17,Caution / marking support,,1,,Caution plate support,,No
+1392,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1393,added (first pass: BoM had no Parts Map lines),10008E15M13,Tank,19,Bushing / non-mag / SS plate,,1,,Non Magnetic plate,,Yes
+1394,added (first pass: BoM had no Parts Map lines),10008E15M13,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1395,added (first pass: BoM had no Parts Map lines),10008E15M13,Top Cover,2,Lifting lug,,2,,Lifting lug,,Yes
+1396,added (first pass: BoM had no Parts Map lines),10008E15M13,Top Cover,4,Stiffeners,,2,,Stiffener 1,,No
+1397,added (first pass: BoM had no Parts Map lines),10008E15M13,Top Cover,5,Upper supporting plate / angle,,2,,Supporting Angle,,No
+1398,added (first pass: BoM had no Parts Map lines),10008E15M13,Top Cover,9,Turret plate,,1,,Turret Plate,,Yes
+1399,added (first pass: BoM had no Parts Map lines),12007E15M16,Arrester Bracket,1,Bracket angle,,1,,Arrester bracket angle,,Yes
+1400,added (first pass: BoM had no Parts Map lines),12007E15M16,Arrester Bracket,2,Bracket-2,,1,,Arrester bracket-2,,Yes
+1401,added (first pass: BoM had no Parts Map lines),12007E15M16,Arrester Bracket,3,Stiffener,,1,,Arrester bracket Stiffener,,Yes
+1402,added (first pass: BoM had no Parts Map lines),12007E15M16,Cable Box,1,Main body / main sheet,,1,,Main body,,Yes
+1403,added (first pass: BoM had no Parts Map lines),12007E15M16,Cable Box,2,Front cover,,1,,Front cover,,Yes
+1404,added (first pass: BoM had no Parts Map lines),12007E15M16,Cable Box,6,Bottom back / bottom plate,,1,,Bottom back,,No
+1405,added (first pass: BoM had no Parts Map lines),12007E15M16,Cable Box,7,Gland plates,,2,,Gland plate 1 / Gland plate 2 (with flange),,Yes
+1406,added (first pass: BoM had no Parts Map lines),12007E15M16,Cable Box,9,Welding part (bracket),,6,,Welding part (bracket),,No
+1407,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing beam upper / LV Pressing beam upper,,Yes
+1408,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam Lower,,Yes
+1409,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,3,Pressing beam stiffeners,,14,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1410,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1411,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,5,Base foot,,2,,Base Foot,,Yes
+1412,added (first pass: BoM had no Parts Map lines),12007E15M16,Core,7,Supporting rod angle ribs,,12,,HV & LV Pressing Beam Rod Rib,,No
+1413,added (first pass: BoM had no Parts Map lines),12007E15M16,Mono Box,2,Side plates / walls,,3,,Cover side wall / Cover top and front wall,,Yes
+1414,added (first pass: BoM had no Parts Map lines),12007E15M16,Mono Box,3,Inner angle support,,1,,Inner angle support,,No
+1415,added (first pass: BoM had no Parts Map lines),12007E15M16,Mono Box,4,Cover fixing support,,4,,Fixing angle support,,No
+1416,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,1,Tank walls (HV / LV / front / back),,1,,Tank Front wall,,Yes
+1417,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1418,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,4,Base channels (+ support),,1,,Tank Stiffener,,Yes
+1419,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,6,Frame angles long side,,4,,Frame angle for long side / Frame Angle for long side 1 & 2,,Yes
+1420,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,7,Frame angles short side,,4,,Frame Angle for short side / Frame angle for short side,,Yes
+1421,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,10,Lifting lugs (+ stiffener),,4,,Tank Lifting lug,,Yes
+1422,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,14,Pipe connection cover / pipe,,1,,Connection pipe Assembly,,No
+1423,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1424,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1425,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,17,Caution / marking support,,1,,Caution plate support,,No
+1426,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1427,added (first pass: BoM had no Parts Map lines),12007E15M16,Tank,19,Bushing / non-mag / SS plate,,1,,Bushing Plate,,Yes
+1428,added (first pass: BoM had no Parts Map lines),12007E15M16,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1429,added (first pass: BoM had no Parts Map lines),12007E15M16,Top Cover,2,Lifting lug,,2,,Lifting lug,,Yes
+1430,added (first pass: BoM had no Parts Map lines),12007E15M16,Top Cover,4,Stiffeners,,2,,Lifting Stiffener,,No
+1431,added (first pass: BoM had no Parts Map lines),12007E15M16,Top Cover,11,Inspection cover / window,,2,,Inspection Cover,,No
+1432,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing Beam Upper / LV Pressing Beam Upper,,Yes
+1433,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV Pressing Beam Lower,,Yes
+1434,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,3,Pressing beam stiffeners,,10,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1435,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,5,Base foot,,2,,Base Foot,,Yes
+1436,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,6,Supporting rod angles,,4,,Upper Supporting Rod Angle,,No
+1437,added (first pass: BoM had no Parts Map lines),44001E12M12,Core,7,Supporting rod angle ribs,,12,,Inner/Outer Supporting Rod Angle Rib,,No
+1438,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,1,Tank walls (HV / LV / front / back),,1,,Tank Wall Sheet,,Yes
+1439,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1440,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,4,Base channels (+ support),,2,,Tank Base channel,,Yes
+1441,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,6,Frame angles long side,,2,,Frame Angle for long side,,Yes
+1442,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,7,Frame angles short side,,2,,Frame Angle for short side,,Yes
+1443,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,14,Pipe connection cover / pipe,,1,,Connection Pipe (Lg=70mm),,No
+1444,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1445,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,16,Logo plate support,,1,,Atc & Libya logo plate support,,No
+1446,added (first pass: BoM had no Parts Map lines),44001E12M12,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1447,added (first pass: BoM had no Parts Map lines),44001E12M12,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1448,added (first pass: BoM had no Parts Map lines),44001E12M12,Top Cover,4,Stiffeners,,2,,Lifting Stiffener,,No
+1449,added (first pass: BoM had no Parts Map lines),44001E12M12,Top Cover,5,Upper supporting plate / angle,,2,,Upper supporting plate,,No
+1450,added (first pass: BoM had no Parts Map lines),44002E13M12,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing Beam Upper / LV Pressing Beam Upper,,Yes
+1451,added (first pass: BoM had no Parts Map lines),44002E13M12,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV Pressing Beam Lower,,Yes
+1452,added (first pass: BoM had no Parts Map lines),44002E13M12,Core,3,Pressing beam stiffeners,,10,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1453,added (first pass: BoM had no Parts Map lines),44002E13M12,Core,5,Base foot,,2,,Base Foot,,Yes
+1454,added (first pass: BoM had no Parts Map lines),44002E13M12,Core,7,Supporting rod angle ribs,,12,,Inner/Outer Supporting Rod Angle Rib,,No
+1455,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,1,Tank walls (HV / LV / front / back),,2,,Tank side wall (1) / Tank side wall (2),,Yes
+1456,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1457,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,4,Base channels (+ support),,2,,Tank base channel,,Yes
+1458,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,6,Frame angles long side,,2,,Frame angle for long side,,Yes
+1459,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,7,Frame angles short side,,2,,Frame angle for short side,,Yes
+1460,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,10,Lifting lugs (+ stiffener),,4,,Lifting lug,,Yes
+1461,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1462,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,16,Logo plate support,,1,,Atc & Libya logo plate support,,No
+1463,added (first pass: BoM had no Parts Map lines),44002E13M12,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1464,added (first pass: BoM had no Parts Map lines),44002E13M12,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1465,added (first pass: BoM had no Parts Map lines),44002E13M12,Top Cover,4,Stiffeners,,2,,Lifting stiffener,,No
+1466,added (first pass: BoM had no Parts Map lines),44002E13M12,Top Cover,5,Upper supporting plate / angle,,2,,Upper supporting plate,,No
+1467,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing beam upper / LV Pressing beam upper,,Yes
+1468,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam Lower,,Yes
+1469,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,3,Pressing beam stiffeners,,26,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener 2,,Yes
+1470,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1471,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,5,Base foot,,2,,Base Foot,,Yes
+1472,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,6,Supporting rod angles,,8,,Inner Supporting Rod Angle / Outer Supporting rod Angle,,No
+1473,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,7,Supporting rod angle ribs,,6,,Tapchanger Support & Outer Rod Angle Rib,,No
+1474,added (first pass: BoM had no Parts Map lines),44006E11M11,Core,8,Tapchanger / lead support,,11,,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support,,No
+1475,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,2,Short side walls (fin pocket),,2,,Tank short side wall 1 / Tank short side wall 2,,Yes
+1476,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,3,Tank base / base plate,,1,,Tank base plate,,Yes
+1477,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,4,Base channels (+ support),,10,,Stiffener for Base Channel / Tank base channel,,Yes
+1478,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,6,Frame angles long side,,2,,Tank frame long side 1,,Yes
+1479,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,7,Frame angles short side,,2,,Tank frame short side 1,,Yes
+1480,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,10,Lifting lugs (+ stiffener),,4,,Lifting lug,,Yes
+1481,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,11,Fin pocket covers,,8,,Fin pocket cover-1 / Fin pocket cover-2,,No
+1482,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,12,Fin pocket side walls,,4,,Fin pocket side wall-1 / Fin pocket side wall-2,,No
+1483,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1484,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1485,added (first pass: BoM had no Parts Map lines),44006E11M11,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1486,added (first pass: BoM had no Parts Map lines),44006E11M11,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1487,added (first pass: BoM had no Parts Map lines),44006E11M11,Top Cover,2,Lifting lug,,2,,Lifting Lug,,Yes
+1488,added (first pass: BoM had no Parts Map lines),44006E11M11,Top Cover,4,Stiffeners,,2,,Lug Stiffener,,No
+1489,added (first pass: BoM had no Parts Map lines),44006E11M11,Top Cover,6,Non-magnetic plate,,1,,Non Magnetic plate,,No
+1490,added (first pass: BoM had no Parts Map lines),44006E11M11,Top Cover,7,Tapchanger supports,,3,,Tapchanger Support 1 / Tapchanger Support2 / Tapchanger Support3,,No
+1491,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing beam upper / LV Pressing beam upper,,Yes
+1492,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam Lower,,Yes
+1493,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,3,Pressing beam stiffeners,,26,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener 2,,Yes
+1494,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1495,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,5,Base foot,,2,,Base Foot,,Yes
+1496,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,6,Supporting rod angles,,8,,Inner Supporting Rod Angle / Outer Supporting rod Angle,,No
+1497,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,7,Supporting rod angle ribs,,6,,Tapchanger Support & Outer Rod Angle Rib,,No
+1498,added (first pass: BoM had no Parts Map lines),44006E12M12,Core,8,Tapchanger / lead support,,11,,Tapchanger Lead Support / Tapchanger Lead Support Angle / Tapchanger Support,,No
+1499,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,2,Short side walls (fin pocket),,2,,Tank short side wall 1 / Tank short side wall 2,,Yes
+1500,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,3,Tank base / base plate,,1,,Tank base plate,,Yes
+1501,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,4,Base channels (+ support),,10,,Stiffener for Base Channel / Tank base channel,,Yes
+1502,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,6,Frame angles long side,,2,,Tank frame long side 1,,Yes
+1503,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,7,Frame angles short side,,2,,Tank frame short side 1,,Yes
+1504,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,10,Lifting lugs (+ stiffener),,4,,Lifting lug,,Yes
+1505,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,11,Fin pocket covers,,8,,Fin pocket cover-1 / Fin pocket cover-2,,No
+1506,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,12,Fin pocket side walls,,4,,Fin pocket side wall-1 / Fin pocket side wall-2,,No
+1507,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1508,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1509,added (first pass: BoM had no Parts Map lines),44006E12M12,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1510,added (first pass: BoM had no Parts Map lines),44006E12M12,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1511,added (first pass: BoM had no Parts Map lines),44006E12M12,Top Cover,2,Lifting lug,,2,,Lifting Lug,,Yes
+1512,added (first pass: BoM had no Parts Map lines),44006E12M12,Top Cover,4,Stiffeners,,2,,Lug Stiffener,,No
+1513,added (first pass: BoM had no Parts Map lines),44006E12M12,Top Cover,6,Non-magnetic plate,,1,,Non Magnetic plate,,No
+1514,added (first pass: BoM had no Parts Map lines),44006E12M12,Top Cover,7,Tapchanger supports,,3,,Tapchanger Support 1 / Tapchanger Support2 / Tapchanger Support3,,No
+1515,added (first pass: BoM had no Parts Map lines),60002E13M13,Core,1,Pressing beam upper (HV / LV),,2,,HV/LV-pressing beam upper assembly,,Yes
+1516,added (first pass: BoM had no Parts Map lines),60002E13M13,Core,3,Pressing beam stiffeners,,18,,(A) Pressing Beam Stiffener,,Yes
+1517,added (first pass: BoM had no Parts Map lines),60002E13M13,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1518,added (first pass: BoM had no Parts Map lines),60002E13M13,Core,5,Base foot,,2,,Base boot,,Yes
+1519,added (first pass: BoM had no Parts Map lines),60002E13M13,Core,9,Connection bridge support,,4,,HV-connection bridge support / LV-connection bridge support,,No
+1520,added (first pass: BoM had no Parts Map lines),60009E12M12,Core,1,Pressing beam upper (HV / LV),,2,,HV/LV-pressing beam upper assembly,,Yes
+1521,added (first pass: BoM had no Parts Map lines),60009E12M12,Core,3,Pressing beam stiffeners,,18,,(A) Pressing Beam Stiffener,,Yes
+1522,added (first pass: BoM had no Parts Map lines),60009E12M12,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1523,added (first pass: BoM had no Parts Map lines),60009E12M12,Core,5,Base foot,,2,,Base boot,,Yes
+1524,added (first pass: BoM had no Parts Map lines),60009E12M12,Core,9,Connection bridge support,,4,,HV-connection bridge support / LV-connection bridge support,,No
+1525,added (first pass: BoM had no Parts Map lines),60024E11M11,Core,1,Pressing beam upper (HV / LV),,2,,HV/LV-pressing beam upper assembly,,Yes
+1526,added (first pass: BoM had no Parts Map lines),60024E11M11,Core,3,Pressing beam stiffeners,,18,,(A) Pressing Beam Stiffener,,Yes
+1527,added (first pass: BoM had no Parts Map lines),60024E11M11,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1528,added (first pass: BoM had no Parts Map lines),60024E11M11,Core,5,Base foot,,2,,Base boot,,Yes
+1529,added (first pass: BoM had no Parts Map lines),60024E11M11,Core,9,Connection bridge support,,4,,HV-connection bridge support / LV-connection bridge support,,No
+1530,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing beam upper / LV Pressing beam upper,,Yes
+1531,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam Lower,,Yes
+1532,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,3,Pressing beam stiffeners,,14,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1533,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,4,Core clamp bridge,,2,,Core Clamp Bridge,,Yes
+1534,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,5,Base foot,,2,,Base Foot,,Yes
+1535,added (first pass: BoM had no Parts Map lines),77019E12M12,Core,7,Supporting rod angle ribs,,12,,Inner/Outer Supporting Rod Angle Rib,,No
+1536,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1537,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,4,Base channels (+ support),,2,,Tank base channel,,Yes
+1538,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,6,Frame angles long side,,6,,Frame angle for long side / Tank corner angle,,Yes
+1539,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,7,Frame angles short side,,2,,Frame angle for short side,,Yes
+1540,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,10,Lifting lugs (+ stiffener),,4,,Lifting lug Tank,,Yes
+1541,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,13,Drain valve cover + wall,,1,,Drain pipe length=70,,Yes
+1542,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1543,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1544,added (first pass: BoM had no Parts Map lines),77019E12M12,Tank,18,Earthing lug strip,,2,,Earthing lug strip (cut),,No
+1545,added (first pass: BoM had no Parts Map lines),77019E12M12,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1546,added (first pass: BoM had no Parts Map lines),77019E12M12,Top Cover,4,Stiffeners,,4,,Lug Stiffener / Stiffener,,No
+1547,added (first pass: BoM had no Parts Map lines),77019E12M12,Top Cover,6,Non-magnetic plate,,1,,Non Magnetic plate,,No
+1548,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,1,Pressing beam upper (HV / LV),,2,,HV Pressing Beam Upper / LV Pressing Beam Upper,,Yes
+1549,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV Pressing Beam Lower,,Yes
+1550,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,3,Pressing beam stiffeners,,10,,Lower Pressing Beam Stiffener / Upper HV/LV Pressing Beam Stiffener,,Yes
+1551,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,5,Base foot,,2,,Base Foot,,Yes
+1552,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,6,Supporting rod angles,,4,,Upper Supporting Rod Angle,,No
+1553,added (first pass: BoM had no Parts Map lines),82001E11M11,Core,7,Supporting rod angle ribs,,12,,Inner/Outer Supporting Rod Angle Rib,,No
+1554,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,1,Tank walls (HV / LV / front / back),,2,,Tank wall Back / Tank wall Front,,Yes
+1555,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,3,Tank base / base plate,,1,,Tank base,,Yes
+1556,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,4,Base channels (+ support),,2,,Tank Base Channel,,Yes
+1557,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,6,Frame angles long side,,2,,Frame Angle for long side,,Yes
+1558,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,7,Frame angles short side,,2,,Frame Angle for short side,,Yes
+1559,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,9,Clamping angles / HV angle,,2,,Clamping angle,,No
+1560,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,10,Lifting lugs (+ stiffener),,2,,Tank Lifting lug,,Yes
+1561,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,14,Pipe connection cover / pipe,,1,,Connection Pipe Assembly,,No
+1562,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,15,Rating plate support,,1,,Rating plate support,,No
+1563,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,16,Logo plate support,,1,,Logo plate support,,No
+1564,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,17,Caution / marking support,,4,,Marking support Plate,,No
+1565,added (first pass: BoM had no Parts Map lines),82001E11M11,Tank,18,Earthing lug strip,,3,,Earthing Terminal / Earthing lug strip (cut) / Earthing Pad,,No
+1566,added (first pass: BoM had no Parts Map lines),82001E11M11,Top Cover,1,Top plate,,1,,Top plate,,Yes
+1567,added (first pass: BoM had no Parts Map lines),82001E11M11,Top Cover,2,Lifting lug,,1,,Lifting lug,,Yes
+47,changed,10004E14M14,Tank,13,Drain valve cover + wall,1,2,Drain pipe length=70,Drain Valve Cover / Drain Valve Cover Side wall,No,Yes
+239,changed,12012E14M14,Tank,6,Frame angles long side,2,4,Frame angle for long side,Frame angle for long side / Side Corner Angle,Yes,Yes
+382,changed,14004E17M15,Tank,5,Skid C-type base + stiffener,7,8,Tank Skid Base for USS / Tank Skid Support Member / USS Skid base Stiffner,Tank Skid Base for USS / Tank Skid Support Member / USS Skid base Stiffner,No,No
+483,changed,14005E18M15,Mono Box,1,Cover plate / top & front,2,1,Cover Plate / Cover Plate -,Cover Plate / Cover Plate -,Yes,Yes
+484,changed,14005E18M15,Mono Box,2,Side plates / walls,4,2,Side Plate 1 / Side Plate 1 - / Side Plate 2 / Side Plate 2 -,Side Plate 1 / Side Plate 1 - / Side Plate 2 / Side Plate 2 -,Yes,Yes
+485,changed,14005E18M15,Mono Box,3,Inner angle support,2,1,Inner Angle Support / Inner Angle Support -,Inner Angle Support / Inner Angle Support -,No,No
+486,changed,14005E18M15,Mono Box,4,Cover fixing support,4,2,Cover Plate Fixing Support / Cover Plate Fixing Support -,Cover Plate Fixing Support / Cover Plate Fixing Support -,No,No
+487,changed,14005E18M15,Mono Box,5,Caution plate support,2,1,Caution Plate Support,Caution Plate Support,No,No
+512,changed,14006E15M16,Core,2,Pressing beam lower (HV / LV),3,2,HV/LV pressing beam lower assembly,HV/LV pressing beam lower assembly,Yes,Yes
+524,changed,14006E15M16,Top Cover,4,Stiffeners,4,6,Upper stiffener-1 / Upper stiffener-2,Upper stiffener-1 / Upper stiffener-2 / Stiffener plate-1 / Stiffener plate-2,No,No
+532,changed,14006E15M16,Tank,9,Clamping angles / HV angle,7,11,Clamping angle / HV angle support short side / Monoblock clamping support,Clamping angle / HV angle support short side / Monoblock clamping support / Frame LV side monoblock chamber - angle long side / Frame LV side monoblock chamber - angle short side,No,No
+551,changed,14006E16M16,Core,2,Pressing beam lower (HV / LV),3,2,HV/LV pressing beam lower assembly,HV/LV pressing beam lower assembly,Yes,Yes
+563,changed,14006E16M16,Top Cover,4,Stiffeners,4,6,Upper stiffener-1 / Upper stiffener-2,Upper stiffener-1 / Upper stiffener-2 / Stiffener plate-1 / Stiffener plate-2,No,No
+571,changed,14006E16M16,Tank,9,Clamping angles / HV angle,7,11,Clamping angle / HV angle support short side / Monoblock clamping support,Clamping angle / HV angle support short side / Monoblock clamping support / Frame LV side monoblock chamber - angle long side / Frame LV side monoblock chamber - angle short side,No,No
+610,changed,14006E17M17,Tank,9,Clamping angles / HV angle,7,11,Clamping angle / HV angle support short side / Monoblock clamping support,Clamping angle / HV angle support short side / Monoblock clamping support / Frame LV side monoblock chamber - angle long side / Frame LV side monoblock chamber - angle short side,No,No
+651,changed,14006E19M17,Tank,9,Clamping angles / HV angle,7,11,Clamping angle / HV angle support short side / Monoblock clamping support,Clamping angle / HV angle support short side / Monoblock clamping support / Frame LV side monoblock chamber - angle long side / Frame LV side monoblock chamber - angle short side,No,No
+1568,added,10004E13M14,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1569,added,10004E14M14,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1570,added,10008E15M13,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1571,added,10017E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1572,added,10017E12M12,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1573,added,12007E15M13,Tank,20,Panel support flat,,3,,Cable box bottom support / Cable box bottom support - short,,No
+1574,added,12007E15M16,Tank,20,Panel support flat,,3,,Cable box bottom support / Cable box bottom support - short,,No
+1575,added,14002E17M18,Tank,20,Panel support flat,,2,,Flat support for Panel assembly,,No
+1576,added,71005E14M16,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1577,added,71039E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1578,added,71049E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support LV / Cable box bottom support HV - short / Cable box bottom support LV - short,,No
+1579,added,77023E13M13,Tank,11,Fin pocket covers,,8,,Fin Pocket Cover-1,,No
+1580,added,77023E13M13,Tank,12,Fin pocket side walls,,4,,Fin Pocket Wall,,No
+1581,added,77023E13M13,Tank,8,Curbs (long / short),,4,,Long Side Curb / Short Side Curb,,No
+1582,added,77023E13M13,Tank,3,Tank base / base plate,,3,,Tank Base / Tank Base Side Plate Left / Tank Base Side Plate Right,,Yes
+1583,added,77023E13M13,Tank,4,Base channels (+ support),,2,,Tank Base Channel,,Yes
+1584,added,14006E16M16,Tank,13,Drain valve cover + wall,,2,,Drain Valve Cover / Drain Valve Cover Side wall,,Yes
+1585,added,14006E19M17,Tank,13,Drain valve cover + wall,,2,,Drain Valve Cover / Drain Valve Cover Side wall,,Yes
+1586,added,14006E15M16,Top Cover,8,Marking / caution supports,,2,,Marking support Plate,,No
+1587,added,14006E16M16,Top Cover,8,Marking / caution supports,,2,,Marking support Plate,,No
+1588,added,14006E15M16,Top Cover,5,Upper supporting plate / angle,,2,,Support angle,,No
+1589,added,14006E16M16,Top Cover,5,Upper supporting plate / angle,,2,,Support angle,,No
+1590,added,14006E17M17,Top Cover,4,Stiffeners,,2,,Stiffener plate-1 / Stiffener plate-2,,No
+1591,added,14006E17M17,Top Cover,5,Upper supporting plate / angle,,2,,Support angle,,No
+1592,added,14006E19M17,Top Cover,4,Stiffeners,,2,,Stiffener plate-1 / Stiffener plate-2,,No
+1593,added,14006E19M17,Top Cover,5,Upper supporting plate / angle,,2,,Support angle,,No
+1594,added,14006E15M16,Top Cover,3,Lifting lug internal / core lifting,,2,,Core lifting lug,,No
+1595,added,14006E16M16,Top Cover,3,Lifting lug internal / core lifting,,2,,Core lifting lug,,No
+1596,added,14006E17M17,Top Cover,3,Lifting lug internal / core lifting,,2,,Core lifting lug,,No
+1597,added,14006E19M17,Top Cover,3,Lifting lug internal / core lifting,,2,,Core lifting lug,,No
+1598,added,14006E15M16,Core,5,Base foot,,2,,Base foot,,Yes
+1599,added,14006E15M16,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1600,added,14006E16M16,Core,5,Base foot,,2,,Base foot,,Yes
+1601,added,14006E16M16,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1602,added,14006E17M17,Core,5,Base foot,,2,,Base foot,,Yes
+1603,added,14006E19M17,Core,5,Base foot,,2,,Base foot,,Yes
+1604,added,14002E13M13,Core,5,Base foot,,2,,Base foot,,Yes
+1605,added,14002E13M13,Core,1,Pressing beam upper (HV / LV),,2,,HV pressing beam upper / LV pressing beam upper,,Yes
+1606,added,14002E13M13,Core,2,Pressing beam lower (HV / LV),,2,,HV/LV pressing beam lower,,Yes
+1607,added,14002E13M13,Core,4,Core clamp bridge,,2,,Core clamp bridge assembly,,Yes
+1608,added,44002E18M14,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1609,added,44002E17M14,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1610,added,44002E14M13,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1611,added,44003E11M11,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1612,added,44003E12M12,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1613,added,44003E19M13,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1614,added,44003E19M14,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1615,added,44001E15M11,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1616,added,44008E11M11,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1617,added,71039E11M11,Core,4,Core clamp bridge,,2,,Core clamp bridge,,Yes
+1618,added,40021E11M11,Core,4,Core clamp bridge,,2,,Upper supporting rod angle left side / Upper supporting rod angle right side,,Yes
+1619,added,44002E13M12,Core,4,Core clamp bridge,,2,,Core clamp bridge left side / Core clamp bridge right side,,Yes
+1620,added,44002E11M11,Core,4,Core clamp bridge,,2,,Upper supporting rod angle left side / Upper supporting rod angle right side,,Yes
+1621,added,40019E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support HV - short / Cable box bottom support LV / Cable box bottom support LV - short,,No
+1622,added,40020E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support HV - short / Cable box bottom support LV / Cable box bottom support LV - short,,No
+1623,added,44006E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support HV - short / Cable box bottom support LV / Cable box bottom support LV - short,,No
+1624,added,44006E12M12,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support HV - short / Cable box bottom support LV / Cable box bottom support LV - short,,No
+1625,added,78020E11M11,Tank,20,Panel support flat,,6,,Cable box bottom support HV / Cable box bottom support HV - short / Cable box bottom support LV / Cable box bottom support LV - short,,No
