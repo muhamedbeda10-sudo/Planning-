@@ -1,0 +1,1223 @@
+model,component,legend_no,legend_part,pcs_now,pcs_from_bom,changes,bom_parts (qty per unit),bom_confidence
+10004E13M14,Cable Box,1,Main body / main sheet,1,2,yes,Main body x1 + Main body x1,High
+10004E13M14,Cable Box,2,Front cover,1,2,yes,Front cover x1 + Front cover x1,High
+10004E13M14,Cable Box,6,Bottom back / bottom plate,1,2,yes,Bottom back x1 + Bottom back x1,High
+10004E13M14,Cable Box,7,Gland plates,1,5,yes,Gland plate 1 x1 + Gland plate 1 x1 + Gland plate 2 x1 + Gland plate 2 (with flange) x1 + Gland plate 3 (with flange) x1,High
+10004E13M14,Cable Box,9,Welding part (bracket),1,12,yes,Welding part (bracket) x6 + Welding part (bracket) x6,High
+10004E13M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+10004E13M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV pressing beam lower x1 + LV pressing beam lower x1,High
+10004E13M14,Core,3,Pressing beam stiffeners,1,28,yes,Lower Pressing Beam LV Stiffener x12 + Upper HV/LV Pressing Beam Stiffener x4 + Upper rib stiffener x12,High / High (name+qty on drawing)
+10004E13M14,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+10004E13M14,Core,5,Base foot,1,2,yes,Base Foot x2,High
+10004E13M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+10004E13M14,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+10004E13M14,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank wall HV x1 + Tank wall LV x1,High
+10004E13M14,Tank,3,Tank base / base plate,1,2,yes,Tank base x1 + Tank base side wall x1,High
+10004E13M14,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+10004E13M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+10004E13M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+10004E13M14,Tank,9,Clamping angles / HV angle,1,4,yes,Clamping angle-1 x2 + Clamping angle-2 x2,High
+10004E13M14,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+10004E13M14,Tank,12,Fin pocket side walls,1,4,yes,Fin Side Wall x4,Medium
+10004E13M14,Tank,13,Drain valve cover + wall,1,3,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1 + Drain pipe length=70 x1,High
+10004E13M14,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+10004E13M14,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+10004E13M14,Tank,17,Caution / marking support,1,1,,Caution plate support x1,High
+10004E13M14,Tank,19,Bushing / non-mag / SS plate,1,1,,Non magnetic plate x1,High
+10004E14M14,Cable Box,1,Main body / main sheet,1,2,yes,Main body x1 + Main body x1,High
+10004E14M14,Cable Box,2,Front cover,1,2,yes,Front cover x1 + Front cover x1,High
+10004E14M14,Cable Box,6,Bottom back / bottom plate,1,2,yes,Bottom back x1 + Bottom back x1,High
+10004E14M14,Cable Box,7,Gland plates,1,5,yes,Gland plate 1 x1 + Gland plate 1 x1 + Gland plate 2 x1 + Gland plate 2 (with flange) x1 + Gland plate 3 (with flange) x1,High
+10004E14M14,Cable Box,9,Welding part (bracket),1,12,yes,Welding part (bracket) x6 + Welding part (bracket) x6,High
+10004E14M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+10004E14M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV pressing beam lower x1 + LV pressing beam lower x1,High
+10004E14M14,Core,3,Pressing beam stiffeners,1,28,yes,Lower Pressing Beam LV Stiffener x12 + Upper HV/LV Pressing Beam Stiffener x4 + Upper rib stiffener x12,High / High (name+qty on drawing)
+10004E14M14,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+10004E14M14,Core,5,Base foot,1,2,yes,Base Foot x2,High
+10004E14M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+10004E14M14,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+10004E14M14,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank wall HV x1 + Tank wall LV x1,High
+10004E14M14,Tank,3,Tank base / base plate,1,2,yes,Tank base x1 + Tank base side wall x1,High
+10004E14M14,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+10004E14M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+10004E14M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+10004E14M14,Tank,9,Clamping angles / HV angle,1,4,yes,Clamping angle-1 x2 + Clamping angle-2 x2,High
+10004E14M14,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+10004E14M14,Tank,12,Fin pocket side walls,1,4,yes,Fin Side Wall x4,Medium
+10004E14M14,Tank,13,Drain valve cover + wall,1,1,,Drain pipe length=70 x1,High
+10004E14M14,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+10004E14M14,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+10004E14M14,Tank,17,Caution / marking support,1,1,,Caution plate support x1,High
+10004E14M14,Tank,19,Bushing / non-mag / SS plate,1,1,,Non magnetic plate x1,High
+10017E11M11,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+10017E11M11,Cable Box,2,Front cover,1,2,yes,Cover plate x1 + Front cover x1,High / Medium
+10017E11M11,Cable Box,3,Back cover / back plate,1,1,,Back plate x1,Medium
+10017E11M11,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,Medium
+10017E11M11,Cable Box,5,Side plates / walls,1,2,yes,Side plate left x1 + Side plate right x1,Medium
+10017E11M11,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+10017E11M11,Cable Box,7,Gland plates,1,3,yes,Gland plate (A&B) x1 + Gland plate 1 x1 + Gland plate 2 (with flange) x1,High / Medium
+10017E11M11,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+10017E11M11,Cable Box,10,Lifting hook / lug,1,1,,Lifting lug x1,Medium
+10017E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+10017E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+10017E11M11,Core,3,Pressing beam stiffeners,1,16,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Rib x2 + Upper HV/LV Pressing Beam Stiffener x4,High / High (name+qty on drawing)
+10017E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+10017E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+10017E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+10017E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+10017E11M11,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High (name+qty on drawing)
+10017E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+10017E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+10017E11M11,Top Cover,11,Inspection cover / window,1,1,,Inspection Hole Cover x1,High
+10017E11M11,Top Cover,12,Pipes & monoblock frame,1,1,,Monoblock Frame x1,High
+10017E11M11,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank wall HV x1 + Tank wall LV x1,High
+10017E11M11,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank base side wall x2,High
+10017E11M11,Tank,4,Base channels (+ support),1,6,yes,Stiffener for Base Channel x4 + Tank base channel x2,High
+10017E11M11,Tank,6,Frame angles long side,1,4,yes,Frame angle for long side x2 + Frame angle for long side x2,High
+10017E11M11,Tank,7,Frame angles short side,1,4,yes,Frame angle for short side x2 + Frame angle for short side x2,High
+10017E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank lifting lug x4,High
+10017E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+10017E11M11,Tank,12,Fin pocket side walls,1,12,yes,Fin pocket stiffener x12,High
+10017E11M11,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+10017E11M11,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+10017E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+10017E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+10017E11M11,Tank,17,Caution / marking support,1,1,,Caution Plate Support x1,High
+10017E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+10017E11M11,Tank,19,Bushing / non-mag / SS plate,1,1,,Non magnetic plate x1,High
+10017E12M12,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+10017E12M12,Cable Box,2,Front cover,1,2,yes,Cover plate x1 + Front cover x1,High / Medium
+10017E12M12,Cable Box,3,Back cover / back plate,1,1,,Back plate x1,Medium
+10017E12M12,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,Medium
+10017E12M12,Cable Box,5,Side plates / walls,1,2,yes,Side plate left x1 + Side plate right x1,Medium
+10017E12M12,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+10017E12M12,Cable Box,7,Gland plates,1,3,yes,Gland plate (A&B) x1 + Gland plate 1 x1 + Gland plate 2 (with flange) x1,High / Medium
+10017E12M12,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+10017E12M12,Cable Box,10,Lifting hook / lug,1,1,,Lifting lug x1,Medium
+10017E12M12,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+10017E12M12,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+10017E12M12,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High (name+qty on drawing)
+10017E12M12,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+10017E12M12,Core,5,Base foot,1,2,yes,Base Foot x2,High
+10017E12M12,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High (name+qty on drawing)
+10017E12M12,Top Cover,1,Top plate,1,1,,Top plate x1,High
+10017E12M12,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+10017E12M12,Top Cover,4,Stiffeners,1,2,yes,Lifting Stiffener x2,High
+10017E12M12,Top Cover,11,Inspection cover / window,1,1,,Inspection Hole Cover x1,High
+10017E12M12,Top Cover,12,Pipes & monoblock frame,1,1,,Monoblock Frame x1,High
+10017E12M12,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank wall HV x1 + Tank wall LV x1,High
+10017E12M12,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank base side wall x2,High
+10017E12M12,Tank,4,Base channels (+ support),1,6,yes,Stiffener for Base Channel x4 + Tank base channel x2,High
+10017E12M12,Tank,6,Frame angles long side,1,4,yes,Frame angle for long side x2 + Frame angle for long side x2,High
+10017E12M12,Tank,7,Frame angles short side,1,4,yes,Frame angle for short side x2 + Frame angle for short side x2,High
+10017E12M12,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank lifting lug x4,High
+10017E12M12,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+10017E12M12,Tank,12,Fin pocket side walls,1,12,yes,Fin pocket stiffener x12,High
+10017E12M12,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,Medium
+10017E12M12,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+10017E12M12,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+10017E12M12,Tank,17,Caution / marking support,1,2,yes,Caution Plate Support x1 + Caution Plate Support x1,High
+10017E12M12,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
+10017E12M12,Tank,19,Bushing / non-mag / SS plate,1,1,,Non magnetic plate x1,High
+12006E18M15,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+12006E18M15,Cable Box,2,Front cover,1,1,,Front cover x1,High
+12006E18M15,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+12006E18M15,Cable Box,7,Gland plates,1,2,yes,Gland plate 1 x1 + Gland plate 2 x1,High
+12006E18M15,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+12006E18M15,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Medium
+12006E18M15,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Medium
+12006E18M15,Core,3,Pressing beam stiffeners,1,24,yes,Lower Pressing Beam Stiffener x6 + Tapchanger Support Stiffener x2 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High / High (name+qty on drawing)
+12006E18M15,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Low (size from similar model)
+12006E18M15,Core,5,Base foot,1,2,yes,Base Foot x2,High
+12006E18M15,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+12006E18M15,Core,8,Tapchanger / lead support,1,15,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2 + Turret Support Angle x4,High / High (name+qty on drawing) / Medium
+12006E18M15,Top Cover,1,Top plate,1,1,,Top plate x1,High
+12006E18M15,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+12006E18M15,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+12006E18M15,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+12006E18M15,Tank,5,Skid C-type base + stiffener,1,8,yes,Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+12006E18M15,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+12006E18M15,Tank,9,Clamping angles / HV angle,1,2,yes,Core Clamping Angle x2,High
+12006E18M15,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,High
+12006E18M15,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+12006E18M15,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+12006E18M15,Tank,17,Caution / marking support,1,1,,Tapchanger Caution Plate Bracket x1,High
+12006E18M15,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+12006E18M15,Tank,19,Bushing / non-mag / SS plate,1,3,yes,Bushing plate x2 + LV Bushing Plate x1,High
+12007E15M13,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+12007E15M13,Cable Box,2,Front cover,1,1,,Front cover x1,High
+12007E15M13,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+12007E15M13,Cable Box,7,Gland plates,1,2,yes,Gland plate 1 x1 + Gland plate 2 (with flange) x1,High
+12007E15M13,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+12007E15M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+12007E15M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+12007E15M13,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High (name+qty on drawing)
+12007E15M13,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+12007E15M13,Core,5,Base foot,1,2,yes,Base Foot x2,High
+12007E15M13,Core,7,Supporting rod angle ribs,1,12,yes,HV & LV Pressing Beam Rod Rib x12,High (name+qty on drawing)
+12007E15M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+12007E15M13,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+12007E15M13,Top Cover,4,Stiffeners,1,2,yes,Lifting Stiffener x2,High
+12007E15M13,Top Cover,11,Inspection cover / window,1,2,yes,Inspection Cover x2,High
+12007E15M13,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Front wall x1,High
+12007E15M13,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+12007E15M13,Tank,6,Frame angles long side,1,8,yes,Frame Angle for long side x2 + Frame angle for long side x2 + Frame Angle for long side x2 + Frame angle for long side x2,High
+12007E15M13,Tank,7,Frame angles short side,1,8,yes,Frame Angle for short side x2 + Frame angle for short side x2 + Frame Angle for short side x2 + Frame angle for short side x2,High
+12007E15M13,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting lug x4,High
+12007E15M13,Tank,14,Pipe connection cover / pipe,1,1,,Connection pipe Assembly x1,High
+12007E15M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+12007E15M13,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+12007E15M13,Tank,17,Caution / marking support,1,1,,Caution plate support x1,High
+12007E15M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+12007E15M13,Tank,19,Bushing / non-mag / SS plate,1,1,,Bushing Plate x1,High
+12007E17M15,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+12007E17M15,Cable Box,2,Front cover,1,1,,Front cover x1,High
+12007E17M15,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+12007E17M15,Cable Box,7,Gland plates,1,2,yes,Gland plate 1 x1 + Gland plate 2 (with flange) x1,High
+12007E17M15,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+12007E17M15,Core,1,Pressing beam upper (HV / LV),1,2,yes,LV/HV Pressing Beam Upper x2,High
+12007E17M15,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+12007E17M15,Core,3,Pressing beam stiffeners,1,22,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High
+12007E17M15,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+12007E17M15,Core,5,Base foot,1,2,yes,Base Foot x2,High
+12007E17M15,Top Cover,1,Top plate,1,1,,Top plate x1,High
+12007E17M15,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High
+12007E17M15,Top Cover,11,Inspection cover / window,1,2,yes,Inspection Cover Window x2,High
+12007E17M15,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+12007E17M15,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+12007E17M15,Tank,5,Skid C-type base + stiffener,1,8,yes,Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+12007E17M15,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+12007E17M15,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+12007E17M15,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x1 + Long Side Curb with Cut x1 + Short Side Curb x2,High
+12007E17M15,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,High
+12007E17M15,Tank,11,Fin pocket covers,1,4,yes,Short End Fill Cover x4,High
+12007E17M15,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+12007E17M15,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+12007E17M15,Tank,17,Caution / marking support,1,1,,Tapchanger Caution Plate Bracket x1,High
+12007E17M15,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+12007E17M15,Tank,19,Bushing / non-mag / SS plate,1,1,,Bushing Plate x1,High
+12012E14M14,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+12012E14M14,Cable Box,2,Front cover,1,1,,Front cover x1,High
+12012E14M14,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+12012E14M14,Cable Box,7,Gland plates,1,2,yes,Gland plate 1 x1 + Gland plate 2 x1,High
+12012E14M14,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+12012E14M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+12012E14M14,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High
+12012E14M14,Top Cover,11,Inspection cover / window,1,2,yes,Inspection Cover Window x2,High
+12012E14M14,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+12012E14M14,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+12012E14M14,Tank,5,Skid C-type base + stiffener,1,8,yes,Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+12012E14M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+12012E14M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+12012E14M14,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+12012E14M14,Tank,10,Lifting lugs (+ stiffener),1,2,yes,Tank Lifting Lug x2,High
+12012E14M14,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+12012E14M14,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+12012E14M14,Tank,17,Caution / marking support,1,1,,Tapchanger Caution Plate Bracket x1,High
+12012E14M14,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
+12012E14M14,Tank,19,Bushing / non-mag / SS plate,1,1,,Bushing Plate x1,High
+12013E13M13,Cable Box,1,Main body / main sheet,1,1,,Main body x1,High
+12013E13M13,Cable Box,2,Front cover,1,1,,Front cover x1,High
+12013E13M13,Cable Box,6,Bottom back / bottom plate,1,1,,Bottom back x1,High
+12013E13M13,Cable Box,7,Gland plates,1,2,yes,Gland plate 1 x1 + Gland plate 2 x1,High
+12013E13M13,Cable Box,9,Welding part (bracket),1,6,yes,Welding part (bracket) x6,High
+12013E13M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+12013E13M13,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+12013E13M13,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+12013E13M13,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+12013E13M13,Tank,5,Skid C-type base + stiffener,1,8,yes,Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+12013E13M13,Tank,6,Frame angles long side,1,2,yes,Side Corner Angle x2,Low (section from ERP)
+12013E13M13,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+12013E13M13,Tank,9,Clamping angles / HV angle,1,2,yes,Core Clamping Angle x2,High
+12013E13M13,Tank,10,Lifting lugs (+ stiffener),1,2,yes,Tank Lifting Lug x2,High
+12013E13M13,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+12013E13M13,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+12013E13M13,Tank,17,Caution / marking support,1,1,,Tapchanger Caution Plate Bracket x1,High
+12013E13M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+14002E13M13,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14002E13M13,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14002E13M13,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14002E13M13,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14002E13M13,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14002E13M13,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14002E13M13,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14002E13M13,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14002E13M13,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14002E13M13,Top Cover,1,Top plate,1,1,,Top plate Welded x1,High
+14002E13M13,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+14002E13M13,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14002E13M13,Tank,4,Base channels (+ support),1,10,yes,Base channel support x10,High
+14002E13M13,Tank,5,Skid C-type base + stiffener,1,2,yes,Tank skid support x2,High
+14002E13M13,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping Angle x2 + HV angle support short side x1,High
+14002E13M13,Tank,10,Lifting lugs (+ stiffener),1,1,,Tank Lifting Lug HV Side x1,High
+14002E13M13,Tank,11,Fin pocket covers,1,2,yes,Tank side fin pocket cover-2 x2,High
+14002E13M13,Tank,12,Fin pocket side walls,1,1,,Tank corner sheet for pocket x1,High
+14002E13M13,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14002E13M13,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+14002E13M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14002E13M13,Tank,16,Logo plate support,1,1,,Logo Support Plate x1,High
+14002E13M13,Tank,17,Caution / marking support,1,4,yes,Caution support Plate x1 + Marking support Plate x3,High
+14002E13M13,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14002E17M18,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14002E17M18,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14002E17M18,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14002E17M18,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14002E17M18,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14002E17M18,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14002E17M18,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14002E17M18,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14002E17M18,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+14002E17M18,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+14002E17M18,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14002E17M18,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+14002E17M18,Core,5,Base foot,1,2,yes,Base Foot x2,High
+14002E17M18,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+14002E17M18,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+14002E17M18,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14002E17M18,Top Cover,1,Top plate,1,1,,Top plate Welded x1,High
+14002E17M18,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+14002E17M18,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14002E17M18,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Front wall x1,High
+14002E17M18,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank base short side wall x2,High
+14002E17M18,Tank,4,Base channels (+ support),1,9,yes,Base channel short side x1 + Base channel support x8,High
+14002E17M18,Tank,5,Skid C-type base + stiffener,1,2,yes,Tank skid support x2,High
+14002E17M18,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14002E17M18,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14002E17M18,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping Angle x2 + HV angle support short side x1,High
+14002E17M18,Tank,10,Lifting lugs (+ stiffener),1,3,yes,Tank Lifting Stiffener Assembly x3,Medium (inferred)
+14002E17M18,Tank,11,Fin pocket covers,1,2,yes,Corner Fin Cover x2,High
+14002E17M18,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14002E17M18,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+14002E17M18,Tank,16,Logo plate support,1,1,,Logo Support Plate x1,High
+14002E17M18,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14002E17M18,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14002E17M18,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14003E16M17,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14003E16M17,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14003E16M17,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14003E16M17,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14003E16M17,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14003E16M17,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14003E16M17,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14003E16M17,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14003E16M17,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+14003E16M17,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV & LV Pressing Beam Lower x2,High
+14003E16M17,Core,3,Pressing beam stiffeners,1,16,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Rib x2 + Upper HV/LV Pressing Beam Stiffener x4,High (name+qty on drawing)
+14003E16M17,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge assembly x2,High
+14003E16M17,Core,5,Base foot,1,2,yes,Base Foot x2,High
+14003E16M17,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+14003E16M17,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High (name+qty on drawing)
+14003E16M17,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High (name+qty on drawing)
+14003E16M17,Top Cover,1,Top plate,1,1,,Top plate welded x1,High
+14003E16M17,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+14003E16M17,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14003E16M17,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank front wall x1,High
+14003E16M17,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall with fin pocket-1 x1 + Tank short side wall with fin pocket-2 x1,High
+14003E16M17,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+14003E16M17,Tank,4,Base channels (+ support),1,8,yes,Base channel outer long side x2 + Base channel outer short side x2 + Base channel support x4,High
+14003E16M17,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14003E16M17,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14003E16M17,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping angle x2 + HV angle support short side x1,High
+14003E16M17,Tank,10,Lifting lugs (+ stiffener),1,3,yes,Tank stiffener with lifting lug assembly x3,Medium (inferred)
+14003E16M17,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x4,High
+14003E16M17,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14003E16M17,Tank,14,Pipe connection cover / pipe,1,2,yes,Connection Pipe Assembly Lg=165 x1 + Pipe connection cover plate x1,High
+14003E16M17,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14003E16M17,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+14003E16M17,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14003E16M17,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14003E16M17,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14003E16M17,Tank,20,Panel support flat,1,2,yes,Flat support for panel assembly x2,High
+14004E17M15,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14004E17M15,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14004E17M15,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14004E17M15,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14004E17M15,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14004E17M15,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14004E17M15,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14004E17M15,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14004E17M15,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Low (size from similar model)
+14004E17M15,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Low (size from similar model)
+14004E17M15,Core,3,Pressing beam stiffeners,1,28,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Stiffener x2 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High (name+qty on drawing)
+14004E17M15,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Low (size from similar model)
+14004E17M15,Core,5,Base foot,1,2,yes,Base Foot x2,Low (size from similar model)
+14004E17M15,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+14004E17M15,Core,8,Tapchanger / lead support,1,15,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2 + Turret Support Angle x4,High (name+qty on drawing) / Low (section from ERP)
+14004E17M15,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14004E17M15,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14004E17M15,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14004E17M15,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+14004E17M15,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+14004E17M15,Tank,5,Skid C-type base + stiffener,1,7,yes,Tank Skid Base for USS x1 + Tank Skid Support Member x2 + USS Skid base Stiffner x4,High
+14004E17M15,Tank,6,Frame angles long side,1,5,yes,Side Corner Angle x1 + USS HV Frame Long x2 + USS LV Frame Long x2,High
+14004E17M15,Tank,7,Frame angles short side,1,4,yes,USS HV Frame Short x2 + USS LV Frame Short x2,High
+14004E17M15,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+14004E17M15,Tank,9,Clamping angles / HV angle,1,2,yes,Core Clamping Angle x2,High
+14004E17M15,Tank,10,Lifting lugs (+ stiffener),1,3,yes,Lifting lug x3,High
+14004E17M15,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,Medium
+14004E17M15,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+14004E17M15,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+14004E17M15,Tank,17,Caution / marking support,1,5,yes,Marking Plate Support x4 + Tapchanger Caution Plate Bracket x1,High
+14004E17M15,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,Medium
+14004E17M15,Tank,20,Panel support flat,1,3,yes,HV Cable Support x1 + Panel Fixing Plate x2,High
+14004E21M16,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14004E21M16,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14004E21M16,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14004E21M16,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14004E21M16,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14004E21M16,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14004E21M16,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14004E21M16,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14004E21M16,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Low (size from similar model)
+14004E21M16,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Low (size from similar model)
+14004E21M16,Core,3,Pressing beam stiffeners,1,28,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Stiffener x2 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High (name+qty on drawing)
+14004E21M16,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Low (size from similar model)
+14004E21M16,Core,5,Base foot,1,2,yes,Base Foot x2,Low (size from similar model)
+14004E21M16,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+14004E21M16,Core,8,Tapchanger / lead support,1,15,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2 + Turret Support Angle x4,High (name+qty on drawing) / Low (section from ERP)
+14004E21M16,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14004E21M16,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14004E21M16,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14004E21M16,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall LV Side x1,High
+14004E21M16,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+14004E21M16,Tank,5,Skid C-type base + stiffener,1,7,yes,Tank Skid Base for USS x1 + Tank Skid Support Member x2 + USS Skid base Stiffner x4,High
+14004E21M16,Tank,6,Frame angles long side,1,5,yes,Side Corner Angle x1 + USS HV Frame Long x2 + USS LV Frame Long x2,High
+14004E21M16,Tank,7,Frame angles short side,1,4,yes,USS HV Frame Short x2 + USS LV Frame Short x2,High
+14004E21M16,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+14004E21M16,Tank,9,Clamping angles / HV angle,1,2,yes,Core Clamping Angle x2,High
+14004E21M16,Tank,10,Lifting lugs (+ stiffener),1,3,yes,Lifting lug x3,High
+14004E21M16,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,Medium
+14004E21M16,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+14004E21M16,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+14004E21M16,Tank,17,Caution / marking support,1,5,yes,Marking Plate Support x4 + Tapchanger Caution Plate Bracket x1,High
+14004E21M16,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,Medium
+14004E21M16,Tank,20,Panel support flat,1,3,yes,HV Cable Support x1 + Panel Fixing Plate x2,High
+14005E15M13,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14005E15M13,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14005E15M13,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14005E15M13,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14005E15M13,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14005E15M13,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14005E15M13,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14005E15M13,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14005E15M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+14005E15M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+14005E15M13,Core,3,Pressing beam stiffeners,1,16,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Stiffener x2 + Upper HV/LV Pressing Beam Stiffener x4,High
+14005E15M13,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge assembly x2,High
+14005E15M13,Core,5,Base foot,1,2,yes,Base Foot x2,High
+14005E15M13,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+14005E15M13,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+14005E15M13,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14005E15M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14005E15M13,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14005E15M13,Top Cover,4,Stiffeners,1,1,,Stiffener 1 x1,High
+14005E15M13,Top Cover,5,Upper supporting plate / angle,1,2,yes,Inner Supporting Angle x2,High
+14005E15M13,Top Cover,8,Marking / caution supports,1,2,yes,Marking & Caustion Plate Support x2,Medium (inferred)
+14005E15M13,Top Cover,9,Turret plate,1,1,,Turret Plate x1,High
+14005E15M13,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank long side wall x1,High
+14005E15M13,Tank,2,Short side walls (fin pocket),1,1,,Tank short side wall x1,High
+14005E15M13,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+14005E15M13,Tank,4,Base channels (+ support),1,12,yes,Base channel Support long side x2 + Base channel short side x2 + Base channel support x4 + Base channel support 2 x4,High
+14005E15M13,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14005E15M13,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14005E15M13,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping Angle x2 + HV angle support short side x1,High
+14005E15M13,Tank,10,Lifting lugs (+ stiffener),1,2,yes,Tank Lifting Lug HV Side x1 + Tank Lifting Lug USS x1,High / Medium (inferred)
+14005E15M13,Tank,11,Fin pocket covers,1,4,yes,Fin Filler Plate x2 + Tank side fin pocket cover x2,High
+14005E15M13,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14005E15M13,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+14005E15M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14005E15M13,Tank,16,Logo plate support,1,1,,Logo Plate Support x1,High
+14005E15M13,Tank,17,Caution / marking support,1,4,yes,Marking & Caustion Plate Support x4,Medium (inferred)
+14005E15M13,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14005E15M13,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14005E15M13,Tank,20,Panel support flat,1,2,yes,Flat support for box assembly x2,High
+14005E18M15,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14005E18M15,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14005E18M15,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14005E18M15,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14005E18M15,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14005E18M15,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14005E18M15,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14005E18M15,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14005E18M15,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+14005E18M15,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+14005E18M15,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14005E18M15,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge assembly x2,High
+14005E18M15,Core,5,Base foot,1,2,yes,Base Foot x2,High
+14005E18M15,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+14005E18M15,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14005E18M15,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14005E18M15,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14005E18M15,Top Cover,8,Marking / caution supports,1,2,yes,Marking & Caustion Plate Support x2,Medium (inferred)
+14005E18M15,Top Cover,9,Turret plate,1,1,,Turret Plate x1,High
+14005E18M15,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall x1 + Tank short side wall with fin pocket x1,High
+14005E18M15,Tank,4,Base channels (+ support),1,6,yes,Base channel Support long side x2 + Base channel support x4,High
+14005E18M15,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping Angle x2 + HV angle support short side x1,High
+14005E18M15,Tank,10,Lifting lugs (+ stiffener),1,2,yes,Tank Lifting Lug HV Side x1 + Tank Lifting Lug USS x1,High / Medium (inferred)
+14005E18M15,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x2 + Tank side fin pocket cover x2,High
+14005E18M15,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14005E18M15,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+14005E18M15,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14005E18M15,Tank,16,Logo plate support,1,1,,Logo Plate Support x1,High
+14005E18M15,Tank,17,Caution / marking support,1,4,yes,Marking & Caustion Plate Support x4,Medium (inferred)
+14005E18M15,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14006E15M16,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14006E15M16,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14006E15M16,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14006E15M16,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14006E15M16,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14006E15M16,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14006E15M16,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14006E15M16,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14006E15M16,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper assembly x1 + LV Pressing Beam Upper Assembly x1,High
+14006E15M16,Core,2,Pressing beam lower (HV / LV),1,3,yes,HV/LV pressing beam lower assembly x3,High
+14006E15M16,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14006E15M16,Core,6,Supporting rod angles,1,6,yes,Inner Supporting Rod Angle x4 + Outer Supporting Rod Angle Left & Right x2,Low (section from ERP)
+14006E15M16,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Rib x12,High
+14006E15M16,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14006E15M16,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14006E15M16,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14006E15M16,Top Cover,4,Stiffeners,1,4,yes,Upper stiffener-1 x2 + Upper stiffener-2 x2,High
+14006E15M16,Top Cover,9,Turret plate,1,1,,Turret plate Bottom x1,High
+14006E15M16,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank front wall x1,High
+14006E15M16,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall with fin pocket-1 x1 + Tank short side wall with fin pocket-2 x1,High
+14006E15M16,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank bottom side wall x2,High
+14006E15M16,Tank,4,Base channels (+ support),1,8,yes,Base channel outer long side x2 + Base channel outer short side x2 + Base channel support x4,High
+14006E15M16,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14006E15M16,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14006E15M16,Tank,9,Clamping angles / HV angle,1,7,yes,Clamping angle x2 + HV angle support short side x1 + Monoblock clamping support x4,High
+14006E15M16,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug HV Side x1 + Tank stiffener with lifting lug assembly x3,High / Medium (inferred)
+14006E15M16,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x2 + Tank side fin pocket cover x2,High
+14006E15M16,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14006E15M16,Tank,14,Pipe connection cover / pipe,1,2,yes,Connection Pipe Assembly Lg=165 x1 + Pipe connection cover plate x1,High
+14006E15M16,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+14006E15M16,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14006E15M16,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14006E15M16,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14006E15M16,Tank,20,Panel support flat,1,2,yes,Flat support for panel assembly x2,High
+14006E16M16,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14006E16M16,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14006E16M16,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14006E16M16,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14006E16M16,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14006E16M16,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14006E16M16,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14006E16M16,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14006E16M16,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper assembly x1 + LV Pressing Beam Upper Assembly x1,High
+14006E16M16,Core,2,Pressing beam lower (HV / LV),1,3,yes,HV/LV pressing beam lower assembly x3,High
+14006E16M16,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14006E16M16,Core,6,Supporting rod angles,1,6,yes,Inner Supporting Rod Angle x4 + Outer Supporting Rod Angle Left & Right x2,Low (section from ERP)
+14006E16M16,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Rib x12,High
+14006E16M16,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14006E16M16,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14006E16M16,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14006E16M16,Top Cover,4,Stiffeners,1,4,yes,Upper stiffener-1 x2 + Upper stiffener-2 x2,High
+14006E16M16,Top Cover,9,Turret plate,1,1,,Turret plate Bottom x1,High
+14006E16M16,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank front wall x1,High
+14006E16M16,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall with fin pocket-1 x1 + Tank short side wall with fin pocket-2 x1,High
+14006E16M16,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank bottom side wall x2,High
+14006E16M16,Tank,4,Base channels (+ support),1,8,yes,Base channel outer long side x2 + Base channel outer short side x2 + Base channel support x4,High
+14006E16M16,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14006E16M16,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14006E16M16,Tank,9,Clamping angles / HV angle,1,7,yes,Clamping angle x2 + HV angle support short side x1 + Monoblock clamping support x4,High
+14006E16M16,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug HV Side x1 + Tank stiffener with lifting lug assembly x3,High / Medium (inferred)
+14006E16M16,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x2 + Tank side fin pocket cover x2,High
+14006E16M16,Tank,14,Pipe connection cover / pipe,1,2,yes,Connection Pipe Assembly Lg=165 x1 + Pipe connection cover plate x1,High
+14006E16M16,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+14006E16M16,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14006E16M16,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14006E16M16,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14006E16M16,Tank,20,Panel support flat,1,2,yes,Flat support for panel assembly x2,High
+14006E17M17,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14006E17M17,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14006E17M17,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14006E17M17,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14006E17M17,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14006E17M17,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14006E17M17,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14006E17M17,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14006E17M17,Core,1,Pressing beam upper (HV / LV),2,2,,HV Pressing Beam Upper Assembly x1 + LV Pressing Beam Upper Assembly x1,High
+14006E17M17,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower Assembly x2,High
+14006E17M17,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14006E17M17,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Medium
+14006E17M17,Core,6,Supporting rod angles,1,6,yes,Inner Supporting Rod Angle x4 + Outer Supporting Rod Angle Left & Right x2,Low (section from ERP)
+14006E17M17,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Rib x12,High
+14006E17M17,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14006E17M17,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14006E17M17,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14006E17M17,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14006E17M17,Top Cover,9,Turret plate,1,1,,Turret plate Bottom x1,High
+14006E17M17,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank front wall x1,High
+14006E17M17,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall with fin pocket-1 x1 + Tank short side wall with fin pocket-2 x1,High
+14006E17M17,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank bottom side wall x2,High
+14006E17M17,Tank,4,Base channels (+ support),1,8,yes,Base channel outer long side x2 + Base channel outer short side x2 + Base channel support x4,High
+14006E17M17,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14006E17M17,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14006E17M17,Tank,9,Clamping angles / HV angle,1,7,yes,Clamping angle x2 + HV angle support short side x1 + Monoblock clamping support x4,High
+14006E17M17,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug HV Side x1 + Tank stiffener with lifting lug assembly x3,High / Medium (inferred)
+14006E17M17,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x2 + Tank side fin pocket cover x2,High
+14006E17M17,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14006E17M17,Tank,14,Pipe connection cover / pipe,1,2,yes,Connection Pipe Assembly Lg=165 x1 + Pipe connection cover plate x1,High
+14006E17M17,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14006E17M17,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+14006E17M17,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14006E17M17,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14006E17M17,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14006E17M17,Tank,20,Panel support flat,1,2,yes,Flat support for panel assembly x2,High
+14006E19M17,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14006E19M17,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14006E19M17,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14006E19M17,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14006E19M17,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14006E19M17,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14006E19M17,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14006E19M17,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14006E19M17,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper Assembly x1 + LV Pressing Beam Upper Assembly x1,High
+14006E19M17,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower Assembly x2,High
+14006E19M17,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14006E19M17,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Medium
+14006E19M17,Core,6,Supporting rod angles,1,6,yes,Inner Supporting Rod Angle x4 + Outer Supporting Rod Angle Left & Right x2,Low (section from ERP)
+14006E19M17,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Rib x12,High
+14006E19M17,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14006E19M17,Top Cover,1,Top plate,1,1,,Top plate x1,High
+14006E19M17,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14006E19M17,Top Cover,8,Marking / caution supports,1,2,yes,Marking support Plate x2,High
+14006E19M17,Top Cover,9,Turret plate,1,1,,Turret plate Bottom x1,High
+14006E19M17,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank front wall x1,High
+14006E19M17,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall with fin pocket-1 x1 + Tank short side wall with fin pocket-2 x1,High
+14006E19M17,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank bottom side wall x2,High
+14006E19M17,Tank,4,Base channels (+ support),1,8,yes,Base channel outer long side x2 + Base channel outer short side x2 + Base channel support x4,High
+14006E19M17,Tank,6,Frame angles long side,1,2,yes,Tank frame angle long side x2,High
+14006E19M17,Tank,7,Frame angles short side,1,2,yes,Tank frame angle short side x2,High
+14006E19M17,Tank,9,Clamping angles / HV angle,1,7,yes,Clamping angle x2 + HV angle support short side x1 + Monoblock clamping support x4,High
+14006E19M17,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug HV Side x1 + Tank stiffener with lifting lug assembly x3,High / Medium (inferred)
+14006E19M17,Tank,11,Fin pocket covers,1,4,yes,Tank side fin pocket cover x2 + Tank side fin pocket cover x2,High
+14006E19M17,Tank,14,Pipe connection cover / pipe,1,2,yes,Connection Pipe Assembly Lg=165 x1 + Pipe connection cover plate x1,High
+14006E19M17,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+14006E19M17,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+14006E19M17,Tank,17,Caution / marking support,1,5,yes,Caution support Plate x1 + Marking support Plate x4,High
+14006E19M17,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+14006E19M17,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate for monoblock x1,High
+14006E19M17,Tank,20,Panel support flat,1,2,yes,Flat support for panel assembly x2,High
+14007E14M13,Cable Box,1,Main body / main sheet,1,1,,Main Sheet Cable Box x1,High
+14007E14M13,Cable Box,2,Front cover,1,1,,Front Cover x1,High
+14007E14M13,Cable Box,3,Back cover / back plate,1,1,,Back cover x1,High
+14007E14M13,Cable Box,4,Top plate / top cover,1,1,,Top plate x1,High
+14007E14M13,Cable Box,7,Gland plates,1,2,yes,Gland Plate 2 x1 + Gland plate 1 x1,High
+14007E14M13,Cable Box,8,Gland plate support,1,2,yes,Gland plate support x2,High
+14007E14M13,Cable Box,10,Lifting hook / lug,1,1,,Lifting Hook x1,High
+14007E14M13,Cable Box,11,Wooden support / iron sheet,1,2,yes,Iron Sheet x1 + Wooden cable clamp Support x1,High
+14007E14M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+14007E14M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+14007E14M13,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+14007E14M13,Core,4,Core clamp bridge,1,1,,Core Clamp Bridge x1,High
+14007E14M13,Core,5,Base foot,1,2,yes,Base Foot x2,High
+14007E14M13,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+14007E14M13,Core,8,Tapchanger / lead support,1,2,yes,Tapchanger Support x2,High
+14007E14M13,Top Cover,1,Top plate,1,1,,Top plate Welded x1,High
+14007E14M13,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+14007E14M13,Top Cover,4,Stiffeners,1,1,,Stiffener 1 x1,High
+14007E14M13,Top Cover,5,Upper supporting plate / angle,1,2,yes,Supporting Angle x2,High
+14007E14M13,Top Cover,8,Marking / caution supports,1,2,yes,Marking & Caustion Plate Support x2,Medium (inferred)
+14007E14M13,Top Cover,9,Turret plate,1,1,,Turret Plate x1,High
+14007E14M13,Tank,4,Base channels (+ support),1,8,yes,Base channel short side x2 + Base channel support x4 + Support Channel long side x2,High
+14007E14M13,Tank,9,Clamping angles / HV angle,1,3,yes,Clamping angle x2 + HV angle support short side x1,High
+14007E14M13,Tank,10,Lifting lugs (+ stiffener),1,2,yes,Tank Lifting Lug HV Side x1 + Tank Lifting Lug USS x1,High / Medium (inferred)
+14007E14M13,Tank,11,Fin pocket covers,1,2,yes,Tank side fin pocket cover x2,High
+14007E14M13,Tank,12,Fin pocket side walls,1,1,,Tank Fin pocket wall x1,High
+14007E14M13,Tank,13,Drain valve cover + wall,1,2,yes,Drain Valve Cover x1 + Drain Valve Cover Side wall x1,High
+14007E14M13,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+14007E14M13,Tank,17,Caution / marking support,1,4,yes,Marking & Caustion Plate Support x4,Medium (inferred)
+14007E14M13,Tank,18,Earthing lug strip,1,1,,Earthing lug strip (cut) x1,High
+40014E14M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40014E14M13,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High / Medium
+40014E14M13,Top Cover,8,Marking / caution supports,1,8,yes,Support for serial no. x1 + Terminal marking plate support x7,High
+40014E14M13,Top Cover,10,Bushing plate,1,1,,Bushing plate x1,High
+40014E14M13,Tank,3,Tank base / base plate,1,3,yes,Tank Base x1 + Tank Base Side Plate Left x1 + Tank Base Side Plate Right x1,High
+40014E14M13,Tank,5,Skid C-type base + stiffener,1,12,yes,Skid Side Cover Mirrored Part x2 + Skid Side Cover for Iraq x2 + Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+40014E14M13,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+40014E14M13,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,High
+40014E14M13,Tank,11,Fin pocket covers,1,8,yes,Short End Fill Cover x8,High
+40014E14M13,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+40014E14M13,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+40014E14M13,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+40014E14M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+40014E15M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Medium
+40014E15M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Medium
+40014E15M14,Core,3,Pressing beam stiffeners,1,28,yes,Lower Pressing Beam Stiffener x10 + Tapchanger Support Stiffener x2 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High / High (name+qty on drawing)
+40014E15M14,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+40014E15M14,Core,5,Base foot,1,2,yes,Base Foot x2,Low (size from similar model)
+40014E15M14,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+40014E15M14,Core,8,Tapchanger / lead support,1,15,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2 + Turret Support Angle x4,High / High (name+qty on drawing) / Low (section from ERP)
+40014E15M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40014E15M14,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High / Medium
+40014E15M14,Top Cover,8,Marking / caution supports,1,8,yes,Support for serial no. x1 + Terminal marking plate support x7,High
+40014E15M14,Top Cover,10,Bushing plate,1,1,,Bushing plate x1,High
+40014E15M14,Tank,3,Tank base / base plate,1,3,yes,Tank Base x1 + Tank Base Side Plate Left x1 + Tank Base Side Plate Right x1,High
+40014E15M14,Tank,5,Skid C-type base + stiffener,1,12,yes,Skid Side Cover Mirrored Part x2 + Skid Side Cover for Iraq x2 + Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+40014E15M14,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+40014E15M14,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,High
+40014E15M14,Tank,11,Fin pocket covers,1,8,yes,Short End Fill Cover x8,High
+40014E15M14,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+40014E15M14,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+40014E15M14,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+40014E15M14,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+40015E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+40015E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+40015E11M11,Core,3,Pressing beam stiffeners,1,2,yes,Lifting lug x2,High
+40015E11M11,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+40015E11M11,Core,5,Base foot,1,2,yes,Base foot x2,High
+40015E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40015E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+40015E11M11,Top Cover,4,Stiffeners,1,3,yes,Stiffener 1 x1 + Stiffener 2 x2,High
+40015E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non magnetic plate(1KV-1800A) x1,High
+40015E11M11,Top Cover,8,Marking / caution supports,1,8,yes,Support for serial no. x1 + Terminal marking plate support x7,High
+40015E11M11,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall-1 x1 + Tank short side wall-2 x1,High
+40015E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+40015E11M11,Tank,4,Base channels (+ support),1,8,yes,Tank base channel Bottom support x2 + Tank base channel assembly x2 + stiffener for base channel closer x4,High
+40015E11M11,Tank,6,Frame angles long side,1,2,yes,Tank frame long side x2,High
+40015E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side x2,High
+40015E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting lug x4,High
+40015E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+40015E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin Pocket x4,High
+40015E11M11,Tank,14,Pipe connection cover / pipe,1,1,,"Connection pipe Ass. R3/4""(Pipe Lg=100) x1",High
+40015E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+40015E11M11,Tank,16,Logo plate support,1,1,,Atc & Iraq logo plate support x1,High
+40015E11M11,Tank,18,Earthing lug strip,1,4,yes,Earthing lug strip (cut) x2 + Earthing strip x2,High
+40016E12M12,Core,1,Pressing beam upper (HV / LV),1,2,yes,LV/HV Pressing Beam Upper x2,"Medium (qty = standard, verify)"
+40016E12M12,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Low (size from similar model)
+40016E12M12,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High (name+qty on drawing)
+40016E12M12,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Low (size from similar model)
+40016E12M12,Core,5,Base foot,1,2,yes,Base Foot x2,Low (size from similar model)
+40016E12M12,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40016E12M12,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High
+40016E12M12,Top Cover,4,Stiffeners,1,1,,Stiffener 1 x1,High
+40016E12M12,Top Cover,8,Marking / caution supports,1,8,yes,Support for serial no. x1 + Terminal marking plate support x7,High
+40016E12M12,Top Cover,10,Bushing plate,1,1,,Bushing plate x1,High
+40016E12M12,Top Cover,12,Pipes & monoblock frame,1,1,,Fillter Pipe 390041 x1,High
+40016E12M12,Tank,3,Tank base / base plate,1,1,,Tank Base x1,High
+40016E12M12,Tank,5,Skid C-type base + stiffener,1,12,yes,Skid Side Cover Mirrored Part x2 + Skid Side Cover for Iraq x2 + Tank Skid C-Type Base x2 + Tank Skid C-Type Stiffner x6,High
+40016E12M12,Tank,8,Curbs (long / short),1,4,yes,Long Side Curb x2 + Short Side Curb x2,High
+40016E12M12,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,High
+40016E12M12,Tank,11,Fin pocket covers,1,8,yes,Short End Fill Cover x8,High
+40016E12M12,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,Medium
+40016E12M12,Tank,15,Rating plate support,1,1,,Rating Plate Bracket x1,High
+40016E12M12,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+40016E12M12,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
+40018E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+40018E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+40018E11M11,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4 + Upper HV/LV Pressing Beam Stiffener 2 x12,High (name+qty on drawing)
+40018E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+40018E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+40018E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+40018E11M11,Core,7,Supporting rod angle ribs,1,6,yes,Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+40018E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+40018E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40018E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting Lug x2,High
+40018E11M11,Top Cover,4,Stiffeners,1,2,yes,Lug Stiffener x2,High
+40018E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non Magnetic plate x1,High
+40018E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support 1 x1 + Tapchanger Support2 x1 + Tapchanger Support3 x1,High
+40018E11M11,Top Cover,8,Marking / caution supports,1,10,yes,Support for serial no. x1 + Terminal marking plate support x9,High
+40018E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+40018E11M11,Tank,4,Base channels (+ support),1,14,yes,Bottom Support x4 + Stiffener for Base Channel x8 + Tank base channel x2,High
+40018E11M11,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+40018E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+40018E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+40018E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover-1 x4 + Fin pocket cover-2 x4,High
+40018E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall-1 x2 + Fin pocket side wall-2 x2,High
+40018E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+40018E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+40018E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
+40019E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+40019E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+40019E11M11,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4 + Upper HV/LV Pressing Beam Stiffener 2 x12,High
+40019E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+40019E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+40019E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+40019E11M11,Core,7,Supporting rod angle ribs,1,6,yes,Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+40019E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+40019E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40019E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting Lug x2,High
+40019E11M11,Top Cover,4,Stiffeners,1,2,yes,Lug Stiffener x2,High
+40019E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non Magnetic plate x1,High
+40019E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support 1 x1 + Tapchanger Support2 x1 + Tapchanger Support3 x1,High
+40019E11M11,Top Cover,8,Marking / caution supports,1,9,yes,Terminal marking plate support x9,High
+40019E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+40019E11M11,Tank,4,Base channels (+ support),1,10,yes,Stiffener for Base Channel x8 + Tank base channel x2,High
+40019E11M11,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+40019E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+40019E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+40019E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover-1 x4 + Fin pocket cover-2 x4,High
+40019E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall-1 x2 + Fin pocket side wall-2 x2,High
+40019E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+40019E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+40019E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+40020E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+40020E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+40020E11M11,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4 + Upper HV/LV Pressing Beam Stiffener 2 x12,High
+40020E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+40020E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+40020E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+40020E11M11,Core,7,Supporting rod angle ribs,1,6,yes,Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+40020E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+40020E11M11,Core,10,Busbar clamping piece,1,3,yes,Busbar Clamping Piece x3,High
+40020E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40020E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting Lug x2,High
+40020E11M11,Top Cover,4,Stiffeners,1,2,yes,Lug Stiffener x2,High
+40020E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non Magnetic plate x1,High
+40020E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support 1 x1 + Tapchanger Support2 x1 + Tapchanger Support3 x1,High
+40020E11M11,Top Cover,8,Marking / caution supports,1,10,yes,Support for serial no. x1 + Terminal marking plate support x9,High
+40020E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+40020E11M11,Tank,4,Base channels (+ support),1,10,yes,Stiffener for Base Channel x8 + Tank base channel x2,High
+40020E11M11,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+40020E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+40020E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+40020E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover-1 x4 + Fin pocket cover-2 x4,High
+40020E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall-1 x2 + Fin pocket side wall-2 x2,High
+40020E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+40020E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+40020E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+40021E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+40021E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+40021E11M11,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+40021E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,Medium
+40021E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+40021E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+40021E11M11,Top Cover,4,Stiffeners,1,4,yes,Lug Stiffener x2 + Stiffener x2,High
+40021E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non magnetic plate x1,High
+40021E11M11,Top Cover,8,Marking / caution supports,1,8,yes,Support for serial no. x1 + Terminal marking plate support 390005 x7,High
+40021E11M11,Top Cover,12,Pipes & monoblock frame,1,1,,Fillter pipe assembly 390041 x1,High
+40021E11M11,Tank,3,Tank base / base plate,1,3,yes,Tank base x1 + Tank lower short side wall x2,High
+40021E11M11,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+40021E11M11,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+40021E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+40021E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin Filler Plate x8,High
+40021E11M11,Tank,13,Drain valve cover + wall,1,1,,Drain Pipe Lg=30mm) x1,High
+40021E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+40021E11M11,Tank,16,Logo plate support,1,1,,Atc & Iraq logo plate support x1,High
+40021E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44001E15M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,High
+44001E15M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+44001E15M11,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44001E15M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44001E15M11,Core,6,Supporting rod angles,1,4,yes,Upper Supporting Rod Angle x4,High
+44001E15M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44001E15M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44001E15M11,Top Cover,4,Stiffeners,1,2,yes,Lifting Stiffener x2,High
+44001E15M11,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44001E15M11,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall Sheet x1,High
+44001E15M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44001E15M11,Tank,4,Base channels (+ support),1,2,yes,Tank Base channel x2,High
+44001E15M11,Tank,6,Frame angles long side,1,2,yes,Frame Angle for long side x2,High
+44001E15M11,Tank,7,Frame angles short side,1,2,yes,Frame Angle for short side x2,High
+44001E15M11,Tank,14,Pipe connection cover / pipe,1,1,,Connection Pipe (Lg=70mm) x1,High
+44001E15M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44001E15M11,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44001E15M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44002E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Low (size from similar model)
+44002E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+44002E11M11,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44002E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44002E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High / Medium
+44002E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44002E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44002E11M11,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44002E11M11,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44002E11M11,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44002E11M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44002E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44002E11M11,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44002E11M11,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44002E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44002E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44002E11M11,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44002E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44002E14M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Low (size from similar model)
+44002E14M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+44002E14M13,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44002E14M13,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44002E14M13,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44002E14M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44002E14M13,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44002E14M13,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44002E14M13,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44002E14M13,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44002E14M13,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44002E14M13,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44002E14M13,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44002E14M13,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44002E14M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44002E14M13,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44002E14M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44002E17M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44002E17M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44002E17M14,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44002E17M14,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44002E17M14,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44002E17M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44002E17M14,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44002E17M14,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44002E17M14,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44002E17M14,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44002E17M14,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44002E17M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44002E17M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44002E17M14,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44002E17M14,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44002E17M14,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44002E17M14,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44002E18M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44002E18M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44002E18M14,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44002E18M14,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44002E18M14,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44002E18M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44002E18M14,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44002E18M14,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44002E18M14,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44002E18M14,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44002E18M14,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44002E18M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44002E18M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44002E18M14,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44002E18M14,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44002E18M14,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44002E18M14,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44003E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44003E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44003E11M11,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44003E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44003E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High / Medium
+44003E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44003E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44003E11M11,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44003E11M11,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44003E11M11,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44003E11M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44003E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44003E11M11,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44003E11M11,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44003E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44003E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44003E11M11,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44003E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44003E12M12,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44003E12M12,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44003E12M12,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44003E12M12,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44003E12M12,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High / Medium
+44003E12M12,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44003E12M12,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44003E12M12,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44003E12M12,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44003E12M12,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44003E12M12,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44003E12M12,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44003E12M12,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44003E12M12,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44003E12M12,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44003E12M12,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44003E12M12,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44003E12M12,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44003E19M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44003E19M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44003E19M13,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44003E19M13,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44003E19M13,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High / Medium
+44003E19M13,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44003E19M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44003E19M13,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44003E19M13,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44003E19M13,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall x1 + Tank short side wall 2 x1,High
+44003E19M13,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+44003E19M13,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44003E19M13,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+44003E19M13,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+44003E19M13,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug Tank x4,High
+44003E19M13,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+44003E19M13,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall x4,High
+44003E19M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44003E19M13,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44003E19M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44003E19M14,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+44003E19M14,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+44003E19M14,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44003E19M14,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44003E19M14,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High / Medium
+44003E19M14,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44003E19M14,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44003E19M14,Top Cover,4,Stiffeners,1,2,yes,Lifting stiffener x2,High
+44003E19M14,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44003E19M14,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank side wall (1) x1 + Tank side wall (2) x1,High
+44003E19M14,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44003E19M14,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44003E19M14,Tank,6,Frame angles long side,1,2,yes,Frame angle for long side x2,High
+44003E19M14,Tank,7,Frame angles short side,1,2,yes,Frame angle for short side x2,High
+44003E19M14,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44003E19M14,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,High
+44003E19M14,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44003E19M14,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44003E19M14,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44004E13M12,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+44004E13M12,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+44004E13M12,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44004E13M12,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+44004E13M12,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44004E13M12,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+44004E13M12,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High / High (name+qty on drawing)
+44004E13M12,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+44004E13M12,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44004E13M12,Top Cover,4,Stiffeners,1,4,yes,Lug Stiffener x2 + Stiffener x2,High
+44004E13M12,Top Cover,6,Non-magnetic plate,1,1,,Non Magnetic plate x1,High
+44004E13M12,Top Cover,12,Pipes & monoblock frame,1,1,,"Filter pipe assembly R3/4"" x1",High
+44004E13M12,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall x1 + Tank short side wall 2 x1,High
+44004E13M12,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+44004E13M12,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44004E13M12,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+44004E13M12,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+44004E13M12,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug Tank x4,High
+44004E13M12,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+44004E13M12,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall x4,High
+44004E13M12,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44004E13M12,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44004E13M12,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44005E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+44005E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+44005E11M11,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+44005E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+44005E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44005E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High
+44005E11M11,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High / High (name+qty on drawing)
+44005E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Medium
+44005E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44005E11M11,Top Cover,2,Lifting lug,1,4,yes,Lifting lug x4,High
+44005E11M11,Top Cover,6,Non-magnetic plate,1,1,,Non Magnetic plate x1,High
+44005E11M11,Top Cover,12,Pipes & monoblock frame,1,1,,Filter pipe assembly x1,High
+44005E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+44005E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank base channel x2,High
+44005E11M11,Tank,6,Frame angles long side,1,2,yes,Tank frame long side 1 x2,High
+44005E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+44005E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+44005E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+44005E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall x4,High
+44005E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44005E11M11,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44005E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+44008E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,High
+44008E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+44008E11M11,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+44008E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+44008E11M11,Core,6,Supporting rod angles,1,4,yes,Upper Supporting Rod Angle x4,High
+44008E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+44008E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+44008E11M11,Top Cover,4,Stiffeners,1,2,yes,Lifting Stiffener x2,High
+44008E11M11,Top Cover,5,Upper supporting plate / angle,1,2,yes,Upper supporting plate x2,High
+44008E11M11,Tank,1,Tank walls (HV / LV / front / back),1,1,,Tank Wall Sheet x1,High
+44008E11M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+44008E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank Base channel x2,High
+44008E11M11,Tank,6,Frame angles long side,1,2,yes,Frame Angle for long side x2,High
+44008E11M11,Tank,7,Frame angles short side,1,2,yes,Frame Angle for short side x2,High
+44008E11M11,Tank,14,Pipe connection cover / pipe,1,1,,Connection Pipe (Lg=70mm) x1,High
+44008E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+44008E11M11,Tank,16,Logo plate support,1,1,,Atc & Libya logo plate support x1,High
+44008E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+60025E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+60025E11M11,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+60025E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+60025E11M11,Core,5,Base foot,1,2,yes,Base boot x2,High
+60025E11M11,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+60026E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+60026E11M11,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+60026E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+60026E11M11,Core,5,Base foot,1,2,yes,Base boot x2,High
+60026E11M11,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+60027E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+60027E11M11,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+60027E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+60027E11M11,Core,5,Base foot,1,2,yes,Base boot x2,High
+60027E11M11,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+64024E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+64024E11M11,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+64024E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+64024E11M11,Core,5,Base foot,1,2,yes,Base boot x2,High
+64024E11M11,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+64024E12M12,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+64024E12M12,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+64024E12M12,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+64024E12M12,Core,5,Base foot,1,2,yes,Base boot x2,High
+64024E12M12,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+64025E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV/LV-pressing beam upper assembly x2,High
+64025E11M11,Core,3,Pressing beam stiffeners,1,18,yes,(A) Pressing Beam Stiffener x18,High (name+qty on drawing)
+64025E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+64025E11M11,Core,5,Base foot,1,2,yes,Base boot x2,High
+64025E11M11,Core,9,Connection bridge support,1,4,yes,HV-connection bridge support x2 + LV-connection bridge support x2,High
+71005E14M16,Cable Box,1,Main body / main sheet,1,2,yes,Main body x1 + Main body x1,High
+71005E14M16,Cable Box,2,Front cover,1,2,yes,Front cover x1 + Front cover x1,High
+71005E14M16,Cable Box,6,Bottom back / bottom plate,1,2,yes,Bottom back x1 + Bottom back x1,High
+71005E14M16,Cable Box,7,Gland plates,1,2,yes,"Gland plate (Aluminium) x1 + Gland plate (Aluminium, undrilled) x1",High / Medium
+71005E14M16,Cable Box,9,Welding part (bracket),1,12,yes,Welding part (bracket) x6 + Welding part (bracket) x6,High
+71005E14M16,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+71005E14M16,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+71005E14M16,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4 + Upper HV/LV Pressing Beam Stiffener 2 x12,High
+71005E14M16,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+71005E14M16,Core,5,Base foot,1,2,yes,Base Foot x2,High
+71005E14M16,Top Cover,1,Top plate,1,1,,Top plate x1,High
+71005E14M16,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+71005E14M16,Top Cover,12,Pipes & monoblock frame,1,1,,"Connection pipe Ass. (R1"") for PRD x1",High
+71005E14M16,Tank,1,Tank walls (HV / LV / front / back),1,4,yes,Tank side wall x2 + Tank wall Back x1 + Tank wall Front x1,High
+71005E14M16,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+71005E14M16,Tank,4,Base channels (+ support),1,2,yes,Tank Base Channel x2,High
+71005E14M16,Tank,6,Frame angles long side,1,2,yes,Frame Angle for long side x2,High
+71005E14M16,Tank,7,Frame angles short side,1,2,yes,Frame Angle for short side x2,High
+71005E14M16,Tank,9,Clamping angles / HV angle,1,4,yes,Clamping angle x4,High
+71005E14M16,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+71005E14M16,Tank,11,Fin pocket covers,1,8,yes,Fin Pocket Cover x8,High
+71005E14M16,Tank,12,Fin pocket side walls,1,16,yes,Fin Pocket Stiffener x16,High
+71005E14M16,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+71005E14M16,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+71005E14M16,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+71005E14M16,Tank,19,Bushing / non-mag / SS plate,1,1,,Non Magnetic plate x1,High
+71039E11M11,Cable Box,1,Main body / main sheet,1,2,yes,Main body x1 + Main body x1,High
+71039E11M11,Cable Box,2,Front cover,1,2,yes,Front cover x1 + Front cover x1,High
+71039E11M11,Cable Box,6,Bottom back / bottom plate,1,2,yes,Bottom back x1 + Bottom back x1,High
+71039E11M11,Cable Box,7,Gland plates,1,2,yes,"Gland plate (Aluminium) x1 + Gland plate (Aluminium, undrilled) x1",High / Medium
+71039E11M11,Cable Box,9,Welding part (bracket),1,12,yes,Welding part (bracket) x6 + Welding part (bracket) x6,High
+71039E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing Beam Upper x1 + LV Pressing Beam Upper x1,Low (size from similar model)
+71039E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,High
+71039E11M11,Core,3,Pressing beam stiffeners,1,10,yes,Lower Pressing Beam Stiffener x6 + Upper HV/LV Pressing Beam Stiffener x4,High
+71039E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+71039E11M11,Core,6,Supporting rod angles,1,4,yes,Upper Supporting Rod Angle x4,High
+71039E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High
+71039E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+71039E11M11,Top Cover,2,Lifting lug,1,1,,Lifting lug x1,High
+71039E11M11,Tank,1,Tank walls (HV / LV / front / back),1,2,yes,Tank wall Back x1 + Tank wall Front x1,High
+71039E11M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+71039E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank Base Channel x2,High
+71039E11M11,Tank,6,Frame angles long side,1,2,yes,Frame Angle for long side x2,High
+71039E11M11,Tank,7,Frame angles short side,1,2,yes,Frame Angle for short side x2,High
+71039E11M11,Tank,9,Clamping angles / HV angle,1,2,yes,Clamping angle x2,High
+71039E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+71039E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin Pocket Cover x8,High
+71039E11M11,Tank,12,Fin pocket side walls,1,8,yes,Fin Pocket Stiffener x8,High
+71039E11M11,Tank,14,Pipe connection cover / pipe,1,1,,Connection Pipe Assembly (Pipe Lg=100) x1,High
+71039E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+71039E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+71039E11M11,Tank,18,Earthing lug strip,1,4,yes,Earthing Terminal x2 + Earthing lug strip (cut) x2,High
+71049E11M11,Cable Box,1,Main body / main sheet,1,3,yes,Main body x1 + Main body x1 + Main body x1,High
+71049E11M11,Cable Box,2,Front cover,1,3,yes,Front cover x1 + Front cover x1 + Front cover x1,High
+71049E11M11,Cable Box,6,Bottom back / bottom plate,1,3,yes,Bottom back x1 + Bottom back x1 + Bottom back x1,High
+71049E11M11,Cable Box,7,Gland plates,1,3,yes,"Gland plate (Aluminium) x1 + Gland plate (Aluminium, undrilled) x1 + Gland plate (Aluminium, undrilled) x1",High
+71049E11M11,Cable Box,9,Welding part (bracket),1,18,yes,Welding part (bracket) x6 + Welding part (bracket) x6 + Welding part (bracket) x6,High
+71049E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+71049E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+71049E11M11,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High
+71049E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+71049E11M11,Core,5,Base foot,1,2,yes,Base Foot x2,High
+71049E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+71049E11M11,Core,7,Supporting rod angle ribs,1,18,yes,Inner/Outer Supporting Rod Angle Rib x12 + Tapchanger Support & Outer Rod Angle Rib x6,High / High (name+qty on drawing)
+71049E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+71049E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+71049E11M11,Top Cover,2,Lifting lug,1,2,yes,Lifting lug x2,High
+71049E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support 1 x1 + Tapchanger Support2 x1 + Tapchanger Support3 x1,High
+71049E11M11,Top Cover,11,Inspection cover / window,1,1,,Inspection Cover x1,High
+71049E11M11,Top Cover,12,Pipes & monoblock frame,1,1,,PRV Pipe x1,High
+71049E11M11,Tank,1,Tank walls (HV / LV / front / back),1,4,yes,Tank side wall x2 + Tank wall Back x1 + Tank wall Front x1,High
+71049E11M11,Tank,3,Tank base / base plate,1,1,,Tank base x1,High
+71049E11M11,Tank,4,Base channels (+ support),1,2,yes,Tank Base Channel x2,High
+71049E11M11,Tank,6,Frame angles long side,1,2,yes,Frame Angle for long side x2,High
+71049E11M11,Tank,7,Frame angles short side,1,2,yes,Frame Angle for short side x2,High
+71049E11M11,Tank,9,Clamping angles / HV angle,1,4,yes,Clamping angle x4,High
+71049E11M11,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Lifting lug x4,High
+71049E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin Pocket Cover x8,High
+71049E11M11,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+71049E11M11,Tank,16,Logo plate support,1,1,,Logo Plate Support x1,High
+71049E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,High
+71049E11M11,Tank,19,Bushing / non-mag / SS plate,1,1,,S.S plate x1,High
+77023E13M13,Core,1,Pressing beam upper (HV / LV),1,2,yes,LV/HV Pressing Beam Upper x2,"Medium (qty = standard, verify)"
+77023E13M13,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV Pressing Beam Lower x2,Low (size from similar model)
+77023E13M13,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x12 + Upper Pressing Beam Stiffener x4,High (name+qty on drawing)
+77023E13M13,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,Low (size from similar model)
+77023E13M13,Core,5,Base foot,1,2,yes,Base Foot x2,Low (size from similar model)
+77023E13M13,Top Cover,1,Top plate,1,1,,Top plate x1,High
+77023E13M13,Top Cover,3,Lifting lug internal / core lifting,1,4,yes,Core Lifting Support x2 + Lifting Lug Internal x2,High
+77023E13M13,Top Cover,4,Stiffeners,1,1,,Stiffener 1 x1,High
+77023E13M13,Top Cover,10,Bushing plate,1,1,,Bushing plate x1,High
+77023E13M13,Tank,10,Lifting lugs (+ stiffener),1,4,yes,Tank Lifting Lug x4,Medium (inferred)
+77023E13M13,Tank,14,Pipe connection cover / pipe,1,1,,Pipe connection cover plate x1,Medium
+77023E13M13,Tank,15,Rating plate support,1,1,,Rating plate support x1,High
+77023E13M13,Tank,16,Logo plate support,1,1,,Logo Plate Bracket x1,High
+77023E13M13,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
+78012E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+78012E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+78012E11M11,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High (name+qty on drawing)
+78012E11M11,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+78012E11M11,Core,5,Base foot,1,2,yes,Base foot x2,High
+78012E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,High
+78012E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High (name+qty on drawing)
+78012E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+78012E11M11,Top Cover,2,Lifting lug,1,4,yes,Lifting lug x4,High
+78012E11M11,Top Cover,6,Non-magnetic plate,1,1,,(1KV_4500A) Non magnetic plate x1,High
+78012E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support3 x1 + Tapchanger support-1 x1 + Tapchanger support-2 x1,High
+78012E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+78012E11M11,Tank,4,Base channels (+ support),1,12,yes,Base Support channel Outer-1 End Peice x4 + Tank base channel x2 + Tank base support channel inner-1 x2 + Tank base support channel outer-2 x4,High
+78012E11M11,Tank,6,Frame angles long side,1,6,yes,Tank corner angle x4 + Tank frame long side x2,High
+78012E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side x2,High
+78012E11M11,Tank,10,Lifting lugs (+ stiffener),1,12,yes,Tank rib x8 + Tank rib with lug x4,High
+78012E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+78012E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall x4,High
+78012E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+78012E11M11,Tank,18,Earthing lug strip,1,3,yes,Earthing Terminal x2 + Earthing lug strip (cut) x1,High
+78014E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV pressing beam upper x1 + LV pressing beam upper x1,High
+78014E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam lower x2,High
+78014E11M11,Core,3,Pressing beam stiffeners,1,14,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4,High (name+qty on drawing)
+78014E11M11,Core,4,Core clamp bridge,1,2,yes,Core clamp bridge x2,High
+78014E11M11,Core,5,Base foot,1,2,yes,Base foot x2,High
+78014E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+78014E11M11,Core,7,Supporting rod angle ribs,1,12,yes,Inner/Outer Supporting Rod Angle Rib x12,High (name+qty on drawing)
+78014E11M11,Core,10,Busbar clamping piece,1,3,yes,Busbar clamping piece x3,Low (size from similar model)
+78014E11M11,Top Cover,1,Top plate,1,1,,Top plate x1,High
+78014E11M11,Top Cover,2,Lifting lug,1,4,yes,Lifting lug x4,High
+78014E11M11,Top Cover,4,Stiffeners,1,3,yes,Stiffener-1 x1 + Stiffener-2 x2,High
+78014E11M11,Top Cover,6,Non-magnetic plate,1,1,,(1KV_4500A) Non magnetic plate x1,High
+78014E11M11,Top Cover,7,Tapchanger supports,1,3,yes,Tapchanger Support3 x1 + Tapchanger support-1 x1 + Tapchanger support-2 x1,High
+78014E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+78014E11M11,Tank,4,Base channels (+ support),1,14,yes,Bottom stiffener x2 + Tank base Support channel Outer-1 End Peice x4 + Tank base channel x2 + Tank base support channel inner-1 x2 + Tank base support channel outer-2 x4,High
+78014E11M11,Tank,6,Frame angles long side,1,6,yes,Tank corner angle x4 + Tank frame long side x2,High
+78014E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side x2,High
+78014E11M11,Tank,10,Lifting lugs (+ stiffener),1,12,yes,Tank rib x8 + Tank rib with lug x4,High
+78014E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover x8,High
+78014E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall x4,High
+78014E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+78014E11M11,Tank,18,Earthing lug strip,1,3,yes,Earthing Terminal x2 + Earthing lug strip (cut) x1,High / Medium
+78020E11M11,Cable Box,2,Front cover,1,7,yes,Front cover x2 + Side inspection cover plate x2 + Top cover plate x1 + Top cover plate x1 + Top inspection cover plate x1,Medium
+78020E11M11,Cable Box,3,Back cover / back plate,1,2,yes,Back side wall x2,Medium
+78020E11M11,Cable Box,4,Top plate / top cover,1,2,yes,Box top cover x2,Medium
+78020E11M11,Cable Box,5,Side plates / walls,1,8,yes,Side Wall 1 x1 + Side wall 1 x1 + Side Wall 1 x1 + Side wall 1 x1 + Side wall 2 x1 + Side wall 2 x1 + Side walls x2,Medium
+78020E11M11,Cable Box,6,Bottom back / bottom plate,1,12,yes,Bottom plate x2 + Cable box bottom support x1 + Cable box bottom support x1 + Front cover bottom support angle x2 + Lower mounting x6,Medium
+78020E11M11,Cable Box,7,Gland plates,1,2,yes,Gland plate x1 + Gland plate x1,Medium
+78020E11M11,Cable Box,10,Lifting hook / lug,1,4,yes,Lifting lug x4,Medium
+78020E11M11,Cable Box,11,Wooden support / iron sheet,1,2,yes,Wooden support angle x2,Medium
+78020E11M11,Core,1,Pressing beam upper (HV / LV),1,2,yes,HV Pressing beam upper x1 + LV Pressing beam upper x1,High
+78020E11M11,Core,2,Pressing beam lower (HV / LV),1,2,yes,HV/LV pressing beam Lower x2,High
+78020E11M11,Core,3,Pressing beam stiffeners,1,26,yes,Lower Pressing Beam Stiffener x10 + Upper HV/LV Pressing Beam Stiffener x4 + Upper HV/LV Pressing Beam Stiffener 2 x12,High (name+qty on drawing)
+78020E11M11,Core,4,Core clamp bridge,1,2,yes,Core Clamp Bridge x2,High
+78020E11M11,Core,5,Base foot,1,3,yes,Base Foot x3,High
+78020E11M11,Core,6,Supporting rod angles,1,8,yes,Inner Supporting Rod Angle x4 + Outer Supporting rod Angle x4,Low (section from ERP)
+78020E11M11,Core,7,Supporting rod angle ribs,1,6,yes,Tapchanger Support & Outer Rod Angle Rib x6,High (name+qty on drawing)
+78020E11M11,Core,8,Tapchanger / lead support,1,11,yes,Tapchanger Lead Support x3 + Tapchanger Lead Support Angle x6 + Tapchanger Support x2,High (name+qty on drawing) / Low (section from ERP)
+78020E11M11,Core,10,Busbar clamping piece,1,3,yes,Busbar Clamping Piece x3,High
+78020E11M11,Top Cover,1,Top plate,1,1,,Top plate Welded x1,High
+78020E11M11,Top Cover,2,Lifting lug,1,4,yes,Lifting lug x4,High
+78020E11M11,Top Cover,4,Stiffeners,1,5,yes,Lifting Stiffener x2 + Stiffener 1 x2 + Stiffener 2 x1,High
+78020E11M11,Top Cover,6,Non-magnetic plate,1,1,,S.S plate for monoblock x1,High
+78020E11M11,Top Cover,12,Pipes & monoblock frame,1,1,,PRV Pipe x1,High
+78020E11M11,Tank,2,Short side walls (fin pocket),1,2,yes,Tank short side wall 1 x1 + Tank short side wall 2 x1,High
+78020E11M11,Tank,3,Tank base / base plate,1,1,,Tank base plate x1,High
+78020E11M11,Tank,4,Base channels (+ support),1,17,yes,Stiffener for Base Channel x8 + Tank base Support channel inner-1 x2 + Tank base channel x7,High
+78020E11M11,Tank,6,Frame angles long side,1,6,yes,Tank Corner Angle x4 + Tank frame long side 1 x2,High
+78020E11M11,Tank,7,Frame angles short side,1,2,yes,Tank frame short side 1 x2,High
+78020E11M11,Tank,10,Lifting lugs (+ stiffener),1,39,yes,Tank rib with lug x39,High
+78020E11M11,Tank,11,Fin pocket covers,1,8,yes,Fin pocket cover-1 x4 + Fin pocket cover-2 x4,High
+78020E11M11,Tank,12,Fin pocket side walls,1,4,yes,Fin pocket side wall-1 x2 + Fin pocket side wall-2 x2,High
+78020E11M11,Tank,16,Logo plate support,1,1,,Logo plate support x1,High
+78020E11M11,Tank,18,Earthing lug strip,1,2,yes,Earthing lug strip (cut) x2,Medium
