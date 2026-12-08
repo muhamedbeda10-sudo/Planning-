@@ -290,6 +290,13 @@ def view(w, r, dsheet, n_rows, key0, cols, fmts, nkey, txtcols=('K',), mocol='E'
     if r > r0: w.conditional_formatting.add(f'A{r0}:{CL(NC)}{r - 1}', FormulaRule(formula=[f'AND($A{r0}<>"",MOD($A{r0},2)=0)'], fill=ZEBRA))
     return r0, r
 TABS = nesting.add_to_workbook(wb, BL, os.path.join(OUTDIR, 'nest_img'), DL, dict(B=B, N=N, RED=RED, LINK=LINKF, TOT=TOT, WARN=WARN, hdr=hdr, put=put2, widths=widths), CUTS, RM, EARLY)
+try:        # Beda 08-12: one cut-ready DXF per layout beside the drawings (nest_dxf.py); a failure here never stops the plan
+    import nest_dxf
+    nest_dxf.write_all(BL, os.path.join(OUTDIR, 'nest_dxf'), nesting.outlines(), DL)
+except Exception as _e:
+    import traceback; traceback.print_exc()
+    os.makedirs(os.path.join(OUTDIR, 'nest_dxf'), exist_ok=True)
+    open(os.path.join(OUTDIR, 'nest_dxf', 'ERROR.txt'), 'w', encoding='utf-8').write(f'DXF export failed: {type(_e).__name__}: {_e}\n')
 for d in DAYS:
     w = dsheets[d]; head(w, f'{DL[d]}')
     w['A2'].font = Font(name=F, bold=True, size=13, color='1F3864')

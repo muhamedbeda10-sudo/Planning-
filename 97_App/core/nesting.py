@@ -1,5 +1,5 @@
 """Nesting view. Reads the nesting outputs a plan build wrote (nest_blocks.csv, nest_placements.csv, pull_ahead.csv,
-remnants.csv, nest_img/*.png). Nothing is nested or recalculated here: figures are the build's own, only summed.
+remnants.csv, nest_img/*.png, nest_dxf/index.csv + its DXF / ZIP files). Nothing is nested or recalculated here: figures are the build's own, only summed.
 
 Where the outputs are (PLAN_OUT of the build):
   - 99_Scripts/tx/plan_build/run_all.py: PLAN_OUT = the plan folder itself (beside Cutting_Plan_W48_TX_<ver>.xlsx)
@@ -180,6 +180,14 @@ def _build(root, xlsx, cands):
         warnings.append('drawings of ' + ', '.join(dmap[d] for d in sorted(clash, key=nest_days.index)) +
                         ' were overwritten by a later day with the same file prefix (build naming): not shown')
     img_dir = os.path.join(out_dir, 'nest_img')
+    # cut-ready DXF per layout (nest_dxf.py, Beda 08-12): nest_dxf/index.csv -> file + pieces on the red CHECK layer
+    dxf_dir = os.path.join(out_dir, 'nest_dxf')
+    dxf = {(r['block'], _i(r.get('layout'))): r for r in _read(os.path.join(dxf_dir, 'index.csv'))}
+    day_zip = {}
+    for r in dxf.values():
+        day_zip.setdefault(r['day'], r.get('day_zip') or '')
+    if os.path.exists(os.path.join(dxf_dir, 'ERROR.txt')):
+        warnings.append(open(os.path.join(dxf_dir, 'ERROR.txt'), encoding='utf-8', errors='replace').read().strip()[:300])
 
     lay = {}
     for r in PL:
@@ -209,6 +217,11 @@ def _build(root, xlsx, cands):
         for L in lays:
             p = os.path.join(img_dir, f'{d[:3]}_N{int(m.group(1)):02d}_L{L["layout"]:02d}.png') if m else None
             L['image'] = rel(p) if p and d not in clash and os.path.exists(p) else None
+            x = dxf.get((tab, L['layout']))
+            f = os.path.join(dxf_dir, x['file']) if x else None
+            L['dxf'] = rel(f) if f and os.path.exists(f) else None
+            L['dxf_check'] = _i(x.get('check_pieces')) if x else 0
+            L['dxf_check_text'] = (x.get('check') or '') if x else ''
         drawn = _i(r.get('drawing_sheets')); util = _f(r.get('drawing_util_pct'))
         rm = rem.get(tab, dict(remnant_sheets=0, offcuts=0, offcut_m2=0.0))
         by_day.setdefault(d, []).append(dict(
@@ -245,7 +258,9 @@ def _build(root, xlsx, cands):
                       material=p['material'], thk_mm=_f(p['thk_mm']), sheet=p['sheet'], model=p['model'], mo=p.get('mo', ''),
                       assy=p['assy'], part=p['part'], pieces=_i(p['pieces']), sheets=_f(p['sheets']))
                  for p in PU if p['to_day'] == d]
-        days.append(dict(day=dmap[d], nest_day=d, summary=summ(bl), pulls_in=pulls, images_overwritten=d in clash, blocks=bl))
+        z = next((os.path.join(dxf_dir, day_zip[k]) for k in (dmap[d], d) if day_zip.get(k)), None)
+        days.append(dict(day=dmap[d], nest_day=d, summary=summ(bl), pulls_in=pulls, images_overwritten=d in clash, blocks=bl,
+                         dxf_zip=rel(z) if z and os.path.exists(z) else None))
     allb = [b for x in days for b in x['blocks']]
     total = summ(allb)
     total['pull_pieces'] = sum(_i(p.get('pieces')) for p in PU)
@@ -254,5 +269,7 @@ def _build(root, xlsx, cands):
         b.pop('_area'); b.pop('_parts_area')
     files = {n: rel(os.path.join(out_dir, n)) for n in ('nest_blocks.csv', 'nest_placements.csv', 'pull_ahead.csv', 'remnants.csv')
              if os.path.exists(os.path.join(out_dir, n))}
+    if os.path.exists(os.path.join(dxf_dir, 'ALL_DXF.zip')):
+        files['ALL_DXF.zip'] = rel(os.path.join(dxf_dir, 'ALL_DXF.zip'))
     return dict(base, available=True, source=rel(out_dir), files=files, engine=info['engine'], mode=info['mode'],
                 true_shapes=true_shapes, days=days, total=total, warnings=warnings)

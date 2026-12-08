@@ -54,7 +54,8 @@ export interface Plan {
 }
 
 // ---------------------------------------------------------------- nesting
-export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null }
+/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer. */
+export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;
@@ -71,7 +72,7 @@ export interface NestPull {
   from_day: string; machine: string; material: string; thk_mm: number; sheet: string; model: string; mo: string;
   assy: string; part: string; pieces: number; sheets: number;
 }
-export interface NestDay { day: string; nest_day: string; summary: NestSummary; pulls_in: NestPull[]; images_overwritten: boolean; blocks: NestBlock[] }
+export interface NestDay { day: string; nest_day: string; summary: NestSummary; pulls_in: NestPull[]; images_overwritten: boolean; blocks: NestBlock[]; dxf_zip?: string | null }
 export type Nesting =
   | { available: false; reason: string; plan?: string; engine?: string | null }
   | {
