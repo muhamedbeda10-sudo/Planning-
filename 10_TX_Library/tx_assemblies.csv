@@ -196,9 +196,9 @@ model_id,erp_fb_code,design_code,assy_code,assembly,set_group,plan_group,qty_per
 14005E15M13,FB-068-00003D11,068-00003D11,068,Link Busbar,other,,1.0,Link busbar (2500A Monoblock)_Copper Busbar Tinned
 14005E15M13,FB-052-00007S11,052-00007S11,052,MB Mono/Link Box,MB,TN,1.0,LV Link Box (2500A Monoblock)_SM
 14005E18M15,FB-052-00007D15,052-00007D15,052,MB Mono/Link Box,MB,TN,1.0,LV Link Box (2500A Monoblock)
-14005E18M15,FB-052-00007D14,052-00007D14,052,MB Mono/Link Box,MB,TN,1.0,LV Link Box (2500A Monoblock)_Split Type
+14005E18M15,FB-052-00007D14,052-00007D14,052,MB Mono/Link Box,MB,TN,1.0,"LV Link Box (2500A Monoblock)_Split Type [dropped: not on GA, GA item 9 = 052-00007D15 only; D157]"
 14005E18M15,FB-068-00003D11,068-00003D11,068,Link Busbar,other,,1.0,Link busbar (2500A Monoblock)_Copper Busbar Tinned
-14005E18M15,FB-052-00007S14,052-00007S14,052,MB Mono/Link Box,MB,TN,1.0,LV Link Box (2500A Monoblock)_Split Type_SM
+14005E18M15,FB-052-00007S14,052-00007S14,052,MB Mono/Link Box,MB,TN,1.0,"LV Link Box (2500A Monoblock)_Split Type_SM [dropped: not on GA, GA item 9 = 052-00007D15 only; D157]"
 14005E18M15,FB-068-00003D11,068-00003D11,068,Link Busbar,other,,1.0,Link busbar (2500A Monoblock)_Copper Busbar Tinned
 14005E18M15,FB-052-00007S15,052-00007S15,052,MB Mono/Link Box,MB,TN,1.0,LV Link Box (2500A Monoblock)_SM
 14005E18M15,FB-024-00013D11,024-00013D11,024,CB Cable Box,CB,CB,1.0,Cable Box 13800/400-231(USS)-std
@@ -493,8 +493,8 @@ model_id,erp_fb_code,design_code,assy_code,assembly,set_group,plan_group,qty_per
 71049E11M11,FB-032-00006D11,032-00006D11,032,Pipe Connection,TN,TN,1.0,"Connection Pipe Assembly (R1""), custom_L"
 71049E11M11,FB-051-71049E11M11,051-71049E11M11,051,TC Top Cover,TC,TC,1.0,TC_XMR_IEC_PAD
 71049E11M11,FB-032-00007D11,032-00007D11,032,Pipe Connection,TN,TN,1.0,"Connection Pipe Assembly (R1"") for PRV with DMCR"
-71049E11M11,FB-024-00003D12,024-00003D12,024,CB Cable Box,CB,CB,1.0,"36kV,630A, HV CB for 13.8 kV, Without gland holes"
-71049E11M11,FB-024-00003S12,024-00003S12,024,CB Cable Box,CB,CB,1.0,"36kV,630A, HV CB for 13.8 kV, Without gland holes_SM"
+71049E11M11,FB-024-00003D12,024-00003D12,024,CB Cable Box,CB,CB,1.0,"36kV,630A, HV CB for 13.8 kV, Without gland holes [dropped: not on GA, Beda 08-12 12:39; D157]"
+71049E11M11,FB-024-00003S12,024-00003S12,024,CB Cable Box,CB,CB,1.0,"36kV,630A, HV CB for 13.8 kV, Without gland holes_SM [dropped: not on GA, Beda 08-12 12:39; D157]"
 77019E12M12,FB-136-77019E12M12,136-77019E12M12,136,Accessories (CC-ACC),other,,1.0,CC-
 77019E12M12,FB-058-77019E12M12,058-77019E12M12,058,CF Core Frame,CF,CF,1.0,
 77019E12M12,FB-135-77019E12M12,135-77019E12M12,135,135,other,,3.0,
