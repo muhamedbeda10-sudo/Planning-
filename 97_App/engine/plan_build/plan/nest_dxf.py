@@ -12,6 +12,7 @@
 #   * Lead-in, kerf compensation and cut order are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
 import csv, io, math, os, re, zipfile
+from collections import Counter
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
@@ -39,6 +40,12 @@ def _poly(o):
     return p if p.geom_type == 'Polygon' and p.area > 0 else None
 
 
+def _shape(o, f, s=1.0):
+    """drawing outline o mapped by f (point list -> point list) -> (Polygon, circles [(x, y, r * s)])."""
+    g = Polygon(f(o['outer']), [f(h) for h in (o.get('holes') or []) if len(h) > 2]).buffer(0)
+    return g, [(*f([(cx, cy)])[0], float(r) * s) for cx, cy, r in (o.get('circles') or [])]
+
+
 def _size_ok(o, L, W):
     """the drawing's bbox is the plan size L x W (either way round) within SIZE_TOL_MM."""
     bw, bh = (float(v) for v in o['bbox'])
@@ -47,10 +54,9 @@ def _size_ok(o, L, W):
 
 
 def _angle(g):
-    """direction (deg) of the long side of g's minimum rotated rectangle."""
-    c = list(g.minimum_rotated_rectangle.exterior.coords)
-    e = max(((c[i], c[i + 1]) for i in range(2)), key=lambda s: math.dist(*s))
-    return math.degrees(math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0]))
+    """direction (deg) of the long side of g's minimum rotated rectangle (nest_patterns._frame)."""
+    from nest_patterns import _frame
+    return _frame(g)[0]
 
 
 def _register(P0, G):
@@ -89,9 +95,7 @@ def _placed_shape(p, o):
     if g is not None: return g, []
     if o and len(o.get('outer') or []) > 2:
         import nesting as N
-        f, s = N._xf(o, p.x, p.y, p.w, p.h)
-        g = Polygon(f(o['outer']), [f(h) for h in (o.get('holes') or []) if len(h) > 2]).buffer(0)
-        circ = [(*f([(cx, cy)])[0], r * s) for cx, cy, r in (o.get('circles') or [])]
+        g, circ = _shape(o, *N._xf(o, p.x, p.y, p.w, p.h))
         if g.geom_type == 'Polygon' and g.area > 0: return g, circ
     return box(p.x, p.y, p.x + p.w, p.y + p.h), []
 
@@ -119,26 +123,25 @@ def piece(p, row, O):
         f = _tf(th, dx, dy)
     else:
         f = _xf_rigid(o, p)
-    poly = Polygon(f(o['outer']), [f(h) for h in (o.get('holes') or []) if len(h) > 2]).buffer(0)
-    circ = [(*f([(cx, cy)])[0], float(r)) for cx, cy, r in (o.get('circles') or [])]
+    poly, circ = _shape(o, f)
     return dict(exact=True, reason='', poly=poly, circles=circ)
 
 
-def layout(bk, b, O):
+def layout(bk, b, O, RW=None):
     """the pieces of one layout sheet b -> [(row no, piece dict)] in a fixed order, with the sheet checks applied:
-    an exact piece outside the sheet or overlapping another exact piece becomes CHECK."""
-    RW = bk['rows'].set_index('no')
+    an exact piece outside the sheet or overlapping another piece becomes CHECK. RW = bk['rows'] by 'no' (built once per block)."""
+    if RW is None: RW = bk['rows'].set_index('no')
     out = [(int(p.key), piece(p, RW.loc[p.key], O)) for p in sorted(b.placed, key=lambda q: (int(q.key), round(q.x, 3), round(q.y, 3)))]
     sheet = box(-0.05, -0.05, bk['W'] + 0.05, bk['H'] + 0.05)
-    ex = [i for i, (_, x) in enumerate(out) if x['exact']]
-    for i in ex:
-        if not sheet.contains(out[i][1]['poly']): out[i][1].update(exact=False, reason='drawing outline leaves the sheet')
-    while True:     # an exact piece whose drawing overlaps any other piece (exact, or a CHECK piece as nested) -> CHECK
-        core = [x['poly'].buffer(-OVERLAP_MM, join_style='mitre') for _, x in out]
-        tree = shapely.STRtree(core)
-        bad = {i for i, (_, x) in enumerate(out) if x['exact'] and any(j != i and core[i].intersects(core[j]) for j in tree.query(core[i]))}
-        if not bad: return out
-        for i in bad: out[i][1].update(exact=False, reason='drawing outline overlaps another piece')
+    for _, x in out:
+        if x['exact'] and not sheet.contains(x['poly']): x.update(exact=False, reason='drawing outline leaves the sheet')
+    # an exact piece whose drawing overlaps any other piece (exact, or a CHECK piece as nested) -> CHECK. One pass is
+    # enough: turning a piece to CHECK does not change its shape, so it cannot make or remove another overlap.
+    core = [x['poly'].buffer(-OVERLAP_MM, join_style='mitre') for _, x in out]
+    tree = shapely.STRtree(core)
+    bad = [i for i, (_, x) in enumerate(out) if x['exact'] and any(j != i for j in tree.query(core[i], predicate='intersects'))]
+    for i in bad: out[i][1].update(exact=False, reason='drawing outline overlaps another piece')
+    return out
 
 
 def _ring(msp, coords, layer):
@@ -181,23 +184,22 @@ def write_all(blocks, out_dir, O, day_labels=None):
     out_dir are removed first (a new build replaces the last one). -> index rows (dicts, INDEX_COLS)."""
     day_labels = day_labels or {}
     clear(out_dir)
-    rows, by_day = [], {}           # by_day: day ZIP names in build order
+    rows = []
     for bk in blocks:
         dl = day_labels.get(bk['day'], bk['day']); dz = safe(dl) + '_DXF.zip'
+        RW = bk['rows'].set_index('no')
         for k, (b, n) in enumerate(bk['lay'], 1):
-            pcs = layout(bk, b, O)
+            pcs = layout(bk, b, O, RW)
             chk = [(no, x['reason']) for no, x in pcs if not x['exact']]
             name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk else '') + '.dxf'
             with open(os.path.join(out_dir, name), 'w', encoding='utf-8', newline='\n') as f: f.write(to_dxf(bk, pcs))
-            cnt, RW = {}, bk['rows'].set_index('no')
-            for no, _ in pcs: cnt[no] = cnt.get(no, 0) + 1
+            cnt = Counter(no for no, _ in pcs)
             why = {}
             for no, r in chk: why.setdefault(no, r)
             rows.append(dict(file=name, day=dl, nest_day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
                              sheet=bk['size'], layout=k, repeat=n, pieces=len(pcs), check_pieces=len(chk),
                              parts='; '.join(f"#{no} {RW.at[no, 'model']} {RW.at[no, 'assy']} {RW.at[no, 'part']} x{c}" for no, c in sorted(cnt.items())),
                              check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), day_zip=dz))
-            by_day[dz] = True
     def index(rs):
         s = io.StringIO(); w = csv.DictWriter(s, INDEX_COLS, lineterminator='\n'); w.writeheader(); w.writerows(rs); return s.getvalue()
     with open(os.path.join(out_dir, 'index.csv'), 'w', encoding='utf-8', newline='') as f: f.write(index(rows))
@@ -206,6 +208,6 @@ def write_all(blocks, out_dir, O, day_labels=None):
             for fn in [r['file'] for r in rs]:
                 with open(os.path.join(out_dir, fn), 'rb') as fh: z.writestr(zipfile.ZipInfo(fn, _ZIP_DATE), fh.read(), zipfile.ZIP_DEFLATED)
             z.writestr(zipfile.ZipInfo('index.csv', _ZIP_DATE), index(rs).encode('utf-8'), zipfile.ZIP_DEFLATED)
-    for dz in by_day: zipf(dz, [r for r in rows if r['day_zip'] == dz])
+    for dz in dict.fromkeys(r['day_zip'] for r in rows): zipf(dz, [r for r in rows if r['day_zip'] == dz])
     if rows: zipf('ALL_DXF.zip', rows)
     return rows

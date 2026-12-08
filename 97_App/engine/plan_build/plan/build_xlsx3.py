@@ -290,14 +290,13 @@ def view(w, r, dsheet, n_rows, key0, cols, fmts, nkey, txtcols=('K',), mocol='E'
     if r > r0: w.conditional_formatting.add(f'A{r0}:{CL(NC)}{r - 1}', FormulaRule(formula=[f'AND($A{r0}<>"",MOD($A{r0},2)=0)'], fill=ZEBRA))
     return r0, r
 TABS = nesting.add_to_workbook(wb, BL, os.path.join(OUTDIR, 'nest_img'), DL, dict(B=B, N=N, RED=RED, LINK=LINKF, TOT=TOT, WARN=WARN, hdr=hdr, put=put2, widths=widths), CUTS, RM, EARLY)
+import nest_dxf     # stdlib + shapely only (ezdxf is imported inside to_dxf)
+_dd = os.path.join(OUTDIR, 'nest_dxf')
 try:        # Beda 08-12: one cut-ready DXF per layout beside the drawings (nest_dxf.py); a failure here never stops the plan
-    import nest_dxf
-    nest_dxf.write_all(BL, os.path.join(OUTDIR, 'nest_dxf'), nesting.outlines(), DL)
+    nest_dxf.write_all(BL, _dd, nesting.outlines(), DL)
 except Exception as _e:
     import traceback; traceback.print_exc()
-    _dd = os.path.join(OUTDIR, 'nest_dxf'); os.makedirs(_dd, exist_ok=True)
-    for _f in os.listdir(_dd):          # no program of the last build stays linked next to the error
-        if _f.lower().endswith(('.dxf', '.zip')) or _f == 'index.csv': os.remove(os.path.join(_dd, _f))
+    nest_dxf.clear(_dd)                 # no program of the last build stays linked next to the error
     with open(os.path.join(_dd, 'ERROR.txt'), 'w', encoding='utf-8') as _fh: _fh.write(f'DXF export failed: {type(_e).__name__}: {_e}\n')
 for d in DAYS:
     w = dsheets[d]; head(w, f'{DL[d]}')

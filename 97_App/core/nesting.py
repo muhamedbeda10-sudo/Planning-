@@ -218,11 +218,11 @@ def _build(root, xlsx, cands):
         for L in lays:
             p = os.path.join(img_dir, f'{d[:3]}_N{int(m.group(1)):02d}_L{L["layout"]:02d}.png') if m else None
             L['image'] = rel(p) if p and d not in clash and os.path.exists(p) else None
-            x = dxf.get((tab, L['layout']))
+            x = dxf.get((tab, L['layout'])) or {}
             f = os.path.join(dxf_dir, x['file']) if x else None
             L['dxf'] = rel(f) if f and os.path.exists(f) else None
-            L['dxf_check'] = _i(x.get('check_pieces')) if x else 0
-            L['dxf_check_text'] = (x.get('check') or '') if x else ''
+            L['dxf_check'] = _i(x.get('check_pieces'))
+            L['dxf_check_text'] = x.get('check') or ''
         drawn = _i(r.get('drawing_sheets')); util = _f(r.get('drawing_util_pct'))
         rm = rem.get(tab, dict(remnant_sheets=0, offcuts=0, offcut_m2=0.0))
         by_day.setdefault(d, []).append(dict(
