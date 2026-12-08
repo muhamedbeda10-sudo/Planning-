@@ -143,9 +143,14 @@ class Files(unittest.TestCase):
             rows = X.write_all([bk], d, O, {'10-Dec Thu': '10-Dec Thu'})
             self.assertEqual([r['file'] for r in rows], ['10-Dec_Thu_Bodor_1_MS_3mm_1220x2440_N02_L01_x4.dxf',
                                                          '10-Dec_Thu_Bodor_1_MS_3mm_1220x2440_N02_L02_x1.dxf'])
-            self.assertEqual([(r['pieces'], r['repeat'], r['parts']) for r in rows], [(2, 4, '#1 x2'), (1, 1, '#1 x1')])
+            self.assertEqual([(r['pieces'], r['repeat'], r['parts']) for r in rows], [(2, 4, '#1 M TC plate x2'), (1, 1, '#1 M TC plate x1')])
             self.assertEqual(sorted(os.listdir(d)), sorted([r['file'] for r in rows] + ['index.csv', '10-Dec_Thu_DXF.zip', 'ALL_DXF.zip']))
             with zipfile.ZipFile(os.path.join(d, 'ALL_DXF.zip')) as z: self.assertEqual(len(z.namelist()), 3)
+            bk2 = block([P(1, 3, 3, 320, 120)], [{}]); bk2['day'] = '11-Dec Fri'
+            rows = X.write_all([bk, bk2], d, O)
+            with zipfile.ZipFile(os.path.join(d, '10-Dec_Thu_DXF.zip')) as z:      # a day's ZIP: its own layouts + its own index
+                self.assertEqual(len(z.namelist()), 3); self.assertNotIn('11-Dec', z.read('index.csv').decode())
+            with zipfile.ZipFile(os.path.join(d, 'ALL_DXF.zip')) as z: self.assertEqual(len(z.namelist()), 4)
             e, _ = ents(open(os.path.join(d, rows[0]['file']), encoding='utf-8').read())
             self.assertFalse([x for x in e if x.dxftype() in ('TEXT', 'MTEXT', 'INSERT', 'DIMENSION')])     # nothing a laser could cut as text
             frame = [x for x in e if x.dxf.layer == X.L_SHEET]

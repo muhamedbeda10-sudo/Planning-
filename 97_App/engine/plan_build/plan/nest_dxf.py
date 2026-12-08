@@ -83,7 +83,7 @@ def _xf_rigid(o, p):
     return _tf(0.0, cx, cy)
 
 
-def _placed_shape(p, o, row):
+def _placed_shape(p, o):
     """the shape the nest placed (sheet frame): true shape, else the outline stretched into its rectangle, else the rectangle."""
     g = getattr(p, 'geom', None)
     if g is not None: return g, []
@@ -103,7 +103,7 @@ def piece(p, row, O):
     o = O.get(key) if key else None
     P0 = _poly(o)
     def check(reason):
-        g, circ = _placed_shape(p, o, row)
+        g, circ = _placed_shape(p, o)
         return dict(exact=False, reason=reason, poly=g, circles=circ)
     if P0 is None: return check('no drawing outline: rectangle of the plan size')
     if not key.startswith('geo:'): return check('outline learned from a CypNest program, not the drawing')
@@ -181,7 +181,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
     out_dir are removed first (a new build replaces the last one). -> index rows (dicts, INDEX_COLS)."""
     day_labels = day_labels or {}
     clear(out_dir)
-    rows, by_day = [], {}
+    rows, by_day = [], {}           # by_day: day ZIP names in build order
     for bk in blocks:
         dl = day_labels.get(bk['day'], bk['day']); dz = safe(dl) + '_DXF.zip'
         for k, (b, n) in enumerate(bk['lay'], 1):
@@ -189,22 +189,23 @@ def write_all(blocks, out_dir, O, day_labels=None):
             chk = [(no, x['reason']) for no, x in pcs if not x['exact']]
             name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk else '') + '.dxf'
             with open(os.path.join(out_dir, name), 'w', encoding='utf-8', newline='\n') as f: f.write(to_dxf(bk, pcs))
-            cnt = {}
+            cnt, RW = {}, bk['rows'].set_index('no')
             for no, _ in pcs: cnt[no] = cnt.get(no, 0) + 1
             why = {}
             for no, r in chk: why.setdefault(no, r)
             rows.append(dict(file=name, day=dl, nest_day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
                              sheet=bk['size'], layout=k, repeat=n, pieces=len(pcs), check_pieces=len(chk),
-                             parts='; '.join(f'#{no} x{c}' for no, c in sorted(cnt.items())),
+                             parts='; '.join(f"#{no} {RW.at[no, 'model']} {RW.at[no, 'assy']} {RW.at[no, 'part']} x{c}" for no, c in sorted(cnt.items())),
                              check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), day_zip=dz))
-            by_day.setdefault(dz, []).append(name)
-    with open(os.path.join(out_dir, 'index.csv'), 'w', encoding='utf-8', newline='') as f:
-        w = csv.DictWriter(f, INDEX_COLS, lineterminator='\n'); w.writeheader(); w.writerows(rows)
-    def zipf(name, files):
+            by_day[dz] = True
+    def index(rs):
+        s = io.StringIO(); w = csv.DictWriter(s, INDEX_COLS, lineterminator='\n'); w.writeheader(); w.writerows(rs); return s.getvalue()
+    with open(os.path.join(out_dir, 'index.csv'), 'w', encoding='utf-8', newline='') as f: f.write(index(rows))
+    def zipf(name, rs):            # the layouts of rs + their own index.csv
         with zipfile.ZipFile(os.path.join(out_dir, name), 'w', zipfile.ZIP_DEFLATED) as z:
-            for fn in files + ['index.csv']:
-                zi = zipfile.ZipInfo(fn, _ZIP_DATE); zi.compress_type = zipfile.ZIP_DEFLATED
-                with open(os.path.join(out_dir, fn), 'rb') as fh: z.writestr(zi, fh.read())
-    for dz, files in by_day.items(): zipf(dz, files)
-    if rows: zipf('ALL_DXF.zip', [r['file'] for r in rows])
+            for fn in [r['file'] for r in rs]:
+                with open(os.path.join(out_dir, fn), 'rb') as fh: z.writestr(zipfile.ZipInfo(fn, _ZIP_DATE), fh.read(), zipfile.ZIP_DEFLATED)
+            z.writestr(zipfile.ZipInfo('index.csv', _ZIP_DATE), index(rs).encode('utf-8'), zipfile.ZIP_DEFLATED)
+    for dz in by_day: zipf(dz, [r for r in rows if r['day_zip'] == dz])
+    if rows: zipf('ALL_DXF.zip', rows)
     return rows
