@@ -8,6 +8,13 @@ import { X, type LucideIcon } from "lucide-react";
 // Escape or a click on the dim closes it, the page behind stops scrolling,
 // focus moves into it and back out when it closes, and Tab stays inside.
 
+/** Told on the window when a dialog opens or closes: inside Production-Control's frame the page's bar, drawn up in
+ *  its top bar, is locked while one is open (components/LiftedBar). */
+export const MODAL_EVENT = "planning:modal";
+let dialogs = 0;   // how many are open now (one can open over another)
+export const modalOpen = () => dialogs > 0;
+const countDialog = (by: 1 | -1) => { dialogs += by; window.dispatchEvent(new Event(MODAL_EVENT)); };
+
 export const FOCUSABLE = "a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 export function trapTab(ev: KeyboardEvent, box: HTMLElement | null) {
@@ -41,6 +48,7 @@ export function Modal({ title, sub, icon: Icon, onClose, width = "max-w-2xl", ch
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     box.current?.focus();
+    countDialog(1);
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === "Escape") closeRef.current();
       trapTab(ev, box.current);
@@ -48,6 +56,7 @@ export function Modal({ title, sub, icon: Icon, onClose, width = "max-w-2xl", ch
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
+      countDialog(-1);
       document.body.style.overflow = overflow;
       before?.focus?.();
     };

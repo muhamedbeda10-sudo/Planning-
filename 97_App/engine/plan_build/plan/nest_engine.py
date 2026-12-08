@@ -51,21 +51,35 @@ class Bin:
         return best
 
     def put(self, key, x, y, w, h, rot):
-        new = []
-        for (fx, fy, fw, fh) in self.free:
-            if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy:
-                new.append((fx, fy, fw, fh)); continue
-            if x > fx: new.append((fx, fy, x - fx, fh))
-            if x + w < fx + fw: new.append((x + w, fy, fx + fw - (x + w), fh))
-            if y > fy: new.append((fx, fy, fw, y - fy))
-            if y + h < fy + fh: new.append((fx, y + h, fw, fy + fh - (y + h)))
-        new = [r for r in new if r[2] > 1 and r[3] > 1]
-        keep = []
-        for i, a in enumerate(new):
-            if not any(i != j and a[0] >= b[0] and a[1] >= b[1] and a[0] + a[2] <= b[0] + b[2] and a[1] + a[3] <= b[1] + b[3]
-                       and (a != b or i > j) for j, b in enumerate(new)):
-                keep.append(a)
-        self.free = keep
+        """Take the piece's rectangle out of the free rectangles (MaxRects split) and drop every free rectangle that lies
+        inside another one (of two equal ones the first stays). D181: only pairs with a NEW rectangle are compared. The free
+        list has no such pair when it comes in (it starts as one rectangle and only this method changes it) and the
+        rectangles the piece does not touch keep their values and order, so a pair of them gives the answer it gave
+        before: the same list as comparing every pair. box = the corners (x0, y0, x1, y1) of `new`, added once."""
+        new, box, fresh = [], [], []             # fresh = positions in `new` of the rectangles split off here
+        xw, yh = x + w, y + h
+        for r in self.free:
+            fx, fy, fw, fh = r; fx1, fy1 = fx + fw, fy + fh
+            if x >= fx1 or xw <= fx or y >= fy1 or yh <= fy:
+                if fw > 1 and fh > 1: new.append(r); box.append((fx, fy, fx1, fy1))
+                continue
+            if fh > 1:
+                if x > fx and x - fx > 1: fresh.append(len(new)); new.append((fx, fy, x - fx, fh)); box.append((fx, fy, fx + (x - fx), fy1))
+                if xw < fx1 and fx1 - xw > 1: fresh.append(len(new)); new.append((xw, fy, fx1 - xw, fh)); box.append((xw, fy, xw + (fx1 - xw), fy1))
+            if fw > 1:
+                if y > fy and y - fy > 1: fresh.append(len(new)); new.append((fx, fy, fw, y - fy)); box.append((fx, fy, fx1, fy + (y - fy)))
+                if yh < fy1 and fy1 - yh > 1: fresh.append(len(new)); new.append((fx, yh, fw, fy1 - yh)); box.append((fx, yh, fx1, yh + (fy1 - yh)))
+        if fresh:
+            dead = [False] * len(new); fs = set(fresh); old = [i for i in range(len(new)) if i not in fs]
+            for i in fresh:
+                a0, a1, a2, a3 = box[i]; a = new[i]
+                for j, (b0, b1, b2, b3) in enumerate(box):         # a new rectangle inside any other
+                    if a0 >= b0 and a1 >= b1 and a2 <= b2 and a3 <= b3 and i != j and (i > j or a != new[j]): dead[i] = True; break
+                for j in old:                                       # an old rectangle inside this new one
+                    b0, b1, b2, b3 = box[j]
+                    if b0 >= a0 and b1 >= a1 and b2 <= a2 and b3 <= a3 and (j > i or new[j] != a): dead[j] = True
+            new = [a for a, d in zip(new, dead) if not d]
+        self.free = new
         self.placed.append(Placed(key, x + self.m, y + self.m, w - GAP, h - GAP, rot))
 
     def used(self):

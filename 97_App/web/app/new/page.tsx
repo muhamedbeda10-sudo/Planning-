@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, History, Loader2, Target, Terminal } from "lucide-react";
+import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, Loader2, Target, Terminal } from "lucide-react";
 import { api, ApiError, type BuildDays, type NestMethod, type PlanMethod, type RunRow, type RunStatus, type Scenario, type Weights } from "@/lib/api";
 import { useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 import { isFriday, modeText, stamp } from "@/lib/format";
@@ -19,6 +19,8 @@ import { BuildDaysPicker, buildDaysValid, NestMethodPicker, PlanMethodPicker } f
 import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
 import { PlanPreview, type PreviewState } from "@/components/planner/PlanPreview";
 import { BacklogCard } from "@/components/planner/BacklogCard";
+import { ManualPlan } from "@/components/planner/ManualPlan";
+import type { Layout } from "@/lib/manual";
 import { WhatIfCard } from "@/components/planner/WhatIfCard";
 import { CapacitySummary } from "@/components/plan/PlanCapacity";
 import { GenerateNesting } from "@/components/plan/PlanExtras";
@@ -34,6 +36,11 @@ export default function NewPlan() {
   const [trackerId, setTrackerId] = useState("");
   const weights: Weights = "balanced";        // D079: the plan method sets the objective (kept for the what-if)
   const [planMethod, setPlanMethod] = useState<PlanMethod>("by_model");
+  // D190: Production Control's "Manual plan" opens this page on the manual method (?method=manual)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address after mount (static page)
+    if (new URLSearchParams(window.location.search).get("method") === "manual") setPlanMethod("manual");
+  }, []);
   const [nestMethod, setNestMethod] = useState<NestMethod>("repeat_fill");
   const [buildDays, setBuildDays] = useState<BuildDays>({ mode: "week" });
   const pickMethods = (p: PlanMethod, n: NestMethod) => { setPlanMethod(p); setNestMethod(n); };
@@ -66,6 +73,9 @@ export default function NewPlan() {
   const fri = isFriday(start);
   const backlog = useApi("backlog", api.backlog);
   const pending = backlog.data?.pending ?? [];
+  // spec #124: connected to Production Control, a plan's actual cuts are read live from its machines there
+  const fromPc = !!useApi("ping", api.ping).data?.connected;
+  const waitFor = fromPc ? "Bring the accepted plan onto the machines in Production Control first" : "Enter the actual cuts of the accepted plan first";
   const problems = [
     !demandId && "Select a demand file",
     demandId && preview.data && !preview.data.ok && "The demand file has errors",
@@ -75,17 +85,26 @@ export default function NewPlan() {
     !buildDaysValid(buildDays) && "Days to build: 1–31",
     !leadValid(leadDays) && "Cutting lead must be 0–30 days",
     !dayUnitsValid(dayUnits) && "Day limit: whole numbers, at least one above zero",
-    pending.length > 0 && "Enter the actual cuts of the accepted plan first",
+    pending.length > 0 && waitFor,
   ].filter(Boolean) as string[];
 
   // Beda 03-12: the inputs build the plan at once, scheduler only (no nesting, fast), shown as a PREVIEW; Generate
   // nesting then builds the same plan with drawings. One build at a time on the server (409 when busy): it waits for a
   // running build, never fires twice for the same inputs, and gives up after 3 refusals. The key holds EVERY input
   // (audit 03-12: a new start date did not rebuild the preview, so preview and nesting could differ).
+  // D190 manual: the editor's session is made for these inputs (a new input = a new session, Beda 04-12 grill q12); the
+  // preview is built only when Beda builds his layout, and it carries the layout
+  const manualBase = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits)
+    ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), scenario: applied }
+    : null;
+  const manualFor = JSON.stringify(manualBase);
+  const [manual, setManual] = useState<{ key: string; layout: Layout } | null>(null);
+  const manualDays = planMethod === "manual" && manual?.key === manualFor ? manual.layout : null;
   const body = { demand_id: demandId, start_date: start, first, weights, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null,
-    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, nest_method: nestMethod, build_days: buildDays };
+    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, nest_method: nestMethod, build_days: buildDays,
+    ...(manualDays ? { manual_days: manualDays } : {}) };
   const autoKey = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits) && weightsValid(weights) && buildDaysValid(buildDays) && !pending.length
-    ? JSON.stringify([body, applied]) : null;
+    && (planMethod !== "manual" || manualDays) ? JSON.stringify([body, applied]) : null;
   const [auto, setAuto] = useState<{ key: string; runId: string | null; error: string | null; tries: number } | null>(null);
   if (autoKey && auto?.key !== autoKey) setAuto({ key: autoKey, runId: null, error: null, tries: 0 });
   const fireRef = useRef<() => void>(() => {});
@@ -147,7 +166,11 @@ export default function NewPlan() {
           The next plan waits for the <b>actual cuts</b> of {pending.map((w, i) => (
             <span key={w.plan_id}>{i ? ", " : ""}{w.excel ? <Link className="underline font-semibold" href={planHref(w.excel, "&tab=actuals")}><Ltr>{w.plan_id}</Ltr></Link> : <Ltr>{w.plan_id}</Ltr>}</span>
           ))}: its open units are this plan&apos;s backlog.
+          {fromPc && <> They come from its machines in Production Control: bring it there first (Machine plan → From Planning).</>}
         </Alert>
+      )}
+      {backlog.data?.live_error && (
+        <Alert tone="warn">The machines&apos; records could not be read just now ({backlog.data.live_error}). The backlog shown is the last one read; a build reads them again and waits if they still cannot be read.</Alert>
       )}
 
       <SectionCard icon={FileSpreadsheet} tone={1} title="1. Demand file" description="Excel with the models, SO and TN / CB / TC / CF quantities, or the weekly plan workbook (WEEK-nn sheet)">
@@ -190,8 +213,15 @@ export default function NewPlan() {
         </div>
       </div>
 
+      {planMethod === "manual" && (
+        <SectionCard icon={Target} tone={2} title="Manual plan" description="You place the units on the days. Hard rules block the build (30 of each assembly per day, TN + TC on one day, every unit once); late and backlog-not-first are warnings">
+          <ManualPlan base={pending.length ? null : manualBase} blocked={simBlocked ?? (pending.length ? waitFor : null)}
+            building={running && !!manualDays} onBuild={(layout) => setManual({ key: manualFor, layout })} />
+        </SectionCard>
+      )}
+
       <div id="what-if" className="scroll-mt-16">
-      <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? "Enter the actual cuts of the accepted plan first" : null)}
+      <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? waitFor : null)}
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>
 
@@ -202,7 +232,7 @@ export default function NewPlan() {
       <SectionCard icon={Boxes} tone={4} title="6. Nesting" description="The same plan again with sheet drawings (same inputs, same backlog, same days). Then open the plan for release, accept and actual cuts.">
         <div className="space-y-3">
           <NestOptions value={nestVals} onChange={setNestVals} disabled={!doneRun?.excel} hide={NEST_HIDE} />
-          <div className="card run-bar p-3 flex flex-wrap items-center gap-3">
+          <div className="run-bar pt-3 border-t flex flex-wrap items-center gap-3">
             {doneRun?.excel ? <GenerateNesting path={doneRun.excel} nestVals={nestVals} nestMethod={nestMethod} label="Generate nesting for this plan" className="btn btn-primary btn-lg" /> : (
               <button type="button" className="btn btn-primary btn-lg" disabled><Boxes size={17} aria-hidden />Generate nesting for this plan</button>
             )}
@@ -224,7 +254,7 @@ export default function NewPlan() {
         ) : <p className="text-sm text-muted">No log yet.</p>}
       </SectionCard>
 
-      <SectionCard icon={History} tone={2} title="Builds" description="All plans built by the app">
+      <SectionCard flat padded={false} title="Builds" description="All plans built by the app">
         {statusErr && !status ? <ErrorState detail={statusErr} onRetry={loadStatus} /> : !status ? <TableSkeleton rows={4} cols={8} /> : (
           <DataGrid cards rows={status.runs} columns={runCols} rowKey={(r) => r.run_id} exportName="runs" maxHeight="420px" emptyTitle="No builds yet" label="Builds"
             toolbarStart={<span className="inline-flex items-center gap-1.5 text-sm text-muted"><Boxes size={14} aria-hidden />{status.runs.length} builds</span>} />

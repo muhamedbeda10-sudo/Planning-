@@ -12,13 +12,16 @@
 #   S4 check   : inside the sheet minus edge, gap kept (gap 0: no overlap > nest_sparrow.OVERLAP_TOL = 0.01 mm2 between
 #                the true outlines incl. holes, D068), every piece placed.
 # Deterministic (D035): fixed seed, Nestbolt --repeatable work budget (a run that hits the wall-clock safety limit
-# is rejected), every sort has a full tie-break. Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
+# NR35 raises NestTimeout, D168: never retried with another budget, never cached), every sort has a full tie-break.
+# Frame: sheet W (long) x H (short), x along W, y-up, origin (0, 0).
 import os, json, math, shutil, subprocess, tempfile, time
 import numpy as np
 import shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity
 import nest_sparrow as NS
+import nest_modes as NM
+from nest_modes import NestTimeout     # D168
 
 def _find_exe():
     """Nestbolt binary: NESTBOLT env, else the copy shipped with the app (97_App/engine/nestbolt), else the old E:\\CL layout
@@ -35,11 +38,23 @@ def _find_exe():
 
 
 EXE = _find_exe()
-TL_X = float(os.environ.get('NB_TL_X', 4))
+
+
+# NR35 (D168, determinism): the wall-clock SAFETY limit of a Nestbolt run = NR22 seconds x this. The search itself is a
+# repeatable work budget (same inputs + seed = same layout); only a run that cannot finish its work inside the safety limit
+# differs, so the limit is far above any normal run (a busy PC once hit 4 x 30 s and got another layout).
+TL_X = float(os.environ.get('NB_TL_X') or NM.rule('nestbolt_time_limit_x', 20.0))
 MAX_COPIES = 10000
-# Pipeline revision, part of the hybrid cache key (nest_sparrow_adapter): a layout cached by an older revision is solved again.
-# 'D068': part-in-hole places with no overlap (nest_sparrow.PLACE_TOL), S4 overlap tolerance 0.01 mm2.
-VERSION = 'D068'
+# Pipeline revision, part of the hybrid cache key (nest_sparrow_adapter._hyb_ver): a layout cached by an older revision is
+# solved again. 'D068': part-in-hole places with no overlap (nest_sparrow.PLACE_TOL), S4 overlap tolerance 0.01 mm2.
+# 'D168': a layout made after a hit of the old 4 x safety limit (another budget) may be cached: solved again once.
+VERSION = 'D168'
+
+
+def timed_out(rep, limit):
+    """D168: the Nestbolt report shows the safety limit was reached (elapsed >= limit, or not repeatable: Nestbolt reports
+    a run as repeatable unless the real-time limit was reached)."""
+    return rep is not None and (rep.get('elapsed_s', 0) >= limit - 0.5 or rep.get('repeatable') is False)
 
 
 class Cfg:
@@ -193,6 +208,7 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
     (placed = dict filled with the pieces placed per key). -> [(entry index, [(key, placed polygon)])] in layout order
     (composites expanded)."""
     seconds = seconds or cfg.seconds
+    limit = max(seconds, cfg.seconds * TL_X)     # D168: one safety limit per call (NR22 x NR35), also for the longer retries
     if sum(parts.values()) > MAX_COPIES: raise RuntimeError('over Nestbolt copy limit')
     os.makedirs(cfg.work, exist_ok=True); d = tempfile.mkdtemp(prefix=tag + '_', dir=cfg.work)
     try:
@@ -222,12 +238,13 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
                    sheets=sh, spacing_mm=cfg.gap, edge_spacing_mm=cfg.edge, mode=mode)
         json.dump(req, open(os.path.join(d, 'request.json'), 'w', newline='\n'))
         r = subprocess.run([EXE, 'nest', '--library', 'library.json', '--request', 'request.json', '--out-dir', 'out',
-                            '--seconds', f'{seconds:g}', '--seed', str(cfg.seed), '--repeatable', '--time-limit', f'{seconds * TL_X:g}'],
+                            '--seconds', f'{seconds:g}', '--seed', str(cfg.seed), '--repeatable', '--time-limit', f'{limit:g}'],
                            cwd=d, capture_output=True, text=True)
-        if r.returncode: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
-        rep = json.load(open(os.path.join(d, 'out', 'report.json'))); m = rep['validation']['metrics']
+        rp = os.path.join(d, 'out', 'report.json'); rep = json.load(open(rp)) if os.path.exists(rp) else None
+        if timed_out(rep, limit): raise NestTimeout(f'Nestbolt hit the safety time limit {limit:g} s (NR35)')   # first (D168)
+        if r.returncode or rep is None: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
+        m = rep['validation']['metrics']
         if not rep.get('repeatable'): raise RuntimeError('not repeatable')
-        if rep.get('elapsed_s', 0) >= seconds * TL_X - 0.5: raise RuntimeError('hit the time limit')
         if not rep['validation']['valid']: raise RuntimeError('not valid')
         if mode == 'all' and m['placed_parts'] != m['requested_parts']: raise RuntimeError('not complete')
         lay = json.load(open(os.path.join(d, 'out', 'layout.json')))
@@ -273,9 +290,16 @@ def check(sheets, W, H, need, gap, edge):
 
 
 # ------------------------------------------------------------------ the pipeline
-def run(qty, types, W, H, cfg, log=print):
-    """qty = {key: pieces}, types = {key: nest_sparrow.PartType}. W x H any order.
-    Returns dict(sheets=[[(key, polygon)]], lb, steps, bad, util)."""
+def holes_first(qty, types, cfg):
+    """The part-in-hole stage of run(): (pieces left, composite types) for the pieces qty. A function of the pieces, shapes,
+    gap and edge only, so hybrid() does it once for its two runs (D182)."""
+    need = {k: int(v) for k, v in qty.items() if v > 0}
+    return NS.part_in_hole(need, types, NS.Cfg(gap=max(cfg.gap, 0.0), edge=cfg.edge))
+
+
+def run(qty, types, W, H, cfg, log=print, pip=None):
+    """qty = {key: pieces}, types = {key: nest_sparrow.PartType}. W x H any order. pip = holes_first() of the same pieces
+    when the caller already has it. Returns dict(sheets=[[(key, polygon)]], lb, steps, bad, util)."""
     W, H = max(W, H), min(W, H); cfg.W, cfg.H = W, H; t0 = time.time(); steps = {}
     types = dict(types); need = {k: int(v) for k, v in qty.items() if v > 0}
     usable = (W - 2 * cfg.edge) * (H - 2 * cfg.edge)
@@ -287,7 +311,7 @@ def run(qty, types, W, H, cfg, log=print):
     lb = max(math.ceil(area / usable - 1e-9), one); steps['lb'] = lb
     rem = dict(need)
     if cfg.pip:
-        rem, extra = NS.part_in_hole(rem, types, NS.Cfg(gap=max(cfg.gap, 0.0), edge=cfg.edge)); types.update(extra)
+        rem, extra = pip or holes_first(need, types, cfg); rem = dict(rem); types.update(extra)
     TYPES.clear(); TYPES.update(types)
     s1 = []
     if cfg.s1:
@@ -331,12 +355,13 @@ def hybrid(qty, types, W, H, cfg, log=print):
     Both runs are deterministic, so the choice is too."""
     import copy
     short = getattr(cfg, 'cut_path', 'off') == 'short'      # D072 cut_path=short: on equal sheets the shorter net cut wins
-    c0 = copy.copy(cfg); c0.s1 = False; a = run(qty, types, W, H, c0, log)
+    pip = holes_first(qty, types, cfg) if cfg.pip else None      # the same for both runs: done once
+    c0 = copy.copy(cfg); c0.s1 = False; a = run(qty, types, W, H, c0, log, pip)
     a['steps'] = {**{f'off_{k}': v for k, v in a['steps'].items()}, 'chosen': 'no S1'}
     if not cfg.s1 or (len(a['sheets']) <= a['lb'] and not a['bad'] and not short): return a
     c1 = copy.copy(cfg); c1.s1 = True
     if short: c1.s1_skip_empty = True
-    try: b = run(qty, types, W, H, c1, log)
+    try: b = run(qty, types, W, H, c1, log, pip)
     except RuntimeError as e: a['steps']['s1_err'] = str(e)[:80]; return a
     st = {**a['steps'], **{f'on_{k}': v for k, v in b['steps'].items()}}
     if not b['bad'] and (a['bad'] or len(b['sheets']) < len(a['sheets'])): b['steps'] = {**st, 'chosen': 'S1'}; return b   # D068: a clean run beats one that fails S4

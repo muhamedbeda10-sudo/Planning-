@@ -23,6 +23,23 @@ def wr(path, data):
         f.write(data)
 
 
+def eol(data):
+    """the line ending of a CSV on this machine (its first line's): git on Windows may give the LF files of the library
+    out with CRLF"""
+    return b'\r\n' if data.split(b'\n', 1)[0].endswith(b'\r') else b'\n'
+
+
+def other_eol(data):
+    """the same rows with the other line ending"""
+    lf = data.replace(b'\r\n', b'\n')
+    return lf if lf != data else lf.replace(b'\n', b'\r\n')
+
+
+def read_only(path):
+    """the file's read-only mark (os.access is always True for root)"""
+    return not os.stat(path).st_mode & 0o222
+
+
 def _registry():
     """Registry (table -> csv_path) from the migrations, on an in-memory database."""
     conn = sqlite3.connect(':memory:'); conn.row_factory = sqlite3.Row
@@ -45,8 +62,11 @@ class DbTest(unittest.TestCase):
             src = os.path.join(REAL_ROOT, *t['csv_path'].split('/'))
             dst = os.path.join(self.root, *t['csv_path'].split('/'))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(src, dst)
-            self.orig[tid] = rd(src)
+            if tid in db.CSV_OWNED:     # the app's own file (git-ignored, absent on a clean checkout): always a fixture
+                wr(dst, (','.join(t['columns']) + '\n' + ''.join(f'RUN{i}' + ',' * (len(t['columns']) - 1) + '\n' for i in (1, 2, 3))).encode())
+            else:
+                shutil.copy2(src, dst)
+            self.orig[tid] = rd(dst)
         self.env = {k: os.environ.get(k) for k in ('ATC_DB_PATH', 'ATC_LIBRARY_ROOT')}
         os.environ['ATC_DB_PATH'] = os.path.join(self.tmp.name, 'atc.db')
         os.environ['ATC_LIBRARY_ROOT'] = self.root
@@ -76,7 +96,7 @@ class DbTest(unittest.TestCase):
 
     def test_migrations(self):
         self.assertEqual(db.migrate(self.conn), [])          # nothing pending on the second run
-        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql'])
+        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql', '0004_app_runs_error.sql', '0005_csv_superseded.sql'])
         # schema.sql = all migrations applied
         def norm(sql):      # same statement, ignoring comments and layout
             sql = re.sub(r'\s+', ' ', re.sub(r'--[^\n]*', '', sql or '')).strip()
@@ -138,7 +158,7 @@ class DbTest(unittest.TestCase):
         self.assertEqual(r['op'], 'insert')
         old, cur, diff = self._changed_lines('machines')
         self.assertEqual(diff, [len(old)])
-        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 12 + b'\n')
+        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 12 + eol(self.orig['machines']))
         db.delete_row(self.conn, 'machines', {'machine_id': 'TEST1'}, 'test')
         self.assertEqual(rd(self.path('machines')), self.orig['machines'])
         self.assertEqual([a['op'] for a in db.audit(self.conn, 'machines', 2)], ['delete', 'insert'])
@@ -146,26 +166,92 @@ class DbTest(unittest.TestCase):
             db.upsert_row(self.conn, 'assemblies', {'model_id': '14005E18M15', 'erp_fb_code': 'FB-068-00003D11'},
                           {'erp_desc': 'x'}, 'test')
 
-    def test_csv_changed_outside_is_not_imported(self):        # D070: database only
-        raw = self.orig['products'].replace(b'\n', b' (outside)\n', 2).replace(b' (outside)\n', b'\n', 1)  # edit line 2
+    def test_csv_changed_by_a_pull_is_taken_in(self):          # D171: the CSV in git is how the library reaches a machine
+        e = eol(self.orig['products'])
+        raw = self.orig['products'].replace(e, b' (pulled)' + e, 2).replace(b' (pulled)' + e, e, 1)     # edit line 2
         wr(self.path('products'), raw)
         r = db.sync_all(self.conn)
-        self.assertEqual(r['imported'], [])
-        self.assertEqual([(c['table'], c['state']) for c in r['conflicts']], [('products', 'outside_edit')])
-        self.assertEqual(rd(self.path('products')), raw)                    # file left for Beda to resolve
-        with self.assertRaises(db.ConflictError):                          # no DB write over an unresolved outside edit
-            db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'x'}, 'test')
-        res = db.resolve_conflict(self.conn, 'products', 'csv', 'test')    # explicit one-time import, audited
-        self.assertEqual(res['updated'], 1)
+        self.assertEqual((r['conflicts'], r['errors']), ([], []))
+        self.assertEqual([(i['table'], i['updated']) for i in r['imported']], [('products', 1)])
+        self.assertEqual(rd(self.path('products')), raw)                    # the file itself is not rewritten
+        self.assertTrue(read_only(self.path('products')))
         a = db.audit(self.conn, 'products', 1)[0]
         self.assertEqual((a['op'], a['source']), ('update', 'csv-import'))
-        db.export_csv(self.conn, 'products', out_path=self.out('products'))
-        self.assertEqual(rd(self.out('products')), raw)
+        self.assertEqual(db.sync_all(self.conn)['imported'], [])            # once: the next start has nothing to do
+        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'x'}, 'test')   # and edits go on
+        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+
+    def test_an_edit_takes_a_pulled_csv_in_first(self):        # no "resolve it first" for a one-sided change
+        for write in (lambda: db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'x'}, 'test'),
+                      lambda: db.insert_row(self.conn, 'products', {'product_id': 'NEW2'}, 'test')):
+            cur = rd(self.path('products'))
+            wr(self.path('products'), cur + b'P%d,pulled row,active,,,\n' % len(cur))
+            write()
+            self.assertIn(b'pulled row', rd(self.path('products')))
+            self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+
+    def test_csv_gone_back_does_not_undo_a_database_edit(self):
+        """review 03-12: the server image restores its CSVs at every redeploy (the database is on a volume), and a git
+        checkout can put an older file over an uncommitted export. That file is OLDER than the database edit, not a pull."""
+        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'edited in the app'}, 'test')
+        edited = rd(self.path('products'))
+        for old in (self.orig['products'], other_eol(self.orig['products'])):
+            wr(self.path('products'), old)
+            r = db.sync_all(self.conn)
+            self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
+            self.assertEqual([(i['table'], i.get('csv_older')) for i in r['exported']], [('products', True)])
+            self.assertEqual(rd(self.path('products')), edited)
+            self.assertEqual([x['notes'] for x in db.get_rows(self.conn, 'products')[1] if x['product_id'] == 'TX'], ['edited in the app'])
+        # a content the database never replaced is still a pull
+        wr(self.path('products'), edited + b'NEW9,pulled,active,,,\n')
+        self.assertEqual([i['table'] for i in db.sync_all(self.conn)['imported']], ['products'])
+
+    def test_status_page_takes_pulled_csvs_in(self):
+        """the Database page asks 'keep database or file' for every changed CSV it sees: a pull is settled before it looks,
+        so only a real two-sided conflict is left to ask about"""
+        wr(self.path('products'), self.orig['products'] + b'NEW8,pulled,active,,,\n')
+        cols, rows = db.get_rows(self.conn, 'machines')
+        db.upsert_row(self.conn, 'machines', {'machine_id': rows[0]['machine_id']}, {cols[1]: 'db side'}, 'test', export=False)
+        wr(self.path('machines'), self.orig['machines'] + b'ZZ9' + b',' * (len(cols) - 1) + b'\n')
+        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'csv_changed')
+        st = {s['table']: s['state'] for s in db.status(self.conn, settle=True)}
+        self.assertEqual((st['products'], st['machines']), ('unchanged', 'conflict'))
+        self.assertIn('NEW8', [x['product_id'] for x in db.get_rows(self.conn, 'products')[1]])
+
+    def test_line_endings_alone_are_not_a_change(self):
+        """laptop 03-12: git on Windows checks the LF library CSVs out with CRLF, and 13 tables showed as edited outside
+        the database. Same rows = in sync, with or without database edits waiting."""
+        other = other_eol(self.orig['products'])
+        self.assertNotEqual(other, self.orig['products'])
+        wr(self.path('products'), other)
+        n = len(db.audit(self.conn, 'products', 1000))
+        r = db.sync_all(self.conn)
+        self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
+        self.assertEqual(len(db.audit(self.conn, 'products', 1000)), n)     # no row changed
+        db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test')                 # exported, then the file
+        wr(self.path('machines'), other_eol(rd(self.path('machines'))))                           # comes back with the other ending
+        db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test', export=False)   # no change: no audit row
+        self.assertEqual(db.table_state(self.conn, 'machines')['state'], 'unchanged')   # what the Database page shows
+        self.assertEqual(rd(self.path('products')), other)
+        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'after'}, 'test')
+        self.assertIn(b'after', rd(self.path('products')))
+
+    def test_seed_database_takes_the_runs_file(self):
+        """the server seed (deploy/seed_atc.db) has no app_runs rows and no sync row, but old audit rows: with a runs file
+        on the machine that was a conflict at every start"""
+        self.conn.execute('DELETE FROM app_runs'); self.conn.execute("DELETE FROM csv_sync WHERE table_name='app_runs'")
+        self.conn.execute("INSERT INTO audit_log (ts, actor, table_name, row_key, op, source) VALUES ('t', 'old', 'app_runs', 'r0', 'insert', 'app')")
+        head = ','.join(db.tables(self.conn)['app_runs']['columns'])
+        wr(self.path('app_runs'), (head + '\nR1' + ',' * head.count(',') + '\n').encode())
+        r = db.sync_all(self.conn)
+        self.assertEqual((r['conflicts'], r['errors']), ([], []))
+        self.assertEqual([x['run_id'] for x in db.get_rows(self.conn, 'app_runs')[1]], ['R1'])
 
     def test_export_is_read_only_and_insert_appends(self):
         db.insert_row(self.conn, 'products', {'product_id': 'NEW1', 'notes': 'appended'}, 'test', 'D070 test')
         p = self.path('products')
-        self.assertFalse(os.access(p, os.W_OK))
+        self.assertTrue(read_only(p))
         self.assertIn(b'NEW1', rd(p).splitlines()[-1])
         self.assertTrue(os.path.exists(db.backup_db('unit_test', self.conn)))
 
@@ -178,7 +264,7 @@ class DbTest(unittest.TestCase):
         a = db.audit(self.conn, 'products', 1)[0]
         self.assertEqual((a['op'], a['source'], a['note']), ('insert', 'csv-import', 'generator: unit test'))
         self.assertEqual(rd(self.path('products')), rd(gen))
-        self.assertFalse(os.access(self.path('products'), os.W_OK))
+        self.assertTrue(read_only(self.path('products')))
         self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
 
     def test_db_changed_is_exported(self):
@@ -213,12 +299,13 @@ class DbTest(unittest.TestCase):
     def test_header_change_is_an_error_not_an_import(self):
         raw = self.orig['products'].replace(b'notes', b'notes,extra', 1)
         wr(self.path('products'), raw)
-        r = db.sync_all(self.conn)                       # D070: an outside edit, never read automatically
-        self.assertEqual([c['table'] for c in r['conflicts']], ['products'])
-        with self.assertRaises(db.FormatError) as e:     # taking the file in on purpose still refuses a changed header
+        r = db.sync_all(self.conn)                       # a file the database cannot hold is reported, never half-read
+        self.assertEqual(([e['table'] for e in r['errors']], r['conflicts'], r['imported']), (['products'], [], []))
+        self.assertIn('columns changed', r['errors'][0]['error'])
+        with self.assertRaises(db.FormatError):
             db.resolve_conflict(self.conn, 'products', 'csv', 'test')
-        self.assertIn('columns changed', str(e.exception))
         self.assertEqual(rd(self.path('products')), raw)
+        self.assertEqual(db.get_rows(self.conn, 'products')[0], self.orig['products'].decode().splitlines()[0].split(','))
 
     def test_typed(self):
         self.assertEqual([db.typed(v) for v in ('12', '1.5', '', '022', 'abc', '-3')], [12, 1.5, None, '022', 'abc', -3])

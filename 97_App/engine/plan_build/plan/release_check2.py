@@ -1,7 +1,11 @@
 # Release checklist (Beda 01-12-2026, README 2b) for the W48 TX plan v2.4 (Excel only, BOM drop-down filter).
 # A plan is sent ONLY if every item passes. "Marked"/estimated rows do NOT pass item 1.
 import clroot as _CLR  # D059 portable paths
-import glob, openpyxl, json, math, re, collections, subprocess, shutil, os, sys
+import glob, openpyxl, json, math, re, collections, subprocess, shutil, os, sys, time
+# seconds per stage of this check -> release_check_times.json beside it (not in the report: the report has no clock in it)
+_TIMES = {}; _T0 = time.time()
+if os.path.exists('release_check_times.json'): os.remove('release_check_times.json')      # never an older run's times
+def _lap(name, last=[_T0]): _TIMES[name] = round(time.time() - last[0], 1); last[0] = time.time()
 import pandas as pd
 import nesting                     # NR18 pull horizon, engine
 XL = sys.argv[1] if len(sys.argv) > 1 else _CLR.CL + '/90_Plans/Cutting_Plan_W48_TX_v2_BOM.xlsx'
@@ -12,6 +16,10 @@ L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = p
 O = json.load(open('other.json')); PR = pd.DataFrame([x for v in O['prof'].values() for x in v]); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
 M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
+# D184 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
+# only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
+# pieces of a later day cut on a day made (pull rows on its sheet), and pieces of a day made that an earlier day cuts (not in the file)
+WEEK_DAYS = list(nesting.week_sched(S))
 res = collections.OrderedDict((k, []) for k in range(1, 14)); info = []
 PULLTAG = ' - pull-ahead from '
 LB = pd.read_pickle('L_base.pkl') if os.path.exists('L_base.pkl') else L.copy()
@@ -128,6 +136,10 @@ V = read_views(wb); E = expected('All')
 PLG = [r for r in rows(wb['Data_Pull'])[1:] if r[0]] if 'Data_Pull' in wb.sheetnames else []
 PO = collections.Counter()
 for r in PLG: PO[(r[1], r[6], r[8], r[9], r[10])] += int(r[11])      # (from day, model, mo, assy, part)
+PLG_IN = [r for r in PLG if r[0] in DAYS]                             # cut on a day made (all rows, unless D184)
+EARLY = [r for r in PLG if r[0] not in DAYS]                          # D184: pieces of a day made, cut on an earlier day not made
+LEDGER = pd.read_pickle('PULLS.pkl') if os.path.exists('PULLS.pkl') else None      # the build's ledger (units_src, item 6)
+if LEDGER is not None and 'units_src' not in LEDGER.columns: LEDGER = None             # a build made before D184: its rows carry units_src
 # ---- 1, 2, 3, 4 on plan rows (all BOMs)
 for d in DAYS:
     for r in V[d]['bodor']:
@@ -197,7 +209,7 @@ def _np_rows(d):
 for k, d in enumerate(DAYS):
     c = collections.Counter()
     for u in S[d]: c[u['assy']] += u['units']
-    tab = nesting.day_units(L, d).groupby('assy').sum()          # D068: a unit whose pieces were all pulled ahead still counts on its day
+    tab = nesting.day_units(L, d, LEDGER).groupby('assy').sum()          # D068: a unit whose pieces were all pulled ahead still counts on its day
     _shown = _np_rows(d); _want = collections.Counter()
     for u in S[d]:
         if (u['model'], u['assy']) not in _HAS6 and str(_ST6.get(u['model'], '')) != 'COMPLETE': _want[(u['model'], u['assy'])] += u['units']
@@ -291,6 +303,11 @@ for d in DAYS:
             base, frm = part.split(PULLTAG); cut[(d, m, mo, a, base)] += r[11]; pin[(d, m, mo, a, base)] += r[11]; keys.add((m, mo, a, base))
         else:
             cut[(d, m, mo, a, part)] += r[11]; keys.add((m, mo, a, part))
+# D184: pieces that leave the days made, per part: out = of a day made, cut on an earlier day not made; in = of a later day not made
+XOUT = collections.Counter(); XIN = collections.Counter()
+for r in EARLY: XOUT[(r[6], r[8], r[9], r[10])] += int(r[11]); keys.add((r[6], r[8], r[9], r[10]))
+for r in PLG_IN:
+    if r[1] not in DAYS: XIN[(r[6], r[8], r[9], r[10])] += int(r[11])
 for (m, mo, a, part) in sorted(keys):
     if (m, mo, a, part) not in QPU: res[9].append(('part not in the base plan', m, mo, a, part)); continue
     tc = td = 0
@@ -299,17 +316,20 @@ for (m, mo, a, part) in sorted(keys):
         diff = cut[(d, m, mo, a, part)] - pin[(d, m, mo, a, part)] + PO.get((d, m, mo, a, part), 0) + CAA.get((d, m, mo, a, part), 0) - dem
         if abs(diff) > 1e-9: res[9].append((d, m, mo, a, part, 'cut', cut[(d, m, mo, a, part)], 'in', pin[(d, m, mo, a, part)], 'out', PO.get((d, m, mo, a, part), 0), 'demand', dem))
         tc += cut[(d, m, mo, a, part)] + CAA.get((d, m, mo, a, part), 0); td += dem
+    tc += XOUT[(m, mo, a, part)] - XIN[(m, mo, a, part)]
     if abs(tc - td) > 1e-9: res[9].append(('week', m, mo, a, part, 'cut', tc, 'demand', td))
 info.append((f'Carried units, pieces cut ahead in an older plan (D076): {sum(CAA.values())} pcs on {len(CAA)} rows', sorted(CAA.items())[:20]))
 # every base-plan part is still cut in the week
-for (m, mo, a, part), qpu in QPU.items():
+for (m, mo, a, part) in sorted(set(zip(*(LB[LB.day.isin(DAYS)][c_] for c_ in ('model', 'mo', 'assy', 'part'))))):      # LB = the whole plan (D184)
     if (m, mo, a, part) not in keys: res[9].append(('base part missing from the plan', m, mo, a, part))
 # ledger = pull rows, and pulls follow D036
 for r in PLG:
     to, frm, mch, mt, t, szz, m, so, mo, a, part, n, shs, pr = r[:14]
-    if not (0 < DAYS.index(frm) - DAYS.index(to) <= (len(DAYS) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
-    if pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
-if sum(int(r[11]) for r in PLG) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG), sum(pin.values())))
+    if frm not in WEEK_DAYS or to not in WEEK_DAYS or not (0 < WEEK_DAYS.index(frm) - WEEK_DAYS.index(to) <= (len(WEEK_DAYS) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
+    if to in DAYS and pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
+if sum(int(r[11]) for r in PLG_IN) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG_IN), sum(pin.values())))
+if WEEK_DAYS != DAYS: info.append((f'Days made {len(DAYS)} of the {len(WEEK_DAYS)} days of their plan (D184): {sum(XIN.values())} pcs of later days not made are cut here; '
+                             f'{sum(XOUT.values())} pcs of these days are cut on an earlier day not made (not in this file)', [tuple(r[:2]) + (r[6], r[10], r[11]) for r in EARLY][:20]))
 for (d, mt, t, szz), g in collections.Counter((r[0], r[3], r[4], r[5]) for r in PLG).items():
     pass
 recv = {}
@@ -318,8 +338,10 @@ for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 # sheets to issue per day must not go up because of pulls (base plan vs this plan)
 _iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
 import nesting
-_bl0, L0, _ = nesting.build(LB, pull=False)      # base plan after the D039 raise (drawn nest), before any pull
-bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+bi = fi = {}
+if PLG:      # nothing pulled: no base plan to compare with (a whole nesting run less: the check's slowest step, laptop 04-12)
+    _bl0, L0, _ = nesting.build(LB, pull=False, days=DAYS)      # base plan after the D039 raise (drawn nest), before any pull
+    bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
 for k, v in fi.items():
     if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
 # nested pieces = planned pieces (every row, every day)
@@ -330,7 +352,7 @@ if os.path.exists(NP):
     for d in DAYS:
         for r in V[d]['bodor']:
             if nested.get((d, r[0]), 0) != r[11]: res[9].append((d, '#', r[0], r[9], 'nested', nested.get((d, r[0]), 0), 'planned', r[11]))
-    info.append((f'Pieces: planned {sum(r[11] for d in DAYS for r in V[d]["bodor"])} = nested {int(sum(nested.values()))}; pulled ahead {sum(int(r[11]) for r in PLG)} pcs', ''))
+    info.append((f'Pieces: planned {sum(r[11] for d in DAYS for r in V[d]["bodor"])} = nested {int(sum(nested.values()))}; pulled ahead {sum(int(r[11]) for r in PLG_IN)} pcs', ''))
 else: res[9].append(('nest_placements.csv missing', NP))
 
 def pair_violation(gap, tol, a, b, ga=None, gb=None):
@@ -356,6 +378,7 @@ NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index
 GAP_, EDGE_ = float(NR['NR01']), float(NR['NR02'])
 if os.environ.get('NEST_EDGE', '').strip(): EDGE_ = float(os.environ['NEST_EDGE'])     # D080 operator method: one edge for all blocks
 EDGE_MIN_ = float(NR['NR23']) if 'NR23' in NR.index else EDGE_            # D061: 1.5 mm only for a block that needs it
+HAIR_ = float(NR['NR40']) if 'NR40' in NR.index else 0.0                  # operator program sheets only (nest_patterns.HAIRLINE_MM)
 OVL_TOL_ = 0.01                                                            # D061 gap 0: touching allowed; D068: overlap <= 0.01 mm2 only (was 0.5)
 NB = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_blocks.csv'
 if os.path.exists(NP) and os.path.exists(NB):
@@ -371,21 +394,29 @@ if os.path.exists(NP) and os.path.exists(NB):
     for (blk, lay), g in P_.groupby(['block', 'layout']):
         SWH = [int(x) for x in g.sheet.iloc[0].split('x')]; Wd, Hd = SWH; E_ = float(BE_.get(blk, EDGE_))
         A = g[['x_mm', 'y_mm', 'w_mm', 'h_mm', 'L_mm', 'W_mm', 'plan_row']].to_numpy()
-        for x, y, w, h, Lp, Wp, no in A:
-            if x < E_ - 0.06 or y < E_ - 0.06 or x + w > Wd - E_ + 0.06 or y + h > Hd - E_ + 0.06: res[11].append((blk, lay, '#', int(no), 'outside the sheet'))
-            if not (abs(max(w, h) - max(Lp, Wp)) <= 0.6 and abs(min(w, h) - min(Lp, Wp)) <= 0.6): res[11].append((blk, lay, '#', int(no), 'placed size', w, h, 'part size', Lp, Wp))
         G_ = None
         if 'geom_wkt' in g.columns and g.geom_wkt.fillna('').astype(str).str.len().gt(0).any():   # true-shape engine: test shapes
             import shapely
             G_ = [shapely.from_wkt(w_) if isinstance(w_, str) and w_ else shapely.box(x_, y_, x_ + ww, y_ + hh)
                   for w_, x_, y_, ww, hh in zip(g.geom_wkt, g.x_mm, g.y_mm, g.w_mm, g.h_mm)]
+        # D164 operator program sheet: a piece cut at the operator's angle is measured turned back (angle_deg), and NR40
+        # lets its pieces enter each other / the edge by that hairline (0 = as every other sheet)
+        t_ = HAIR_ if 'operator_program' in g.columns and g.operator_program.fillna('').astype(str).str.len().gt(0).any() else 0.0
+        ANG_ = pd.to_numeric(g.angle_deg, errors='coerce').to_numpy() if 'angle_deg' in g.columns else [float('nan')] * len(A)
+        for i_, (x, y, w, h, Lp, Wp, no) in enumerate(A):
+            if x < E_ - 0.06 - t_ or y < E_ - 0.06 - t_ or x + w > Wd - E_ + 0.06 + t_ or y + h > Hd - E_ + 0.06 + t_: res[11].append((blk, lay, '#', int(no), 'outside the sheet'))
+            if G_ is not None and ANG_[i_] == ANG_[i_] and ANG_[i_] % 90:
+                from shapely import affinity as _aff
+                bx_ = _aff.rotate(G_[i_], -ANG_[i_], origin='centroid').bounds; w, h = bx_[2] - bx_[0], bx_[3] - bx_[1]
+            if not (abs(max(w, h) - max(Lp, Wp)) <= 0.6 and abs(min(w, h) - min(Lp, Wp)) <= 0.6): res[11].append((blk, lay, '#', int(no), 'placed size', w, h, 'part size', Lp, Wp))
         for i in range(len(A)):
             x, y, w, h = A[i][:4]
             for j in range(i + 1, len(A)):
                 x2, y2, w2, h2 = A[j][:4]
                 # audit 03-12: every pair whose boxes come closer than the gap is tested on its true shapes (the old 0.11 mm
                 # box margin let a 0.08 mm wide, 0.8 mm2 overlap through although the limit is 0.01 mm2)
-                if pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), G_[i] if G_ is not None else None, G_[j] if G_ is not None else None):
+                if pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), G_[i] if G_ is not None else None, G_[j] if G_ is not None else None) and not (
+                        t_ > 0 and G_ is not None and not pair_violation(GAP_, OVL_TOL_, (x, y, w, h), (x2, y2, w2, h2), *(G_[q_].buffer(-t_, join_style='mitre') for q_ in (i, j)))):
                     nov += 1
                     if nov <= 20: res[11].append((blk, lay, 'overlap / gap < %g mm' % GAP_, '#', int(A[i][6]), (x, y), '#', int(A[j][6]), (x2, y2)))
     for b in NBk.itertuples():
@@ -439,8 +470,10 @@ for d in DAYS:
     for r in V[d]['bodor']:
         part = str(r[9]); k = (d, r[5], r[7], r[8], bname(part))
         got[k] += r[11] if PULLTAG not in part else 0
-        if PULLTAG in part: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day
-for (d, m_, mo_, a_, part), n_ in CAA.items(): got[(d, m_, mo_, a_, bname(part))] += n_                 # D076 cut ahead in an older plan
+        if PULLTAG in part and part.split(PULLTAG)[1] in DAYS: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day (D184: a day made)
+for r in EARLY: got[(r[1], r[6], r[8], r[9], bname(r[10]))] += int(r[11])                              # D184: pieces of a day made, cut on an earlier day not made
+for (d, m_, mo_, a_, part), n_ in CAA.items():
+    if d in DAYS: got[(d, m_, mo_, a_, bname(part))] += n_                                              # D076 cut ahead in an older plan
 for k in sorted(set(need) | set(got)):
     if abs(need[k] - got[k]) > 1e-6: res[12].append(('Bodor',) + k + ('BOM', need[k], 'plan', got[k]))
 # profiles / rods: every library part on Hegstar or saw; a raw ERP rod line (kind Rod/Pipe) only when the group has no cut rod parts
@@ -456,10 +489,29 @@ for r in PR.itertuples(): gotp[(r.day, r.model, r.mo, r.assy, str(r.part).strip(
 for k in sorted(set(needp) | set(gotp)):
     if abs(needp[k] - gotp[k]) > 1e-6: res[12].append(('profile',) + k + ('BOM', needp[k], 'plan', gotp[k]))
 info.append((f'BOM completeness: {int(sum(need.values()))} Bodor pcs + {int(sum(needp.values()))} profile pcs in the library cut list for the scheduled units; plan has {int(sum(got.values()))} + {int(sum(gotp.values()))}', ''))
+_lap('checks before the filter test')
+# ---- 8, first part: the workbook once per BOM of the drop-down, recalculated (D059: LibreOffice or MS Excel). LibreOffice
+#      works in its own processes, so it starts here and runs while the nesting is run again below; Excel waits for its turn
+sels = [r[0] for r in rows(wb['Lists'])]
+if sels[0] != 'All' or sorted(sels[1:]) != sorted(L.model.unique()) and not set(L.model.unique()) <= set(sels): res[8].append(('drop-down list', sels))
+tmp = os.path.join(os.getcwd(), 'ftest'); os.makedirs(tmp, exist_ok=True)
+import office
+from concurrent.futures import ThreadPoolExecutor
+files = [(s_, f'{tmp}/sel_{s_}.xlsx') for s_ in sels[1:]]; _sel = [f for _, f in files]
+try:
+    office.copies_with_text(RAW, 'Summary', 'C5', files)      # the file's parts as they are, one cell changed
+except ValueError as e_:          # a workbook written another way: every copy through openpyxl, as before
+    print('filter test copies through openpyxl:', e_)
+    for s_, f in files:
+        w = openpyxl.load_workbook(RAW); w['Summary']['C5'] = s_; w.save(f)
+def _recalc_timed():
+    t_ = time.time(); office.recalc(_sel, tmp + '/out'); _TIMES['recalculation itself'] = round(time.time() - t_, 1)
+_recalc = ThreadPoolExecutor(1).submit(_recalc_timed) if office.backend() == 'soffice' else None
+_lap('copies per BOM')
 # ---- 10 same inputs -> same plan: re-run the nesting + pull-ahead on the base plan and compare fingerprints
 import nesting
 FPJ = json.load(open('fingerprint.json'))
-BL2, L2, P2 = nesting.build(LB, pull=FPJ.get('pull', True))
+BL2, L2, P2 = nesting.build(LB, pull=FPJ.get('pull', True), days=DAYS)
 L2 = L2.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
 BL2 = nesting.number(BL2, L2)
 fp_plan = nesting.fingerprint(L2[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str)); fp_nest = nesting.fingerprint(nesting.placements(BL2))
@@ -467,17 +519,13 @@ BIr = {r[0]: r[1] for r in rows(wb['Build info']) if r[0]} if 'Build info' in wb
 if (fp_plan, fp_nest) != (FPJ['plan'], FPJ['nest']): res[10].append(('re-run gives another plan', fp_plan, FPJ['plan'], fp_nest, FPJ['nest']))
 if BIr.get('Plan fingerprint (all Bodor rows)') != FPJ['plan'] or BIr.get('Nesting fingerprint (all placements)') != FPJ['nest']: res[10].append(('Build info fingerprints != build', BIr))
 info.append((f'Fingerprints: plan {FPJ["plan"]}, nesting {FPJ["nest"]} (re-run identical: {not res[10]})', ''))
+_lap('nesting re-run (item 10)')
 # ---- 8 Excel views = plan data, for All and for every BOM in the drop-down (recalculated in LibreOffice)
 compare(V, 'All', res[8])
-sels = [r[0] for r in rows(wb['Lists'])]
-if sels[0] != 'All' or sorted(sels[1:]) != sorted(L.model.unique()) and not set(L.model.unique()) <= set(sels): res[8].append(('drop-down list', sels))
-tmp = os.path.join(os.getcwd(), 'ftest'); os.makedirs(tmp, exist_ok=True)
-files = []
-for s_ in sels[1:]:
-    w = openpyxl.load_workbook(RAW); w['Summary']['C5'] = s_; f = f'{tmp}/sel_{s_}.xlsx'; w.save(f); files.append((s_, f))
-import office; office.recalc([f for _, f in files], tmp + '/out')   # D059: LibreOffice or MS Excel
+_recalc.result() if _recalc else _recalc_timed()
+_lap('waiting for the recalculation')
 for s_, f in files:
-    wsel = openpyxl.load_workbook(f'{tmp}/out/sel_{s_}.xlsx', data_only=True)
+    wsel = openpyxl.load_workbook(f'{tmp}/out/sel_{s_}.xlsx', data_only=True, read_only=True)      # values only: the sheets as they are read
     Vs = read_views(wsel); compare(Vs, s_, res[8])
     Rs = rows(wsel['Summary']); Us = {r[0]: r for r in rows(wsel['Units Summary']) if r[0] in ('TN', 'CB', 'TC', 'CF', 'SET')}
     for k, d in enumerate(DAYS):
@@ -489,7 +537,9 @@ for s_, f in files:
         t_ = [r for r in Rs if r[0] == 'Total sheets'][0][3 + k]
         if abs((t_ or 0) - round(Vs[d]['itot'][6] or 0, 2)) > 0.011: res[8].append((f'[{s_}]', d, 'summary sheets', t_, Vs[d]['itot'][6]))
     if not str(rows(wsel[DAYS[0]])[3][0]).startswith(f'BOM filter: {s_}'): res[8].append((f'[{s_}]', 'filter label'))
+    wsel.close()
 info.append((f'Filter tested in {office.backend()} for All + {len(files)} BOMs', ''))
+_lap('reading the recalculated copies')
 # ---- 13 print-ready (D050): A4 + fit to width on every visible sheet; day sheets landscape, title rows repeated, a page per machine;
 #      technical sheets hidden; the delivered Excel prints to PDF in LibreOffice
 wbp = openpyxl.load_workbook(XL)
@@ -511,7 +561,9 @@ for ws_ in wbp.worksheets:
         if max(len(r) for r in rows(wb[ws_.title])) > 11 and any(c is not None for r in rows(wb[ws_.title])[5:] for c in r[11:]): res[13].append((ws_.title, 'cells right of column K'))
 pdfd = os.path.join(tmp, 'pdf'); os.makedirs(pdfd, exist_ok=True)
 for f_ in glob.glob(pdfd + '/*.pdf'): os.remove(f_)
+_lap('print checks')
 office.to_pdf(XL, pdfd)
+_lap('PDF')
 pdfs = glob.glob(pdfd + '/*.pdf')
 if not pdfs: res[13].append(('PDF export failed',))
 else:
@@ -529,5 +581,9 @@ for t, x in info:
     print('INFO', t)
     for e in (x if isinstance(x, list) else []): print('     ', e)
 for d in DAYS: print(d, V[d]['itot'][5], 'sheets issued |', len(V[d]['bodor']), 'Bodor rows |', round(sum(r[12] for r in V[d]['bodor']), 2), 'net sheets on rows')
+try:
+    _TIMES.update(total=round(time.time() - _T0, 1), BOMs=len(files), office=office.backend())
+    with open('release_check_times.json', 'w', encoding='utf-8', newline='\n') as f_: json.dump(_TIMES, f_, indent=1)
+except OSError: pass          # the times are a side note: never in the way of the verdict
 print('RELEASE', 'OK' if ok else 'BLOCKED')
 sys.exit(0 if ok else 1)

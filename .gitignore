@@ -14,6 +14,7 @@ __pycache__/
 97_App/data/tracker_inbox/
 97_App/data/sims/
 97_App/data/compares/
+97_App/data/manual/
 97_App/data/day_exports/
 97_App/data/*.log
 97_App/data/*.err

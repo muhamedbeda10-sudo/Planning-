@@ -1,21 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowRight, CalendarDays, Clock, FlaskConical, FolderKanban, History, Layers, Library, Package, Percent, PlusCircle, Shapes, TriangleAlert } from "lucide-react";
-import { api, type RunRow } from "@/lib/api";
+import { ArrowRight, CalendarDays, FolderKanban, Layers, Package, Percent, PlusCircle, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
+import { api, type PlanListItem } from "@/lib/api";
 import { useApi, usePoll } from "@/lib/useApi";
-import { fromEpoch, modeText, num, pct, planLabel, stamp } from "@/lib/format";
+import { bytes, fromEpoch, num, pct, planLabel, releaseTone } from "@/lib/format";
 import { dayStats, planHref, planKpis } from "@/lib/plan";
-import { ReleaseBadge, RunBadge } from "@/components/Badge";
+import { Badge, ReleaseBadge } from "@/components/Badge";
 import { DeleteButton } from "@/components/ConfirmDelete";
 import { ChartCard, Legend, rechartsTip } from "@/components/charts/kit";
 import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/DataTable";
 import { EmptyState, Kpi, KpiStrip, Ltr, PageTitle, SectionCard } from "@/components/primitives";
-import { Ring } from "@/components/ProgressRing";
 
-export default function Dashboard() {
+type Src = "all" | "app" | "other";
+type Rel = "all" | "ok" | "blocked" | "none";
+
+// Plans: the planner's home and its one list of plans (D162: one place per function). The latest plan in
+// figures on top, every plan under it. The builds list lives on New plan, the what-if is its step 5, so neither is
+// repeated here; /plans/ comes here too. D178: no card around cards — the list's two filters (with their counts) are
+// in the page's bar, the latest plan's figures and chart and the list sit on the page itself.
+export default function Plans() {
+  const router = useRouter();
   const plans = useApi("plans", api.plans);
   const latest = plans.data?.[0];
   const plan = useApi(latest ? `plan:${latest.path}` : null, () => api.plan(latest!.path));
@@ -31,6 +39,7 @@ export default function Dashboard() {
     if (wasBusy.current && !busy) reloadPlans();
     wasBusy.current = busy;
   }, [busy, reloadPlans]);
+  // the late units of the latest plan come from the last what-if (not recorded in the plan file)
   const lastSim = useApi("lastsim", async () => {
     const ids = await api.sims();
     return ids.length ? api.simStatus(ids[0]) : null;
@@ -40,49 +49,83 @@ export default function Dashboard() {
   const stats = plan.data ? dayStats(plan.data) : [];
   const n = nest.data && nest.data.available ? nest.data : null;
   const simK = lastSim.data?.result?.base.kpis;
-  const all = plans.data ?? [];
-  const okN = all.filter((p) => /OK/.test(p.check.verdict ?? "")).length;
-  const blockedN = all.filter((p) => p.check.verdict && !/OK/.test(p.check.verdict)).length;
 
-  const runCols: Col<RunRow>[] = [
-    { key: "created_at", label: "Time", render: (r) => <span className="tabnum ltr">{stamp(r.created_at)}</span> },
-    { key: "demand_file", label: "Demand file", render: (r) => <Ltr>{r.demand_file}</Ltr> },
-    { key: "mode", label: "Method", value: (r) => modeText(r) },
-    { key: "nesting", label: "Nesting", value: (r) => (r.nesting === "yes" ? "Yes" : "No") },
-    { key: "status", label: "Status", render: (r) => <RunBadge status={r.status} /> },
-    { key: "release", label: "Release check", render: (r) => (r.release ? <ReleaseBadge verdict={r.release} /> : <span className="cell-dim">—</span>) },
-    { key: "excel", label: "", noFilter: true, render: (r) => (
-      <span className="inline-flex items-center gap-1">
-        {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
-        {r.status !== "running" && <DeleteButton iconOnly what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
-          onDelete={() => api.deleteRun(r.run_id)} onDone={() => { runs.reload(); plans.reload(); }} />}
-      </span>
+  const [src, setSrc] = useState<Src>("all");
+  const [rel, setRel] = useState<Rel>("all");
+  const rows = useMemo(() => (plans.data ?? []).filter((p) => {
+    if (src === "app" && !p.app_run) return false;
+    if (src === "other" && p.app_run) return false;
+    const tone = releaseTone(p.check.verdict);
+    if (rel === "ok" && tone !== "success") return false;
+    if (rel === "blocked" && tone !== "danger") return false;
+    if (rel === "none" && p.check.total) return false;
+    return true;
+  }), [plans.data, src, rel]);
+  const all = plans.data?.length ?? 0;
+  const count = useMemo(() => {
+    const c = { app: 0, ok: 0, blocked: 0, none: 0 };
+    for (const p of plans.data ?? []) {
+      if (p.app_run) c.app++;
+      const tone = releaseTone(p.check.verdict);
+      if (tone === "success") c.ok++; else if (tone === "danger") c.blocked++;
+      if (!p.check.total) c.none++;
+    }
+    return c;
+  }, [plans.data]);
+
+  const cols: Col<PlanListItem>[] = [
+    {
+      key: "name", label: "Plan", start: true, value: (r) => planLabel(r.name),
+      render: (r) => (
+        <div className="flex flex-col items-start py-0.5">
+          <Link href={planHref(r.path)} className="font-semibold text-brand-ink hover:underline" onClick={(e) => e.stopPropagation()}>{planLabel(r.name)}</Link>
+          <span className="text-xs text-muted">{r.folder}</span>
+        </div>
+      ),
+    },
+    { key: "src", label: "Source", value: (r) => (r.app_run ? "app" : "library"), render: (r) => (r.app_run ? <Badge tone="brand" icon={<Sparkles size={11} />}>App</Badge> : <Badge>Library</Badge>) },
+    { key: "release", label: "Release check", value: (r) => r.check.verdict ?? "", render: (r) => <ReleaseBadge verdict={r.check.verdict} passed={r.check.passed} total={r.check.total} /> },
+    { key: "mtime", label: "Last modified", value: (r) => r.mtime, render: (r) => <span className="tabnum">{fromEpoch(r.mtime)}</span> },
+    { key: "size", label: "Size", num: true, value: (r) => r.size, render: (r) => <span className="tabnum text-muted">{bytes(r.size)}</span> },
+    { key: "del", label: "", noFilter: true, value: () => "", render: (r) => (
+      <DeleteButton iconOnly what={planLabel(r.name)} detail={<>Plan file in <b>{r.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
+        onDelete={() => api.deletePlan(r.path)} onDone={plans.reload} />
     ) },
   ];
 
   return (
     <div className="page space-y-3 sm:space-y-4">
       <PageTitle
-        title="Home"
-        sub="Transformer (TX) steel cutting planning — built only from the library and the rules"
+        title="Plans"
+        sub="Every Cutting_Plan file in 90_Plans, the latest one in figures — click a plan to open it"
         actions={<>
-          <Link href="/new/#what-if" className="btn btn-secondary"><FlaskConical size={15} aria-hidden />What-if</Link>
-          <Link href="/library/" className="btn btn-secondary"><Library size={15} aria-hidden />Library</Link>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={plans.reload} disabled={plans.loading}><RefreshCw size={14} className={plans.loading ? "animate-spin" : ""} aria-hidden />Refresh</button>
           <Link href="/new/" className="btn btn-primary"><PlusCircle size={15} aria-hidden />New plan</Link>
         </>}
-      />
+      >
+        <select className="ctl" aria-label="Plans by source" value={src} onChange={(e) => setSrc(e.target.value as Src)}>
+          <option value="all">All sources ({all})</option>
+          <option value="app">From the app ({count.app})</option>
+          <option value="other">Library ({all - count.app})</option>
+        </select>
+        <select className="ctl" aria-label="Plans by release check" value={rel} onChange={(e) => setRel(e.target.value as Rel)}>
+          <option value="all">Any release check</option>
+          <option value="ok">RELEASE OK ({count.ok})</option>
+          <option value="blocked">BLOCKED ({count.blocked})</option>
+          <option value="none">No check ({count.none})</option>
+        </select>
+      </PageTitle>
 
       {plans.error ? <ErrorState detail={plans.error} onRetry={plans.reload} /> : !plans.data ? <div className="skel h-28 w-full" /> : !latest ? (
-        <div className="card"><EmptyState icon={FolderKanban} title="No plans yet" hint="Upload a demand file and build the first plan." action={<Link href="/new/" className="btn btn-primary btn-sm">New plan</Link>} /></div>
+        <div className="card"><EmptyState icon={FolderKanban} title="No plans yet" hint="Build the first plan from the week's plan." action={<Link href="/new/" className="btn btn-primary btn-sm">New plan</Link>} /></div>
       ) : (
-        <SectionCard
-          icon={FolderKanban} tone={1}
+        <SectionCard flat padded={false}
           title={<span className="flex flex-wrap items-center gap-2">Latest plan <Ltr className="text-brand-ink">{planLabel(latest.name)}</Ltr> <ReleaseBadge verdict={latest.check.verdict} passed={latest.check.passed} total={latest.check.total} /></span>}
           description={<><Ltr>{latest.folder}</Ltr> · <Ltr>{fromEpoch(latest.mtime)}</Ltr></>}
           end={<Link href={planHref(latest.path)} className="btn btn-secondary btn-sm">Open plan<ArrowRight size={14} aria-hidden /></Link>}
         >
           {plan.error ? <ErrorState detail={plan.error} onRetry={plan.reload} /> : !k ? <div className="skel h-20 w-full" /> : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <KpiStrip label="Latest plan figures">
                 <Kpi icon={CalendarDays} label="Days" value={k.days} sub={plan.data!.days.length ? <Ltr>{plan.data!.days[0]} → {plan.data!.days.at(-1)}</Ltr> : undefined} />
                 <Kpi icon={Package} label="Complete sets" value={k.sets} />
@@ -91,7 +134,7 @@ export default function Dashboard() {
                 <Kpi icon={TriangleAlert} label="Late units" value={simK ? simK.late_units : "—"} tone={simK?.late_units ? "text-warn-fg" : ""}
                   sub={simK ? `From last what-if · max ${simK.max_late_days} days` : "Not recorded in the plan file"} />
               </KpiStrip>
-              <ChartCard title="Sheets and sets per day" right={<Legend items={[{ label: "Sets", color: "var(--viz-1)" }, { label: "Sheets issued", color: "var(--viz-2)", line: true }]} />} className="!shadow-none !animate-none">
+              <ChartCard title="Sheets and sets per day" right={<Legend items={[{ label: "Sets", color: "var(--viz-1)" }, { label: "Sheets issued", color: "var(--viz-2)", line: true }]} />}>
                 <div className="h-[220px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={stats.map((s) => ({ name: s.day, sets: s.sets, issue: s.issue ?? 0 }))} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
@@ -111,45 +154,23 @@ export default function Dashboard() {
         </SectionCard>
       )}
 
-      <div className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
-        <SectionCard icon={History} tone={2} title="Latest builds" description="Plans built by the app" end={<Link href="/new/" className="btn btn-ghost btn-sm">All builds</Link>}>
-          {runs.error ? <ErrorState detail={runs.error} onRetry={runs.reload} /> : !runs.data ? <TableSkeleton rows={4} cols={6} /> : (
-            <DataGrid cards rows={runs.data.runs.slice(0, 8)} columns={runCols} rowKey={(r) => r.run_id} search={false} filters={false} maxHeight="360px" emptyTitle="No builds yet" label="Latest builds" />
+      <SectionCard flat padded={false} title="All plans">
+        {/* a failed load is shown once, on top */}
+        {plans.error ? null
+          : !plans.data ? <TableSkeleton rows={8} cols={5} />
+          : (
+            <DataGrid
+              cards
+              label="Plans"
+              rows={rows}
+              columns={cols}
+              rowKey={(r) => r.path}
+              onRowClick={(r) => router.push(planHref(r.path))}
+              exportName="plans"
+              emptyTitle="No plans"
+            />
           )}
-        </SectionCard>
-        <div className="space-y-4">
-          <SectionCard icon={Shapes} tone={4} title="Release check across plans">
-            {plans.data ? (
-              <div className="flex items-center gap-4">
-                <Ring pct={all.length ? okN / all.length : null} size={72} color="var(--ok-fg)" />
-                <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm">
-                  <dt className="text-muted">RELEASE OK</dt><dd className="font-bold tabnum text-ok-fg">{okN}</dd>
-                  <dt className="text-muted">BLOCKED</dt><dd className="font-bold tabnum text-bad-fg">{blockedN}</dd>
-                  <dt className="text-muted">No check</dt><dd className="font-bold tabnum">{all.length - okN - blockedN}</dd>
-                </dl>
-              </div>
-            ) : <div className="skel h-16" />}
-          </SectionCard>
-          <SectionCard icon={FlaskConical} tone={5} title="Latest what-if" end={<Link href="/new/#what-if" className="btn btn-ghost btn-sm">Open</Link>}>
-            {lastSim.loading && !lastSim.data ? <div className="skel h-16" /> : !lastSim.data?.result ? (
-              <p className="text-sm text-muted">No what-if run yet. Try one from the What-if page.</p>
-            ) : (
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                {([["Days", "days"], ["Sets", "sets"], ["Late", "late_units"]] as const).map(([l, key]) => {
-                  const b = lastSim.data!.result!.base.kpis[key], s = lastSim.data!.result!.scenario.kpis[key];
-                  return (
-                    <div key={key} className="rounded-lg bg-surface-2 p-2">
-                      <dt className="text-xs text-muted">{l}</dt>
-                      <dd className="tabnum font-bold ltr">{b} → {s}</dd>
-                    </div>
-                  );
-                })}
-                <div className="col-span-3 text-xs text-muted flex items-center justify-center gap-1"><Clock size={12} aria-hidden /><Ltr>{lastSim.data.sim_id}</Ltr></div>
-              </dl>
-            )}
-          </SectionCard>
-        </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }

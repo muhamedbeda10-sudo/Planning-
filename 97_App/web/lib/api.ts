@@ -1,3 +1,4 @@
+import type { Layout, ManualDay, ManualLine } from "./manual";
 // Typed client for the local Python server (97_App/app.py). Every call is a
 // relative /api/... URL: in development next dev proxies it to 127.0.0.1:8765,
 // in production app.py serves these pages itself.
@@ -53,7 +54,8 @@ export interface Plan {
 }
 
 // ---------------------------------------------------------------- nesting
-export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null }
+/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer. */
+export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;
@@ -70,7 +72,7 @@ export interface NestPull {
   from_day: string; machine: string; material: string; thk_mm: number; sheet: string; model: string; mo: string;
   assy: string; part: string; pieces: number; sheets: number;
 }
-export interface NestDay { day: string; nest_day: string; summary: NestSummary; pulls_in: NestPull[]; images_overwritten: boolean; blocks: NestBlock[] }
+export interface NestDay { day: string; nest_day: string; summary: NestSummary; pulls_in: NestPull[]; images_overwritten: boolean; blocks: NestBlock[]; dxf_zip?: string | null }
 export type Nesting =
   | { available: false; reason: string; plan?: string; engine?: string | null }
   | {
@@ -114,7 +116,9 @@ export interface Shortage { material: string; thk: number; size: string; until: 
 export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[]; shortage?: Shortage[] }
 
 // ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
-export type PlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+export type AutoPlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+/** D190: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
+export type PlanMethod = AutoPlanMethod | "manual";
 export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
 /** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
 export type BuildDays = { mode: "week" } | { mode: "all" } | { mode: "first"; n: number } | { mode: "dates"; dates: string[] };
@@ -148,7 +152,34 @@ export interface RunStartBody {
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
   plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
+  /** D190 plan_method manual: Beda's layout */
+  manual_days?: Layout | null;
 }
+
+// ---------------------------------------------------------------- D190 manual plan
+/** the numbers a plan is compared on (estimate before nesting) */
+export interface ManualSummary {
+  complete_sets_week: number; complete_sets_total: number; complete_sets_per_day: Record<string, number>; late_units: number;
+  late_unit_days: number; issued: number; waste: number; overflow_units: number; days: number;
+}
+export interface ManualIssue {
+  level: "error" | "warning"; rule: string; text: string; date: string | null; model: string | null; so: string | null; mo: string | null;
+  assy: string | null; units: number | null;
+}
+export interface ManualCompareRow { measure: keyof ManualSummary; manual: number; best: number; delta: number; better: "higher" | "lower"; methods: Record<AutoPlanMethod, number> }
+export interface ManualCheck {
+  ok: boolean; errors: number; warnings: number; issues: ManualIssue[]; summary: ManualSummary; per_day: SimDay[];
+  compare: { best: AutoPlanMethod; rows: ManualCompareRow[] };
+}
+export interface ManualSession {
+  session_id: string; days: ManualDay[]; lines: ManualLine[]; best: AutoPlanMethod; seconds: number;
+  methods: Record<AutoPlanMethod, { layout: Layout; summary: ManualSummary; per_day: SimDay[] }>;
+  draft: { layout: Layout; saved: string; note: string } | null;
+  params: { start_date: string; week_end: string | null; per_day_units: Record<Assy, number> };
+  weekly_plan?: { blocked?: { model: string; so: string; mo: string; assy: string; units: number; reason: string }[]; warnings?: string[] };
+}
+export interface ManualStatus { session_id: string; running: boolean; ready: boolean; error?: string }
+export interface ManualStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; scenario?: Scenario | null }
 
 // ---------------------------------------------------------------- simulation
 export interface SimKpis {
@@ -170,7 +201,7 @@ export interface SimStartBody { demand_id: string; start_date: string; first: st
 
 export interface CompareKpis extends SimKpis { complete_sets_total?: number; complete_sets_per_day?: number; due_infeasible_sets?: number }
 export interface CompareRow {
-  objective: PlanMethod; plan_method: PlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
+  objective: AutoPlanMethod; plan_method: AutoPlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
   /** D081 rough nesting preview of the four nesting methods on this plan */
   nest?: Record<NestMethod, NestTotals> | null; seconds?: number; nest_seconds?: number;
 }
@@ -183,7 +214,8 @@ export interface BacklogPlan { plan_id: string; source_plan: string; units: Reco
 export interface BacklogRow { plan_id: string; model: string; so: string; mo: string; assy: Assy | string; open_units: number; due: string | null; [k: string]: unknown }
 /** an accepted plan whose actual cut units are not entered yet (the next plan waits for them) */
 export interface PendingActuals { plan_id: string; source_plan: string; rows: number; units: number; excel?: string | null }
-export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; pending?: PendingActuals[] }
+/** live_error: why the machines' records in Production Control could not be read just now (the cuts shown are the last read) */
+export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; pending?: PendingActuals[]; live_error?: string | null }
 
 // ---------------------------------------------------------------- actual cuts of an accepted plan (Beda 03-12)
 export interface ActualRow {
@@ -191,7 +223,7 @@ export interface ActualRow {
   in_workshop: number; overflow: number; status: "open" | "carried" | "closed"; cut_source: string; entered: boolean; editable: boolean;
   carried_to_plan: string | null; actual_at: string | null;
 }
-export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }> }
+export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }>; live_error?: string | null }
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -208,6 +240,9 @@ export interface PlanCapacity {
 /** one row of the engine's backlog_conflicts.csv: the workbook and the backlog give different units for one
  *  SO / MO / assembly (the build used the workbook value). CSV values arrive as text. */
 export interface BacklogConflict { plan_id: string; model: string; so: string; mo: string; assy: string; backlog_units: string; workbook_units: string; note: string }
+/** D186 one row of the engine's balance_trimmed.csv: the workbook's balance was larger than the app's open units (cut after
+ *  the workbook was issued); the build used the smaller. Information only. */
+export interface BalanceTrimmed { plan_id: string; model: string; so: string; mo: string; assy: string; file_balance: string; app_open: string; used: string; note: string }
 export interface BacklogResolveBody { plan_id: string; model: string; so: string; mo: string; assy: string; keep: "workbook" | "backlog" }
 
 // ---------------------------------------------------------------- library
@@ -219,10 +254,13 @@ export interface LibTable {
 }
 
 // ---------------------------------------------------------------- database
-export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "outside_edit" | "csv_missing" | "missing";
+/** D171 core/db.py table_state: the database and its CSV meet by themselves; only a conflict (both changed) waits for a choice */
+export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "csv_missing" | "missing";
 export interface DbTableState {
   table: string; csv_path: string; csv_sha256: string | null; synced_sha256: string | null; db_changes: number; first: boolean;
   state: DbState; rows: number; last_import_ts: string | null; last_export_ts: string | null;
+  /** db_changed: the file went back to a content the database already replaced, so it is written again */
+  csv_older?: boolean;
 }
 export interface DbSyncInfo extends Partial<DbTableState> { table: string; inserted?: number; updated?: number; deleted?: number }
 export interface DbSyncResult {
@@ -308,15 +346,22 @@ export const api = {
   planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
   drawNestPreview: (path: string) => post<{ redrawn: boolean; sheets?: number }>("/api/plan/nest_preview/draw", { path }),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
-  planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
+  planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}&live=1`),
   saveActuals: (path: string, cuts: ActualCut[]) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts }),
   /** Beda accepts a nested RELEASE OK plan: its open units become backlog for the next plan. 400 = not acceptable
    *  (preview, not built by the app, release not OK), 409 = already accepted; both carry a message. */
   acceptPlan: (path: string) => post<{ recorded: number; carried: number; workbook: number; conflicts: number; pieces: number }>("/api/plan/accept", { path }),
   backlog: () => call<Backlog>("/api/backlog"),
   backlogConflicts: (path: string) => call<BacklogConflict[]>(`/api/plan/backlog_conflicts?path=${q(path)}`),
+  balanceTrimmed: (path: string) => call<BalanceTrimmed[]>(`/api/plan/balance_trimmed?path=${q(path)}`),
   /** Beda's choice on a conflict (audit-logged on the server) */
   resolveBacklog: (b: BacklogResolveBody) => post<Record<string, string>>("/api/backlog/resolve", b),
+  manualStart: (b: ManualStartBody) => post<{ session_id: string }>("/api/manual/start", b),
+  manualFind: (b: ManualStartBody) => post<{ session_id: string | null }>("/api/manual/find", b),
+  manualStatus: (id: string) => call<ManualStatus>(`/api/manual/status?id=${q(id)}`),
+  manualSession: (id: string) => call<ManualSession>(`/api/manual/session?id=${q(id)}`),
+  manualCheck: (id: string, layout: Layout) => post<ManualCheck>("/api/manual/check", { session_id: id, layout }),
+  manualSave: (id: string, layout: Layout, note?: string) => post<{ saved: boolean }>("/api/manual/save", { session_id: id, layout, note }),
   compareStart: (b: CompareStartBody) => post<{ compare_id: string }>("/api/compare/start", b),
   compareStatus: (id?: string) => call<CompareStatus>(`/api/compare/status${id ? `?id=${q(id)}` : ""}`),
   tables: () => call<TableInfo[]>("/api/tables"),

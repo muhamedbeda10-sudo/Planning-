@@ -62,9 +62,10 @@ def _hyb_ver():
     return f'hybrid {nestbolt_version()} {HY.VERSION}'
 
 
-def cached(R, SW, SH, outlines, cfg, engine_ver=None):
+def cache_path(R, SW, SH, outlines, cfg, engine_ver=None):
+    """the cache file nest_rows reads / writes for these rows (it exists = the nest is solved)."""
     if getattr(cfg, 'engine', '') == 'hybrid': engine_ver = engine_ver or _hyb_ver()
-    return os.path.exists(_key(R, SW, SH, outlines, cfg, engine_ver)[2])
+    return _key(R, SW, SH, outlines, cfg, engine_ver)[2]
 
 
 _NBVER = {}
@@ -108,15 +109,8 @@ def nest_rows(R, SW, SH, outlines, cfg=None, engine_ver=None):
         else: sheets, T = NS.nest_block(qty, types, SH, SW, cfg)          # Sparrow frame: x along the long side
         os.makedirs(CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
         pickle.dump((sheets, T), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
-    bins = []
-    for row in (sheets if hyb else NS.expand(sheets, T)):
-        b = SBin(SW, SH, m=cfg.edge)
-        for k, g in row:
-            g = affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)   # long side -> sheet y (no mirror)
-            x0, y0, x1, y1 = g.bounds
-            b.put(int(k), x0 - b.m, y0 - b.m, (x1 - x0) + ne.GAP, (y1 - y0) + ne.GAP, False)
-            b.placed[-1].geom = g
-        bins.append(b)
+    bins = [to_bin([(int(k), affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
+            for row in (sheets if hyb else NS.expand(sheets, T))]           # long side -> sheet y (no mirror)
     # S4 again on the layout exactly as it leaves here (plan frame, true outlines incl. holes, cached or new; D068):
     # any overlap > OVERLAP_TOL, piece outside the sheet or missing piece raises -> nesting.py draws the block with
     # rectangles and flags it in Review. A layout with an overlap is never returned.
@@ -125,21 +119,40 @@ def nest_rows(R, SW, SH, outlines, cfg=None, engine_ver=None):
     return bins
 
 
+def to_bin(pieces, SW, SH, edge):
+    """[(key, placed polygon in the sheet frame)] -> one SBin: each piece registered by its bounding box (+ gap) and its
+    true shape in p.geom (also used for the D164 operator program sheets)."""
+    b = SBin(SW, SH, m=edge)
+    for k, g in pieces:
+        x0, y0, x1, y1 = g.bounds
+        b.put(k, x0 - b.m, y0 - b.m, (x1 - x0) + ne.GAP, (y1 - y0) + ne.GAP, False)
+        b.placed[-1].geom = g
+    return b
+
+
 def check(bins, need, gap=None, edge=None):
-    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes)."""
+    """Geometry check on true shapes (replaces ne.check for SBin blocks; rectangle pieces from a pull-ahead are boxes).
+    On a sheet with .hairline > 0 (an operator program, NR40) two pieces clash only if they still do when shrunk by that
+    hairline, and the edge is that much wider."""
     gap = ne.GAP if gap is None else gap
     bad, got = [], {}
     for n, b in enumerate(bins, 1):
         e = (getattr(b, 'm', None) if edge is None else edge)
         e = ne.MARGIN if e is None else e                     # D061: each sheet keeps the edge it was nested with (NR02 / NR23)
-        inner = box(e - 0.05, e - 0.05, b.W - e + 0.05, b.H - e + 0.05)
+        t = getattr(b, 'hairline', 0) or 0                       # NR40 hairline: an operator program sheet (nest_patterns.cover)
+        inner = box(e - 0.05 - t, e - 0.05 - t, b.W - e + 0.05 + t, b.H - e + 0.05 + t)
         G = [(p.key, getattr(p, 'geom', None) or box(p.x, p.y, p.x + p.w, p.y + p.h)) for p in b.placed]
+        thin = {}                                             # piece index -> the piece shrunk by the hairline (clashing pieces only)
+        def shrunk(i):
+            if i not in thin: thin[i] = G[i][1].buffer(-t, join_style='mitre')
+            return thin[i]
         tree = shapely.STRtree([g for _, g in G])
         for i, (k, g) in enumerate(G):
             got[k] = got.get(k, 0) + 1
             if not inner.contains(g): bad.append(f'sheet {n}: {k} outside the sheet')
             for j in tree.query(g.buffer(gap - 0.05) if gap > NS.COMMON_LINE else g):
-                if j > i and NS.clash(g, G[j][1], gap):               # gap 0 (D061): touching is fine, overlap > 0.01 mm2 is not (D068)
+                # gap 0 (D061): touching is fine, overlap > 0.01 mm2 is not (D068); NR40: not on the shrunk pieces either
+                if j > i and NS.clash(g, G[j][1], gap) and not (t > 0 and not NS.clash(shrunk(i), shrunk(j), gap)):
                     bad.append(f'sheet {n}: {k} overlaps {G[j][0]} ({g.intersection(G[j][1]).area:.3f} mm2)')
     for k, q in need.items():
         if got.get(k, 0) != q: bad.append(f'{k}: placed {got.get(k, 0)} of {q}')

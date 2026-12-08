@@ -60,7 +60,9 @@ Settings: `97_App/config.json` (all paths relative to `97_App`).
 ## Server (Hostinger VPS, D083)
 
 The same app runs on the server in one container (`Dockerfile`), behind the login proxy (Authelia), so it is never
-open to the internet without a login. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`). It is published at
+open to the internet without a login. With `PLANNING_SHARED_KEY` set it answers only calls that carry that key (audit H1;
+`/api/ping` and `/api/busy` stay open for the start/stop scripts): Production-Control's `/planning` route signs the person
+in and adds the key, so the screens are reached only through it. Inside the container it listens on `0.0.0.0:8765` (`ATC_HOST`, `ATC_PORT`). It is published at
 `atc.bedaaps.tech/planning` behind Production-Control's login: the proxy strips `/planning` (stripPrefix) and the
 screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PATH`, default `/planning`).
 
@@ -73,8 +75,12 @@ screens are built for that prefix (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PAT
 ### Connection to Production-Control (D085-D088)
 
 Set the same secret on both apps: `PLANNING_SHARED_KEY` (sent as `X-Planning-Key`), and on the planner `ATC_APP_URL`
-(default `http://127.0.0.1:3000`). Then Production-Control is the one source of:
+(default `http://127.0.0.1:3000`; `ATC_PUBLIC_URL` = where a browser reaches it, when not the same address: a screen
+opened on the planner's own port is sent there). Then Production-Control is the one source of:
 - machines: `GET /api/planning/machines` (Plant setup; `planCode` = library `machine_id`; `machines.csv` keeps the capacity),
 - the week's plan: `GET /api/planning/weekly-plan` (New plan → "Take the weekly plan from Production Control"),
-- actual cuts: it posts `POST /api/plan/actuals` with the key; the planner's Actual cuts screen is read-only.
+- actual cuts (D191): the planner reads them live, `GET /api/planning/actuals?plan=<id>&plan=<id>` (one call: each
+  accepted plan's complete units from its own machine records), at every build and when the New plan page or a plan's Actual cuts tab opens;
+  nothing posts them and the Actual cuts screen is read-only. A build waits while Production Control does not answer
+  or an accepted plan is not on its machines yet.
 Without the key the planner works alone on its library files and uploads, as before.

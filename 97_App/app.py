@@ -1,16 +1,16 @@
 """ATC cutting planning - local app (v1). Start: double-click Start_App.bat (or: E:\\CL\\.venv\\Scripts\\python app.py).
 Local only (127.0.0.1), offline, stdlib web server. Reads the library; calls the existing build scripts; never edits
 library CSVs or scripts."""
-import json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
+import atexit, json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import library, plans, runner, nesting, db, nest_settings, trash, main_app
+from core import library, plans, runner, nesting, db, nest_settings, trash, main_app, manual_plan
 
 CFG = load_config()
 _TL = threading.local()
-SYNC = dict(result=None)          # last publish DB -> CSV exports (D070 DB only)
+SYNC = dict(result=None)          # the last sync of the database with its CSVs (D171)
 
 
 def conn():
@@ -172,9 +172,29 @@ class H(BaseHTTPRequestHandler):
             self._send(413 if isinstance(e, BodyTooLarge) else 400, dict(error=str(e)), extra={'Connection': 'close'})
             return False
 
+    OPEN_PATHS = ('/api/ping', '/api/busy')   # the start / stop scripts ask these on the port itself
+
+    def _locked(self):
+        """Audit H1: with Production Control connected (PLANNING_SHARED_KEY set) only a call that carries the key is
+        answered: Production Control's sign-in stands in front and adds it. Alone (no key) the planner stays open on
+        Beda's machine as before. -> True when the reply (401) is sent."""
+        if not main_app.configured():
+            return False
+        u = urllib.parse.urlparse(self.path)
+        if u.path in self.OPEN_PATHS or main_app.key_ok(self.headers.get('X-Planning-Key')):
+            return False
+        if self.command in ('GET', 'HEAD') and not u.path.startswith('/api/'):
+            # a screen opened on the planner's own port (Start_App, a bookmark): the same screen through Production Control
+            where = main_app.public_url() + (BASE_PATH or '/planning') + u.path + ('?' + u.query if u.query else '')
+            self._send(302, b'', 'text/plain', {'Location': where})
+            return True
+        self._send(401, dict(error='Planning opens through Production Control (sign in there)'))
+        return True
+
     def do_GET(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path); q = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()}
         if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
             # the screens are built for the prefix: the PC's http://127.0.0.1:8765/ opens .../planning/
@@ -205,7 +225,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/run/status':
                 return self._send(200, runner.status())
             if u.path == '/api/db/status':
-                return self._send(200, dict(status=db.status(conn()), last_sync=SYNC['result'], path=db.db_path()))
+                # settle: a CSV a git pull changed while the app runs is taken in before the page asks about it (D171)
+                return self._send(200, dict(status=db.status(conn(), settle=True), last_sync=SYNC['result'], path=db.db_path()))
             if u.path == '/api/db/audit':
                 return self._send(200, db.audit(conn(), q.get('table'), int(q.get('limit') or 200)))
             if u.path == '/api/nest_settings':
@@ -220,20 +241,29 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.sim_status(q.get('id')))
             if u.path == '/api/sims':
                 return self._send(200, runner.list_sims())
+            if u.path == '/api/manual/status':          # D190 manual plan session: being prepared / ready / failed
+                return self._send(200, manual_plan.status(q['id']))
+            if u.path == '/api/manual/session':         # D190 the editor's days, lines, the four methods' layouts, the draft
+                return self._send(200, manual_plan.session(q['id']))
             if u.path == '/api/compare/status':
                 return self._send(200, runner.compare_status(q.get('id')))
             if u.path == '/api/plan/backlog_conflicts':   # engine's backlog_conflicts.csv of one plan
                 from core import backlog
                 xl = self._lib_file(q['path'])
                 return self._send(200, backlog.conflicts(os.path.dirname(xl)))
+            if u.path == '/api/plan/balance_trimmed':     # D186: balances cut down to the app's open units
+                from core import backlog
+                return self._send(200, backlog.balance_trimmed(os.path.dirname(self._lib_file(q['path']))))
             if u.path == '/api/plan/capacity':           # capacity of the plan: machines of the library vs the plan's load
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
-                return self._send(200, runner.plan_actuals(CFG, q['path'], conn()))
+                # live=1 (the Actual cuts screen) reads the machines first; Production Control's own checks read only
+                return self._send(200, runner.plan_actuals(CFG, q['path'], conn(), live=q.get('live') == '1'))
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
-                s_ = backlog.summary(conn())
+                live_error = runner.pull_actuals_quietly(CFG, conn=conn())     # spec #124: the machines' records, read now
+                s_ = backlog.summary(conn()); s_['live_error'] = live_error
                 for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
                 return self._send(200, s_)
             if u.path == '/api/plan/nest_preview':       # D081 rough nesting preview of a plan (no drawing)
@@ -260,6 +290,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._read_or_close(): return
         self._unprefix()
+        if self._locked(): return
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == '/api/demand/upload':
@@ -272,7 +303,7 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'), nest_method=b.get('nest_method'),
-                                                    build_days=b.get('build_days')))
+                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days')))
             if u.path == '/api/nest_settings':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
@@ -290,6 +321,20 @@ class H(BaseHTTPRequestHandler):
                                                        b.get('weights') or 'balanced', b.get('tracker_id'), b.get('scenario'),
                                                        b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                        b.get('plan_method'), b.get('nest_method')))
+            if u.path == '/api/manual/start':           # D190 a manual plan session for the inputs of New plan
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.start(CFG, b['demand_id'], b['start_date'], b.get('first') or [], b.get('tracker_id'),
+                                                         b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'), b.get('scenario')))
+            if u.path == '/api/manual/find':            # D190 the session already made for these inputs (any device)
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.find(b['demand_id'], b['start_date'], b.get('first') or [], b.get('tracker_id'),
+                                                        b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'), b.get('scenario')))
+            if u.path == '/api/manual/check':           # D190 Beda's layout: rules, numbers, comparison with the four methods
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.check(CFG, b['session_id'], b.get('layout')))
+            if u.path == '/api/manual/save':            # D190 the draft layout of a session
+                b = json.loads(self._body() or b'{}')
+                return self._send(200, manual_plan.save(b['session_id'], b.get('layout'), b.get('note')))
             if u.path == '/api/compare/start':
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.compare_objectives(CFG, b['demand_id'], b['start_date'], b.get('first') or [],
@@ -302,15 +347,13 @@ class H(BaseHTTPRequestHandler):
                 from core import backlog
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
-            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan
-                # D086: with Production Control connected the cuts are recorded on the machines there and it posts them
-                # here with the shared key; the planning screen is read-only. Alone (no key set) Beda enters them here.
-                pc = main_app.configured()
-                if pc and not main_app.key_ok(self.headers.get('X-Planning-Key')):
+            if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan, typed in: only alone
+                # spec #124: with Production Control connected the cuts are recorded on the machines there and read from
+                # it live (pull_actuals); nothing posts them. Alone (no key set) Beda enters them here.
+                if main_app.configured():
                     return self._send(403, dict(error='Actual cuts are recorded on the machines in Production Control'))
                 b = json.loads(self._body() or b'{}')
-                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(),
-                                                           by='Production Control (machine records)' if pc else 'Beda'))
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
             if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
                 b = json.loads(self._body() or b'{}')
                 return self._send(200, runner.redraw_nest_preview(CFG, b['path']))
@@ -357,6 +400,12 @@ def main():
     try:
         class Srv(ThreadingHTTPServer):    # Windows: SO_REUSEADDR lets a 2nd copy bind the same port and serve old code
             allow_reuse_address = False
+
+            def handle_error(self, request, client_address):   # a browser that closed its tab is not an error
+                e = sys.exc_info()[1]
+                if isinstance(e, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError)):
+                    print(f'{client_address[0]} closed the connection ({type(e).__name__})'); return
+                super().handle_error(request, client_address)
         srv = Srv((host, port), H)
     except OSError:
         try:   # already running -> open it, but only if it is THIS copy (audit 03-12: an old copy from E:\CL held the port)
@@ -373,12 +422,27 @@ def main():
     try:
         n = runner.reap_excel(CFG)          # hidden EXCEL.EXE a killed build of the last session left (Windows)
         if n: print(f'Closed {n} hidden Excel left by a stopped build')
+        # Excel started once and closed again, so its slow first start is not in the first build; this also closes the
+        # minimized Excel a build opened for Microsoft 365, if the app was killed (the start does not wait for it)
+        threading.Thread(target=runner.warm_excel, args=(CFG,), daemon=True).start()
+        atexit.register(runner.end_excel_helper, CFG)
     except Exception as e:
         print('Excel cleanup failed:', e)
     r = db_sync()
+    if main_app.configured() and len(main_app.key()) < 20:     # Production Control ignores a key this short and sends none
+        print('PLANNING_SHARED_KEY is under 20 characters: Production Control will not send it, so every call is refused. Use a longer key on both.')
     print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
+    names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
+    pulled = [x for x in r.get('imported') or [] if not x['first'] and x['table'] not in db.CSV_OWNED]
+    if pulled:
+        print('  Library CSVs taken into the database (git pull):', names(pulled))
+    older = [x for x in r.get('exported') or [] if x.get('csv_older')]
+    if older:
+        print('  CSV went back to an older content; the database kept its rows and wrote the file again:', names(older))
     if r.get('conflicts'):
-        print('  CSV EDITED OUTSIDE THE DATABASE (not taken in; resolve in Database page):', ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in r['conflicts']))
+        print('  BOTH THE DATABASE AND THE CSV CHANGED (nothing taken in; choose in the Database page):', names(r['conflicts']))
+    if r.get('errors'):
+        print('  DATABASE SYNC ERRORS:', '; '.join(f"{x.get('table')}: {x.get('error')}" if isinstance(x, dict) else str(x) for x in r['errors']))
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

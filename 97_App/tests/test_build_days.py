@@ -9,6 +9,9 @@ class BuildDays(unittest.TestCase):
         self.assertEqual(R.build_days_value({'mode': 'first', 'n': '3'}), {'mode': 'first', 'n': 3})
         self.assertEqual(R.build_days_value({'mode': 'dates', 'dates': ['2026-12-07', '2026-12-05', '2026-12-07']}),
                          {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07']})
+        # D184: chosen days of a plan of the whole quantity keep 'plan': 'all' (a nesting range of an 'all' preview)
+        self.assertEqual(R.build_days_value({'mode': 'dates', 'dates': ['2026-12-12'], 'plan': 'all'}), {'mode': 'dates', 'dates': ['2026-12-12'], 'plan': 'all'})
+        self.assertEqual(R.build_days_value({'mode': 'dates', 'dates': ['2026-12-12'], 'plan': 'x'}), {'mode': 'dates', 'dates': ['2026-12-12']})
         for bad in ({'mode': 'month'}, {'mode': 'first', 'n': 0}, {'mode': 'dates', 'dates': []}, {'mode': 'dates', 'dates': ['5-Dec']}):
             with self.assertRaises(ValueError): R.build_days_value(bad)
 
@@ -30,6 +33,15 @@ class BuildDays(unittest.TestCase):
         self.assertEqual(R._nest_days(d, {'mode': 'week'}, None), {'mode': 'week'})
         self.assertEqual(R._nest_days(d, {'mode': 'first', 'n': 2}, None), {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07']})
         self.assertEqual(R._nest_days(d, None, ['2026-12-07']), {'mode': 'dates', 'dates': ['2026-12-07']})
+        # D184: the nested days stay days of the preview's plan (the whole quantity when the preview made it)
+        self.assertEqual(R._nest_days(d, {'mode': 'all'}, ['2026-12-07']), {'mode': 'dates', 'dates': ['2026-12-07'], 'plan': 'all'})
+        self.assertEqual(R._nest_days(d, {'mode': 'all'}, None), {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07'], 'plan': 'all'})
+        self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-07'], 'plan': 'all'}, ['2026-12-05']),
+                         {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
+        # a preview of chosen days that go past the week end was cut out of the plan of every scheduled day (plan_days)
+        json.dump({'per_day': [{'day': '05-Dec Sat', 'date': '2026-12-05'}, {'day': '12-Dec Sat', 'date': '2026-12-12'}],
+                   'workshop_days': ['05-Dec Sat', '12-Dec Sat'], 'plan_all': True}, open(os.path.join(d, 'schedule_report.json'), 'w'))
+        self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-12']}, ['2026-12-05']), {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
 
 
 if __name__ == '__main__':

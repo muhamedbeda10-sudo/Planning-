@@ -4,7 +4,7 @@
  "cut_path": "short",
  "sheet_limit": "none",
  "_about": "D072 nest settings = user options per run. Read by 99_Scripts/tx/plan_build/plan/nest_modes.py. Order: built-in default < tx_nest_rules.csv (NR27-NR30) < this file (or the file in env NEST_SETTINGS) < env NEST_MODE / REPEAT_EXTRA_MAX / CUT_PATH / SHEET_LIMIT < command line --nest-mode= --repeat-extra-max= --cut-path= --sheet-limit=. Keys starting with _ are ignored.",
- "_options": "{'nest_mode': ['hybrid', 'hybrid_repeat', 'unit_repeat_1', 'unit_repeat_2'], 'repeat_extra_max': '0 | <n> (sheets) | <p>% (of the hybrid sheets) | max(<a>,<b>)   per block = machine / material / thk / sheet size / day', 'cut_path': ['off', 'short'], 'sheet_limit': 'none | zero_extra | pct:<n>'}",
+ "_options": "{'nest_mode': ['hybrid', 'hybrid_repeat', 'repeat_first', 'unit_repeat_best', 'unit_repeat_1', 'unit_repeat_2'], 'repeat_extra_max': '0 | <n> (sheets) | <p>% (of the hybrid sheets) | max(<a>,<b>)   per block = machine / material / thk / sheet size / day', 'cut_path': ['off', 'short'], 'sheet_limit': 'none | zero_extra | pct:<n>'}",
  "_rules_in_tx_nest_rules_csv": "{'part_gap': 'NR01', 'sheet_edge': 'NR02', 'edge_min': 'NR23', 'nestbolt_seconds': 'NR22', 'hybrid_seed': 'NR24'}",
  "gap": 0.0,
  "edge": 3.0,

@@ -148,11 +148,30 @@ def open_rows(conn, exclude_plan=None):
     return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
 
 
+def done_rows(conn, exclude_plan=None):
+    """D186: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
+    line down to 0 (cut after the workbook was issued) and never adds them as backlog. Only the LATEST plan's lines (the
+    plan whose actual cuts were entered last, the week the new workbook's balances come from): a line closed weeks ago
+    says nothing about a balance the new workbook gives it (spec review: it could zero real demand)."""
+    ex = (' AND plan_id!=?' if exclude_plan else ''); args = (exclude_plan,) if exclude_plan else ()
+    last = conn.execute('SELECT plan_id FROM open_demand WHERE actual_at IS NOT NULL' + ex + ' ORDER BY actual_at DESC, plan_id DESC LIMIT 1', args).fetchone()
+    if last is None:
+        return []
+    q = ("SELECT plan_id, model, so, mo, assy, due, 0 AS open_units FROM open_demand WHERE plan_id=? AND status='closed' "
+         "AND IFNULL(cut_source, '')!='workbook' AND actual_at IS NOT NULL ORDER BY model, so, mo, assy")
+    return [dict(r) for r in conn.execute(q, (last[0],))]
+
+
 def pending_actuals(conn, exclude_plan=None):
     """accepted plans whose actual cuts are not entered yet -> [{plan_id, source_plan, rows, units}]"""
     q = ("SELECT plan_id, MIN(source_plan) AS source_plan, COUNT(*) AS rows, SUM(planned_units) AS units FROM open_demand "
          "WHERE status='open' AND actual_at IS NULL" + (' AND plan_id!=?' if exclude_plan else '') + ' GROUP BY plan_id ORDER BY plan_id')
     return [dict(r) for r in conn.execute(q, (exclude_plan,) if exclude_plan else ())]
+
+
+def _editable(r):
+    """a row whose cut can still change: not taken by a later plan (carried), not closed by the workbook"""
+    return r['status'] != 'carried' and r['cut_source'] != 'workbook'
 
 
 def actuals(conn, plan_id, folder):
@@ -164,7 +183,7 @@ def actuals(conn, plan_id, folder):
         r['in_workshop'] = min(int(shop.get(k, 0)), r['planned_units'])
         r['overflow'] = r['planned_units'] - r['in_workshop']
         r['entered'] = r['actual_at'] is not None
-        r['editable'] = r['status'] != 'carried' and r['cut_source'] != 'workbook'
+        r['editable'] = _editable(r)
     return dict(plan_id=plan_id, rows=rows, entered=bool(rows) and all(r['entered'] or not r['editable'] for r in rows),
                 totals={a: dict(planned=sum(r['planned_units'] for r in rows if r['assy'] == a),
                                 in_workshop=sum(r['in_workshop'] for r in rows if r['assy'] == a)) for a in ASSY})
@@ -191,26 +210,45 @@ def set_actuals(conn, plan_id, cuts, by='Beda'):
     miss = [k for k in need if k not in given]
     if miss:
         raise ValueError(f'{len(miss)} rows have no actual cut value (first: {"/".join(miss[0])})')
-    ts = _now(); n = 0
-    with Tx(conn):
-        for k, cut in sorted(given.items()):
-            r = rows[k]
-            if r['status'] == 'carried' or r['cut_source'] == 'workbook':
-                if cut != r['cut_units']:
-                    raise ValueError(f'{"/".join(k)}: a later plan already took this row; it cannot change')
-                continue
-            after = dict(cut_units=cut, open_units=r['planned_units'] - cut, status='closed' if cut >= r['planned_units'] else 'open',
-                         cut_source='actual', cut_confidence='High', actual_at=ts)
-            if all(r.get(x) == after[x] for x in ('cut_units', 'open_units', 'status', 'cut_source')) and r['actual_at']:
-                continue
-            conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
-                         'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
-                         (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
-            _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
-                   f'actual cut units entered by {by}')
-            n += 1
-    return dict(updated=n, open_units={a: sum(rows[k]['planned_units'] - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
+    ts = _now(); changes = []
+    for k, cut in sorted(given.items()):
+        r = rows[k]
+        if not _editable(r):
+            if cut != r['cut_units']:
+                raise ValueError(f'{"/".join(k)}: a later plan already took this row; it cannot change')
+            continue
+        after = dict(cut_units=cut, open_units=r['planned_units'] - cut, status='closed' if cut >= r['planned_units'] else 'open',
+                     cut_source='actual', cut_confidence='High', actual_at=ts)
+        if not (all(r.get(x) == after[x] for x in ('cut_units', 'open_units', 'status', 'cut_source')) and r['actual_at']):
+            changes.append((k, r, after))
+    if changes:     # nothing changed (a live read of the same records): no write lock taken
+        with Tx(conn):
+            for k, r, after in changes:
+                conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
+                             'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
+                             (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
+                _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
+                       f'actual cut units entered by {by}')
+    return dict(updated=len(changes), open_units={a: sum(rows[k]['planned_units'] - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
                                               and rows[k]['status'] == 'open') for a in ASSY})
+
+
+def live_cuts(rows, units):
+    """spec #124 decision 18: each editable row's actual cut units from the plan's machine records in Production
+    Control. units = [{order, assy, complete}] (its complete units per order -- the MO, or BOM:<model> without one --
+    and assembly, keyed as Production Control keys them). They go to the plan's rows of that order's assembly earliest
+    due first (decision 20), none past what a row planned -> [{model, so, mo, assy, cut}] for set_actuals."""
+    left = {}
+    for u in units or []:
+        k = (u['order'], u['assy'])
+        left[k] = left.get(k, 0) + max(0, int(u.get('complete') or 0))
+    out = []
+    for r in sorted(filter(_editable, rows), key=lambda r: (r['due'] is None, r['due'] or '', r['so'], r['mo'], r['model'], r['assy'])):
+        k = (r['mo'] or 'BOM:' + r['model'], r['assy'])
+        cut = min(r['planned_units'], left.get(k, 0))
+        left[k] = left.get(k, 0) - cut
+        out.append(dict(model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'], cut=cut))
+    return out
 
 
 def merge(conn, new_demand, new_plan_id=None):
@@ -272,11 +310,12 @@ def write_input(conn, folder, exclude_plan=None):
         raise PendingActuals('Enter the actual cuts of the accepted plan' + ('s ' if len(wait) > 1 else ' ') +
                              ', '.join(w['plan_id'] for w in wait) + ' first (Plans -> the plan -> Actual cuts): its open units are the '
                              "next plan's backlog")
+    ob = open_rows(conn, exclude_plan)
     rows = [dict(model=b['model'], so=b['so'], mo=b['mo'], assy=b['assy'], open_units=b['open_units'], source='backlog',
-                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in open_rows(conn, exclude_plan)]
+                 due=b['due'] or '', kind=f'backlog {b["plan_id"]}') for b in ob + done_rows(conn, exclude_plan)]
     write_csv(rows, os.path.join(folder, 'backlog_in.csv'))
     # pieces already cut ahead for those units: the engine subtracts them (engine thread 03-12)
-    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in open_rows(conn, exclude_plan)}
+    keys = {(b['plan_id'], b['model'], b['so'], b['mo'], b['assy']) for b in ob}
     pcs = [dict(model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'], part_id=r['part_id'], qty_cut_ahead=r['qty_cut_ahead'],
                 source_plan=r['plan_id'])
            for r in conn.execute('SELECT * FROM open_demand_pieces WHERE qty_cut_ahead>0 ORDER BY plan_id, model, so, mo, assy, part_id')
@@ -293,10 +332,13 @@ class PendingActuals(ValueError):
 def conflicts(folder):
     """backlog_conflicts.csv the engine writes when the workbook and the backlog give different units for one
     SO/MO/assembly (the build used the workbook value). Shown to Beda; never settled silently."""
-    p = os.path.join(folder, 'backlog_conflicts.csv')
-    if not os.path.exists(p):
-        return []
-    return read_csv(p)[1]
+    return read_csv(os.path.join(folder, 'backlog_conflicts.csv'))[1]
+
+
+def balance_trimmed(folder):
+    """D186: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
+    after the workbook was issued): the build used the smaller. Shown to Beda for information; nothing to choose."""
+    return read_csv(os.path.join(folder, 'balance_trimmed.csv'))[1]
 
 
 def _conflict_keys(folder):

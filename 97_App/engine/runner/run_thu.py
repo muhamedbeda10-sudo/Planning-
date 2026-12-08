@@ -46,11 +46,14 @@ shutil.copy(os.path.join(PLAN, 'erp_fix.csv'), os.path.join(HERE, f'{NAME}_{VER}
 # build record: code + input hashes (D035 same inputs -> same plan)
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('P.pkl', 'A.pkl', 'B.pkl')]
-       + [os.path.join(HERE, 'input', 'pLAN 1.xlsx'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'nonest.py')]}
+       + [os.path.join(HERE, 'input', 'pLAN 1.xlsx'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'nonest.py')]
+       + [p for p in [os.path.join(PLAN, 'sched_week.json')] if os.path.exists(p)]}      # D184: the plan the days made are days of
 rec['fingerprint'] = json.load(open(os.path.join(PLAN, 'fingerprint.json')))
 json.dump(rec, open(os.path.join(HERE, f'{NAME}_{VER}_build_record.json'), 'w', newline='\n'), indent=1)
 with open(os.path.join(HERE, f'{NAME}_{VER}_release_check.txt'), 'w', encoding='utf-8', newline='\n') as f:
     run(['nonest.py', 'release_check2.py', XL], out=f)
+try: print('  release check seconds:', open(os.path.join(PLAN, 'release_check_times.json'), encoding='utf-8').read().replace('\n', ''), flush=True)
+except OSError: pass          # where the check's time went; a check that stopped early wrote none
 for line in open(os.path.join(HERE, f'{NAME}_{VER}_release_check.txt'), encoding='utf-8', errors='replace'):
     if re.match(r'^[0-9]+\.|RELEASE|sheets issued|(INFO )?(Pieces|Fingerprints)|Traceback|Error', line): print(line.rstrip())
 print('Excel ->', XL, f'TOTAL {time.time() - T0:.0f} s')

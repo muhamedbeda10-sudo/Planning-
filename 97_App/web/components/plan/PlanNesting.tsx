@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
-import { ArrowDownToLine, ChevronLeft, ChevronRight, Cpu, Flag, Image as ImageIcon, Layers, Shapes, TriangleAlert } from "lucide-react";
-import { api, urls, type NestBlock, type NestDay, type NestPull } from "@/lib/api";
+import { ArrowDownToLine, ChevronLeft, ChevronRight, Cpu, FileDown, Flag, Image as ImageIcon, Layers, TriangleAlert } from "lucide-react";
+import { api, urls, type NestBlock, type NestDay, type NestLayout, type NestPull } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { num, pct } from "@/lib/format";
 import { Badge } from "@/components/Badge";
@@ -13,10 +13,11 @@ import { Modal } from "@/components/Modal";
 import { Alert, EmptyState, Kpi, KpiStrip, Ltr, SectionCard } from "@/components/primitives";
 import { Tooltip } from "@/components/Tooltip";
 import { DayChips } from "@/components/plan/DayChips";
+import { GenerateNesting } from "@/components/plan/PlanExtras";
 
-interface Shot { src: string; caption: string; block: NestBlock }
+interface Shot { src: string; caption: string; block: NestBlock; layout: NestLayout }
 
-export function PlanNesting({ path }: { path: string }) {
+export function PlanNesting({ path, run, onRun }: { path: string; /** The nesting run started from here, kept by the plan page across its tabs. */ run?: string | null; onRun?: (runId: string) => void }) {
   const nest = useApi(`nest:${path}`, () => api.nesting(path));
   const [day, setDay] = useState<string>();
   const [shot, setShot] = useState<number | null>(null);
@@ -25,19 +26,26 @@ export function PlanNesting({ path }: { path: string }) {
   const days = n && n.available ? n.days : [];
   const cur: NestDay | undefined = days.find((d) => d.day === day) ?? days[0];
   const shots: Shot[] = useMemo(() => (cur ? cur.blocks.flatMap((b) => b.layout_list.filter((l) => l.image).map((l) => ({
-    src: l.image!, block: b,
+    src: l.image!, block: b, layout: l,
     caption: `${b.machine} · ${b.material} ${b.thk_mm} mm · ${b.sheet} — L${l.layout}${l.sheets ? ` ×${l.sheets}` : ""}${l.pieces ? ` · ${l.pieces} pcs` : ""}`,
   }))) : []), [cur]);
 
   if (nest.error) return <ErrorState title="Could not read the nesting" detail={nest.error} onRetry={nest.reload} />;
   if (!n) return <TableSkeleton rows={6} cols={8} />;
   if (!n.available) {
+    // the way to the real nesting first, the rough preview (hundreds of rows) under it
     return (
       <div className="space-y-4">
-      <NestPreviewCard path={path} />
-      <div className="card">
-        <EmptyState icon={Shapes} warn title="No nesting for this plan" hint={<><span className="block">{n.reason}</span>{n.engine && <span className="block mt-1 ltr">engine: {n.engine}</span>}</>} />
-      </div>
+        <Alert tone="warn">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <b>No nesting for this plan.</b> {n.reason}
+              {n.engine && <span className="block text-xs ltr">engine: {n.engine}</span>}
+            </div>
+            <GenerateNesting path={path} className="btn btn-primary" run={run} onRun={onRun} />
+          </div>
+        </Alert>
+        <NestPreviewCard path={path} />
       </div>
     );
   }
@@ -82,15 +90,28 @@ export function PlanNesting({ path }: { path: string }) {
             <span className="me-auto text-xs text-muted tabnum ltr">{shot + 1} / {shots.length}</span>
             <button type="button" className="btn btn-secondary btn-sm" disabled={shot === 0} onClick={() => setShot(shot - 1)}><ChevronLeft size={14} aria-hidden />Previous</button>
             <button type="button" className="btn btn-secondary btn-sm" disabled={shot === shots.length - 1} onClick={() => setShot(shot + 1)}>Next<ChevronRight size={14} aria-hidden /></button>
+            {shots[shot].layout.dxf && <DxfLink l={shots[shot].layout} label="DXF" />}
             <a className="btn btn-primary btn-sm" href={urls.image(shots[shot].src)} target="_blank" rel="noreferrer">Open image on its own</a>
           </>}>
           <LightboxKeys onPrev={() => setShot((s) => (s && s > 0 ? s - 1 : s))} onNext={() => setShot((s) => (s !== null && s < shots.length - 1 ? s + 1 : s))} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="lightbox-img" src={urls.image(shots[shot].src)} alt={shots[shot].caption} />
           {shots[shot].block.review && <Alert tone="warn" className="mt-3"><Ltr>{shots[shot].block.review_text}</Ltr></Alert>}
+          {!!shots[shot].layout.dxf_check && <Alert tone="warn" className="mt-3"><b>DXF: {shots[shot].layout.dxf_check} piece(s) on the red CHECK layer</b> — replace them in CypCut before cutting. <Ltr>{shots[shot].layout.dxf_check_text}</Ltr></Alert>}
         </Modal>
       )}
     </div>
+  );
+}
+
+/** Download link of one layout's cut-ready DXF (one cutting program; cut `sheets` times). Red when pieces are on the CHECK layer. */
+function DxfLink({ l, label }: { l: NestLayout; label: string }) {
+  const check = (l.dxf_check ?? 0) > 0;
+  const title = check ? `${l.dxf_check} piece(s) on the red CHECK layer: ${l.dxf_check_text ?? ""}` : "Cut-ready DXF: every piece from its drawing";
+  return (
+    <a className={`btn btn-sm btn-secondary${check ? " btn-danger" : ""}`} href={urls.download(l.dxf!)} download title={title}>
+      <FileDown size={13} aria-hidden /><Ltr>{label}</Ltr>{check && <TriangleAlert size={12} aria-label="has CHECK pieces" />}
+    </a>
   );
 }
 
@@ -145,6 +166,15 @@ function DayNest({ d, shots, onShot }: { d: NestDay; shots: Shot[]; onShot: (i: 
         return b.images.length ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => onShot(i)}><ImageIcon size={13} aria-hidden />{b.images.length}</button> : <span className="cell-dim">—</span>;
       },
     },
+    {
+      key: "dxf", label: "DXF", noFilter: true, value: (b) => b.layout_list.filter((l) => l.dxf).length,
+      render: (b) => {
+        const ls = b.layout_list.filter((l) => l.dxf);
+        return ls.length
+          ? <span className="flex flex-wrap gap-1">{ls.map((l) => <DxfLink key={l.layout} l={l} label={`L${l.layout}${l.sheets ? ` ×${l.sheets}` : ""}`} />)}</span>
+          : <span className="cell-dim">—</span>;
+      },
+    },
   ];
   const pullCols: Col<NestPull>[] = [
     { key: "from_day", label: "From day", render: (p) => <Ltr>{p.from_day}</Ltr> },
@@ -172,7 +202,8 @@ function DayNest({ d, shots, onShot }: { d: NestDay; shots: Shot[]; onShot: (i: 
       </KpiStrip>
       {d.images_overwritten && <Alert tone="warn">The drawings for this day were overwritten by another day with the same first 3 letters (build naming) — not shown.</Alert>}
 
-      <SectionCard icon={ImageIcon} tone={5} title={<>Nest drawings <span className="text-muted font-medium">· {shots.length}</span></>} description="Click a drawing to enlarge it — arrow keys move between them">
+      <SectionCard icon={ImageIcon} tone={5} title={<>Nest drawings <span className="text-muted font-medium">· {shots.length}</span></>} description="Click a drawing to enlarge it — arrow keys move between them"
+        end={d.dxf_zip ? <a className="btn btn-secondary btn-sm" href={urls.download(d.dxf_zip)} download title="Every layout of this day as a cut-ready DXF + index.csv"><FileDown size={13} aria-hidden />DXF of the day (ZIP)</a> : undefined}>
         {shots.length === 0 ? <EmptyState compact icon={ImageIcon} title="No drawings for this day" /> : (
           <div className="thumbs">
             {shots.map((x, i) => (

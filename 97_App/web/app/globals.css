@@ -10,6 +10,9 @@
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
   --r-sm: 6px; --r-md: 8px; --r-lg: 10px;
   --bar-h: 49px;
+  /* main's own padding (app/layout.tsx) and the height of a page that takes the window (.page-fill): one figure, so the two cannot drift */
+  --main-pad-y: 0.75rem;
+  --page-fill: calc(100dvh - var(--bar-h) - 2 * var(--main-pad-y));
   --side-open: 232px;
   --side-mini: 64px;
   --side-w: 0px;
@@ -59,6 +62,7 @@
   color-scheme: light;
   accent-color: var(--brand-fill);
 }
+@media (min-width: 640px) { :root { --main-pad-y: 1rem; } }
 
 html.dark {
   --background: #12161c;
@@ -141,6 +145,12 @@ html.embedded { --bar-h: 0px; }
 html.embedded.has-side { --side-w: 0px; }
 html.embedded :is(.app-side, .app-top, .drawer) { display: none !important; }
 html.embedded.has-side body { padding-inline-start: 0; }
+/* the frame sits in Production-Control's own page padding: one margin, not two (2px keeps a focus ring whole) */
+html.embedded { --main-pad-y: 2px; }
+html.embedded main { padding-inline: 2px; }
+/* the page's bar is drawn by the framing page (components/LiftedBar FramedBar): out of sight here from the first
+   paint, unless the framing page cannot draw it (data-alone) */
+html.embedded [data-bar]:not([data-alone]) { display: none !important; }
 @media (min-width: 1024px) {
   html.has-side { --side-w: var(--side-mini); }
   html.has-side body { padding-inline-start: var(--side-w); }
@@ -217,6 +227,8 @@ html.embedded.has-side body { padding-inline-start: 0; }
 
 /* ---------------------------------------------------------------- page */
 .page { max-width: 1680px; margin-inline: auto; }
+/* a page that takes the window (the library): its bars, then a sheet that fills what they leave (DataGrid fill) */
+.page-fill { display: flex; flex-direction: column; height: var(--page-fill); min-height: 26rem; }
 .page-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4); }
 .page-title h1 { font-size: var(--fs-title); font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; }
 .page-title p { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
@@ -266,6 +278,7 @@ main table tbody tr.subtotal > td { background: var(--surface-2); font-weight: 7
 .dt > table > thead th.pin { z-index: 3; background: var(--th-bg); }
 .dt > table > tfoot td.pin { background: var(--surface-2); }
 .dt > table > tbody > tr:nth-child(even) > td.pin { background: var(--zebra); }
+.dt > table > tbody > tr:hover > td.pin { background: var(--row-hover); }
 
 /* ---------------------------------------------------------------- controls */
 main input:where([type="text"], [type="number"], [type="date"], [type="search"]),
@@ -344,6 +357,9 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .pill-muted { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
 .pill-info { background: var(--info-bg); color: var(--info-fg); border-color: color-mix(in srgb, var(--info-fg) 22%, transparent); }
 .pill-brand { background: var(--brand-light); color: var(--brand-ink); border-color: color-mix(in srgb, var(--brand) 30%, transparent); }
+/* a status that opens its detail (a plan's release badge): the pill, pressed — 24px of target around it */
+.pill-btn { display: inline-flex; align-items: center; min-height: 24px; border-radius: var(--r-sm); cursor: pointer; }
+.pill-btn:hover > .pill { filter: brightness(0.96); text-decoration: underline; }
 .assy-TN { background: var(--item-tn); } .assy-CB { background: var(--item-cb); } .assy-TC { background: var(--item-tc); } .assy-CF { background: var(--item-cf); }
 
 .count-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; background: var(--brand-fill); color: #fff; }
@@ -511,8 +527,15 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .sc-desc { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-end { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sc-body { padding: 0 14px 12px; }
+/* a section's head on the page itself, no card around its cards (D178, primitives SectionCard flat) */
+.section-flat { min-width: 0; }
+.section-flat > .sc-head { padding: 0; min-height: 0; margin-bottom: var(--sp-3); }
+.section-flat > .sc-body { padding: 0; }
 .page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: var(--sp-3); }
 .page-bar .actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* tabs in the bar (a plan's): they give way and scroll before the bar's actions wrap */
+.page-bar > .tab-strip { flex: 0 1 auto; min-width: 0; }
+.top-slot .tab-strip { box-shadow: none; }
 
 /* objectives compared side by side: the best value of each row */
 main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: color-mix(in srgb, var(--ok-bg) 70%, transparent) !important; }
@@ -549,8 +572,8 @@ main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: colo
   /* a switch of a few: only the chosen one keeps its name, the others their icon (tooltip + screen reader keep the name) */
   .seg-adapt > button[aria-checked="false"] > .seg-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .seg-adapt > button[aria-checked="false"] { padding: 0 8px; }
-  /* the build / run bar: one slim line over the page's foot */
-  .run-bar { padding: 8px 10px !important; gap: 8px !important; bottom: 8px !important; }
+  /* the build / run row: slim on a phone */
+  .run-bar { gap: 8px !important; }
   .run-bar .btn-lg { padding: 0.45rem 0.8rem; font-size: 13px; }
   .run-bar .text-sm { font-size: 12px; line-height: 1.35; }
 

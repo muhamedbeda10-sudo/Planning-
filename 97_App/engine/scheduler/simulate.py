@@ -7,9 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CL = os.path.normpath(os.path
 sys.path.insert(0, HERE)
 import scheduler as S
 
-def main():
-    W = os.path.abspath(sys.argv[1]); T0 = time.time()
-    P = json.load(open(os.path.join(W, 'sched_params.json'), encoding='utf-8-sig'))
+def rates_pass(W, P):
+    """the what-if's inputs: orders (+ urgent what-if orders and the open backlog a build takes), tracker need, start, MO
+    lookup and the sheets per unit per block from plan.py of the ONE build (in <W>/_sim, removed by the caller).
+    -> (orders, need, start, rate, mo_of, backlog info). Shared with manual_session.py (D190)."""
     SRC = os.path.join((os.environ.get('ATC_ENGINE') or os.path.join(CL, '99_Scripts', 'tx')), 'plan_build'); RUN = os.path.join(W, '_sim'); PLAN = os.path.join(RUN, 'plan')
     shutil.rmtree(RUN, ignore_errors=True); os.makedirs(PLAN)
     for f in ('P.pkl', 'A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), RUN)
@@ -24,7 +25,14 @@ def main():
     env = dict(os.environ, CL_ROOT=CL, PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
     r = subprocess.run([sys.executable, 'plan.py'], cwd=PLAN, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if r.returncode: sys.exit('plan.py (rates) failed: ' + r.stderr[-800:])
-    rate = S.read_rates(PLAN)
+    return orders, need, start, S.read_rates(PLAN), mo_of, od_info
+
+
+def main():
+    W = os.path.abspath(sys.argv[1]); T0 = time.time()
+    P = json.load(open(os.path.join(W, 'sched_params.json'), encoding='utf-8-sig'))
+    RUN = os.path.join(W, '_sim'); PLAN = os.path.join(RUN, 'plan')
+    orders, need, start, rate, mo_of, od_info = rates_pass(W, P)
     Wt = S.weights_of(P); pf = P.get('priority_first') or []
     base_orders = [o for o in orders if o['src'] != 'what-if']
     out = {}

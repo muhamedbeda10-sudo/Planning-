@@ -6,15 +6,22 @@ from the file). With the file style kept in csv_sync.format_json (BOM, line endi
 export gives the CSV back byte for byte, so the build scripts and the plan thread keep reading and writing the
 CSVs as today.
 
-DB ONLY (Beda 02-12 14:01 "write directly to the app database and stop the sync", D070 updates D066):
-  every library write goes to the database (app, tools/db_write.py, or upsert_row / insert_row / delete_row with an
-  actor + note) and is audited; the CSVs are GENERATED, read-only exports (file attribute read-only) that the build
-  scripts keep reading. Nothing is imported from a CSV automatically any more:
-  DB changed                             -> export the CSV (sync_all = publish)
-  CSV changed outside (or both)          -> 'outside_edit': nothing done; resolve_conflict keep='db' (file backed up,
-                                            then regenerated) or keep='csv' (explicit one-time import, audited)
-  first load of a table (no DB rows yet) -> import once (bootstrap)
-  CSV_OWNED tables (written by app code itself, e.g. app_runs) keep the old two-way rule.
+WHERE WRITES GO (D070, Beda 02-12 14:01 "write directly to the app database"): every library write goes to the
+  database (app, tools/db_write.py, or upsert_row / insert_row / delete_row with an actor + note) and is audited; the
+  CSVs are GENERATED, read-only exports (file attribute read-only) that the build scripts keep reading.
+HOW THE DATABASE AND ITS CSV MEET (D171, laptop test 03-12: the CSVs travel in git, the database does not):
+  same content on both sides             -> in sync (line endings are not a change: git on Windows checks the LF
+                                            files out with CRLF)
+  CSV changed, no database edit waiting  -> the CSV is taken in (a git pull, a fresh install), every row difference
+                                            audited as 'csv-import'
+  CSV went back to a content a database  -> 'csv_older': the database keeps its rows and writes the file again (a server
+  export already replaced (csv_superseded)  redeploy restores the image's CSVs; a checkout over an uncommitted export).
+                                            To undo a library edit, edit the database, do not revert the CSV.
+  database changed, CSV not              -> the CSV is exported (sync_all = publish)
+  both changed, different rows           -> 'conflict': nothing done; resolve_conflict keep='db' (file backed up, then
+                                            regenerated) or keep='csv' (import, audited). Never chosen silently.
+  CSV missing                            -> regenerated from the database (CSV_OWNED tables: a conflict)
+  CSV_OWNED tables (app_runs) are files the app's own code appends to; same rule, not marked read-only.
 Every row change writes audit_log. Before the app overwrites a real CSV the day's first version is copied to
 98_Backup/<date>_app_db/ (CLAUDE.md backup rule).
 
@@ -277,6 +284,11 @@ def _sha_file(path):
     return None if data is None else hashlib.sha256(data).hexdigest()
 
 
+def _lf_sha(data):
+    """hash of CSV bytes whatever their line endings (git on Windows checks LF files out with CRLF)"""
+    return hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest()
+
+
 def _backup(path, t, tag='app_db', stamp=False):
     """Copy the CSV to 98_Backup/<date>_<tag>/<csv_path> (kept: first copy of the day, unless stamp)."""
     if not os.path.exists(path):
@@ -424,7 +436,11 @@ def export_csv(conn, table, out_path=None, force=False):
         if cur is not None and not force and (st is None or st['sha256'] != hashlib.sha256(cur).hexdigest()):
             raise ConflictError(f'{t["csv_path"]} changed outside the app since the last sync')
         ro = table not in CSV_OWNED
+        replaced = None
         if cur != data:
+            old = None if cur is None else _lf_sha(cur)
+            if old and old != _lf_sha(data):
+                replaced = old                  # the content this database export replaces (csv_superseded)
             _backup(path, t)
             _set_readonly(path, False)
             _atomic_write(path, data)
@@ -433,6 +449,8 @@ def export_csv(conn, table, out_path=None, force=False):
         conn.execute('BEGIN IMMEDIATE')
         try:
             _set_sync(conn, t, sha256=hashlib.sha256(data).hexdigest(), rows=n, last_export_ts=now_utc(), audit_mark=mark)
+            if replaced:
+                conn.execute('INSERT OR IGNORE INTO csv_superseded VALUES (?,?,?)', (table, replaced, now_utc()))
             conn.execute('COMMIT')
         except Exception:
             conn.execute('ROLLBACK')
@@ -442,19 +460,30 @@ def export_csv(conn, table, out_path=None, force=False):
 
 # ---------------- sync ----------------
 def table_state(conn, table):
-    """dict(table, state, ...): state = unchanged | csv_changed | db_changed | conflict | csv_missing | missing."""
+    """dict(table, state, ...): state = unchanged | csv_changed | db_changed | conflict | csv_missing | missing (the sync
+    rule of the module docstring, decided here once for the sync, the writes and the Database page). Two cases carry a
+    flag: 'restyle' (unchanged: the same content with other line endings, the sync only notes the file) and 'csv_older'
+    (db_changed: the file went back to a content a database export replaced, the sync writes it again)."""
     t = _table(conn, table)
     path = csv_abspath(t)
     st = _sync_row(conn, table)
     mark = st['audit_mark'] if st else 0
     db_changes = conn.execute('SELECT COUNT(*) FROM audit_log WHERE table_name=? AND id>?', (table, mark)).fetchone()[0]
-    sha = _sha_file(path)
+    if st is None and not conn.execute(f'SELECT 1 FROM {t["sql_table"]} LIMIT 1').fetchone():
+        db_changes = 0          # never synced and empty (the server seed's app_runs): old audit rows are not edits to keep
+    data = read_bytes(path)
+    sha = None if data is None else hashlib.sha256(data).hexdigest()
     info = dict(table=table, csv_path=t['csv_path'], csv_sha256=sha, synced_sha256=st['sha256'] if st else None,
                 db_changes=db_changes, first=st is None)
     csv_changed = sha is not None and (st is None or sha != st['sha256'])
     if sha is None:
         n = conn.execute(f'SELECT COUNT(*) FROM {t["sql_table"]}').fetchone()[0]
         state = 'csv_missing' if (st is not None or n) else 'missing'
+    elif csv_changed and st is not None and _lf_sha(data) == _lf_sha(render_table(conn, table)[0]):
+        state, info['restyle'] = 'unchanged', True
+    elif csv_changed and conn.execute('SELECT 1 FROM csv_superseded WHERE table_name=? AND sha256=?',
+                                      (table, _lf_sha(data))).fetchone():
+        state, info['csv_older'] = 'db_changed', True
     elif csv_changed and db_changes:
         state = 'conflict'
     else:
@@ -463,35 +492,53 @@ def table_state(conn, table):
     return info
 
 
-def _sync_table(conn, table):
-    """Apply the sync rule to one table. Returns (action, info)."""
+def _settles_itself(info):
+    """a CSV that differs from the last sync where the rule leaves nothing to choose"""
+    return info['state'] == 'csv_changed' or info.get('restyle') or info.get('csv_older')
+
+
+def _sync_table(conn, table, info=None):
+    """Apply the sync rule to one table (info: its table_state, when the caller holds the write lock and just read it).
+    Returns (action, info)."""
     with _WRITE:
-        info = table_state(conn, table)
+        info = info or table_state(conn, table)
         s = info['state']
-        if table not in CSV_OWNED and not info['first']:     # D070 DB only: never import automatically
-            if s == 'db_changed' or s == 'csv_missing':
-                export_csv(conn, table, force=True)
-                return 'exported', info
-            if s in ('csv_changed', 'conflict'):
-                info['state'] = 'outside_edit'
-                return 'conflict', info
-            if s == 'unchanged':
-                _set_readonly(csv_abspath(_table(conn, table)), True)
-            return s, info
-        if s == 'csv_changed':
-            src = 'migration' if info['first'] else 'csv-import'
-            info.update(import_csv(conn, table, actor='system', source=src,
-                                   note='first load' if info['first'] else 'CSV changed outside the app'))
-            return 'imported', info
-        if s == 'db_changed':
-            export_csv(conn, table)
-            return 'exported', info
-        if s == 'conflict' and render_table(conn, table)[0] == read_bytes(csv_abspath(_table(conn, table))):
-            export_csv(conn, table, force=True)     # both sides made the same change: just record the sync
+        t = _table(conn, table)
+        owned = table in CSV_OWNED
+        if info.get('restyle'):
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                _set_sync(conn, t, sha256=info['csv_sha256'], audit_mark=_audit_max(conn, table))
+                conn.execute('COMMIT')
+            except Exception:
+                conn.execute('ROLLBACK')
+                raise
             return 'unchanged', info
+        if s == 'csv_changed':
+            info.update(import_csv(conn, table, actor='system', source='migration' if info['first'] else 'csv-import',
+                                   note='first load' if info['first'] else 'CSV changed outside the app (git pull)'))
+            if not owned:
+                _set_readonly(csv_abspath(t), True)
+            changed = info['first'] or info['inserted'] or info['updated'] or info['deleted']
+            return ('imported' if changed else 'unchanged'), info
+        if s == 'db_changed' or (s == 'csv_missing' and not owned):
+            export_csv(conn, table, force=not owned or bool(info.get('csv_older')))
+            return 'exported', info
         if s in ('conflict', 'csv_missing'):
             return 'conflict', info
+        if s == 'unchanged' and not owned:
+            _set_readonly(csv_abspath(t), True)
         return s, info
+
+
+def _settle(conn, table):
+    """before a database write (the caller holds the write lock): take in a CSV that changed alone (a git pull), write
+    again one that went back; a real conflict stops the write"""
+    info = table_state(conn, table)
+    if _settles_itself(info) or info['state'] in ('conflict', 'csv_missing'):
+        action, info = _sync_table(conn, table, info)
+        if action == 'conflict':
+            raise ConflictError(f'{info["csv_path"]}: {info["state"]}; resolve it first (keep db or csv)')
 
 
 def sync_all(conn):
@@ -510,11 +557,19 @@ def sync_all(conn):
     return res
 
 
-def status(conn):
-    """One line per table for a status page / the CLI."""
+def status(conn, settle=False):
+    """One line per table for a status page / the CLI. settle (the Database page): a CSV the rule settles by itself (a
+    git pull while the app runs) is taken in first, so what the page asks about is a real conflict; a file that cannot
+    be read stays as it is."""
     out = []
     for table, t in tables(conn).items():
         info = table_state(conn, table)
+        if settle and _settles_itself(info):
+            try:
+                _sync_table(conn, table)
+                info = table_state(conn, table)
+            except (FormatError, OSError, sqlite3.Error, ConflictError):
+                pass
         st = _sync_row(conn, table)
         info.update(rows=conn.execute(f'SELECT COUNT(*) FROM {t["sql_table"]}').fetchone()[0],
                     last_import_ts=st['last_import_ts'] if st else None, last_export_ts=st['last_export_ts'] if st else None)
@@ -565,13 +620,7 @@ def _edit(conn, table, key, values, actor, note, export, delete):
     key, values = _clean(t, key, values)
     cols = t['columns']
     with _WRITE:
-        info = table_state(conn, table)
-        if info['state'] in ('conflict', 'csv_missing'):
-            raise ConflictError(f'{t["csv_path"]}: {info["state"]}; resolve it first')
-        if info['state'] == 'csv_changed':
-            if table not in CSV_OWNED and not info['first']:    # D070: the CSV is an export; an outside edit is not taken in silently
-                raise ConflictError(f'{t["csv_path"]} was changed outside the database; resolve it first (keep db or csv)')
-            _sync_table(conn, table)
+        _settle(conn, table)
         conn.execute('BEGIN IMMEDIATE')
         try:
             found = _find(conn, t, key)
@@ -626,9 +675,7 @@ def insert_row(conn, table, values, actor, note='', export=True):
     _, values = _clean(t, {'_ord': 0}, values)
     cols = t['columns']
     with _WRITE:
-        info = table_state(conn, table)
-        if info['state'] in ('conflict', 'csv_missing') or (info['state'] == 'csv_changed' and table not in CSV_OWNED):
-            raise ConflictError(f'{t["csv_path"]}: {info["state"]}; resolve it first')
+        _settle(conn, table)
         conn.execute('BEGIN IMMEDIATE')
         try:
             after = {c: values.get(c, '') for c in cols}
