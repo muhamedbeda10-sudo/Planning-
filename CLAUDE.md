@@ -10,3 +10,6 @@ GitHub Issues of this repo. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 Single-context. Decisions are rows in `01_Decisions_Log.csv`, not ADRs. See `docs/agents/domain.md`.
+
+## Branch
+One branch: `main` (D197, Beda 08-12). Open every PR against `main`; there is no `dev`. Take the next decision number from `main`'s `01_Decisions_Log.csv` just before you merge.

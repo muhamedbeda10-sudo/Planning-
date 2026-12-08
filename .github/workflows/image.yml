@@ -3,7 +3,7 @@ name: Planner image
 # Builds the planner (Dockerfile at the root: Python + LibreOffice Calc +
 # Nestbolt built from source) on GitHub and pushes it to GHCR, so the server only pulls it
 # (Production-Control does the same for the app: its deploy.yml).
-#   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of dev or main
+#   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of main (the only branch, D197)
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:<sha>   one per commit (roll back)
 # The repo is private, so the package is too: the server pulls it after
 # `docker login ghcr.io` with a token that has read:packages.
@@ -12,7 +12,7 @@ name: Planner image
 # volumes /app/97_App/data, /app/90_Plans, /app/98_Backup.
 on:
   push:
-    branches: [dev, main]
+    branches: [main]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
