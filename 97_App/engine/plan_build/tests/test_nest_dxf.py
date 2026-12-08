@@ -95,6 +95,12 @@ class Check(unittest.TestCase):
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(outline='PM:M:PLATE')]))
         self.assertIn('CypNest', r['check'])
 
+    def test_medium_confidence_drawing_goes_to_check(self):       # D042: Medium geometry is on hold until the drawing is checked
+        r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='Medium')]))
+        self.assertIn('Medium confidence', r['check'])
+        r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='High')]))
+        self.assertEqual(r['check_pieces'], 0)
+
     def test_shape_that_does_not_match_goes_to_check(self):
         g = Polygon([(0, 0), (320, 0), (320, 120), (0, 120)])                  # a plain rectangle where the drawing has a notch
         r, _ = self.name_and_layers(block([P(1, 0, 0, 1, 1, geom=affinity.translate(g, 500, 500))], [{}]))
@@ -113,6 +119,12 @@ class Check(unittest.TestCase):
         self.assertTrue(all(x['exact'] for _, x in pcs), [x['reason'] for _, x in pcs])
         self.assertAlmostEqual(pcs[0][1]['poly'].bounds[1], 2.95, places=6)
 
+    def test_exact_piece_over_a_check_piece_goes_to_check(self):
+        # piece 2 has no outline (CHECK, drawn as its rectangle); piece 1's drawing runs 100 mm into it
+        bk = block([P(1, 3, 3, 320, 120), P(2, 223, 3, 320, 120)], [dict(no=1), dict(no=2, outline=None)])
+        self.assertEqual([x['reason'] for _, x in X.layout(bk, bk['lay'][0][0], O)],
+                         ['drawing outline overlaps another piece', 'no drawing outline: rectangle of the plan size'])
+
     def test_outside_the_sheet_goes_to_check(self):
         bk = block([P(1, 1100, 3, 320, 120)], [{}])
         self.assertEqual(X.layout(bk, bk['lay'][0][0], O)[0][1]['reason'], 'drawing outline leaves the sheet')
@@ -127,7 +139,7 @@ class Files(unittest.TestCase):
         bk = block([P(1, 3, 3, 320, 120), P(1, 3, 123, 320, 120)], [{}], n=4)
         b2 = ne.Bin(1220, 2440, m=3.0); b2.placed = [P(1, 3, 3, 320, 120)]; bk['lay'].append((b2, 1))
         with tempfile.TemporaryDirectory() as d:
-            open(os.path.join(d, 'old_L09.dxf'), 'w').close()                    # a file of the last build is removed
+            for f in ('old_L09.dxf', 'ERROR.txt'): open(os.path.join(d, f), 'w').close()     # files of the last build are removed
             rows = X.write_all([bk], d, O, {'10-Dec Thu': '10-Dec Thu'})
             self.assertEqual([r['file'] for r in rows], ['10-Dec_Thu_Bodor_1_MS_3mm_1220x2440_N02_L01_x4.dxf',
                                                          '10-Dec_Thu_Bodor_1_MS_3mm_1220x2440_N02_L02_x1.dxf'])

@@ -2,11 +2,12 @@
 # (a layout = one cutting program, cut `n` times, like a CypCut "Result"), written beside the PNG drawings at every build.
 #   * Format as the operator's own CypCut nest exports: DXF R2004, mm, origin = sheet corner, X = sheet short side (sheet x),
 #     Y = long side (sheet y). No text in the file (a laser could cut it); what is on each sheet is in index.csv.
-#   * Layers: CUT = parts drawn from their DRAWING geometry (10_TX_Library/geometry, 'geo:' outlines) at their true size,
+#   * Layers: CUT = parts drawn from their DRAWING geometry (10_TX_Library/geometry, 'geo:' outlines matched with High
+#     confidence, D042 index) at their true size,
 #     only turned and moved to where the nest placed them (no stretch); holes as true CIRCLEs. CHECK (red) = a piece whose
 #     exact shape is not sure (Beda's card 12:56Z): no drawing outline (rectangle stand-in), outline learned from a CypNest
-#     program, drawing size not the plan size (the nest stretched it, D073), placed shape that does not match the drawing,
-#     or a piece that would overlap another / leave the sheet. It is drawn as the nest placed it and the file name gets
+#     program, drawing geometry of Medium confidence, drawing size not the plan size (the nest stretched it, D073), placed
+#     shape that does not match the drawing, or a piece that would overlap another / leave the sheet. It is drawn as the nest placed it and the file name gets
 #     _CHECK, so the operator replaces it in CypCut. SHEET (grey) = the sheet outline, not a cut.
 #   * Lead-in, kerf compensation and cut order are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
@@ -22,7 +23,7 @@ OVERLAP_MM = 0.25        # two exact pieces that still overlap when each is shru
                          # thinner than the laser kerf: that is not an overlap
 L_CUT, L_CHECK, L_SHEET = 'CUT', 'CHECK', 'SHEET'
 _ZIP_DATE = (2026, 1, 1, 0, 0, 0)
-INDEX_COLS = ['file', 'day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
+INDEX_COLS = ['file', 'day', 'nest_day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
               'parts', 'check', 'day_zip']
 
 
@@ -106,6 +107,8 @@ def piece(p, row, O):
         return dict(exact=False, reason=reason, poly=g, circles=circ)
     if P0 is None: return check('no drawing outline: rectangle of the plan size')
     if not key.startswith('geo:'): return check('outline learned from a CypNest program, not the drawing')
+    gc = getattr(row, 'geo_conf', None)
+    if isinstance(gc, str) and gc and gc != 'High': return check(f'drawing geometry of {gc} confidence: check the drawing')
     if not _size_ok(o, row.L, row.W):
         bw, bh = (float(v) for v in o['bbox'])
         return check(f'drawing {bw:g} x {bh:g} is not the plan size {float(row.L):g} x {float(row.W):g}')
@@ -130,14 +133,12 @@ def layout(bk, b, O):
     ex = [i for i, (_, x) in enumerate(out) if x['exact']]
     for i in ex:
         if not sheet.contains(out[i][1]['poly']): out[i][1].update(exact=False, reason='drawing outline leaves the sheet')
-    ex = [i for i in ex if out[i][1]['exact']]
-    core = [out[i][1]['poly'].buffer(-OVERLAP_MM, join_style='mitre') for i in ex]
-    tree = shapely.STRtree(core); bad = set()
-    for a, j in enumerate(ex):
-        for b_ in tree.query(core[a]):
-            if b_ > a and core[a].intersects(core[b_]): bad |= {j, ex[b_]}
-    for i in bad: out[i][1].update(exact=False, reason='drawing outline overlaps another piece')
-    return out
+    while True:     # an exact piece whose drawing overlaps any other piece (exact, or a CHECK piece as nested) -> CHECK
+        core = [x['poly'].buffer(-OVERLAP_MM, join_style='mitre') for _, x in out]
+        tree = shapely.STRtree(core)
+        bad = {i for i, (_, x) in enumerate(out) if x['exact'] and any(j != i and core[i].intersects(core[j]) for j in tree.query(core[i]))}
+        if not bad: return out
+        for i in bad: out[i][1].update(exact=False, reason='drawing outline overlaps another piece')
 
 
 def _ring(msp, coords, layer):
@@ -168,13 +169,18 @@ def to_dxf(bk, pieces):
         ezdxf.options.write_fixed_meta_data_for_testing = keep
 
 
+def clear(out_dir):
+    """remove the last build's DXF / ZIP / index / ERROR files of out_dir (a failed export never leaves old programs linked)."""
+    os.makedirs(out_dir, exist_ok=True)
+    for f in os.listdir(out_dir):
+        if f.lower().endswith(('.dxf', '.zip')) or f in ('index.csv', 'ERROR.txt'): os.remove(os.path.join(out_dir, f))
+
+
 def write_all(blocks, out_dir, O, day_labels=None):
     """every layout of every block -> out_dir/<file>.dxf, one ZIP per day + ALL_DXF.zip, index.csv. Old .dxf / .zip files of
     out_dir are removed first (a new build replaces the last one). -> index rows (dicts, INDEX_COLS)."""
     day_labels = day_labels or {}
-    os.makedirs(out_dir, exist_ok=True)
-    for f in os.listdir(out_dir):
-        if f.lower().endswith(('.dxf', '.zip')) or f in ('index.csv', 'ERROR.txt'): os.remove(os.path.join(out_dir, f))
+    clear(out_dir)
     rows, by_day = [], {}
     for bk in blocks:
         dl = day_labels.get(bk['day'], bk['day']); dz = safe(dl) + '_DXF.zip'
@@ -187,7 +193,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
             for no, _ in pcs: cnt[no] = cnt.get(no, 0) + 1
             why = {}
             for no, r in chk: why.setdefault(no, r)
-            rows.append(dict(file=name, day=dl, block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
+            rows.append(dict(file=name, day=dl, nest_day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
                              sheet=bk['size'], layout=k, repeat=n, pieces=len(pcs), check_pieces=len(chk),
                              parts='; '.join(f'#{no} x{c}' for no, c in sorted(cnt.items())),
                              check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), day_zip=dz))
@@ -198,7 +204,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
         with zipfile.ZipFile(os.path.join(out_dir, name), 'w', zipfile.ZIP_DEFLATED) as z:
             for fn in files + ['index.csv']:
                 zi = zipfile.ZipInfo(fn, _ZIP_DATE); zi.compress_type = zipfile.ZIP_DEFLATED
-                z.writestr(zi, open(os.path.join(out_dir, fn), 'rb').read())
+                with open(os.path.join(out_dir, fn), 'rb') as fh: z.writestr(zi, fh.read())
     for dz, files in by_day.items(): zipf(dz, files)
     if rows: zipf('ALL_DXF.zip', [r['file'] for r in rows])
     return rows

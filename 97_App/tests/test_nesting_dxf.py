@@ -22,10 +22,10 @@ def plan(root, dxf=True, error=False):
                                                     util_used_pct=80, drawing_util_pct=60, pieces=5, review='')])
     _csv(os.path.join(d, 'nest_placements.csv'), [dict(block=TAB, layout=1, repeat=1), dict(block=TAB, layout=2, repeat=1)])
     if dxf:
-        rows = [dict(file='a_L01_x1.dxf', day='10-Dec Thu', block=TAB, layout=1, check_pieces=0, check='', day_zip='10-Dec_Thu_DXF.zip'),
-                dict(file='a_L02_x1_CHECK.dxf', day='10-Dec Thu', block=TAB, layout=2, check_pieces=1, check='#3: no drawing outline', day_zip='10-Dec_Thu_DXF.zip')]
+        rows = [dict(file='a_L01_x1.dxf', day='Thu 10-Dec-2026', nest_day='10-Dec Thu', block=TAB, layout=1, check_pieces=0, check='', day_zip='Thu_10-Dec-2026_DXF.zip'),
+                dict(file='a_L02_x1_CHECK.dxf', day='Thu 10-Dec-2026', nest_day='10-Dec Thu', block=TAB, layout=2, check_pieces=1, check='#3: no drawing outline', day_zip='Thu_10-Dec-2026_DXF.zip')]
         _csv(os.path.join(d, 'nest_dxf', 'index.csv'), rows)
-        for f in [r['file'] for r in rows] + ['10-Dec_Thu_DXF.zip', 'ALL_DXF.zip']: open(os.path.join(d, 'nest_dxf', f), 'w').close()
+        for f in [r['file'] for r in rows] + ['Thu_10-Dec-2026_DXF.zip', 'ALL_DXF.zip']: open(os.path.join(d, 'nest_dxf', f), 'w').close()
     if error: open(os.path.join(d, 'nest_dxf', 'ERROR.txt'), 'w').write('DXF export failed: ValueError: x\n')
     return os.path.relpath(os.path.join(d, 'Cutting_Plan_TX_test.xlsx'), root)
 
@@ -38,7 +38,7 @@ class NestingDxf(unittest.TestCase):
             L = r['days'][0]['blocks'][0]['layout_list']
             self.assertEqual([(os.path.basename(x['dxf']), x['dxf_check']) for x in L], [('a_L01_x1.dxf', 0), ('a_L02_x1_CHECK.dxf', 1)])
             self.assertEqual(L[1]['dxf_check_text'], '#3: no drawing outline')
-            self.assertEqual(os.path.basename(r['days'][0]['dxf_zip']), '10-Dec_Thu_DXF.zip')
+            self.assertEqual(os.path.basename(r['days'][0]['dxf_zip']), 'Thu_10-Dec-2026_DXF.zip')     # index label as run_thu.py writes it
             self.assertEqual(os.path.basename(r['files']['ALL_DXF.zip']), 'ALL_DXF.zip')
             self.assertFalse(r['warnings'])
 

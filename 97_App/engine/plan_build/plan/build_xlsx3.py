@@ -295,8 +295,10 @@ try:        # Beda 08-12: one cut-ready DXF per layout beside the drawings (nest
     nest_dxf.write_all(BL, os.path.join(OUTDIR, 'nest_dxf'), nesting.outlines(), DL)
 except Exception as _e:
     import traceback; traceback.print_exc()
-    os.makedirs(os.path.join(OUTDIR, 'nest_dxf'), exist_ok=True)
-    open(os.path.join(OUTDIR, 'nest_dxf', 'ERROR.txt'), 'w', encoding='utf-8').write(f'DXF export failed: {type(_e).__name__}: {_e}\n')
+    _dd = os.path.join(OUTDIR, 'nest_dxf'); os.makedirs(_dd, exist_ok=True)
+    for _f in os.listdir(_dd):          # no program of the last build stays linked next to the error
+        if _f.lower().endswith(('.dxf', '.zip')) or _f == 'index.csv': os.remove(os.path.join(_dd, _f))
+    with open(os.path.join(_dd, 'ERROR.txt'), 'w', encoding='utf-8') as _fh: _fh.write(f'DXF export failed: {type(_e).__name__}: {_e}\n')
 for d in DAYS:
     w = dsheets[d]; head(w, f'{DL[d]}')
     w['A2'].font = Font(name=F, bold=True, size=13, color='1F3864')

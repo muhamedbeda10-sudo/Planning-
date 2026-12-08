@@ -183,11 +183,12 @@ def _build(root, xlsx, cands):
     # cut-ready DXF per layout (nest_dxf.py, Beda 08-12): nest_dxf/index.csv -> file + pieces on the red CHECK layer
     dxf_dir = os.path.join(out_dir, 'nest_dxf')
     dxf = {(r['block'], _i(r.get('layout'))): r for r in _read(os.path.join(dxf_dir, 'index.csv'))}
-    day_zip = {}
+    day_zip = {}                                      # by the nest day (nest_blocks.csv 'day'); the label may differ (run_thu.py)
     for r in dxf.values():
-        day_zip.setdefault(r['day'], r.get('day_zip') or '')
+        day_zip.setdefault(r.get('nest_day') or r['day'], r.get('day_zip') or '')
     if os.path.exists(os.path.join(dxf_dir, 'ERROR.txt')):
-        warnings.append(open(os.path.join(dxf_dir, 'ERROR.txt'), encoding='utf-8', errors='replace').read().strip()[:300])
+        with open(os.path.join(dxf_dir, 'ERROR.txt'), encoding='utf-8', errors='replace') as f:
+            warnings.append(f.read().strip()[:300])
 
     lay = {}
     for r in PL:
@@ -258,7 +259,7 @@ def _build(root, xlsx, cands):
                       material=p['material'], thk_mm=_f(p['thk_mm']), sheet=p['sheet'], model=p['model'], mo=p.get('mo', ''),
                       assy=p['assy'], part=p['part'], pieces=_i(p['pieces']), sheets=_f(p['sheets']))
                  for p in PU if p['to_day'] == d]
-        z = next((os.path.join(dxf_dir, day_zip[k]) for k in (dmap[d], d) if day_zip.get(k)), None)
+        z = os.path.join(dxf_dir, day_zip[d]) if day_zip.get(d) else None
         days.append(dict(day=dmap[d], nest_day=d, summary=summ(bl), pulls_in=pulls, images_overwritten=d in clash, blocks=bl,
                          dxf_zip=rel(z) if z and os.path.exists(z) else None))
     allb = [b for x in days for b in x['blocks']]
