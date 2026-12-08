@@ -4,7 +4,7 @@ openpyxl==3.1.5
 shapely==2.2.0
 spyrrow==0.10.0
 pypdf
-ezdxf
+ezdxf==1.4.5   # D157 nest DXF export: pinned so the same nest gives the same DXF bytes
 matplotlib>=3.9   # nest drawings (nesting.draw), audit 03-12: a clean install stopped at the drawing step
 pillow>=10.4      # images of the nest drawings
 pywin32; sys_platform == 'win32'
