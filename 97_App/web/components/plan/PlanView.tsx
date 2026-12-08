@@ -22,7 +22,7 @@ import { AcceptPlan, BacklogConflicts, BalanceTrimmedTable } from "@/components/
 import { PlanCapacity } from "@/components/plan/PlanCapacity";
 import { PlanActuals } from "@/components/plan/PlanActuals";
 
-// D112 a plan in three tabs: Overview (with the plan's capacity under it), Days and Nesting. The release check opens
+// D178 a plan in three tabs: Overview (with the plan's capacity under it), Days and Nesting. The release check opens
 // from its badge, and Actual cuts is a tab only where the cuts are typed here: connected to Production Control they are
 // recorded on the machines there (D086), so the tab shows only when an address names it. The tabs and the plan's
 // actions are the page's ONE bar (PageTitle), so they go up into the top bar — Production-Control's when framed.

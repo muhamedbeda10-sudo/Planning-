@@ -18,9 +18,9 @@ import { EmptyState, Kpi, KpiStrip, Ltr, PageTitle, SectionCard } from "@/compon
 type Src = "all" | "app" | "other";
 type Rel = "all" | "ok" | "blocked" | "none";
 
-// Plans: the planner's home and its one list of plans (D096: one place per function). The latest plan in
+// Plans: the planner's home and its one list of plans (D162: one place per function). The latest plan in
 // figures on top, every plan under it. The builds list lives on New plan, the what-if is its step 5, so neither is
-// repeated here; /plans/ comes here too. D112: no card around cards — the list's two filters (with their counts) are
+// repeated here; /plans/ comes here too. D178: no card around cards — the list's two filters (with their counts) are
 // in the page's bar, the latest plan's figures and chart and the list sit on the page itself.
 export default function Plans() {
   const router = useRouter();

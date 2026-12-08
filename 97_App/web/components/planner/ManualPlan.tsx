@@ -11,7 +11,7 @@ import { useToast } from "@/components/Toast";
 import { PLAN_METHODS } from "@/components/planner/Methods";
 import { num, signed } from "@/lib/format";
 
-// D124 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
+// D190 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
 // himself. The editor opens on the best automatic plan (or any method, or empty), checks the day limits, TN + TC and the
 // totals at once in the page, and asks the engine (core/manual_plan.check) for its rules and the numbers next to the four
 // methods. Units past the week go on the days after the week end (not built). Laptop: drag a card; phone: Move.

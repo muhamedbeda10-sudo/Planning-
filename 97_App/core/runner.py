@@ -193,7 +193,7 @@ def lead_value(v):
 # D079 plan methods / D080 nesting methods (Beda 03-12): one fixed choice each, explicit engine logic (scheduler.py
 # PLAN_METHODS, nest_modes.NEST_METHODS); these lists are the app's copy of the names, checked against the engine at start.
 AUTO_PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
-PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D124: manual = Beda's own layout (manual_days), checked by the engine
+PLAN_METHODS = AUTO_PLAN_METHODS + ('manual',)      # D190: manual = Beda's own layout (manual_days), checked by the engine
 NEST_METHODS = ('operator', 'repeat_fill', 'hybrid', 'auto')
 DEFAULT_PLAN_METHOD, DEFAULT_NEST_METHOD = 'by_model', 'repeat_fill'
 
@@ -216,7 +216,7 @@ NEST_CACHE_DIR = os.path.join(DATA_DIR, 'nest_cache')      # D082 shared content
 
 def build_days_value(v):
     """D082 the days a build makes: None / {'mode': 'week'} = the plan week (default) | {'mode': 'all'} = the whole
-    quantity (overflow days too) | {'mode': 'first', 'n': N} | {'mode': 'dates', 'dates': [ISO dates]}. D118: the days
+    quantity (overflow days too) | {'mode': 'first', 'n': N} | {'mode': 'dates', 'dates': [ISO dates]}. D184: the days
     made are days OF the week plan (pull-ahead and cut-ahead pieces as in the week); 'plan': 'all' on chosen dates = of the
     plan of the whole quantity (a nesting range of a preview that made it)."""
     v = dict(v or {'mode': 'week'})
@@ -265,7 +265,7 @@ def sched_params(cfg, start_date, first, weights, tracker_file, scenario, lead_d
                  plan_method=None, build_days=None, manual_days=None):
     """sched_params.json for the scheduler (99_Scripts/tx/scheduler). weights: preset name or [delivery, sets, sheets].
     plan_method (D079): as_file | by_model | complete_sets | least_scrap (the method sets the objective preset) | manual
-    (D124: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
+    (D190: manual_days = Beda's layout {ISO date: [{model, so, mo, CF, TC, TN, CB}]}, checked by the engine)."""
     if isinstance(weights, str):
         if weights not in ('balanced', 'delivery', 'sets', 'sheets'):
             raise ValueError('unknown objective preset')
@@ -554,7 +554,7 @@ def simulate(cfg, did, start_date, first, weights='balanced', tracker_id=None, s
         pv, first = _sim_check(cfg, did, start_date, first, sheet)
         sid = 'S' + dt.datetime.now().strftime('%Y%m%d-%H%M%S')
         folder = os.path.join(DATA_DIR, 'sims', sid)
-        if plan_method == 'manual': plan_method = None    # D124: a what-if changes the demand, so it plans automatically
+        if plan_method == 'manual': plan_method = None    # D190: a what-if changes the demand, so it plans automatically
         _sim_folder(cfg, did, pv, folder, start_date, first, weights, tracker_id, scenario, lead_days, per_day_units, plan_method, nest_method)
         proc = _sim_proc(cfg, folder)
         _SIM.update(proc=proc, id=sid, folder=folder, started=dt.datetime.now().isoformat(timespec='seconds'))
@@ -713,7 +713,7 @@ def start(cfg, did, mode, per_day, start_date, first, nesting, weights='balanced
         nest_method = nest_method_value(nest_method)
         nenv = nest_method_env(cfg, nest_method)
         build_days = build_days_value(build_days) if mode == 'auto' else None
-        if plan_method == 'manual':      # D124: refused before the plan folder is made
+        if plan_method == 'manual':      # D190: refused before the plan folder is made
             from .manual_plan import layout_value
             manual_days = layout_value(manual_days)
         if snapshot_from and build_days and build_days != build_days_value(None):
@@ -898,7 +898,7 @@ def accept_plan(cfg, rel, conn):
     rel_line = next((l.strip() for l in open(ck, encoding='utf-8', errors='replace') if l.startswith('RELEASE')), '') if ck and os.path.exists(ck) else ''
     if 'OK' not in rel_line or 'BLOCKED' in rel_line:
         raise ValueError(f'The release check is not OK ({rel_line or "no check"})')
-    # D118: a build of later days of the week without the days before them: the pieces those days cut for its units are in no
+    # D184: a build of later days of the week without the days before them: the pieces those days cut for its units are in no
     # file (cut_on_earlier_day.csv of the build), so cutting from it alone would leave the units short
     early = read_csv(os.path.join(folder, 'cut_on_earlier_day.csv'))[1]
     if early:
@@ -981,7 +981,7 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     Until the engine's nest_plan.py lands this is a full rebuild with NEST=1. days (D082) = ISO dates of the plan to
-    nest (default: every day the preview built). D118: each of them is that day of the preview's plan (the week): it takes
+    nest (default: every day the preview built). D184: each of them is that day of the preview's plan (the week): it takes
     pieces of any later day of the week and has lost what the earlier days take, nested or not."""
     xl = plan_file(cfg, rel)
     pj = os.path.join(os.path.dirname(xl), 'app_run_params.json')
@@ -1002,13 +1002,13 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, nest_method=None, days
 
 
 def _plan_is_all(folder, pv):
-    """D118: is the preview's plan the whole quantity (days after the week end too)? Its build days say so (mode / plan 'all'),
+    """D184: is the preview's plan the whole quantity (days after the week end too)? Its build days say so (mode / plan 'all'),
     or its schedule report does (plan_all: chosen days after the week end made the plan every scheduled day)."""
     return 'all' in (pv.get('mode'), pv.get('plan')) or bool((_schedule_report(folder) or {}).get('plan_all'))
 
 
 def _nest_days(folder, preview_days, days):
-    """D082 build days of a Generate nesting: the chosen dates, else every day the preview built. D118: they stay days of
+    """D082 build days of a Generate nesting: the chosen dates, else every day the preview built. D184: they stay days of
     the preview's plan: the whole quantity when the preview made it ('plan': 'all'), else the week."""
     pv = preview_days or {}
     plan = {'plan': 'all'} if _plan_is_all(folder, pv) else {}

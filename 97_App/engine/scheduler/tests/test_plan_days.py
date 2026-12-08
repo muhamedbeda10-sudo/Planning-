@@ -1,4 +1,4 @@
-# D118 (Beda 04-12): a build of some days is cut out of the plan of the week. make_demand.plan_days = the days of that plan
+# D184 (Beda 04-12): a build of some days is cut out of the plan of the week. make_demand.plan_days = the days of that plan
 # (written as _run/plan/sched_week.json when the build makes only some of them).
 import ast, os, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))

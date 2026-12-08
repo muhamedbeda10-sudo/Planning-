@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BASE } from "@/lib/api";
 
-/** A screen merged into another (D096: one place per function, no duplicate screens): old links land there. */
+/** A screen merged into another (D162: one place per function, no duplicate screens): old links land there. */
 export function Moved({ to, what, where }: { to: string; what: string; where: string }) {
   const router = useRouter();
   useEffect(() => { router.replace(to); }, [router, to]);

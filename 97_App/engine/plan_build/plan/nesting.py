@@ -27,7 +27,7 @@ ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
 # D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 1.5 mm
 # only for a block with a part that does not fit the sheet with the NR02 edge (as the operator does, #140).
 EDGE_MIN = float(_NR['NR23']) if 'NR23' in _NR.index else ne.MARGIN
-# D080 nesting methods: NEST_EDGE = one plate margin for every block (method edge 'NR23'; none uses it since D100); never below NR23
+# D080 nesting methods: NEST_EDGE = one plate margin for every block (method edge 'NR23'; none uses it since D166); never below NR23
 if os.environ.get('NEST_EDGE', '').strip():
     _e = float(os.environ['NEST_EDGE'])
     if _e < EDGE_MIN - 1e-9: raise SystemExit(f'NEST_EDGE {_e} mm is below the library edge_min NR23 = {EDGE_MIN} mm')
@@ -77,7 +77,7 @@ TRUE_SHAPES = ENGINE in ('sparrow', 'hybrid')
 # nest_settings.json > tx_nest_rules.csv > built-in default). cut_path=short goes into the hybrid config (and so into its cache
 # key) only when on, so nest_mode=hybrid + cut_path=off gives exactly the D068 nest.
 import nest_modes as NM
-import nest_patterns as NP     # D098 operator pattern library
+import nest_patterns as NP     # D164 operator pattern library
 NSET, NSET_SRC, _ = NM.settings()
 NM_KS = NM.repeat_ks(NSET['nest_mode'])
 HARD_CAP = str(NSET['sheet_limit']).strip().lower() == 'zero_extra'     # audit 03-12: zero_extra caps the sheets issued
@@ -89,7 +89,7 @@ _CAPJ = json.load(open('capacity.json', encoding='utf-8')) if os.path.exists('ca
 BODOR_MIN = 22 * 60 if _CAPJ.get('sched_mode') == 'legacy' else float('inf')
 # NR18 pull_horizon (D049, Beda 02-12): pull-ahead takes parts from the REST OF THE WEEK's plan ('week'), or from the next N days
 _PH = str(_NRP.get('pull_horizon', 'week')).strip().lower()
-# NR31 pull_scope (D101, Beda 03-12 'same model, then fillers only'): same_model_fillers = a sheet's free space takes later-day
+# NR31 pull_scope (D167, Beda 03-12 'same model, then fillers only'): same_model_fillers = a sheet's free space takes later-day
 # pieces of a model already on THAT sheet first, then fillers (is_filler) on any sheet; no other model (one model per sheet,
 # like the operator). any = the D045 order (standard/shared, same model, any other model).
 PULL_SCOPE = str(_NRP.get('pull_scope', 'same_model_fillers')).strip().lower()
@@ -170,7 +170,7 @@ class Library:
 
     def shape(self, r, g):
         """-> dict(L, W, area, outline_key, conf, src). L x W = drawing size when the plan has it. Looked up once per part of
-        this library (D115): the same part of another MO, day or pass (prefetch, nest, pull-ahead) reads the first answer."""
+        this library (D181): the same part of another MO, day or pass (prefetch, nest, pull-ahead) reads the first answer."""
         sized = not (pd.isna(r.L) or pd.isna(r.W) or r.L <= 0 or r.W <= 0)
         if not sized: return self._shape(r, g, sized)      # rare (no drawing size): the area comes from the row, looked up each time
         k = (r.model, base_part(r.part), float(r.L), float(r.W), float(r.thk), g)      # all _shape reads of a sized row
@@ -196,7 +196,7 @@ class Library:
                 area = float(o['true_area_mm2'] or r.L * r.W) * (r.L * r.W) / max(bw * bh, 1)
                 if 0 < area <= r.L * r.W + 1e-6:
                     return dict(L=float(r.L), W=float(r.W), area=area, outline=k, conf='High', src=f'drawing geometry {x.geom_id} (D042)',
-                                geo_conf=str(x.geometry_confidence).split(' ')[0])     # D157: Medium -> DXF CHECK layer
+                                geo_conf=str(x.geometry_confidence).split(' ')[0])     # D196: Medium -> DXF CHECK layer
         cands.append((S[(S.model == r.model) & (S.n == nm)], 'Medium', 'real outline (same model + part name)'))
         for c, conf, src in cands:
             # audit 03-12: a size match could take the outline of another part of the same size; an outline of the same
@@ -238,7 +238,7 @@ _LIB = []
 
 
 def library():
-    """the Library of this process, read once: the release check builds twice and shares the part shapes looked up (D115).
+    """the Library of this process, read once: the release check builds twice and shares the part shapes looked up (D181).
     The library files do not change during a build; a tool that rewrites them and builds again empties _LIB first."""
     if not _LIB: _LIB.append(Library())
     return _LIB[0]
@@ -315,11 +315,11 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
         ne.MARGIN = m0
     if sp is not None:                           # best of both, deterministic: fewer sheets wins, tie -> true shapes
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
-    if not fast:                                 # D098: the operator's own programs first, kept if no more sheets
+    if not fast:                                 # D164: the operator's own programs first, kept if no more sheets
         try:
             bins = _patterns_first(lib, R, SW, SH, edge, bins, lambda S: _engine(lib, d, S, SW, SH, edge))
-        except NM.NestTimeout:                   # D102: no load-dependent choice: the engine nest stays, flagged (-> Review)
-            note = (note + '; ' if note else '') + 'Nestbolt safety time limit in the operator pattern reuse (D102): re-run on an idle PC'
+        except NM.NestTimeout:                   # D168: no load-dependent choice: the engine nest stays, flagged (-> Review)
+            note = (note + '; ' if note else '') + 'Nestbolt safety time limit in the operator pattern reuse (D168): re-run on an idle PC'
         except Exception as e:
             note = (note + '; ' if note else '') + f'operator pattern reuse failed ({type(e).__name__}: {str(e)[:60]})'
     choice = None
@@ -336,7 +336,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False):
 def _sub(R, pcs, k):
     """Block rows restricted to {rid: pcs}; units = k (a kit of k units), 0 (mixed rest: all loose) or None (unchanged)."""
     S = R[R.rid.isin(list(pcs))].copy(); S['qty'] = S.rid.map(pcs).astype(int)
-    if k is not None: S['units'] = int(k)                     # None: units as in the block (D098 rest after the programs)
+    if k is not None: S['units'] = int(k)                     # None: units as in the block (D164 rest after the programs)
     return S.reset_index(drop=True)
 
 
@@ -355,14 +355,14 @@ def _engine(lib, d, S, SW, SH, edge):
 
 
 def _solve(lib, d, S, SW, SH, edge, engine=None):
-    """_engine (or the engine given: _cached_engine of the look-ahead), with the D098 operator programs first when that
+    """_engine (or the engine given: _cached_engine of the look-ahead), with the D164 operator programs first when that
     needs no more sheets."""
     eng = lambda X: (engine or _engine)(lib, d, X, SW, SH, edge)
     return _patterns_first(lib, S, SW, SH, edge, eng(S), eng)
 
 
 def _covered(lib, R, SW, SH, edge, min_fill=0.0):
-    """D098 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None). Off with
+    """D164 nest_patterns.cover of the block -> (operator program sheets, rows left for the engine or None). Off with
     rectangles only (no true shapes to cut) and inside the D039 loop."""
     if not TRUE_SHAPES or IN_LOOP: return [], None
     pb, rest = NP.cover(R, SW, SH, edge, ne.GAP, outlines=lib.O, min_fill=min_fill)
@@ -376,11 +376,11 @@ def _can_win(pb, S, SW, SH, n_alone):
 
 
 def _patterns_first(lib, R, SW, SH, edge, alone, rest):
-    """D098: the operator's programs that fit the block (nest_patterns.cover) + rest(rows the programs leave) -> sheets, if
-    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. D111: when they need more,
+    """D164: the operator's programs that fit the block (nest_patterns.cover) + rest(rows the programs leave) -> sheets, if
+    that needs no more sheets than without the programs (`alone`, its bins), else `alone`. D177: when they need more,
     once again with only the programs whose sheet is filled at least as well as `alone` fills its sheets on average
     (the operator's last sheet with a few pieces is not a program to repeat). rest = _engine in the build, rectangles
-    in the rough preview (D108). Pattern sheets carry .program (nest_blocks.csv)."""
+    in the rough preview (D174). Pattern sheets carry .program (nest_blocks.csv)."""
     least = 0.0
     for _ in range(2):
         pb, S = _covered(lib, R, SW, SH, edge, least)
@@ -432,7 +432,7 @@ def _measure(name, bins, R, lib, short):
 
 
 def _kit_search(lib, d, R, SW, SH, edge, base_sheets, short, err, engine=None):
-    """D097 kit size search of the block rows R (nest_modes.search_kit) whose hybrid layout needs base_sheets -> every
+    """D163 kit size search of the block rows R (nest_modes.search_kit) whose hybrid layout needs base_sheets -> every
     repeat layout it nests, best first [_measure dict + kits, k]. A layout that cannot be nested leaves its note in the
     list err. engine: as _solve."""
     solved = {}; rows = R.to_dict('records')
@@ -443,12 +443,12 @@ def _kit_search(lib, d, R, SW, SH, edge, base_sheets, short, err, engine=None):
         return solved[key]
 
     def layout(k, k_main):
-        """k = units per kit (int, or {model: K} of the D097 search); k_main = the main unit type's K (its name)."""
+        """k = units per kit (int, or {model: K} of the D163 search); k_main = the main unit type's K (its name)."""
         name = f'unit_repeat_{k_main}'; P = NM.plan_repeat(rows, k)
         if not P['kits']: return None
         try:
             sb = NM.compose(P, solve, _relabel)
-        except (NM.NestTimeout, _Missing): raise   # D102: voids the whole search (_repeat); D116: a nest to solve first
+        except (NM.NestTimeout, _Missing): raise   # D168: voids the whole search (_repeat); D182: a nest to solve first
         except Exception as e:                   # a kit that cannot be nested -> that repeat layout is not a candidate
             err.append(f'{name} failed ({type(e).__name__}: {str(e)[:60]})'); return None
         c = _measure(name, sb, R, lib, short); c['kits'] = len(P['kits']); c['k'] = k_main; return c
@@ -458,8 +458,8 @@ def _kit_search(lib, d, R, SW, SH, edge, base_sheets, short, err, engine=None):
 
 def _repeat(lib, d, R, SW, SH, edge, bins):
     """D072 nest_mode: the hybrid layout `bins` vs the unit-repeat layouts of the block (_kit_search: fixed K of
-    unit_repeat_1 / _2, or D097 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts;
-    D114 repeat_first keeps the hybrid when it needs fewer sheets with not more programs, nest_modes.choose).
+    unit_repeat_1 / _2, or D163 the kit size searched; hybrid_repeat weighs every layout nested, nest_modes.search_opts;
+    D180 repeat_first keeps the hybrid when it needs fewer sheets with not more programs, nest_modes.choose).
     -> (chosen bins, choice dict for nest_blocks.csv)."""
     short = NSET['cut_path'] == 'short'
     base = _measure('hybrid', bins, R, lib, short); err = []
@@ -467,11 +467,11 @@ def _repeat(lib, d, R, SW, SH, edge, bins):
     flag = ''
     try:
         cands = _kit_search(lib, d, R, SW, SH, edge, base['sheets'], short, err)
-    except NM.NestTimeout:                       # D102: a kit that timed out may have won on an idle PC: no load-dependent
+    except NM.NestTimeout:                       # D168: a kit that timed out may have won on an idle PC: no load-dependent
         cands = []                               # choice, the hybrid layout is kept and the block is flagged (-> Review)
-        flag = 'Nestbolt safety time limit in the kit search (D102): repeat layouts dropped, re-run on an idle PC'
+        flag = 'Nestbolt safety time limit in the kit search (D168): repeat layouts dropped, re-run on an idle PC'
     c, why = NM.choose(base, cands, dict(NSET, issue_cap=cap) if cap is not None else NSET)
-    note = why or ('hybrid (kit search voided, D102)' if flag else 'hybrid' if cands else 'hybrid (no whole units to repeat)')
+    note = why or ('hybrid (kit search voided, D168)' if flag else 'hybrid' if cands else 'hybrid (no whole units to repeat)')
     if err: note += ' [' + '; '.join(err) + ']'
     ch = dict(layout=c['name'], sheets=c['sheets'], programs=c['programs'], sheets_hybrid=base['sheets'], programs_hybrid=base['programs'],
               net_mm=c['net_mm'], net_mm_hybrid=base['net_mm'], note=note,
@@ -487,11 +487,11 @@ def _cfg(edge):
     c = _c.copy(_NSCFG); c.edge = edge; return c
 
 
-_RECTS = {}                      # D115: the rectangle nests of this process, by all that _rect_solve reads -> pickled sheets
+_RECTS = {}                      # D181: the rectangle nests of this process, by all that _rect_solve reads -> pickled sheets
 
 
 def _rect(R, SW, SH):
-    """Rectangle nest of the rows, solved once per process (D115): the build asks for the same rows again and again (prefetch,
+    """Rectangle nest of the rows, solved once per process (D181): the build asks for the same rows again and again (prefetch,
     block nest, repeat layouts, pull-ahead cost tests) and the release check builds twice; the rectangle engine is a pure
     function of the key (rows in order, sheet, gap, edge). Every call gets its own copy of the sheets (callers add pieces
     to them). Nothing is kept between processes: the release check's re-run (item 10) nests again."""
@@ -527,7 +527,7 @@ def _want_sparrow(d, R, SW, SH, n_rect, fast=False):
     return not (SKIP_AT_BOUND and n_rect <= max(lb, 1))
 
 
-PREFETCH_KITS = 2      # D097: searched kit sizes per block solved ahead in parallel (unit_repeat_best, repeat_first; hybrid_repeat: all)
+PREFETCH_KITS = 2      # D163: searched kit sizes per block solved ahead in parallel (unit_repeat_best, repeat_first; hybrid_repeat: all)
 
 
 class _Missing(Exception):
@@ -583,23 +583,23 @@ def _prefetch(lib, d, groups):
         if NM_KS and not IN_LOOP:                # D072: the kit + rest nests of the unit-repeat layouts are solved in parallel too
             rows = R.to_dict('records'); nr = len(_nrect(R, SW, SH, edge))
             _, plan = NM.kit_plan(rows, SW * SH, NM_KS, always=NM.search_opts(NSET, nr).get('always', ()), spares=False)
-            for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D097: as _repeat will nest them
+            for k, _ in plan[:None if NSET['nest_mode'] == 'hybrid_repeat' else PREFETCH_KITS]:   # D163: as _repeat will nest them
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
                 frames += [_sub(R, pcs, kk) for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else [])]
         for F in frames:
             ask(F, SW, SH, edge)
-            pb, S = _covered(lib, F, SW, SH, edge)      # D098: the rest after the operator programs, when _patterns_first can keep it
+            pb, S = _covered(lib, F, SW, SH, edge)      # D164: the rest after the operator programs, when _patterns_first can keep it
             if pb and S is not None and _can_win(pb, S, SW, SH, len(_nrect(F, SW, SH, edge))): ask(S, SW, SH, edge)
     if jobs: _solve_ahead(lib, d, jobs, blocks)
 
 
 def _solve_ahead(lib, d, jobs, blocks, poll=0.2):
-    """D116: the worker processes take their jobs from one folder, the biggest job still waiting first (before: a fixed
+    """D182: the worker processes take their jobs from one folder, the biggest job still waiting first (before: a fixed
     share per worker, so one worker could still hold two jobs while the others had none). jobs = {cache file: (pieces,
     worker job)} known before any solve; blocks = [(block rows, SW, SH, edge)].
     A nest that depends on the result of another one is not known before that one is solved (the rest after the operator
-    programs of D098 / D111 goes by the sheets of the nest alone; the kit sizes after the first PREFETCH_KITS go by the
+    programs of D164 / D177 goes by the sheets of the nest alone; the kit sizes after the first PREFETCH_KITS go by the
     layouts before them), and used to be solved alone by the build after all the others: when the job a block waits for
     is done, the block's nests are asked for on the cache alone (_ahead) and the first one missing is queued at once.
     Nothing here changes a result: a solve is a function of its job only, and what is not solved here (a job that failed
@@ -681,7 +681,7 @@ def _final(net, drawn):
 def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     """D045 (Beda 01-12, replaces the 'last sheet only' part of D036): the FREE SPACE of every drawn sheet of the day
     (all blocks of that material + thk + sheet size, emptiest sheets first) takes parts of the same material + thk + sheet
-    size from the rest of the week (D049 / NR18). Which pieces (NR31 pull_scope, D101): same model on the same sheet first,
+    size from the rest of the week (D049 / NR18). Which pieces (NR31 pull_scope, D167): same model on the same sheet first,
     then fillers; or (any) standard/shared design, then the same models, then any other model, earlier day first; bigger parts first. A piece moves only if it fits in the free space, the day's sheets to issue do not go up
     (issue = max(ceil(net), drawn)), Bodor stays <= 22 h and its own day keeps >= its net area. Pulled pieces are a
     'pull-ahead from <day>' row, deducted from their own day."""
@@ -712,7 +712,7 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
 
 
 def pull_rank(model, grp, t, block_models, std=False):
-    """D101 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
+    """D167 / NR31: priority of a later-day piece for the free space of a block -> 1 standard/shared, 2 same model,
     3 other model, 4 filler (lower first), or None = not pulled. same_model_fillers: a model of the block (2, only into a
     sheet that holds that model: needs_sheet) or a filler (4, any sheet, whatever its model); any: the D045 order 1 / 2 / 3."""
     if PULL_SCOPE == 'any': return 1 if std else (2 if model in block_models else 3)
@@ -720,7 +720,7 @@ def pull_rank(model, grp, t, block_models, std=False):
 
 
 def needs_sheet(rank):
-    """D101: a same-model pull goes only into a sheet that already holds that model (one model per sheet)."""
+    """D167: a same-model pull goes only into a sheet that already holds that model (one model per sheet)."""
     return rank == 2 and PULL_SCOPE != 'any'
 
 
@@ -739,7 +739,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
             nm_ = norm(re.sub(r'\s*\(\d+(?:\.\d+)?×\d+(?:\.\d+)?\)$', '', base_part(r.part)))
             k = pull_rank(r.model, g_, t, models, (r.model, r.assy, nm_) in STD)
             if k is None: continue
-            sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D101): same model first
+            sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D167): same model first
             key = (days.index(r.day), k) if PULL_SCOPE == 'any' else (k, days.index(r.day))
             cl.append((key + (-(sh['L'] * sh['W']), int(r.rid)), r, k, sh))
         for _, r, k, s_ in sorted(cl, key=lambda x: x[0]):
@@ -749,7 +749,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                 sh0 = float(W.at[i0, 'sheets']); share = sh0 / q0; mpp = float(W.at[i0, 'min'] or 0) / q0 if 'min' in W.columns else 0.0
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net_pc = float(W.at[i0, 'net']) / q0 if has_net else 0.0
                 order = sorted(range(len(bk['bins'])), key=lambda i: (bk['bins'][i].used(), i))
-                if needs_sheet(k):                   # D101: only the sheets that hold this model
+                if needs_sheet(k):                   # D167: only the sheets that hold this model
                     R_ = bk['rows']; mo_ = dict(zip(R_.rid.astype(int), R_.model)); fl_ = dict(zip(R_.rid.astype(int), R_.filler))
                     on_ = sheet_models(bk['bins'], lambda key: mo_.get(int(key)), lambda key: not fl_.get(int(key), True))
                     order = [i for i in order if r.model in on_[i]]
@@ -803,13 +803,13 @@ LEDGER_COLS = ['to_day', 'from_day', 'machine', 'material', 'thk_mm', 'sheet', '
 
 
 def week_sched(S):
-    """D118: the schedule of the plan that the days of S (sched.json, the days this build makes) are days of: sched_week.json of
+    """D184: the schedule of the plan that the days of S (sched.json, the days this build makes) are days of: sched_week.json of
     the working copy, written by make_demand only when the build makes some of the plan's days; else S itself."""
     return json.load(open('sched_week.json', encoding='utf-8')) if os.path.exists('sched_week.json') else S
 
 
 def walk_days(days, made, pull):
-    """D118: [(index, day)] of the plan's `days` to nest for the days `made`. With pull-ahead: every day up to the last one made
+    """D184: [(index, day)] of the plan's `days` to nest for the days `made`. With pull-ahead: every day up to the last one made
     (an earlier day takes pieces of the later ones); without it a day depends on its own rows only."""
     last = max((i for i, d in enumerate(days) if d in made), default=-1)
     return [(i, d) for i, d in enumerate(days) if d in made or (pull and i < last)]
@@ -817,7 +817,7 @@ def walk_days(days, made, pull):
 
 def build(L, pull=False, days=None):
     """L = plan rows in day-sheet order. Returns (blocks, rows, pull ledger).
-    days (D118, Beda 04-12: a day of a build is that day of the week plan): the days this build makes, when L holds more (the
+    days (D184, Beda 04-12: a day of a build is that day of the week plan): the days this build makes, when L holds more (the
     whole week). The week is nested day by day as always, up to the last of `days`, so every day made is exactly what the
     week build makes of it: it takes pieces of ANY later day of the week and has lost what the earlier days took. Returned:
     the blocks and rows of `days` only, and the ledger rows that touch them (a row whose to_day is outside `days` = pieces of
@@ -869,7 +869,7 @@ def build(L, pull=False, days=None):
 def day_units(L, d, ledger=None):
     """D068 units per (model, mo, assy) on day d for the day tables / release item 6: the units of the day's own rows, and for a
     unit whose pieces were ALL pulled ahead to an earlier day (no own row left), the units of its source rows (pull rows of
-    that unit with pull_from == d carry them in units_src). ledger (D118) = the build's pull ledger, for a build that makes
+    that unit with pull_from == d carry them in units_src). ledger (D184) = the build's pull ledger, for a build that makes
     only some days of the week: a unit all cut on an earlier day that is not made has no row in L, its ledger rows have."""
     own = L[(L.day == d) & (L.pull_from.fillna('') == '' if 'pull_from' in L.columns else True)].groupby(['model', 'mo', 'assy']).units.max()
     pulled = ledger[ledger.from_day == d] if ledger is not None else L[L.pull_from == d] if 'units_src' in L.columns and 'pull_from' in L.columns else None
@@ -959,7 +959,7 @@ def summary(blocks):
                               nest_mode=NSET['nest_mode'], nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),
                               programs_hybrid=(b.get('nest_choice') or {}).get('programs_hybrid', ''), nest_choice=(b.get('nest_choice') or {}).get('note', ''),
-                              operator_programs='; '.join(b.get('patterns') or []),      # D098 operator programs reused
+                              operator_programs='; '.join(b.get('patterns') or []),      # D164 operator programs reused
                               review='; '.join(b['review'])) for b in blocks])
 
 
@@ -1082,8 +1082,8 @@ def add_to_workbook(wb, blocks, img_dir, day_labels, fonts, pulls=None, remnants
                         x.model, x.mo, x.assy, x.part, int(x.pieces), float(x.sheets), x.priority], left=(9,), fill=fill); r += 1
         put(ix, r, ['Total', '', '', '', '', '', '', '', '', '', int(rows.pieces.sum()), round(float(rows.sheets.sum()), 2), ''], font=B, fill=TOT); return r + 2
     r = pull_table(r, 'Pull-ahead (D045): parts of later days of the week (D049) cut in the free space of the drawn sheets of the day (same material + thk + sheet size), emptiest sheets first', pulls)
-    if early is not None and len(early):      # D118: a file of some days of the week plan
-        r = pull_table(r, 'NOT in this file (D118): pieces of these days that an earlier day of the week plan cuts (pull-ahead). Cut them with that day.', early, WARN)
+    if early is not None and len(early):      # D184: a file of some days of the week plan
+        r = pull_table(r, 'NOT in this file (D184): pieces of these days that an earlier day of the week plan cuts (pull-ahead). Cut them with that day.', early, WARN)
     for t in ['Expected sheets (R3) = max( ceil( sum(true part area x qty) / (sheet area x utilization) ), pieces that fit only once and are bigger than half the sheet ).',
               'Utilization = actual CypNest utilization by material + thickness + sheet size (Sep-Nov 2026 nests). 85% where no nests exist.',
               'Fillers (arrester brackets, 118 plates, 049 support plates, earthing strips, CB 5 mm welding parts) are placed last into the free space of the block (R2).',

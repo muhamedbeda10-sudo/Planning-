@@ -17,7 +17,7 @@ KEY = ['model', 'mo', 'assy']
 
 def run(scope='any'):
     # scope 'any' = the D045 pull order of the app run this fixture comes from (the case needs other-model pulls);
-    # same_model_fillers (D101 / NR31) is checked in test_pull_scope_same_model
+    # same_model_fillers (D167 / NR31) is checked in test_pull_scope_same_model
     nesting.TRUE_SHAPES = False                     # rectangles: the pull logic is the same, the test runs in seconds
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
     keep = nesting.PULL_SCOPE; nesting.PULL_SCOPE = scope
@@ -51,7 +51,7 @@ def test_pull_keeps_units():
 
 
 def test_pull_scope_same_model():
-    """D101 (Beda 03-12): a sheet takes later-day pieces of a model already on it, or fillers; never another model."""
+    """D167 (Beda 03-12): a sheet takes later-day pieces of a model already on it, or fillers; never another model."""
     L, W, LG, bl = run('same_model_fillers')
     assert len(LG), 'the fixture should still pull something'
     assert set(LG.priority) <= {'same model', 'filler'}, set(LG.priority)

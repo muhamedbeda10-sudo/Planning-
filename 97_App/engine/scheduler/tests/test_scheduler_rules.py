@@ -139,7 +139,7 @@ def backlog_files():
     import csv, tempfile, open_demand as OD
     wbk = [dict(model='M1', so='S1', mo='MO1', open={'TN': 6}, due_given=D0, kind='day', src='weekly', row=1),
            dict(model='M2', so='S2', mo='MO2', open={'CF': 10, 'CB': 10}, due_given=D0, kind='day', src='weekly', row=2),
-           # D119: one row with the last week's balance AND new-week days: the backlog is compared with the balance only
+           # D185: one row with the last week's balance AND new-week days: the backlog is compared with the balance only
            dict(model='M3', so='S3', mo='MO3', open={'CF': 5}, due_given=D0, kind='balance wk48', src='weekly', row=3),
            dict(model='M3', so='S3', mo='MO3', open={'CF': 8}, due_given=D0, kind='day', src='weekly', row=3)]
     rows = [('M7', 'S7', 'MO7', 'CF', 4, '2026-11-20', 'backlog P47'), ('M7', 'S7', 'MO7', 'TN', 4, '2026-11-25', 'backlog P47'),

@@ -52,7 +52,7 @@ class Bin:
 
     def put(self, key, x, y, w, h, rot):
         """Take the piece's rectangle out of the free rectangles (MaxRects split) and drop every free rectangle that lies
-        inside another one (of two equal ones the first stays). D115: only pairs with a NEW rectangle are compared. The free
+        inside another one (of two equal ones the first stays). D181: only pairs with a NEW rectangle are compared. The free
         list has no such pair when it comes in (it starts as one rectangle and only this method changes it) and the
         rectangles the piece does not touch keep their values and order, so a pair of them gives the answer it gave
         before: the same list as comparing every pair. box = the corners (x0, y0, x1, y1) of `new`, added once."""

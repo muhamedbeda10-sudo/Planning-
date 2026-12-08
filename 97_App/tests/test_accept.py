@@ -51,7 +51,7 @@ class Accept(unittest.TestCase):
             runner.accept_plan(self.cfg, rel, self.c)
 
     def test_later_days_without_the_earlier_ones_refused(self):
-        # D118: pieces of its units are cut on an earlier day of the week plan that this build does not make
+        # D184: pieces of its units are cut on an earlier day of the week plan that this build does not make
         rel = self.plan('LATE', True, 'RELEASE OK (8/8)'); f = os.path.join(self.root, '90_Plans', 'LATE', 'cut_on_earlier_day.csv')
         _w(f, 'model,so,mo,assy,part_id,qty,day,cut_day\nM1,S1,MO1,CF,Plate,4,2026-12-07,2026-12-06\n')
         with self.assertRaisesRegex(ValueError, '4 pieces .* 2026-12-06'):

@@ -166,7 +166,7 @@ class DbTest(unittest.TestCase):
             db.upsert_row(self.conn, 'assemblies', {'model_id': '14005E18M15', 'erp_fb_code': 'FB-068-00003D11'},
                           {'erp_desc': 'x'}, 'test')
 
-    def test_csv_changed_by_a_pull_is_taken_in(self):          # D105: the CSV in git is how the library reaches a machine
+    def test_csv_changed_by_a_pull_is_taken_in(self):          # D171: the CSV in git is how the library reaches a machine
         e = eol(self.orig['products'])
         raw = self.orig['products'].replace(e, b' (pulled)' + e, 2).replace(b' (pulled)' + e, e, 1)     # edit line 2
         wr(self.path('products'), raw)

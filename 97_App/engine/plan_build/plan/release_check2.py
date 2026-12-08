@@ -16,7 +16,7 @@ L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = p
 O = json.load(open('other.json')); PR = pd.DataFrame([x for v in O['prof'].values() for x in v]); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
 M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
-# D118 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
+# D184 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
 # only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
 # pieces of a later day cut on a day made (pull rows on its sheet), and pieces of a day made that an earlier day cuts (not in the file)
 WEEK_DAYS = list(nesting.week_sched(S))
@@ -136,10 +136,10 @@ V = read_views(wb); E = expected('All')
 PLG = [r for r in rows(wb['Data_Pull'])[1:] if r[0]] if 'Data_Pull' in wb.sheetnames else []
 PO = collections.Counter()
 for r in PLG: PO[(r[1], r[6], r[8], r[9], r[10])] += int(r[11])      # (from day, model, mo, assy, part)
-PLG_IN = [r for r in PLG if r[0] in DAYS]                             # cut on a day made (all rows, unless D118)
-EARLY = [r for r in PLG if r[0] not in DAYS]                          # D118: pieces of a day made, cut on an earlier day not made
+PLG_IN = [r for r in PLG if r[0] in DAYS]                             # cut on a day made (all rows, unless D184)
+EARLY = [r for r in PLG if r[0] not in DAYS]                          # D184: pieces of a day made, cut on an earlier day not made
 LEDGER = pd.read_pickle('PULLS.pkl') if os.path.exists('PULLS.pkl') else None      # the build's ledger (units_src, item 6)
-if LEDGER is not None and 'units_src' not in LEDGER.columns: LEDGER = None             # a build made before D118: its rows carry units_src
+if LEDGER is not None and 'units_src' not in LEDGER.columns: LEDGER = None             # a build made before D184: its rows carry units_src
 # ---- 1, 2, 3, 4 on plan rows (all BOMs)
 for d in DAYS:
     for r in V[d]['bodor']:
@@ -303,7 +303,7 @@ for d in DAYS:
             base, frm = part.split(PULLTAG); cut[(d, m, mo, a, base)] += r[11]; pin[(d, m, mo, a, base)] += r[11]; keys.add((m, mo, a, base))
         else:
             cut[(d, m, mo, a, part)] += r[11]; keys.add((m, mo, a, part))
-# D118: pieces that leave the days made, per part: out = of a day made, cut on an earlier day not made; in = of a later day not made
+# D184: pieces that leave the days made, per part: out = of a day made, cut on an earlier day not made; in = of a later day not made
 XOUT = collections.Counter(); XIN = collections.Counter()
 for r in EARLY: XOUT[(r[6], r[8], r[9], r[10])] += int(r[11]); keys.add((r[6], r[8], r[9], r[10]))
 for r in PLG_IN:
@@ -320,7 +320,7 @@ for (m, mo, a, part) in sorted(keys):
     if abs(tc - td) > 1e-9: res[9].append(('week', m, mo, a, part, 'cut', tc, 'demand', td))
 info.append((f'Carried units, pieces cut ahead in an older plan (D076): {sum(CAA.values())} pcs on {len(CAA)} rows', sorted(CAA.items())[:20]))
 # every base-plan part is still cut in the week
-for (m, mo, a, part) in sorted(set(zip(*(LB[LB.day.isin(DAYS)][c_] for c_ in ('model', 'mo', 'assy', 'part'))))):      # LB = the whole plan (D118)
+for (m, mo, a, part) in sorted(set(zip(*(LB[LB.day.isin(DAYS)][c_] for c_ in ('model', 'mo', 'assy', 'part'))))):      # LB = the whole plan (D184)
     if (m, mo, a, part) not in keys: res[9].append(('base part missing from the plan', m, mo, a, part))
 # ledger = pull rows, and pulls follow D036
 for r in PLG:
@@ -328,7 +328,7 @@ for r in PLG:
     if frm not in WEEK_DAYS or to not in WEEK_DAYS or not (0 < WEEK_DAYS.index(frm) - WEEK_DAYS.index(to) <= (len(WEEK_DAYS) if nesting._PH == 'week' else int(float(nesting._PH)))): res[9].append(('pull not from a later day of the horizon (NR18)', to, frm, part))
     if to in DAYS and pin[(to, m, mo, a, part)] < n: res[9].append(('ledger pieces not on the day sheet', to, part, n))
 if sum(int(r[11]) for r in PLG_IN) != sum(pin.values()): res[9].append(('ledger total != pull rows', sum(int(r[11]) for r in PLG_IN), sum(pin.values())))
-if WEEK_DAYS != DAYS: info.append((f'Days made {len(DAYS)} of the {len(WEEK_DAYS)} days of their plan (D118): {sum(XIN.values())} pcs of later days not made are cut here; '
+if WEEK_DAYS != DAYS: info.append((f'Days made {len(DAYS)} of the {len(WEEK_DAYS)} days of their plan (D184): {sum(XIN.values())} pcs of later days not made are cut here; '
                              f'{sum(XOUT.values())} pcs of these days are cut on an earlier day not made (not in this file)', [tuple(r[:2]) + (r[6], r[10], r[11]) for r in EARLY][:20]))
 for (d, mt, t, szz), g in collections.Counter((r[0], r[3], r[4], r[5]) for r in PLG).items():
     pass
@@ -399,7 +399,7 @@ if os.path.exists(NP) and os.path.exists(NB):
             import shapely
             G_ = [shapely.from_wkt(w_) if isinstance(w_, str) and w_ else shapely.box(x_, y_, x_ + ww, y_ + hh)
                   for w_, x_, y_, ww, hh in zip(g.geom_wkt, g.x_mm, g.y_mm, g.w_mm, g.h_mm)]
-        # D098 operator program sheet: a piece cut at the operator's angle is measured turned back (angle_deg), and NR40
+        # D164 operator program sheet: a piece cut at the operator's angle is measured turned back (angle_deg), and NR40
         # lets its pieces enter each other / the edge by that hairline (0 = as every other sheet)
         t_ = HAIR_ if 'operator_program' in g.columns and g.operator_program.fillna('').astype(str).str.len().gt(0).any() else 0.0
         ANG_ = pd.to_numeric(g.angle_deg, errors='coerce').to_numpy() if 'angle_deg' in g.columns else [float('nan')] * len(A)
@@ -470,8 +470,8 @@ for d in DAYS:
     for r in V[d]['bodor']:
         part = str(r[9]); k = (d, r[5], r[7], r[8], bname(part))
         got[k] += r[11] if PULLTAG not in part else 0
-        if PULLTAG in part and part.split(PULLTAG)[1] in DAYS: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day (D118: a day made)
-for r in EARLY: got[(r[1], r[6], r[8], r[9], bname(r[10]))] += int(r[11])                              # D118: pieces of a day made, cut on an earlier day not made
+        if PULLTAG in part and part.split(PULLTAG)[1] in DAYS: got[(part.split(PULLTAG)[1], r[5], r[7], r[8], bname(part))] += r[11]      # pulled pieces belong to their own day (D184: a day made)
+for r in EARLY: got[(r[1], r[6], r[8], r[9], bname(r[10]))] += int(r[11])                              # D184: pieces of a day made, cut on an earlier day not made
 for (d, m_, mo_, a_, part), n_ in CAA.items():
     if d in DAYS: got[(d, m_, mo_, a_, bname(part))] += n_                                              # D076 cut ahead in an older plan
 for k in sorted(set(need) | set(got)):

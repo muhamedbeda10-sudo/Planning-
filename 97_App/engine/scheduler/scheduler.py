@@ -32,7 +32,7 @@ CHUNK = 5                  # sets moved together in the search
 MAX_PASSES = 6
 WINDOW = 15                # D069: move range of a chunk in big plans (see _search)
 BIG = 80                   # D069: chunks above which the move range is limited
-MAX_EVALS = 10000          # D113: plans one search of complete_sets / least_scrap may try (a work budget, no clock)
+MAX_EVALS = 10000          # D179: plans one search of complete_sets / least_scrap may try (a work budget, no clock)
 PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .01), 'sheets': (.01, .01, 1)}
 # D079 plan methods (Beda 03-12, sched_params plan_method). Hard rules for every method: at most per_day_units of each
 # assembly per day, no set later than its cut due date when the capacity allows it (deadline guard below), TN + TC of one
@@ -42,13 +42,13 @@ PRESETS = {'balanced': (1, 1, 1), 'delivery': (1, .01, .01), 'sets': (.01, 1, .0
 #                   when that day is full (latest feasible day), never later; days are NOT packed
 #   by_model      = batch by model across the week: the days are packed full, the sets of one model together, models in
 #                   the order of their earliest due date
-#   complete_sets = the plan with the best 'sets' score (most complete sets earliest)   } D113: both pick from ONE pool
+#   complete_sets = the plan with the best 'sets' score (most complete sets earliest)   } D179: both pick from ONE pool
 #   least_scrap   = the plan with the best 'sheets' score (least sheet scrap)           } of plans - as_file's plan,
 #                   every start order packed full (by_model's is one) and what the search makes of each start - so each
 #                   wins or ties on its own measure against the other three methods
 # No plan_method = the D075 scheduler as before (reproduces older plan folders).
 PLAN_METHODS = ('as_file', 'by_model', 'complete_sets', 'least_scrap')
-# D124 (Beda 04-12): plan_method = manual takes Beda's own layout (sched_params manual_days) instead of a method; manual.py
+# D190 (Beda 04-12): plan_method = manual takes Beda's own layout (sched_params manual_days) instead of a method; manual.py
 METHOD_WEIGHTS = {'complete_sets': 'sets', 'least_scrap': 'sheets'}
 
 
@@ -124,7 +124,7 @@ def make_sets(orders, need, priority_first=(), lead=LEAD_DAYS, cb_own=True):
                              prio=(list(priority_first).index(o['model']) if o['model'] in priority_first else len(priority_first)),
                              # D069 (Beda: balances from earlier weeks first, oldest first): class 0 = weekly-plan balance
                              # or backlog of an older plan (D076, app backlog_in.csv); a week row already past due is
-                             # NOT backlog (D104): it stays a late set, in the method's order (D091)
+                             # NOT backlog (D170): it stays a late set, in the method's order (D161)
                              first=(0, str(o['due_given'])) if str(o.get('kind', '')).startswith(('balance', 'backlog')) else (1, '')))
     sets = pair_tn_tc(sets)
     return split_cb(sets) if cb_own else sets
@@ -274,7 +274,7 @@ class Problem:
 
     def order_by_model(self, by_assy=False):
         """by_model's fixed order: model by model, models by their earliest due (by_assy: a model's assemblies together,
-        a start order of the D113 search)"""
+        a start order of the D179 search)"""
         S = self.S; far = dt.date.max; first_due = {}
         for s in range(len(S)): first_due[S[s]['model']] = min(first_due.get(S[s]['model'], far), S[s]['due_min'] or far)
         return sorted(range(len(S)), key=lambda s: (self.okey[s][0], first_due[S[s]['model']], S[s]['model'],
@@ -467,7 +467,7 @@ def _search(P, name, order, ref):
 
 def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
     """-> the plan: days, objectives, score, the seed it came from. Every seed searched in its own process; best score
-    wins, ties -> seed order. max_evals: the D113 work budget of one search (complete_sets / least_scrap)."""
+    wins, ties -> seed order. max_evals: the D179 work budget of one search (complete_sets / least_scrap)."""
     sd = seeds(P)
     r0 = P.objectives(P.fill(sd['due date']))
     ref = (max(r0[0], 1.0), max(r0[1], 1.0), max(r0[2], 1e-6))      # reference plan = due-date order
@@ -475,7 +475,7 @@ def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
         days = P.fill(P.method_order()); o = P.objectives(days); sc = _weighted(P.W, o, ref)
         log(f"  method {P.method}: score {sc:.4f}  delivery {o[0]:.1f}  sets {o[1]:.0f}  sheets {o[2]:.2f}")
         return dict(score=sc, obj=o, seed=P.method, ref=ref, days=days)
-    if P.method: return _optimise_method(P, ref, log, workers, max_evals)        # D113: complete_sets / least_scrap
+    if P.method: return _optimise_method(P, ref, log, workers, max_evals)        # D179: complete_sets / least_scrap
     names = list(sd)
     res = _pmap(_search, workers, [P] * len(names), names, [sd[n] for n in names], [ref] * len(names))
     best = None
@@ -486,7 +486,7 @@ def optimise(P, log=print, workers=None, max_evals=MAX_EVALS):
     return dict(score=best['score'], obj=best['obj'], seed=best['name'], ref=ref, days=P.fill(best['order']))
 
 
-# ---------------------------------------------------------------- D113: the search of complete_sets / least_scrap
+# ---------------------------------------------------------------- D179: the search of complete_sets / least_scrap
 def method_seeds(P):
     """start orders of the method search: the four seeds + the two that keep a model together (by_model's own order, and
     the same with a model's assemblies together): a model's sets share sheets, the best starts for least scrap."""
@@ -594,7 +594,7 @@ def _search_method(P, name, order, ref, preset, max_evals):
 
 
 def _optimise_method(P, ref, log, workers, max_evals):
-    """complete_sets / least_scrap (D113). ONE pool of plans for both methods: as_file's plan, every start order (by_model's
+    """complete_sets / least_scrap (D179). ONE pool of plans for both methods: as_file's plan, every start order (by_model's
     plan is one of them) and what the search makes of every start under both weightings (sets, sheets), each search in
     its own process. The method takes the plan that is best on ITS OWN measure (sets / sheets; ties -> its weighted
     score, then the pool order). So it wins or ties on that measure against the other three methods by construction,
@@ -714,7 +714,7 @@ def week_report(P, days):
 def solve(orders, need, rate, start, weights, priority_first=(), cap=None, shortage=None, mo_of=lambda m, s: '-', log=print,
           lead_days=LEAD_DAYS, per_day_units=None, workers=None, week_end=None, week_priority='backlog_first', cb_own=True,
           plan_method=None, manual_days=None):
-    if plan_method == 'manual':          # D124: Beda's own layout, checked and reported like a method's plan (manual.py)
+    if plan_method == 'manual':          # D190: Beda's own layout, checked and reported like a method's plan (manual.py)
         import manual
         return manual.solve_manual(orders, need, rate, start, weights, priority_first, cap, shortage, mo_of, log, lead_days,
                                    per_day_units, week_end, week_priority, cb_own, manual_days)
@@ -849,7 +849,7 @@ def capacity_of(P):
     return dict(per_day_units=per_day_units_of(P.get('per_day_units')), week_end=week_end_of(P),
                 week_priority=P.get('week_priority') or 'backlog_first', cb_own=bool(P.get('cb_own_days', True)),
                 plan_method=P.get('plan_method') or None,
-                **({'manual_days': P.get('manual_days') or {}} if P.get('plan_method') == 'manual' else {}))   # D124
+                **({'manual_days': P.get('manual_days') or {}} if P.get('plan_method') == 'manual' else {}))   # D190
 
 
 def week_end_of(P):

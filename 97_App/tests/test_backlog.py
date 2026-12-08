@@ -1,7 +1,7 @@
 """core/backlog.py: rolling carry-over on a synthetic plan folder (in-memory database)."""
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'scheduler'))      # open_demand (D119 test)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'scheduler'))      # open_demand (D185 test)
 from core import backlog, db
 
 
@@ -123,7 +123,7 @@ class Backlog(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'closed')
 
     def test_balance_and_new_days_counted_once(self):
-        # D119 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week
+        # D185 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week
         # days. The remainder is the balance; the old row is closed by the new plan, never carried again on top of it.
         import datetime as dt, open_demand as OD
         backlog.record_plan(self.c, 'P1', self.d)
@@ -144,7 +144,7 @@ class Backlog(unittest.TestCase):
                          [('P2', 'CF', 2), ('P2', 'TC', 12), ('P2', 'TN', 12)])      # 3 + 9 once, nothing left on P1
 
     def test_balance_larger_than_open_takes_the_smaller(self):
-        # D120 (Beda 04-12, card): units cut after the next week's file was issued -> its balance is larger than the app's
+        # D186 (Beda 04-12, card): units cut after the next week's file was issued -> its balance is larger than the app's
         # open units. The plan takes the smaller (the app's), the difference is listed in balance_trimmed.csv, no conflict,
         # and the old row is closed by the new plan: nothing cut twice, nothing carried on top.
         import datetime as dt, open_demand as OD
@@ -167,7 +167,7 @@ class Backlog(unittest.TestCase):
         self.assertEqual([(b['plan_id'], b['assy'], b['open_units']) for b in backlog.open_rows(self.c)], [('P2', 'CF', 15)])
 
     def test_balance_smaller_than_open_stays_a_conflict(self):
-        # D120: a balance SMALLER than the app's open units: the file value (the smaller) is used and Beda chooses (D076)
+        # D186: a balance SMALLER than the app's open units: the file value (the smaller) is used and Beda chooses (D076)
         import datetime as dt, open_demand as OD
         backlog.record_plan(self.c, 'P1', self.d)
         backlog.set_actuals(self.c, 'P1', self.cuts(CF=0))                             # M2 CF 3 open
@@ -178,7 +178,7 @@ class Backlog(unittest.TestCase):
         self.assertEqual([o['open'] for o in orders], [{'CF': 2}])
 
     def test_balance_of_a_fully_cut_line_is_cut_to_zero(self):
-        # D120 (code-review): every unit cut after the file was issued -> the app's row is closed; the balance is cut to 0
+        # D186 (code-review): every unit cut after the file was issued -> the app's row is closed; the balance is cut to 0
         import datetime as dt, open_demand as OD
         backlog.record_plan(self.c, 'P1', self.d)
         backlog.set_actuals(self.c, 'P1', self.cuts(CF=0, TN=1))                       # M1 TN 3 open, TC closed; M2 CF 3 open
@@ -191,7 +191,7 @@ class Backlog(unittest.TestCase):
         self.assertEqual([(r['plan_id'], r['assy'], r['app_open']) for r in backlog.balance_trimmed(d2)], [('P1', 'TC', '0')])
 
     def test_fully_cut_lines_only_of_the_latest_plan(self):
-        # D120 (spec review): a line closed in an OLDER plan does not cut a new balance to 0, only the latest plan's lines
+        # D186 (spec review): a line closed in an OLDER plan does not cut a new balance to 0, only the latest plan's lines
         backlog.record_plan(self.c, 'P1', self.d)
         backlog.set_actuals(self.c, 'P1', self.cuts())                                 # P1 all cut (TN, TC, CF closed)
         _w(os.path.join(self.d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\nM3,S3,MO3,CF,2,weekly plan,2026-12-12,new\n')

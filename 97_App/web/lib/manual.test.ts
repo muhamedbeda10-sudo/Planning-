@@ -1,4 +1,4 @@
-// Run: npm test (node --test). D124 manual plan: moves, order inside a day and the checks the page makes at once.
+// Run: npm test (node --test). D190 manual plan: moves, order inside a day and the checks the page makes at once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localCheck, moveUnits, place, reorder, unplace, unplaced, type Layout, type ManualDay, type ManualLine } from "./manual.ts";

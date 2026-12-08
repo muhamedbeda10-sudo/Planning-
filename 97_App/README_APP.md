@@ -9,7 +9,7 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
   `library.py` (library CSV tables), `db.py` (SQLite, D066), `common.py`.
 - **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each 'auto' plan folder;
   `simulate.py` runs what-ifs in `data/sims/<id>`.
-- **Database** `data/atc.db` (D066, D105): `db/migrations/*.sql`; at start every library CSV is synced (taken in if it
+- **Database** `data/atc.db` (D066, D171): `db/migrations/*.sql`; at start every library CSV is synced (taken in if it
   changed alone, e.g. a git pull; export after app edits in the exact CSV format; same rows = in sync, line endings are
   not a change; a table changed in both places with different rows = conflict for Beda). CLI
   `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
@@ -23,7 +23,7 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
    nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage tried on the
    same inputs and the same backlog, then "Use in the plan" rebuilds the preview with it) -> **Generate nesting** (step 6:
    the same plan with drawings; it reuses the preview's backlog files and pinned scheduler, so the days are the same).
-2. **Plan** (Plans -> a plan), three tabs (D112): **Overview** (sets and sheets per day, then the plan's **capacity**:
+2. **Plan** (Plans -> a plan), three tabs (D178): **Overview** (sets and sheets per day, then the plan's **capacity**:
    library machines 02_Machines vs this plan — Bodor hours of the engine (= release check info) vs 22 h, fin machine by
    kVA, Hegstar frame sets, units of each assembly vs the day limit; bottleneck; units outside the week), **Days**,
    **Nesting** (Generate nesting on top while the plan has none). The **release badge** in the bar opens the release

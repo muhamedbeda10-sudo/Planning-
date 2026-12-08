@@ -1,4 +1,4 @@
-# D115: the rectangle nest and the part shape are looked up once per process, and Bin.put compares only the new free
+# D181: the rectangle nest and the part shape are looked up once per process, and Bin.put compares only the new free
 # rectangles. All three must give exactly what the engine gave (same plan, same placements): the memo hands out its own copy
 # every time (callers add pieces to the sheets) and misses when anything the engine reads changes. Rectangles only (no
 # Nestbolt), runs in seconds.
@@ -35,7 +35,7 @@ def test_same_sheets_solved_once_own_copy():
 
 
 def _put_all_pairs(self, key, x, y, w, h, rot):
-    """Bin.put as it was before D115 (every pair of free rectangles compared): the reference of test_put_same_free_list."""
+    """Bin.put as it was before D181 (every pair of free rectangles compared): the reference of test_put_same_free_list."""
     new = []
     for (fx, fy, fw, fh) in self.free:
         if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy:

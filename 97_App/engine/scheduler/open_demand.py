@@ -5,7 +5,7 @@
 # Inputs (plan folder, written by the app before the build; missing file = no backlog):
 #   backlog_in.csv          demand_all.csv layout: model, so, mo, assy, open_units, source, due, kind
 #                           (kind = "backlog <plan_id>", oldest plan first); open_units 0 = a line the app saw fully cut
-#                           (D120: it only cuts a balance down, it is never added)
+#                           (D186: it only cuts a balance down, it is never added)
 #   backlog_pieces_in.csv   model, so, mo, assy, part_id, qty_cut_ahead, source_plan: pieces already cut ahead (in an
 #                           older plan) for backlog units -> not cut again (part_id = the plan's part label, as written in
 #                           pulled_ahead.csv)
@@ -13,9 +13,9 @@
 #   1 a backlog row is added only when the workbook does not list the same model + SO + MO + assembly (any workbook row:
 #     day quantity or balance remark); TN and TC of one SO/MO go together (if the workbook lists one of the pair, both
 #     count as listed). Listed with different units -> backlog_conflicts.csv, the WORKBOOK value is used; equal -> no
-#     duplicate, nothing written. D119: when the workbook gives that assembly a BALANCE (kind 'balance wkNN', D069), the
+#     duplicate, nothing written. D185: when the workbook gives that assembly a BALANCE (kind 'balance wkNN', D069), the
 #     backlog is compared with the balance only: the same row's new-week day quantities are new demand, not unfinished units.
-#     D120: a balance LARGER than the backlog's open units (all its rows; units cut after the workbook was issued) -> the
+#     D186: a balance LARGER than the backlog's open units (all its rows; units cut after the workbook was issued) -> the
 #     plan takes the smaller: the balance orders are cut down to the backlog's units (the workbook's last balance order
 #     first; 0 for a line the latest plan's actual cuts closed) and the line goes to balance_trimmed.csv; its backlog rows
 #     count as listed (closed 'workbook' after release). TN and TC are each cut down by their own units (a unit's TC may be
@@ -34,7 +34,7 @@ from collections import defaultdict
 
 ASSY = ['CF', 'TC', 'TN', 'CB']
 CONFLICT_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'backlog_units', 'workbook_units', 'note']     # app contract 03-12
-TRIM_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'file_balance', 'app_open', 'used', 'note']           # D120
+TRIM_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'file_balance', 'app_open', 'used', 'note']           # D186
 
 
 def _rows(path):
@@ -58,7 +58,7 @@ def _write(path, cols, rows):
 
 
 def _trim(orders, excess):
-    """D120: take excess[k] units off the balance orders of k, the workbook's last balance order first. New dicts for the
+    """D186: take excess[k] units off the balance orders of k, the workbook's last balance order first. New dicts for the
     orders it changes: the caller's list stays as it was (verify_plan builds both backlog variants from one list)."""
     out = list(orders)
     for i in range(len(out) - 1, -1, -1):
@@ -82,7 +82,7 @@ def backlog(here, orders, start):
             k = (o['model'], o['so'], str(o.get('mo') or ''), a); wb[k] += n
             if str(o.get('kind') or '').startswith('balance'): bal[k] += n
     pair = {k[:3] for k in wb if k[3] in ('TN', 'TC')}
-    app, plans = defaultdict(int), defaultdict(list)     # D120: the app's open units of a balance line, all its rows together
+    app, plans = defaultdict(int), defaultdict(list)     # D186: the app's open units of a balance line, all its rows together
     for r in B:
         k = (r['model'], r['so'], r['mo'], r['assy'])
         if k not in bal: continue
@@ -97,8 +97,8 @@ def backlog(here, orders, start):
         k = (r['model'], r['so'], r['mo'], r['assy']); n = int(float(r.get('open_units') or 0))
         if r['assy'] not in ASSY or n <= 0: continue
         if k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair):
-            w = bal.get(k, wb.get(k, 0))        # D119: the workbook's unfinished units are its balance
-            if w != n and k not in excess:         # D120: a balance cut down to the app's units is no conflict
+            w = bal.get(k, wb.get(k, 0))        # D185: the workbook's unfinished units are its balance
+            if w != n and k not in excess:         # D186: a balance cut down to the app's units is no conflict
                 conflicts.append(dict(plan_id=_pid(r), model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=w,
                                       note='workbook units used for this build; stays open in the app until Beda chooses'))
             else: same += 1

@@ -1,4 +1,4 @@
-"""D102: a Nestbolt run that hits the wall-clock safety limit is never retried with another budget (the layout would
+"""D168: a Nestbolt run that hits the wall-clock safety limit is never retried with another budget (the layout would
 depend on the PC's load). Usage: python tests/test_nest_determinism.py   (exit code 0 = pass)"""
 import os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
@@ -11,7 +11,7 @@ class Determinism(unittest.TestCase):
         self.assertFalse(issubclass(NH.NestTimeout, RuntimeError))
 
     def test_hybrid_cache_tag(self):
-        # review 03-12: the D102 simplify dropped nest_hybrid.VERSION / MAX_COPIES; every hybrid nest then raised
+        # review 03-12: the D168 simplify dropped nest_hybrid.VERSION / MAX_COPIES; every hybrid nest then raised
         # AttributeError in the cache key and was drawn with rectangles (laptop bench: 75 sheets vs the operator's 50)
         import nest_sparrow_adapter as nsa
         nb = nsa.nestbolt_version; nsa.nestbolt_version = lambda: 'test'
@@ -40,8 +40,8 @@ class Determinism(unittest.TestCase):
         finally:
             nesting._row, nesting._solve, nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET = keep
         self.assertEqual(bk['nest_choice']['layout'], 'hybrid')
-        self.assertIn('D102', bk['nest_choice']['flag'])
-        self.assertTrue(any('D102' in x for x in bk['review']))
+        self.assertIn('D168', bk['nest_choice']['flag'])
+        self.assertTrue(any('D168' in x for x in bk['review']))
 
     def test_safety_limit_from_rule(self):
         if 'NB_TL_X' not in os.environ:

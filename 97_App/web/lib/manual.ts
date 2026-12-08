@@ -1,4 +1,4 @@
-// D124 manual plan method (Beda 04-12): the layout Beda edits and the checks the page makes at once, before the engine's
+// D190 manual plan method (Beda 04-12): the layout Beda edits and the checks the page makes at once, before the engine's
 // own check (core/manual_plan.check). Pure functions, tested in manual.test.ts. A layout = per ISO date the order lines
 // of that day with their units of each assembly; the list order is the order inside the day.
 

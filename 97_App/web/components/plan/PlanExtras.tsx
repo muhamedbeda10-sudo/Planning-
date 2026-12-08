@@ -15,7 +15,7 @@ import { Modal } from "@/components/Modal";
 
 /** Shown only while the plan has no nesting. The server refuses (400 + message) a plan not built by the app,
  *  built before today, or already nested: that message is shown as it is. D082: nest all the plan's days or only the
- *  chosen ones; D118: each nested day is that day of the week plan (its pull-ahead too), so the nesting walks the week up to
+ *  chosen ones; D184: each nested day is that day of the week plan (its pull-ahead too), so the nesting walks the week up to
  *  the last day chosen (lighter only for the first days). D080: the nesting method (picked here when
  *  the page does not give one). */
 export function GenerateNesting({ path, nestVals, nestMethod, label = "Generate nesting", className = "btn btn-secondary", run, onRun }: {
@@ -125,7 +125,7 @@ export function AcceptPlan({ path, releaseOk, cutsHere = true, onAccepted }: {
   );
 }
 
-/** D120: balances of the next week's file larger than the app's open units (cut after the file was issued): the build
+/** D186: balances of the next week's file larger than the app's open units (cut after the file was issued): the build
  *  planned the smaller. Information only, nothing to choose. */
 export function BalanceTrimmedTable({ path }: { path: string }) {
   const t = useApi(`blt:${path}`, () => api.balanceTrimmed(path));

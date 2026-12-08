@@ -47,7 +47,7 @@ shutil.copy(os.path.join(PLAN, 'erp_fix.csv'), os.path.join(HERE, f'{NAME}_{VER}
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('P.pkl', 'A.pkl', 'B.pkl')]
        + [os.path.join(HERE, 'input', 'pLAN 1.xlsx'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'nonest.py')]
-       + [p for p in [os.path.join(PLAN, 'sched_week.json')] if os.path.exists(p)]}      # D118: the plan the days made are days of
+       + [p for p in [os.path.join(PLAN, 'sched_week.json')] if os.path.exists(p)]}      # D184: the plan the days made are days of
 rec['fingerprint'] = json.load(open(os.path.join(PLAN, 'fingerprint.json')))
 json.dump(rec, open(os.path.join(HERE, f'{NAME}_{VER}_build_record.json'), 'w', newline='\n'), indent=1)
 with open(os.path.join(HERE, f'{NAME}_{VER}_release_check.txt'), 'w', encoding='utf-8', newline='\n') as f:

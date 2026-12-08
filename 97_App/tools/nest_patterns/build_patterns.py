@@ -1,4 +1,4 @@
-"""D098 / D103 operator pattern library: every sheet layout (cutting program) the operator really cut in CypNest, read from the
+"""D164 / D169 operator pattern library: every sheet layout (cutting program) the operator really cut in CypNest, read from the
 .nsds project files, with the true placed outline of every piece in the sheet frame.
 
     python build_patterns.py <CypNest folder> <out.json.gz> [--root-label TX]

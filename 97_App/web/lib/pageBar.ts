@@ -1,4 +1,4 @@
-// D112 the page's bar as data. Inside Production-Control's frame the planner draws no bar of its own: the page's one
+// D178 the page's bar as data. Inside Production-Control's frame the planner draws no bar of its own: the page's one
 // bar (components/LiftedBar) stays in the document, hidden, and what it holds is read here as a short list — buttons,
 // choices (a switch, tabs, a select) and status pills — that the framing page draws in ITS top bar, with its own
 // components. A press there comes back as the item's id and is played on the real control, so every handler, dialog

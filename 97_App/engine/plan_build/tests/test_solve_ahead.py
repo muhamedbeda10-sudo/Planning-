@@ -1,4 +1,4 @@
-"""D116: the cold nesting path does the same work faster. (1) part-in-hole: same fill as the test of every grid position
+"""D182: the cold nesting path does the same work faster. (1) part-in-hole: same fill as the test of every grid position
 against the placed pieces, and once per hybrid solve; (2) the workers take each job once, biggest first; (3) a nest that
 depends on another one is queued while the other jobs still run, and a job that fails does not hold the build.
 Usage: python tests/test_solve_ahead.py   (exit code 0 = pass)"""
@@ -13,7 +13,7 @@ import nest_sparrow as NS, nest_hybrid as NH, nest_worker, nesting
 
 
 def _fill_hole_whole_grid(region, cands, avail, types, gap, step):
-    """the fill as it was before D116: every grid position of every rotation tested against the placed pieces, each time."""
+    """the fill as it was before D182: every grid position of every rotation tested against the placed pieces, each time."""
     out, placed = [], None
     rx0, ry0, rx1, ry1 = region.bounds
     for k in cands:

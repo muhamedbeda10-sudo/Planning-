@@ -1,14 +1,14 @@
 # D081 fast rough nesting preview (Beda 03-12: "the preview needs no exact drawing"). Gives, in seconds, per expected sheet:
 # day, machine, material + thk + sheet size, contents (model, assembly, part, pieces), approx utilization, and the totals the
 # compare table needs (sheets, scrap %, programs). Rectangles (MaxRects of nesting.py, the same rows and part sizes the
-# real build uses) + the operator's own programs where the build would reuse them (D108: nesting._patterns_first, the
+# real build uses) + the operator's own programs where the build would reuse them (D174: nesting._patterns_first, the
 # rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
 # D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (kit size K searched per block, D097; the mixed layout instead when it needs fewer sheets
-#                 with not more programs, D117), edge NR02 3 mm (D100), no pull-ahead
-#   repeat_fill = unit-repeat kits (the mixed layout instead when it needs fewer sheets with not more programs, D114), then
+#   operator    = unit-repeat kits (kit size K searched per block, D163; the mixed layout instead when it needs fewer sheets
+#                 with not more programs, D183), edge NR02 3 mm (D166), no pull-ahead
+#   repeat_fill = unit-repeat kits (the mixed layout instead when it needs fewer sheets with not more programs, D180), then
 #                 the free space of each sheet takes same material + thk + size pieces of the later days of the week: a model
-#                 already on that sheet first, then fillers (D101 / NR31); pulled pieces leave their own day (that day's
+#                 already on that sheet first, then fillers (D167 / NR31); pulled pieces leave their own day (that day's
 #                 nest is reduced)
 #   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
 #   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
@@ -77,7 +77,7 @@ def _rows(lib, blk, t):
 
 
 def _solve(lib, R, SW, SH, edge):
-    """rectangles of R, the operator's programs first when that needs no more sheets (D098 / D108: the same rule as the
+    """rectangles of R, the operator's programs first when that needs no more sheets (D164 / D174: the same rule as the
     build, nesting._patterns_first; the rest after the programs by rectangles). lib None = rectangles only. As in the
     build a reuse that fails keeps the rectangles; the reason goes to lib.warn (the preview's `warnings`)."""
     rect = lambda S: N._rect(S, SW, SH)
@@ -92,7 +92,7 @@ def _solve(lib, R, SW, SH, edge):
 
 
 def _repeat_layouts(lib, R, SW, SH, edge, opts=None):
-    """D097: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
+    """D163: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
     def layout(k, k_main):
         bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: _solve(lib, N._sub(R, pcs, kk), SW, SH, edge), N._relabel)
         return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({sig(b) for b in bins}),
@@ -108,14 +108,14 @@ def _sig(b):
 
 
 def _nest_block(R, SW, SH, method, edge, lib=None):
-    """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D108)."""
+    """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D174)."""
     m = NM.NEST_METHODS[method]; mode = m['nest_mode']
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
         h = _solve(lib, R, SW, SH, edge); sig = N._gsig(R)
         if mode == 'hybrid': return h, 'hybrid'
         s = dict(nest_mode=mode, repeat_extra_max=m['repeat_extra_max'] or '0', cut_path='off',
-                 sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D097 / D114)
+                 sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D163 / D180)
         base = dict(name='hybrid', sheets=len(h), programs=len({sig(b) for b in h}), net_mm=None, bins=h)
         c, _ = NM.choose(base, _repeat_layouts(lib, R, SW, SH, edge, NM.search_opts(s, len(h))), s)
         return c['bins'], ('hybrid' if c is base else 'repeat')
@@ -125,7 +125,7 @@ def _nest_block(R, SW, SH, method, edge, lib=None):
 
 def _pull(lib, bins, D, di, days, key, t, done):
     """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week; D rows
-    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D101) =
+    of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D167) =
     a model already on that sheet first, then fillers on any sheet, nearest day first, bigger first; any = D045 (any model,
     nearest day first, bigger first). -> {rid: pcs} placed (rid = source row)."""
     mt, sz = key
@@ -163,7 +163,7 @@ def _pull(lib, bins, D, di, days, key, t, done):
 def preview(L, sched, method, lib=None, keep_sheets=True, rects=True, days=None):
     """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`; rects = the
     piece rectangles per sheet for its picture (a plan's own preview; not needed by simulate / compare).
-    days (D118) = the days to show when `sched` is the whole week: each as the week makes it (nesting.build): it takes
+    days (D184) = the days to show when `sched` is the whole week: each as the week makes it (nesting.build): it takes
     pieces of any later day of the week and has lost what the earlier days took. None = every day of `sched`."""
     rects_on = keep_sheets and rects
     if method not in METHODS: raise ValueError(f'nest method {method!r}: not one of {METHODS}')
@@ -252,7 +252,7 @@ if __name__ == '__main__':          # run_thu.py (preview build): python nest_pr
     import json, os, sys, time
     t0 = time.time()
     L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
-    out = preview(L_, N.week_sched(S_), sys.argv[3], days=list(S_))      # D118: the days of sched.json, as days of their plan (cwd = the working copy)
+    out = preview(L_, N.week_sched(S_), sys.argv[3], days=list(S_))      # D184: the days of sched.json, as days of their plan (cwd = the working copy)
     out['seconds'] = round(time.time() - t0, 1)
     with open(sys.argv[4], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
         json.dump(out, f_, ensure_ascii=False, separators=(',', ':'), default=str)

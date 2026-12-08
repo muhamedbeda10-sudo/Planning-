@@ -55,7 +55,7 @@ def late_sets_follow_the_method():
 
 
 def past_due_week_rows_after_backlog():
-    """Beda 03-12 (D092): a week row already past due at the plan start is NOT backlog; it stays a late set, cut after the
+    """Beda 03-12 (D170): a week row already past due at the plan start is NOT backlog; it stays a late set, cut after the
     balances in the method's order. verify_plan's backlog check holds on every method and catches a late week set put
     in a balance's room."""
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -126,7 +126,7 @@ def plain_fill(P, order, pack):
 
 
 def fast_fill_is_the_plain_fill():
-    """D113: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
+    """D179: the fill the search calls thousands of times gives the same days as the plain one, and a plan depends only
     on the order inside the groups the search moves (_segments)"""
     import random
     R = random.Random(1); n = 0
@@ -175,7 +175,7 @@ def short_replan_is_the_full_plan():
 
 
 def best_on_its_own_measure():
-    """Beda 03-12 (D113): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
+    """Beda 03-12 (D179): complete_sets has the best 'sets' score and least_scrap the best 'sheets' score of the four
     methods, on every week and priority (laptop: least_scrap was 101.19 against 99.69) - whatever the search budget,
     because both pick from one pool that holds the other methods' plans; and the plan does not depend on the number of
     worker processes"""

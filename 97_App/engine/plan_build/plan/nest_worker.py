@@ -1,5 +1,5 @@
 # D058 worker: solves true-shape blocks into the content-hash cache (NEST_CACHE). Started by nesting._solve_ahead.
-# D116: the jobs are files '<order>_<key>.job' in one folder (argument 1), each a pickle of (rows, SW, SH, outlines, cfg);
+# D182: the jobs are files '<order>_<key>.job' in one folder (argument 1), each a pickle of (rows, SW, SH, outlines, cfg);
 # cfg carries the block's gap / edge (D061: NR01 / NR02 or NR23). A worker (number = argument 2) takes the first job in
 # name order by renaming it to '.run<number>' (only one rename wins); when the solve ends it renames that file to '.done',
 # or to '.fail' when the solve raised. It stops when the folder holds 'stop' and no job, and at once when the build that

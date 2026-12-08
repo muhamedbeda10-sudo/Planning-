@@ -1,4 +1,4 @@
-"""D098 operator pattern library: an operator program whose pieces are in the block is reused (same shapes, any model),
+"""D164 operator pattern library: an operator program whose pieces are in the block is reused (same shapes, any model),
 with OUR part at the plan size at the operator's place; a program that breaks the edge, a mirrored or resized piece and
 a piece matching two rows are handled; no file = no reuse. Usage: python tests/test_nest_patterns.py"""
 import gzip, json, os, sys, tempfile, unittest
@@ -61,7 +61,7 @@ class Cover(unittest.TestCase):
 
     def test_plan_size_is_cut(self):
         # the operator's plate is 1199.5 long (DXF rounding); the plan says 1200: our 1200 plate is placed, not 1199.5;
-        # a plate 10 mm shorter (old drawing) is another part: not reused (D103: same part, same size)
+        # a plate 10 mm shorter (old drawing) is another part: not reused (D169: same part, same size)
         old = dict(GOOD, id='op#O', pieces=[dict(p, area=1190 * 780, outer=_rect(10, 5 + 800 * i, 1190, 780))
                                              for i, p in enumerate(GOOD['pieces'])])
         self.assertEqual(NP.cover(self.rows(3), 1220, 2440, 3.0, 0.0, _file([old]))[0], [])
@@ -104,7 +104,7 @@ class Cover(unittest.TestCase):
         self.assertAlmostEqual(bins[0].placed[0].angle % 90, 30, places=3)       # the release check turns the piece back
 
     def test_plate_is_laid_the_way_its_holes_sit(self):
-        # D107: a rectangular top plate with a window near one end; the operator cut it turned by 180 degrees and nested
+        # D173: a rectangular top plate with a window near one end; the operator cut it turned by 180 degrees and nested
         # a small part inside the window. Our plate must be laid with its window there (its outline fits both ways),
         # and its area in the pattern file (net of the holes) differs from the block row's area: still the same part
         win = _rect(100, 100, 300, 200); plate = _rect(0, 0, 1000, 600)
@@ -182,7 +182,7 @@ class Cover(unittest.TestCase):
 
 class Preview(unittest.TestCase):
     def test_preview_uses_operator_programs(self):
-        # D108: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
+        # D174: two L parts the operator interlocked on ONE sheet; their rectangles need a sheet each. The rough preview
         # counts the operator's sheet, as the final nest will; with no outlines library it stays on rectangles
         import nesting, nest_preview as PV
         L_ = [[0, 0], [1200, 0], [1200, 400], [400, 400], [400, 1500], [0, 1500]]
@@ -204,7 +204,7 @@ class Preview(unittest.TestCase):
             NP.PATH, nesting.TRUE_SHAPES = keep
 
     def test_last_sheet_program_is_left_out_when_reuse_loses(self):
-        # D111 (order T4a): the operator's file holds a full program (3 plates) and his last sheet with one small piece
+        # D177 (order T4a): the operator's file holds a full program (3 plates) and his last sheet with one small piece
         # (4 % filled). A block with 3 plates + 5 of that piece: every program = 1 + 5 sheets, more than the engine alone
         # (2 sheets, 58 % filled) -> once again without the poorly filled program: 1 operator sheet + the rest = 2
         import nesting

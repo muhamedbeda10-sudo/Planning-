@@ -1,4 +1,4 @@
-"""D097 kit size (Beda 03-12, Q2): the unit repeat chooses how many units one repeat kit holds, the size that needs the
+"""D163 kit size (Beda 03-12, Q2): the unit repeat chooses how many units one repeat kit holds, the size that needs the
 fewest sheets (the operator cuts 3 units per 3 mm sheet, 3 units on two 5 mm sheets). Block-level test with the rectangle
 engine (seconds, no Nestbolt). Usage: python tests/test_kit_size.py   (exit code 0 = pass)"""
 import os, sys, math, unittest
@@ -63,7 +63,7 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(got, [2])                               # unit_repeat_2: K = 2 for every type, no search
 
     def test_same_bound_kits_when_bound_missed(self):
-        # D110 (13 orders bench, T2b): 81 units of 0.94 sheet. Every K has the bound 81, so D097 nested K = 1 only; its
+        # D176 (13 orders bench, T2b): 81 units of 0.94 sheet. Every K has the bound 81, so D163 nested K = 1 only; its
         # unit does not fit one sheet (2 each = 162 sheets) while the operator cuts 81. The bigger kits are tried then.
         self.assertEqual(NM.kit_sizes(0.94, 81, 1.0), [(81, 1)])
         self.assertEqual(NM.kit_sizes(0.94, 81, 1.0, spares=True), [(81, 1), (81, 2), (81, 3), (81, 4)])
@@ -87,8 +87,8 @@ class KitSizes(unittest.TestCase):
         seen.clear(); NM.search_kit(rows2, 1.0, layout({1: 86, 2: 85, 3: 85}), area={0: 0.94, 1: 0.3})
         self.assertEqual(seen, [1, 2])
         seen.clear(); NM.search_kit(rows2, 1.0, layout({1: 86}), area={0: 0.94, 1: 0.0})
-        self.assertEqual(seen, [1])                              # unknown area of the rest: as D097, no further search
-        # the prefetch plans the D097 layouts only (the search may never nest a bigger kit of a bound)
+        self.assertEqual(seen, [1])                              # unknown area of the rest: as D163, no further search
+        # the prefetch plans the D163 layouts only (the search may never nest a bigger kit of a bound)
         self.assertEqual([k for _, k in NM.kit_plan(rows, 1.0, area={0: 0.94}, spares=False)[1]], [1])
         self.assertEqual([k for _, k in NM.kit_plan(rows, 1.0, area={0: 0.94})[1]], [1, 2, 3, 4])
 
@@ -102,7 +102,7 @@ class KitSizes(unittest.TestCase):
                                 area={0: 0.45, 1: 0.05})
         self.assertEqual(seen[:2], [2, 4]); self.assertEqual((best['k'], best['sheets']), (4, 3))
         self.assertNotIn(6, seen)                                # bound 3 again; with the strip it needs 4: cannot beat 3
-        # NR34: `tries` kit sizes at most; the D097 kit sizes (one per bound: 2, 3, 1) keep their places, a same-bound
+        # NR34: `tries` kit sizes at most; the D163 kit sizes (one per bound: 2, 3, 1) keep their places, a same-bound
         # kit takes a place they leave; K = 1 of `always` only if the search did not have it
         nine = lambda kmap, k: seen.append(k) or dict(k=k, sheets=9, programs=k)
         seen.clear(); NM.search_kit(rows[:1], 1.0, nine, area={0: 0.45}, tries=2)
@@ -111,7 +111,7 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(seen, [2, 4, 3, 1])
         seen.clear(); NM.search_kit(rows[:1], 1.0, nine, area={0: 0.45}, tries=2, always=(1,))
         self.assertEqual(seen, [2, 3, 1])
-        # a same-bound kit above the cap is not nested and takes no place (as D097: 29 units of 0.4 sheet, cap 10.5)
+        # a same-bound kit above the cap is not nested and takes no place (as D163: 29 units of 0.4 sheet, cap 10.5)
         r29 = [dict(rid=0, model='M', mo='MO1', units=29, qty=29, pull_from='', assy='TC', part='p')]
         seen.clear(); best, _ = NM.search_kit(r29, 1.0, lambda kmap, k: seen.append(k) or dict(k=k, sheets=17, programs=1), area={0: 0.4}, cap=10.5)
         self.assertEqual((seen, best['k']), ([5], 5))
@@ -126,8 +126,8 @@ class KitSizes(unittest.TestCase):
         self.assertEqual(NM.repeat_ks('unit_repeat_best'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('hybrid_repeat'), (NM.BEST,))
         self.assertEqual(NM.repeat_ks('unit_repeat_1'), (1,))
-        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'repeat_first')           # D117
-        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D114
+        self.assertEqual(NM.NEST_METHODS['operator']['nest_mode'], 'repeat_first')           # D183
+        self.assertEqual(NM.NEST_METHODS['repeat_fill']['nest_mode'], 'repeat_first')        # D180
         self.assertEqual(NM.repeat_ks('repeat_first'), (NM.BEST,))
         self.assertEqual(NM.OPTIONS['nest_mode'], tuple(NM.REPEAT_KS))                      # one list of the modes
         self.assertEqual(NM.search_opts(dict(nest_mode='repeat_first'), 10), {})
@@ -171,7 +171,7 @@ class BlockSeam(unittest.TestCase):
 
 
 class MixedWhenCheaper(unittest.TestCase):
-    """D114: 2 units of one 1200 x 1500 plate + 2 loose 1200 x 900 plates (pulled from a later day) on 1220 x 2440. The
+    """D180: 2 units of one 1200 x 1500 plate + 2 loose 1200 x 900 plates (pulled from a later day) on 1220 x 2440. The
     repeat layout keeps the kits apart from the loose pieces: 2 kit sheets + 1 = 3 sheets / 2 programs; mixed, a plate of
     each kind shares a sheet: 2 sheets / 1 program."""
     ROWS = [dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x1500)', units=2, qty=2, sheets=2.0,
@@ -182,18 +182,18 @@ class MixedWhenCheaper(unittest.TestCase):
     def test_default_method_takes_the_mixed_layout(self):
         bk = nest_block('repeat_first', self.ROWS); ch = bk['nest_choice']
         self.assertEqual((len(bk['bins']), ch['layout'], ch['sheets'], ch['programs']), (2, 'hybrid', 2, 1))
-        self.assertIn('D114', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
+        self.assertIn('D180', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
     def test_pure_repeat_mode_keeps_the_repeat(self):
-        bk = nest_block('unit_repeat_best', self.ROWS)                  # the mode stays a user option; no method uses it (D117)
+        bk = nest_block('unit_repeat_best', self.ROWS)                  # the mode stays a user option; no method uses it (D183)
         self.assertEqual(len(bk['bins']), 3); self.assertTrue(bk['nest_choice']['layout'].startswith('unit_repeat_'))
 
     def test_preview_follows_the_build(self):
         import nest_preview as PV
         R = pd.DataFrame(self.ROWS)
         self.assertEqual([(len(b), lay) for b, lay in (PV._nest_block(R, 1220, 2440, m, 3.0) for m in ('repeat_fill', 'operator', 'hybrid', 'auto'))],
-                         [(2, 'hybrid')] * 4)                 # operator too (D117)
+                         [(2, 'hybrid')] * 4)                 # operator too (D183)
         # the mixed layout with fewer sheets but MORE programs than the repeat (2 / 1 against a repeat of 3 / 0): repeat stays
         keep = PV._repeat_layouts; rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=0, net_mm=None, bins=['a', 'b', 'c'])
         PV._repeat_layouts = lambda *a, **k: [rep]
@@ -203,13 +203,13 @@ class MixedWhenCheaper(unittest.TestCase):
             PV._repeat_layouts = keep
 
     def test_operator_method_on_a_day_of_many_models(self):
-        # D117: the operator method's own case, no pulls: one unit each of two models. The pure repeat opens a sheet per unit
+        # D183: the operator method's own case, no pulls: one unit each of two models. The pure repeat opens a sheet per unit
         # type (2 sheets / 2 programs); the two plates share one sheet, so the method takes the mixed layout (1 / 1).
         import nest_preview as PV
         rows = [dict(self.ROWS[0], units=1, qty=1, sheets=1.0), dict(self.ROWS[1], model='M2', units=1, qty=1, sheets=0.5, pull_from='')]
         self.assertEqual(len(nest_block('unit_repeat_best', rows)['bins']), 2)
         bk = nest_block(NM.NEST_METHODS['operator']['nest_mode'], rows)
-        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid')); self.assertIn('D114', bk['nest_choice']['note'])
+        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid')); self.assertIn('D180', bk['nest_choice']['note'])
         self.assertEqual([(len(b), lay) for b, lay in [PV._nest_block(pd.DataFrame(rows), 1220, 2440, 'operator', 3.0)]], [(1, 'hybrid')])
         # the rest of the method is unchanged: no pull-ahead, the library edge (no NEST_EDGE), no extra-sheet allowance
         env = NM.method_env('operator')

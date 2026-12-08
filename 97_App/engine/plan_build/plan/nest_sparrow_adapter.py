@@ -121,7 +121,7 @@ def nest_rows(R, SW, SH, outlines, cfg=None, engine_ver=None):
 
 def to_bin(pieces, SW, SH, edge):
     """[(key, placed polygon in the sheet frame)] -> one SBin: each piece registered by its bounding box (+ gap) and its
-    true shape in p.geom (also used for the D098 operator program sheets)."""
+    true shape in p.geom (also used for the D164 operator program sheets)."""
     b = SBin(SW, SH, m=edge)
     for k, g in pieces:
         x0, y0, x1, y1 = g.bounds

@@ -1,5 +1,5 @@
 // Run: npm test (node --test; the page comes from happy-dom, a dev-only library). The page's bar read as data, and a
-// press played back on the real control (D112).
+// press played back on the real control (D178).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as dom from "happy-dom";

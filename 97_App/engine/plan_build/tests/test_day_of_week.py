@@ -1,4 +1,4 @@
-# D118 (Beda 04-12): a build of some days of the week makes each of them exactly as the week build does. With pull-ahead a
+# D184 (Beda 04-12): a build of some days of the week makes each of them exactly as the week build does. With pull-ahead a
 # day takes pieces of any later day of the week and has lost what the earlier days took, whether those days are made or not.
 # Fixture = the plan rows of 06-Dec + 07-Dec of an app run (as test_pull_keeps_units), nested with rectangles.
 import os, sys

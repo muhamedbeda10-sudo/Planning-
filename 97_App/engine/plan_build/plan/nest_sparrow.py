@@ -123,7 +123,7 @@ def _hole_grid(region, poly, rot, step):
 
 def _fill_hole(region, cands, avail, types, gap, step):
     """Bottom-left grid fill of one hole region. cands = keys, biggest first. Returns [(key, x, y, rot)].
-    D116 (same fill, less work): the grid of a part type at a rotation is built once (the hole does not change); a
+    D182 (same fill, less work): the grid of a part type at a rotation is built once (the hole does not change); a
     candidate is tested against the placed pieces only if it lies inside the hole, in grid order until one is free; and a
     candidate that clashed is not tested again, because the placed pieces only grow."""
     out, placed = [], None

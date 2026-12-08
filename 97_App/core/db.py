@@ -9,7 +9,7 @@ CSVs as today.
 WHERE WRITES GO (D070, Beda 02-12 14:01 "write directly to the app database"): every library write goes to the
   database (app, tools/db_write.py, or upsert_row / insert_row / delete_row with an actor + note) and is audited; the
   CSVs are GENERATED, read-only exports (file attribute read-only) that the build scripts keep reading.
-HOW THE DATABASE AND ITS CSV MEET (D105, laptop test 03-12: the CSVs travel in git, the database does not):
+HOW THE DATABASE AND ITS CSV MEET (D171, laptop test 03-12: the CSVs travel in git, the database does not):
   same content on both sides             -> in sync (line endings are not a change: git on Windows checks the LF
                                             files out with CRLF)
   CSV changed, no database edit waiting  -> the CSV is taken in (a git pull, a fresh install), every row difference

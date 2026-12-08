@@ -67,7 +67,7 @@ How the days of a plan are chosen: As file, Batch by model, Complete sets, Least
 _Avoid_: objective, mode
 
 **Manual plan**:
-A plan whose days Beda chooses himself in the editor (D124): the engine checks it and builds it like any other plan.
+A plan whose days Beda chooses himself in the editor (D190): the engine checks it and builds it like any other plan.
 _Avoid_: hand plan, custom plan
 
 **Day layout**:

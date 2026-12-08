@@ -117,7 +117,7 @@ export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[];
 
 // ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
 export type AutoPlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
-/** D124: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
+/** D190: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
 export type PlanMethod = AutoPlanMethod | "manual";
 export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
 /** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
@@ -152,11 +152,11 @@ export interface RunStartBody {
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
   plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
-  /** D124 plan_method manual: Beda's layout */
+  /** D190 plan_method manual: Beda's layout */
   manual_days?: Layout | null;
 }
 
-// ---------------------------------------------------------------- D124 manual plan
+// ---------------------------------------------------------------- D190 manual plan
 /** the numbers a plan is compared on (estimate before nesting) */
 export interface ManualSummary {
   complete_sets_week: number; complete_sets_total: number; complete_sets_per_day: Record<string, number>; late_units: number;
@@ -240,7 +240,7 @@ export interface PlanCapacity {
 /** one row of the engine's backlog_conflicts.csv: the workbook and the backlog give different units for one
  *  SO / MO / assembly (the build used the workbook value). CSV values arrive as text. */
 export interface BacklogConflict { plan_id: string; model: string; so: string; mo: string; assy: string; backlog_units: string; workbook_units: string; note: string }
-/** D120 one row of the engine's balance_trimmed.csv: the workbook's balance was larger than the app's open units (cut after
+/** D186 one row of the engine's balance_trimmed.csv: the workbook's balance was larger than the app's open units (cut after
  *  the workbook was issued); the build used the smaller. Information only. */
 export interface BalanceTrimmed { plan_id: string; model: string; so: string; mo: string; assy: string; file_balance: string; app_open: string; used: string; note: string }
 export interface BacklogResolveBody { plan_id: string; model: string; so: string; mo: string; assy: string; keep: "workbook" | "backlog" }
@@ -254,7 +254,7 @@ export interface LibTable {
 }
 
 // ---------------------------------------------------------------- database
-/** D105 core/db.py table_state: the database and its CSV meet by themselves; only a conflict (both changed) waits for a choice */
+/** D171 core/db.py table_state: the database and its CSV meet by themselves; only a conflict (both changed) waits for a choice */
 export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "csv_missing" | "missing";
 export interface DbTableState {
   table: string; csv_path: string; csv_sha256: string | null; synced_sha256: string | null; db_changes: number; first: boolean;

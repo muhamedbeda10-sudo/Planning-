@@ -77,7 +77,7 @@ def build_days_of(P):
     {'mode': 'all'} (every scheduled day, the overflow too) | {'mode': 'first', 'n': N} (the first N working days of
     the week) | {'mode': 'dates', 'dates': ['YYYY-MM-DD', ...]} (chosen days). The schedule itself is always solved for
     the whole demand, so a range build has the same days and units as the full plan (same inputs = same plan).
-    'plan': 'all' on chosen days (D118) = they are days of a plan that makes the whole quantity (see plan_days)."""
+    'plan': 'all' on chosen days (D184) = they are days of a plan that makes the whole quantity (see plan_days)."""
     BD = dict(P.get('build_days') or {'mode': 'week'})
     m = BD.get('mode') or 'week'
     if m not in BUILD_DAY_MODES: sys.exit(f'build_days mode must be one of {BUILD_DAY_MODES}, got {m!r}')
@@ -104,7 +104,7 @@ def workshop_days(rep, DATE, BD):
 
 
 def plan_days(rep, DATE, BD, built):
-    """D118 (Beda 04-12): the days of the plan that the built days are days OF. A build of some days is cut out of the plan of
+    """D184 (Beda 04-12): the days of the plan that the built days are days OF. A build of some days is cut out of the plan of
     the week (every scheduled day when the plan makes the whole quantity: mode 'all', or chosen days with 'plan': 'all'), so
     the cut-ahead pieces and the pull-ahead of each built day are those of the week plan, not of the built days alone."""
     plan = workshop_days(rep, DATE, {'mode': 'all' if 'all' in (BD['mode'], BD.get('plan')) else 'week'})
@@ -130,7 +130,7 @@ def main():
     P = json.load(open(os.path.join(HERE, 'sched_params.json'), encoding='utf-8-sig'))
     RUNPLAN = os.path.join(HERE, '_run', 'plan')
     mode = P.get('sched_mode') or 'default'
-    WKF = os.path.join(RUNPLAN, 'sched_week.json')            # D118: written below, only for a build of some days of its plan
+    WKF = os.path.join(RUNPLAN, 'sched_week.json')            # D184: written below, only for a build of some days of its plan
     if os.path.exists(WKF): os.remove(WKF)                    # never an older pass's file (plan.py reads it when it is there; legacy too)
     if mode not in ('default', 'legacy'): sys.exit(f"sched_mode must be 'default' or 'legacy', got {mode!r}")
     if mode == 'legacy': return legacy_main(P, RUNPLAN)
@@ -147,7 +147,7 @@ def main():
     json.dump(cut_ahead, open(os.path.join(RUNPLAN, 'cut_ahead.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
     print('backlog (D076): rows in', OD_INFO['backlog_rows'], '| added units', OD_INFO['added_units'], '| listed in the workbook (same)',
           OD_INFO['listed_in_workbook_same'], '| conflicts (workbook used)', OD_INFO['conflicts'],
-          '| balances cut to the open units (D120)', OD_INFO['balance_trimmed'], '| pieces cut ahead', OD_INFO['cut_ahead_pieces'])
+          '| balances cut to the open units (D186)', OD_INFO['balance_trimmed'], '| pieces cut ahead', OD_INFO['cut_ahead_pieces'])
 
     if len(sys.argv) > 1 and sys.argv[1] == 'rates':          # pass 1: plan.py gives sheets per unit per block
         S.write_rates(orders, RUNPLAN, mo_of); sys.exit(0)
@@ -180,7 +180,7 @@ def main():
         os.path.join(HERE, 'overflow.csv'), index=False, lineterminator='\n')
     rep['build_days'] = BD
     json.dump({d: rep['sched'][d] for d in inweek}, open(os.path.join(RUNPLAN, 'sched.json'), 'w', newline='\n'), indent=1)
-    # D118: a build of some days also gets the schedule of the plan they are days of (sched_week.json): plan.py makes its
+    # D184: a build of some days also gets the schedule of the plan they are days of (sched_week.json): plan.py makes its
     # rows, the nesting walks through it, and only the days of sched.json are written. No file = the build makes its whole plan
     week = plan_days(rep, DATE, BD, inweek)
     if week != inweek: json.dump({d: rep['sched'][d] for d in week}, open(WKF, 'w', newline='\n'), indent=1)

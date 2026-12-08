@@ -149,7 +149,7 @@ def open_rows(conn, exclude_plan=None):
 
 
 def done_rows(conn, exclude_plan=None):
-    """D120: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
+    """D186: lines the actual cuts closed (all units cut), as open_units 0: the engine cuts a workbook balance of such a
     line down to 0 (cut after the workbook was issued) and never adds them as backlog. Only the LATEST plan's lines (the
     plan whose actual cuts were entered last, the week the new workbook's balances come from): a line closed weeks ago
     says nothing about a balance the new workbook gives it (spec review: it could zero real demand)."""
@@ -336,7 +336,7 @@ def conflicts(folder):
 
 
 def balance_trimmed(folder):
-    """D120: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
+    """D186: balance_trimmed.csv the engine writes when the workbook's balance is larger than the app's open units (cut
     after the workbook was issued): the build used the smaller. Shown to Beda for information; nothing to choose."""
     return read_csv(os.path.join(folder, 'balance_trimmed.csv'))[1]
 

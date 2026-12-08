@@ -1,4 +1,4 @@
-# D098 / D103 / D106 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest,
+# D164 / D169 / D172 operator pattern library: the sheet layouts (cutting programs) the operator really cut in CypNest,
 # read from the .nsds project files by 97_App/tools/nest_patterns/build_patterns.py into 10_TX_Library/nesting/patterns/
 # tx_nest_patterns.json.gz (one record per program: sheet W x H, plan count, utilization, every piece's true placed
 # outline in the sheet frame, x along the short side as nesting.py bins).
@@ -132,7 +132,7 @@ def cover(R, SW, SH, edge, gap=None, path=None, outlines=None, min_fill=0.0):
     """-> (sheets of the operator programs reused, {rid: pieces left for the engine}). Each sheet carries .program (its id),
     .program_n (its piece count), .fill (true area of its pieces / sheet area) and .hairline (NR40, how far its pieces may
     enter each other); each piece .angle. R = block rows (rid, L, W, qty, outline, thk); outlines = the library outlines
-    (lib.O); min_fill (D111): a program whose sheet is filled less is not reused. Nothing reused -> ([], all pieces)."""
+    (lib.O); min_fill (D177): a program whose sheet is filled less is not reused. Nothing reused -> ([], all pieces)."""
     import copy
     from nest_sparrow_adapter import check, to_bin
     rows = [dict(r, rid=int(r['rid'])) for r in R.to_dict('records') if int(r['qty']) > 0]

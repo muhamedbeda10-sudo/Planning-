@@ -13,7 +13,7 @@ from openpyxl.formatting.rule import FormulaRule
 L = pd.read_pickle('L.pkl'); O = json.load(open('other_plan.json' if os.path.exists('other_plan.json') else 'other.json')); S = json.load(open('sched.json'))   # other_plan.json = plan.py's copy (nest_plan.py re-run)
 M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv')
 DAYS = list(S.keys())
-# D118 (Beda 04-12: a day of a build is that day of the week plan): sched_week.json = the days of the plan that DAYS are days of,
+# D184 (Beda 04-12: a day of a build is that day of the week plan): sched_week.json = the days of the plan that DAYS are days of,
 # when the build makes only some of them. L.pkl holds the rows of all of them; the nesting walks through them and gives back the
 # days made, and everything written here is of DAYS
 WEEK_DAYS = list(nesting.week_sched(S))
@@ -66,7 +66,7 @@ SORTK = ['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part']
 DKEY = lambda c: c.map({d: i for i, d in enumerate(WEEK_DAYS)}) if c.name == 'day' else c
 L_base = L.copy(); L_base.to_pickle('L_base.pkl')
 BL, L, PULLS = nesting.build(L, pull=PULL, days=DAYS)
-# the pull ledger of a build of some days (D118): CUTS = the pieces cut on a day made (the pull rows of the day sheets); EARLY = the
+# the pull ledger of a build of some days (D184): CUTS = the pieces cut on a day made (the pull rows of the day sheets); EARLY = the
 # pieces of a day made that an EARLIER day of the week plan cuts and this build does not make: not on the day sheet, flagged
 CUTS, EARLY = PULLS[PULLS.to_day.isin(DAYS)], PULLS[~PULLS.to_day.isin(DAYS)]
 L = L.sort_values(SORTK, key=DKEY).reset_index(drop=True); BL = nesting.number(BL, L)
@@ -86,7 +86,7 @@ for b_ in BL:      # drawing needed more than the own plan before pulls; pull-ah
         O['flags'].append([b_['day'], ', '.join(sorted(b_['rows'][b_['rows'].pull_from == ''].model.unique())), b_['machine'], b_['thk'],
                            f"drawing needs {b_['drawing_need'][1]} sheets for the own parts (plan {b_['drawing_need'][0]:.2f}, {b_['mat']} {b_['thk']:g} mm {b_['size']}); extra space filled by pull-ahead (D039/D045)", b_['drawing_need'][1], b_['drawing_need'][0]])
 for (frm_, to_, m_, a_, t_), g_ in EARLY.groupby(['from_day', 'to_day', 'model', 'assy', 'thk_mm'], sort=False):
-    O['flags'].append([frm_, m_, a_, t_, f"{int(g_.pieces.sum())} pcs of {frm_} are cut on {to_} in the week plan (pull-ahead), not in this build (D118): "
+    O['flags'].append([frm_, m_, a_, t_, f"{int(g_.pieces.sum())} pcs of {frm_} are cut on {to_} in the week plan (pull-ahead), not in this build (D184): "
                        + ', '.join(f'{int(n_)} x {p_}' for p_, n_ in g_.groupby('part', sort=False).pieces.sum().items()), 0, 0])
 json.dump(O, open('other.json', 'w', newline='\n'), indent=1, default=str)
 PL = nesting.placements(BL); NS = nesting.summary(BL); RM = nesting.remnants(BL)
@@ -103,7 +103,7 @@ from tracker import sets_by_day
 SETS = sets_by_day(S)
 
 models = list(UNITS.groupby('model').units.sum().sort_values(ascending=False).index)
-models += sorted(set(L.model) - set(models))      # D118: a model whose only pieces here are pulled from a later day that is not made (0 sets)
+models += sorted(set(L.model) - set(models))      # D184: a model whose only pieces here are pulled from a later day that is not made (0 sets)
 def status_text(st, n):
     """BOM status column of the Summary (release item 7). D073: the count is the model's rows in tx_gaps.csv (the number item 7
     checks), also for 'part list missing' / 'part list from geometry' / missing BOM, which before showed no count."""
@@ -384,10 +384,10 @@ INPUTS = [_CLR.CL + '/10_TX_Library/tx_cut_parts.csv', _CLR.CL + '/10_TX_Library
           _CLR.CL + '/10_TX_Library/tx_models.csv', _CLR.CL + '/10_TX_Library/tx_gaps.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_outlines.json', _CLR.CL + '/10_TX_Library/nesting/tx_nest_util.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_nest_shape.csv', _CLR.CL + '/10_TX_Library/nesting/tx_group_area_factor.csv',
-          nesting.NP.PATH,                                       # D098 operator pattern library
+          nesting.NP.PATH,                                       # D164 operator pattern library
           _CLR.INPUTS + '/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912', 'sched.json', 'sched_week.json', 'L_base.pkl']
 rr = 4
-for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D118)', f"{', '.join(DAYS)}  of  {', '.join(WEEK_DAYS)}")] if WEEK_DAYS != DAYS else []) + [('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D048 / D060)', nesting.ENGINE + (' (best of true shapes + rectangles per block)' if nesting.ENGINE == 'sparrow' else
+for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D184)', f"{', '.join(DAYS)}  of  {', '.join(WEEK_DAYS)}")] if WEEK_DAYS != DAYS else []) + [('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D048 / D060)', nesting.ENGINE + (' (best of true shapes + rectangles per block)' if nesting.ENGINE == 'sparrow' else
                                                                  ' (hybrid true shapes vs rectangles per block, fewer sheets wins; rectangles inside the D039 loop)' if nesting.ENGINE == 'hybrid' else '')),
               ('spyrrow version', _spv()), ('shapely version', _shv()), ('Sparrow seed / evaluations (NR16 / NR17)', (f"{nesting._NSCFG.seed} / {nesting._NSCFG.evals}" if nesting.ENGINE == 'sparrow' else '-')),
               ('Hybrid: Nestbolt version / seconds / seed (NR25 / NR22 / NR24)', (f"{nesting._NBV} / {nesting._NSCFG.seconds:g} / {nesting._NSCFG.seed}" if nesting.ENGINE == 'hybrid' else '-')),
@@ -440,7 +440,7 @@ L.to_pickle('L_sorted.pkl'); PULLS.to_pickle('PULLS.pkl'); ISS.to_pickle('ISS.pk
 _PAC = ['model', 'so', 'mo', 'assy', 'part_id', 'qty_cut_ahead', 'qty_needed', 'cut_day']
 _SRJ = os.path.join('..', '..', 'schedule_report.json')
 _DD = {x['day']: x['date'] for x in json.load(open(_SRJ, encoding='utf-8'))['per_day']} if os.path.exists(_SRJ) else {}
-if len(CUTS):      # D118: only what this build cuts (a day made); L_base = the rows of the whole plan of these days
+if len(CUTS):      # D184: only what this build cuts (a day made); L_base = the rows of the whole plan of these days
     _K = ['model', 'so', 'mo', 'assy', 'part']
     _PA = CUTS.assign(cut_day=CUTS.to_day.map(lambda d: _DD.get(d, d))).groupby(_K, as_index=False).agg(qty_cut_ahead=('pieces', 'sum'), cut_day=('cut_day', 'min'))
     _PA = _PA.merge(L_base.groupby(_K, as_index=False).qty.sum().rename(columns={'qty': 'qty_needed'}), on=_K, how='left')
@@ -448,7 +448,7 @@ if len(CUTS):      # D118: only what this build cuts (a day made); L_base = the 
 else:
     _PA = pd.DataFrame(columns=_PAC)
 _PA.to_csv(os.path.join('..', '..', 'pulled_ahead.csv'), index=False, lineterminator=chr(10))
-# D118: <plan folder>/cut_on_earlier_day.csv = the pieces of the days made that an earlier day of the week plan cuts and this
+# D184: <plan folder>/cut_on_earlier_day.csv = the pieces of the days made that an earlier day of the week plan cuts and this
 # build does not make (EARLY): they are in no file of this build, so the app does not accept it as the plan being cut while the
 # file has rows. Always written (header only = the days made are complete on their own).
 EARLY.assign(cut_day=EARLY.to_day.map(lambda d: _DD.get(d, d)), day=EARLY.from_day.map(lambda d: _DD.get(d, d))).rename(columns={'part': 'part_id', 'pieces': 'qty'})[

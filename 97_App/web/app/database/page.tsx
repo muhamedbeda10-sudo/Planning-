@@ -11,7 +11,7 @@ import { Modal } from "@/components/Modal";
 import { Alert, Field, Kpi, KpiStrip, Ltr, PageTitle, SectionCard } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
 
-// D105: the database and its CSV files meet by themselves (a pulled CSV is taken in, a database edit is written to its
+// D171: the database and its CSV files meet by themselves (a pulled CSV is taken in, a database edit is written to its
 // file, line endings are not a change). Only a table changed on both sides waits for a choice.
 const STATE: Record<DbState, { label: string; tone: BadgeTone; hint: string }> = {
   unchanged: { label: "In sync", tone: "success", hint: "The CSV file matches the database" },

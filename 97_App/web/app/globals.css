@@ -527,7 +527,7 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .sc-desc { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-end { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sc-body { padding: 0 14px 12px; }
-/* a section's head on the page itself, no card around its cards (D112, primitives SectionCard flat) */
+/* a section's head on the page itself, no card around its cards (D178, primitives SectionCard flat) */
 .section-flat { min-width: 0; }
 .section-flat > .sc-head { padding: 0; min-height: 0; margin-bottom: var(--sp-3); }
 .section-flat > .sc-body { padding: 0; }

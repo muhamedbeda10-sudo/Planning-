@@ -36,7 +36,7 @@ export default function NewPlan() {
   const [trackerId, setTrackerId] = useState("");
   const weights: Weights = "balanced";        // D079: the plan method sets the objective (kept for the what-if)
   const [planMethod, setPlanMethod] = useState<PlanMethod>("by_model");
-  // D124: Production Control's "Manual plan" opens this page on the manual method (?method=manual)
+  // D190: Production Control's "Manual plan" opens this page on the manual method (?method=manual)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address after mount (static page)
     if (new URLSearchParams(window.location.search).get("method") === "manual") setPlanMethod("manual");
@@ -92,7 +92,7 @@ export default function NewPlan() {
   // nesting then builds the same plan with drawings. One build at a time on the server (409 when busy): it waits for a
   // running build, never fires twice for the same inputs, and gives up after 3 refusals. The key holds EVERY input
   // (audit 03-12: a new start date did not rebuild the preview, so preview and nesting could differ).
-  // D124 manual: the editor's session is made for these inputs (a new input = a new session, Beda 04-12 grill q12); the
+  // D190 manual: the editor's session is made for these inputs (a new input = a new session, Beda 04-12 grill q12); the
   // preview is built only when Beda builds his layout, and it carries the layout
   const manualBase = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits)
     ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), scenario: applied }

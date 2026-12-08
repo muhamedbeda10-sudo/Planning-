@@ -12,7 +12,7 @@ import { MODAL_EVENT, modalOpen } from "@/components/Modal";
 // components/FilterControls (LiftedBar), without its wrap-up mode: only the
 // DOM node moves, so React state under it (a search box being typed in, a
 // select) is kept.
-// Inside Production-Control's frame (D112) there is no top bar of ours: the bar
+// Inside Production-Control's frame (D178) there is no top bar of ours: the bar
 // stays here, hidden, and goes to the framing page as data (lib/pageBar) — it
 // draws it in its own top bar and sends the presses back; what it cannot draw
 // shows here (FramedBar).
