@@ -4,12 +4,12 @@ Point NESTLAB_FIXTURES at a folder of DWG / DXF files to run it; without that va
     NESTLAB_DWG2DXF        the DWG converter (needed for DWG files)
     NESTLAB_SNAPSHOT       a JSON file of entity counts and bounding boxes per file (kept outside the repository)
     NESTLAB_SNAPSHOT_WRITE=1   write that file instead of comparing with it"""
+import importlib.util
 import json
 import os
 import sys
 import tempfile
 import unittest
-from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
@@ -20,7 +20,6 @@ import rawdxf                                                          # noqa: E
 
 FIXTURES = os.environ.get('NESTLAB_FIXTURES', '')
 SNAPSHOT = os.environ.get('NESTLAB_SNAPSHOT', '')
-TOL = 1e-9
 
 
 def _files():
@@ -32,7 +31,7 @@ def _files():
 
 def _record(d) -> dict:
     return {'sha256': d.sha256, 'unit': d.unit, 'unit_stated': d.unit_stated, 'source_counts': d.source_counts,
-            'parsed_counts': d.counts(), 'unsupported': dict(sorted(Counter(u.dxftype for u in d.unsupported).items())),
+            'parsed_counts': d.counts(), 'unsupported': d.unsupported_counts(),
             'bbox_mm': [round(v, 6) for v in d.bbox()] if d.bbox() else None}
 
 
@@ -41,26 +40,26 @@ class FactoryDrawings(unittest.TestCase):
     def test_every_drawing(self):
         files = _files()
         self.assertTrue(files, 'no DWG or DXF under NESTLAB_FIXTURES')
-        second_reader = _has_ezdwg()
+        second_reader = importlib.util.find_spec('ezdwg') is not None
         records = {}
         with tempfile.TemporaryDirectory() as tmp:
             for path in files:
                 rel = os.path.relpath(path, FIXTURES)
                 with self.subTest(file=rel):
                     d = read_drawing(path)
-                    # 1. entity counts per type equal an independent reader (so paper space did not leak in either)
+                    # 1. entity counts per type equal an independent reader (so paper space did not leak in either);
+                    #    for a DWG also the coordinates of every LINE, CIRCLE and ARC
                     if d.source_format == 'DXF':
                         self.assertEqual(d.source_counts, rawdxf.model_space_counts(path))
                     else:
-                        self.assertFalse([w for w in d.warnings if 'DWG conversion' in w and (second_reader or 'not cross-checked' not in w)])
-                        if second_reader: self.assertIn('coordinates equal', d.reader)
+                        self.assertEqual(d.dwg_check, 'equal' if second_reader else 'not_checked', d.dwg_check_detail)
                     # 2. every model-space entity is either held or listed
                     if 'INSERT' not in d.source_counts:
                         self.assertEqual(len(d.entities) + len(d.unsupported), sum(d.source_counts.values()))
                     # 3. writing the entities back and reading them again changes nothing
                     copy = os.path.join(tmp, 'copy.dxf')
                     write_dxf(d, copy)
-                    self.assertEqual(drawing_diff(d, read_drawing(copy), TOL), [])
+                    self.assertEqual(drawing_diff(d, read_drawing(copy)), [])
                     records[rel] = _record(d)
         if not SNAPSHOT: return
         if os.environ.get('NESTLAB_SNAPSHOT_WRITE') == '1':
@@ -70,14 +69,6 @@ class FactoryDrawings(unittest.TestCase):
         self.assertEqual(sorted(records), sorted(expected))
         for rel in records:
             with self.subTest(snapshot=rel): self.assertEqual(records[rel], expected[rel])
-
-
-def _has_ezdwg() -> bool:
-    try:
-        import ezdwg  # noqa: F401
-        return True
-    except ImportError:
-        return False
 
 
 if __name__ == '__main__':

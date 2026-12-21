@@ -102,6 +102,11 @@ class Ellipse:
     @property
     def minor(self) -> Point: return (-self.major[1] * self.ratio, self.major[0] * self.ratio)
 
+    @property
+    def span(self) -> float:
+        """Parameter range actually drawn, in radians (a full ellipse is 2 pi)."""
+        return (self.end_param - self.start_param) % math.tau or math.tau
+
     def point(self, t: float) -> Point:
         (cx, cy), (ax, ay), (bx, by) = self.center, self.major, self.minor
         return (cx + ax * math.cos(t) + bx * math.sin(t), cy + ay * math.cos(t) + by * math.sin(t))
@@ -109,7 +114,8 @@ class Ellipse:
 
 @dataclass(frozen=True, slots=True)
 class Spline:
-    """A B-spline exactly as the file defines it (control points, knots, weights) and / or its fit points."""
+    """A B-spline exactly as the file defines it: control points, knots and weights, and / or fit points with their
+    end tangents (directions; None when the file gives none)."""
     kind: ClassVar[str] = 'SPLINE'
     degree: int
     control_points: tuple[Point, ...] = ()
@@ -117,6 +123,8 @@ class Spline:
     weights: tuple[float, ...] = ()
     fit_points: tuple[Point, ...] = ()
     closed: bool = False
+    start_tangent: Point | None = None
+    end_tangent: Point | None = None
     meta: Meta = Meta()
 
 
@@ -131,15 +139,26 @@ class Text:
 
 
 Entity = Line | Circle | Arc | Polyline | Ellipse | Spline | Text
-KINDS = ('LINE', 'CIRCLE', 'ARC', 'POLYLINE', 'ELLIPSE', 'SPLINE', 'TEXT')
 
 
 @dataclass(frozen=True, slots=True)
 class Unsupported:
-    """An entity of the file that the model does not hold. It is listed, never dropped silently."""
+    """An entity of the file that the model does not hold. It is listed, never dropped silently.
+    code says why, for programs: not_held (a type outside the model: hatch, dimension, point, ...), tilted_plane,
+    no_points, not_2d, missing_block, too_deep, not_expanded (inside a block, refused by the expansion).
+    reason is the same in words, with the detail."""
     dxftype: str
+    code: str
     reason: str
     meta: Meta = Meta()
+
+
+@dataclass(frozen=True, slots=True)
+class Note:
+    """Something the reader did that the user of the drawing must know. code is for programs: unit_assumed,
+    z_dropped, recovered, unknown_layer, unequal_scale, empty_block, curve_fit_polyline, converter_exit."""
+    code: str
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,10 +175,18 @@ class Drawing:
     unsupported: tuple[Unsupported, ...]
     source_counts: dict[str, int]             # model-space entities of the file by DXF type, before block expansion
     layers: dict[str, tuple[str, int]]        # layer -> (linetype, color)
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[Note, ...] = ()
+    dwg_check: str = ''                       # DWG only: 'equal', 'differs' or 'not_checked' against a second DWG reader
+    dwg_check_detail: str = ''
 
     def counts(self) -> dict[str, int]:
         return dict(sorted(Counter(e.kind for e in self.entities).items()))
+
+    def unsupported_counts(self) -> dict[str, int]:
+        return dict(sorted(Counter(f'{u.dxftype} ({u.code})' for u in self.unsupported).items()))
+
+    def has(self, code: str) -> bool:
+        return any(n.code == code for n in self.warnings)
 
     def bbox(self) -> BBox | None:
         return union_bbox(bbox(e) for e in self.entities if e.kind != 'TEXT')
@@ -185,7 +212,8 @@ def _arc_extremes(a: Arc) -> list[Point]:
 
 
 def bbox(e: Entity) -> BBox:
-    """Exact bounding box (a spline: the box of its control or fit points, which always contains the curve)."""
+    """Exact bounding box. A spline: the box of its control points, which always contains the curve; one given by fit
+    points only: the box of those points, which the curve may leave between them."""
     if isinstance(e, Line): pts = [e.start, e.end]
     elif isinstance(e, Circle):
         (x, y), r = e.center, e.radius
@@ -195,9 +223,8 @@ def bbox(e: Entity) -> BBox:
         pts = [(x, y) for x, y, _ in e.vertices] + [p for s in e.segments() if isinstance(s, Arc) for p in _arc_extremes(s)]
     elif isinstance(e, Ellipse):
         (ax, ay), (bx, by) = e.major, e.minor
-        span = (e.end_param - e.start_param) % math.tau or math.tau
         crit = [math.atan2(bx, ax), math.atan2(bx, ax) + math.pi, math.atan2(by, ay), math.atan2(by, ay) + math.pi]
-        pts = [e.point(e.start_param), e.point(e.end_param)] + [e.point(t) for t in crit if (t - e.start_param) % math.tau <= span]
+        pts = [e.point(e.start_param), e.point(e.end_param)] + [e.point(t) for t in crit if (t - e.start_param) % math.tau <= e.span]
     elif isinstance(e, Spline): pts = list(e.control_points or e.fit_points)
     else: pts = [e.insert]
     return _box(pts)
@@ -231,7 +258,7 @@ def entity_diff(a: Entity, b: Entity, tol: float = 1e-9, style: bool = True) -> 
         if f.name == 'meta':
             if style and (va.layer, va.linetype, va.color) != (vb.layer, vb.linetype, vb.color):
                 return f'{a.kind} style {(va.layer, va.linetype, va.color)} != {(vb.layer, vb.linetype, vb.color)}'
-        elif isinstance(va, (str, bool)):
+        elif va is None or vb is None or isinstance(va, (str, bool)):
             if va != vb: return f'{a.kind}.{f.name} {va!r} != {vb!r}'
         else:
             na, nb = list(_numbers(va)), list(_numbers(vb))

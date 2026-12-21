@@ -8,6 +8,12 @@ from .model import Arc, Circle, Drawing, Ellipse, Line, Polyline, Spline
 DXF_VERSION = 'R2010'
 
 
+def _mtext(text: str) -> str:
+    """Plain text as MTEXT content: the characters MTEXT reads as formatting are escaped, then the line breaks set."""
+    for ch in '\\{}': text = text.replace(ch, '\\' + ch)
+    return text.replace('^', '^ ').replace('\n', '\\P')
+
+
 def write_dxf(drawing: Drawing, path: str) -> None:
     doc = ezdxf.new(DXF_VERSION, setup=['linetypes'])
     doc.units = 4                                                   # millimetres
@@ -33,8 +39,10 @@ def write_dxf(drawing: Drawing, path: str) -> None:
             s.dxf.degree = e.degree
             s.control_points, s.knots, s.weights, s.fit_points = e.control_points, e.knots, e.weights, e.fit_points
             s.closed = e.closed
+            if e.start_tangent is not None: s.dxf.start_tangent = (*e.start_tangent, 0.0)
+            if e.end_tangent is not None: s.dxf.end_tangent = (*e.end_tangent, 0.0)
         elif '\n' in e.text:                                        # a single-line TEXT cannot hold a line break
-            msp.add_mtext(e.text.replace('\n', '\\P'), dxfattribs={**at, 'insert': e.insert, 'char_height': e.height, 'rotation': e.rotation})
+            msp.add_mtext(_mtext(e.text), dxfattribs={**at, 'insert': e.insert, 'char_height': e.height, 'rotation': e.rotation})
         else:
             msp.add_text(e.text, height=e.height, rotation=e.rotation, dxfattribs={**at, 'insert': e.insert})
     doc.saveas(path)
