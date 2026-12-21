@@ -1,0 +1,18 @@
+# Nesting Lab | Documentation index
+
+The Nesting Lab builds the sheet-metal nesting capabilities of ATC Planner one at a time. Each capability is specified,
+implemented in the isolated package `97_App/engine/nestlab/`, tested, shown and accepted before the next one starts.
+Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
+
+| Document | Content |
+|---|---|
+| `roadmap.md` | The stages, the split into mandatory constraints / configurable rules / preferences / objectives, the audit of the existing engine, the dependency order and the specification sheet of every capability |
+| `g1_geometry_extraction.md` | Capability G1 as built: what the reader does, its parameters, tests, results and known limits |
+
+Rules that hold for every capability:
+
+- The package is isolated. The planner, the app server, the database and the plans do not import it, and it does not
+  import them, until a capability is approved to replace a planner behaviour.
+- Factory drawings are private fixtures. They are never committed; their tests are skipped when the fixture folder is
+  absent; no part number, sheet size or operator value is written into code or into an acceptance criterion.
+- Quantity per unit, BOM, kits, repeat strategies and the AI Copilot are out of scope until stages 4 to 6.
