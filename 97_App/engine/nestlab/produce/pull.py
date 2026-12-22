@@ -15,6 +15,7 @@ import shapely
 from ..place import EngineError, Job, Need, run
 from ..place.job import Engine
 from ..place.nestbolt import opened
+from ..place.sizes import least_width
 from ..rules import Layout, Piece, Shape, Sheet, validate
 from .programs import Program, Result
 from .repeat import Search
@@ -53,14 +54,19 @@ def fill(result: Result, later: Sequence[Later], engines: Sequence[Engine], mode
     for x in sorted((x for x in later if fit(x)), key=key): groups.setdefault(key(x), []).append(x)
     programs, notes = list(result.programs), list(result.notes)
     free = lambda p: p.report.layout.sheet.length * p.report.layout.sheet.width - sum(q.shape.polygon.area for q in p.report.layout.pieces)
+    # the same sheet in the kit and in the rest is one program and stays one
+    same: dict[tuple, list[int]] = {}
+    for k, p in enumerate(programs): same.setdefault(p.key, []).append(k)
+    runs = {ks[0]: sum(programs[k].runs for k in ks) for ks in same.values()}
     for group in groups.values():
-        for k in sorted(range(len(programs)), key=lambda k: (-programs[k].runs, -free(programs[k]))):            # then the emptiest sheet
-            offer = [(x, left[x.name] // programs[k].runs) for x in group if left[x.name] >= programs[k].runs and x.shape.polygon.area <= free(programs[k]) * (1 + 1e-6)]
+        for ks in sorted(same.values(), key=lambda ks: (-runs[ks[0]], -free(programs[ks[0]]))):                  # then the emptiest sheet
+            old, times = programs[ks[0]], runs[ks[0]]
+            offer = [(x, left[x.name] // times) for x in group if left[x.name] >= times and x.shape.polygon.area <= free(old) * (1 + 1e-6)]
             if not offer: continue
-            more, note = _onto(programs[k], offer, engines, how)
-            if note: notes.append(f'program {k + 1}: {note}')
-            for name, n in (more.pieces - programs[k].pieces).items(): left[name] -= n * programs[k].runs
-            programs[k] = more
+            more, note = _onto(old, offer, engines, how)
+            if note: notes.append(f'program {ks[0] + 1}: {note}')
+            for name, n in (more.pieces - old.pieces).items(): left[name] -= n * times
+            for k in ks: programs[k] = replace(programs[k], run=more.run)
     taken = {x.name: x.count - left[x.name] for x in later if left[x.name] < x.count}
     return replace(result, programs=tuple(programs), pulled=dict(Counter(result.pulled) + Counter(taken)), notes=tuple(notes)), [replace(x, count=left[x.name]) for x in later if left[x.name]]
 
@@ -72,6 +78,7 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
     # to the engine the pieces that lie there are places it may not use; the holes parts may go into stay open
     deep = [_depth(report.hosts, i) >= profile.holes.max_depth for i in range(len(layout.pieces))]            # its holes hold nothing more
     zones = tuple(shapely.transform(shapely.Polygon(z.exterior) if d else z, p.at.motion) for p, d in zip(layout.pieces, deep) for z in (opened(job, p.shape),))
+    widest = max((size for p, d in zip(layout.pieces, deep) if not d for k, size in enumerate(p.shape.hole_sizes) if k not in p.shape.closed_holes), default=0.0)           # what is wider lies in no hole of today
     room = shapely.get_parts(shapely.difference(layout.sheet.usable(profile.margins).buffer(0.01), shapely.union_all([shapely.transform(p.shape.polygon, p.at.motion) for p in layout.pieces], grid_size=1e-4)))
     offer = [(x, m) for x, n in offer if (m := min(n, _at_most(x.shape.polygon, room)))]
     if not offer: return program, None
@@ -79,17 +86,16 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
     ask = Job(Sheet(layout.sheet.length, layout.sheet.width, (*layout.sheet.zones, *zones), layout.sheet.stock), [Need(shapes[x.name], n) for x, n in offer], profile, sheets=1)
     best, why = None, []
     for e in engines:
-        now, shut = ask, False                                                 # shut: nothing lies in the new pieces, since they may lie in a hole themselves
+        now = ask
         while True:                                                            # like `run`: a common line with a piece that lies there may break a rule
             try: got = run(now, e, how.seed, how.budget)
             except EngineError as x: why.append(f'{e.name}: {x}'); pieces = []; break
             pieces = [replace(p, shape=shapes[p.shape.name]) for r in got.reports for p in r.layout.pieces]
             whole = validate(Layout(layout.sheet, (*layout.pieces, *(Piece(f'{p.name} +{len(layout.pieces) + i}', p.shape, p.at) for i, p in enumerate(pieces)))), profile)
-            again = replace(now, apart=now.apart or bool(whole.counts().keys() & {'short_line', 'crowded_line'}))
-            deeper = shut or 'hole_depth' in whole.counts()
-            if (again.apart, deeper) == (now.apart, shut): break
-            if deeper: again = replace(again, needs=[replace(n, shape=replace(n.shape, closed_holes=frozenset(range(len(n.shape.polygon.interiors))))) for n in again.needs])
-            now, shut = again, deeper
+            again = replace(now, apart=now.apart or bool(whole.counts().keys() & {'short_line', 'crowded_line'}), flat=now.flat or 'hole_depth' in whole.counts())
+            if (again.apart, again.flat) == (now.apart, now.flat): break
+            if again.flat and not now.flat: again = replace(again, needs=[_shut(n) if least_width(n.shape.polygon) <= widest else n for n in again.needs])
+            now = again
         if not pieces: continue
         if not whole.valid: why.append(f'{e.name}: the filled sheet breaks a rule: {", ".join(whole.counts())}'); continue
         area = sum(p.shape.polygon.area for p in pieces)
@@ -97,6 +103,9 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
     if best is None: return program, '; '.join(why) or None
     every = Job(job.sheet, [*job.needs, *(Need(s, 1) for n, s in shapes.items() if n not in job.shapes)], job.profile)
     return replace(program, run=replace(program.run, job=every, reports=(best[1],), steps=(*program.run.steps, 'filled with later pieces'))), None
+
+
+def _shut(n: Need) -> Need: return replace(n, shape=replace(n.shape, closed_holes=frozenset(range(len(n.shape.polygon.interiors)))))
 
 
 def _depth(hosts: Sequence[int | None], i: int) -> int:

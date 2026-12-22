@@ -61,7 +61,7 @@ without holes; and `Rectangles` gave up when one piece had no place on a given n
 
 ## Remaining limitations
 
-- A program that is cut several times takes the same later pieces every time. It takes none of a part when the later day needs fewer than one for each run;
+- A program that is cut several times takes the same later pieces every time. It takes none of a part when the later day needs fewer than one for each run, the runs of an equal sheet of the rest included;
   the program is not split for them.
 - One sheet size for one stock. Two sizes are two orders, laid and compared one after the other.
 - A kit is searched for one kind of unit. Several models in one day are laid freely (`mixed`), or each with its own kit.

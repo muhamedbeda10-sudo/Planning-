@@ -53,6 +53,11 @@ class Programs(unittest.TestCase):
     def test_the_same_sheet_in_kit_and_rest_is_one_program(self):
         r = repeated(order((box('big', 100, 100), 1), (box('s', 100, 30), 1), units=7), E, 3)
         self.assertEqual((r.sheets, r.numbers()['programs'], len(r.programs), r.unique), (10, 3, 4, 3))
+        # and it stays one when later pieces are laid on it: 7 runs take 7 pieces or none
+        r = repeated(order((box('big', 100, 60), 1), (box('s', 100, 50), 1), units=7), E, 3)
+        for n, pulled in ((100, 10), (7, 7), (6, 3)):
+            got, left = fill(r, [Later(1, 'A', box('t', 100, 40), n)], E, 'A')
+            self.assertEqual((got.unique, sum(got.pulled.values()), got.ok, sum(x.count for x in left)), (r.unique, pulled, True, n - pulled), n)
 
     def test_complete_units(self):
         a, b = box('a', 50, 50), box('b', 100, 50)
@@ -231,6 +236,10 @@ class Pull(unittest.TestCase):
         for engine in (Nestbolt(), InHoles(Nestbolt())):
             got, _ = fill(r, [Later(1, 'A', ring, 1), Later(1, 'A', box('s', 60, 60), 4)], [engine], 'A', Search(budget=1.0))
             self.assertEqual((got.pulled, got.ok), ({'r of A, day 1': 1}, True))
+        # a frame too large for the hole keeps its own hole open for the small ones
+        r = repeated(order((frame, 1), sheet=(400, 200)), [Nestbolt()], 1, Search(budget=1.0))
+        got, _ = fill(r, [Later(1, 'A', box('g', 196, 196, (20, 20, 176, 176)), 1), Later(1, 'A', ring, 1), Later(1, 'A', box('s', 60, 60), 4)], [InHoles(Nestbolt())], 'A', Search(budget=1.0))
+        self.assertEqual((got.pulled, got.ok), ({'g of A, day 1': 1, 'r of A, day 1': 1, 's of A, day 1': 4}, True))
 
 
 class Rules(unittest.TestCase):

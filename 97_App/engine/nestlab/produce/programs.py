@@ -74,11 +74,15 @@ class Program:
     def report(self) -> Report: return self.run.reports[0]
 
     @property
+    def key(self) -> tuple:
+        """The same for two sheets that are cut in the same way."""
+        return _key(self.report)
+
+    @property
     def pieces(self) -> Counter: return Counter(p.shape.name for p in self.report.layout.pieces)
 
 
 def _key(report: Report) -> tuple:
-    """The same for two sheets that are cut in the same way."""
     return tuple(sorted((p.shape.name, round(p.at.x, 3), round(p.at.y, 3), round(p.at.angle % 360.0, 4), p.at.mirrored) for p in report.layout.pieces))
 
 
@@ -105,7 +109,7 @@ class Result:
     @property
     def unique(self) -> int:
         """Programs to write: a sheet of the rest that is the same as one of the kit is no other program."""
-        return len({_key(p.report) for p in self.programs})
+        return len({p.key for p in self.programs})
 
     @property
     def made(self) -> Counter:
