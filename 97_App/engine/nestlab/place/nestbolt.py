@@ -19,6 +19,7 @@ from shapely import affinity
 
 from ..rules import Placement, Turning
 from .job import EngineError, Job, Proposal, distances
+from .sizes import edge_angles, least_width, sizes
 
 SAFETY = 20.0                            # the clock stops a run after this many times its budget
 ROOM = 0.002                             # mm: the sheet is given that much larger on each side, inside the allowance of the validator. The program keeps
@@ -104,13 +105,13 @@ def _tight(p: shapely.Polygon, turning: Turning, usable: tuple, need: float):
     where something reaches into its outline all the same, the validator has the last word. None: the part is not like that."""
     room = usable[2] - usable[0], usable[3] - usable[1]
     if turning.free:
-        flat = _edge_angles(p)
+        flat = edge_angles(p)
         angles = np.concatenate([np.arange(0.0, 360.0, 90.0), *(flat + q for q in range(0, 360, 90))]) % 360.0
         other = np.arange(0.0, 180.0, 0.5)                                     # and what lies between them
     else: angles = np.array(turning.listed()); other = -angles if turning.mirror else angles
-    if (_sizes(p, np.concatenate([angles, other])) <= np.array(room) - need).all(axis=1).any(): return None
+    if (sizes(p, np.concatenate([angles, other])) <= np.array(room) - need).all(axis=1).any(): return None
     fits = []
-    for a, spare in zip(angles.tolist(), (np.array(room) - _sizes(p, angles)).tolist()):
+    for a, spare in zip(angles.tolist(), (np.array(room) - sizes(p, angles)).tolist()):
         if min(spare) < -2 * ROOM: continue
         fits.append((a, tuple(s < need for s in spare)))
     if not fits: return None
@@ -150,24 +151,6 @@ def opened(job: Job, shape) -> shapely.Polygon:
     more = max(clearance - gap, 0.0)
     if more: keep = [g for h in keep for g in shapely.get_parts(shapely.buffer(h, -more, quad_segs=16)) if g.area > 0]
     return shapely.Polygon(b.exterior, [h.exterior for h in keep])
-
-
-def least_width(p: shapely.Polygon) -> float:
-    """Between two parallel lines, over all directions: what is narrower lets it through in no way."""
-    return float(min(_sizes(p, _edge_angles(p))[:, 1], default=0.0))
-
-
-def _edge_angles(p: shapely.Polygon) -> np.ndarray:
-    """The turns, in degrees, that lay an edge of its hull flat."""
-    d = np.diff(shapely.get_coordinates(shapely.convex_hull(p)), axis=0)
-    return -np.degrees(np.arctan2(d[:, 1], d[:, 0]))
-
-
-def _sizes(p: shapely.Polygon, angles) -> np.ndarray:
-    """The box around it at each of these angles: (n, 2)."""
-    c, a = shapely.get_coordinates(shapely.convex_hull(p)), np.radians(np.asarray(angles, dtype=float))[:, None]
-    x, y = c[:, 0] * np.cos(a) - c[:, 1] * np.sin(a), c[:, 0] * np.sin(a) + c[:, 1] * np.cos(a)
-    return np.stack([np.ptp(x, axis=1), np.ptp(y, axis=1)], axis=1)
 
 
 def _read(path: str) -> dict:

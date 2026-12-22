@@ -18,10 +18,11 @@ import shapely                                                         # noqa: E
 from nestlab.geometry import Arc, Circle, Ellipse, Line, Polyline, Spline, read_drawing          # noqa: E402
 from nestlab.geometry.curves import at                                 # noqa: E402
 from nestlab.place import (EngineError, ExportError, InHoles, Job, Need, Nestbolt, Objective, Rectangles, better, metrics, rank, run, run_first,     # noqa: E402
-                           settle, write_sheet)
+                           settle, with_room, write_sheet)
 from nestlab.place import export                                       # noqa: E402
 from nestlab.place.job import Proposal                                 # noqa: E402
-from nestlab.place.nestbolt import _tight, least_width, opened                              # noqa: E402
+from nestlab.place.nestbolt import _tight, opened                              # noqa: E402
+from nestlab.place.sizes import least_width                              # noqa: E402
 from nestlab.place.paths import moved                                  # noqa: E402
 from nestlab.rules import HoleRule, LineRule, Margins, Placement, Profile, Sheet, Turning, validate        # noqa: E402
 from test_g2_topology import path                                      # noqa: E402
@@ -139,6 +140,23 @@ class Boxes(unittest.TestCase):                                        # P2
         self.assertTrue(apart.valid and apart.apart)
         s = settle(apart)
         self.assertTrue(s.ok); self.assertLess(min(p.at.x for p in s.layouts[0].pieces), 1)
+
+    def test_smaller_margin_where_needed(self):
+        three = replace(PLAIN, margins=Margins(3, 3, 3, 3))
+        j = job((rect(996, 100, 'w'), 1), (rect(50, 50, 'a'), 3), profile=three)
+        with self.assertRaises(EngineError): run(j, Rectangles())
+        r = self.lay(with_room(j, 0.5))
+        self.assertEqual(r.job.profile.margins, Margins(2, 2, 2, 2)); self.assertNotEqual(r.job.profile.hash, three.hash)
+        fits = job((rect(994, 100, 'w'), 1), profile=three)
+        self.assertIs(with_room(fits, 0.5), fits)
+        self.assertEqual(with_room(job((rect(999, 100, 'w'), 1), profile=three), 0.5).profile.margins.left, 0.5)
+        with self.assertRaisesRegex(EngineError, 'w does not fit'): with_room(job((rect(999.1, 100, 'w'), 1), profile=three), 0.5)
+        uneven = replace(PLAIN, margins=Margins(10, 3, 0, 0))
+        m = with_room(job((rect(992, 100, 'w'), 1), profile=uneven), 0.5).profile.margins
+        self.assertEqual((m.left, m.right, m.bottom), (5, 3, 0))
+        self.assertIs(with_room(k := job((replace(rect(996, 100, 'w'), turning=Turning(angles=(90,))), 1), sheet=(500, 1002), profile=three), 0.5), k)
+        free = job((replace(rect(996, 10, 'w'), turning=Turning(step=0)), 1), profile=three)
+        self.assertIs(with_room(free, 0.5), free)
 
     def test_random_jobs(self):
         rnd = random.Random(3)

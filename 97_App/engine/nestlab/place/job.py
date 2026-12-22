@@ -8,6 +8,7 @@ there or fails is an error; taking another one instead happens only through `run
 from __future__ import annotations
 import hashlib
 import json
+import math
 import time
 from collections import Counter
 from collections.abc import Sequence
@@ -15,9 +16,11 @@ from dataclasses import dataclass, field, fields, replace
 from functools import cached_property
 from typing import Protocol
 
+import numpy as np
 import shapely
 
 from ..rules import TOL, Layout, Margins, Piece, Placement, Profile, Report, Shape, Sheet, Turning, validate
+from .sizes import edge_angles, sizes
 
 
 HAIR = 2 * TOL                           # mm: two things this far apart touch no more
@@ -84,6 +87,27 @@ class Proposal:
     """What an engine gives back."""
     sheets: tuple[tuple[tuple[str, Placement], ...], ...]         # for each sheet the name of each shape and where it lies
     repeatable: bool                                              # the same job, seed and budget give the same sheets
+
+
+def with_room(job: Job, least: float) -> Job:
+    """The job with a smaller margin where a part does not fit otherwise: as much as the largest part leaves, never below
+    `least`. A job whose parts all fit stays as it is; a margin is not given up to save material."""
+    m = job.profile.margins
+    sides = np.array([[m.left, m.right], [m.bottom, m.top]])
+    room = np.full(len(job.needs), math.inf)
+    for k, n in enumerate(job.needs):
+        turning = job.turning(n.shape)
+        angles = np.concatenate([edge_angles(n.shape.polygon), np.arange(0.0, 180.0, 0.5)]) if turning.free else np.array(turning.listed())
+        if turning.mirror: angles = np.concatenate([angles, -angles])
+        spare = np.array([job.sheet.length, job.sheet.width]) - sizes(n.shape.polygon, angles)
+        # the smaller side gives nothing until the other one has come down to it
+        need = np.where(sides.sum(axis=1) <= spare + TOL, math.inf, np.where(spare / 2 <= sides.min(axis=1), spare / 2, spare - sides.min(axis=1)))
+        room[k] = need.min(axis=1).max()
+    if not len(room) or math.isinf(room.min()): return job
+    most = math.floor(room.min() * 100 + 1e-6) / 100
+    if most < least: raise EngineError(f'{job.needs[int(room.argmin())].shape.name} does not fit on the sheet with a margin of {least:g} mm')
+    margins = Margins(**{f.name: min(getattr(m, f.name), most) for f in fields(Margins)})
+    return replace(job, profile=replace(job.profile, margins=margins, name=f'{job.profile.name}, margin {most:g}'))
 
 
 class Engine(Protocol):

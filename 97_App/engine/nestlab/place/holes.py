@@ -10,7 +10,8 @@ import shapely
 
 from ..rules import Placement, Turning
 from .job import EngineError, Job, Proposal, distances
-from .nestbolt import ROOM, Nestbolt, opened, least_width
+from .nestbolt import ROOM, Nestbolt, opened
+from .sizes import least_width
 
 
 class InHoles:

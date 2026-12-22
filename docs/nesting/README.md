@@ -17,6 +17,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `g8_tessellation.md` | Capability G8 as built: polygons for solvers that never lie inside the true part |
 | `r_rules.md` | R1 to R7: the rules of a layout and the one validator that judges it |
 | `p_place.md` | P1 to P8: engines that lay the parts, the numbers of a run, which run is better, and the file for the cutting software |
+| `d_demand.md` | D1 to D4: counts for a unit from the part table, what does not agree with the drawings, and the jobs of an order |
 
 Rules that hold for every capability:
 
@@ -24,4 +25,5 @@ Rules that hold for every capability:
   import them, until a capability is approved to replace a planner behaviour.
 - Factory drawings are private fixtures. They are never committed; their tests are skipped when the fixture folder is
   absent; no part number, sheet size or operator value is written into code or into an acceptance criterion.
-- Quantity per unit, BOM, kits, repeat strategies and the AI Copilot are out of scope until stages 4 to 6.
+- Counts come from the part table and from people, never from a nest. Kits, repeat strategies and the AI Copilot are out of scope until stages 5
+  and 6.

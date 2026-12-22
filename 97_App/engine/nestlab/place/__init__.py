@@ -4,11 +4,11 @@ others (P4), pieces pushed together (P5), the numbers of a run (P6), which run i
 machine (P8)."""
 from .export import ExportError, write_sheet
 from .holes import InHoles
-from .job import EngineError, Job, Need, Run, run, run_first
+from .job import EngineError, Job, Need, Run, run, run_first, with_room
 from .metrics import Metrics, metrics
 from .nestbolt import Nestbolt
 from .ranking import Objective, better, rank
 from .rects import Rectangles
 from .settle import settle
 
-__all__ = ['EngineError', 'ExportError', 'InHoles', 'Job', 'Metrics', 'Need', 'Nestbolt', 'Objective', 'Rectangles', 'Run', 'better', 'metrics', 'rank', 'run', 'run_first', 'settle', 'write_sheet']
+__all__ = ['EngineError', 'ExportError', 'InHoles', 'Job', 'Metrics', 'Need', 'Nestbolt', 'Objective', 'Rectangles', 'Run', 'better', 'metrics', 'rank', 'run', 'run_first', 'settle', 'with_room', 'write_sheet']
