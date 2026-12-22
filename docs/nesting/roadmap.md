@@ -1,7 +1,7 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G8 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`); every other capability is a
+Status: order approved by Beda (D206). G1 to G8 and R1 to R7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`); every other capability is a
 specification.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
@@ -23,7 +23,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 | Stage | Content | Status |
 |---|---|---|
 | 1 | Geometry extraction and validation | done: G1 to G8 |
-| 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
+| 2 | Fundamental nesting rules and constraints | done: R1 to R7 |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |
 | 5 | Production nesting strategies | parked: titles only |
@@ -210,7 +210,7 @@ G1 reader + geometry model
 
 ## 7. Stage 2: fundamental rules and constraints
 
-### R1 One validator for the mandatory constraints
+### R1 One validator for the mandatory constraints (DONE: `r_rules.md`)
 - **Purpose**: a single, independent judge of any layout, from any source.
 - **Current implementation**: six checkers; overlap limit is an area of 0.01 mm2; hardcoded 0.05 mm slack.
 - **Expected behaviour**: input = exact parts, rigid placements, sheet region, rule values; output = a list of violations
@@ -224,7 +224,7 @@ G1 reader + geometry model
 - **Regression tests**: the violation set; property test: a random valid layout stays valid under a rigid move of the
   whole sheet.
 
-### R2 Sheet model and margins
+### R2 Sheet model and margins (DONE: `r_rules.md`)
 - **Purpose**: define where parts may lie.
 - **Current implementation**: rectangle with one margin value (and a fallback value).
 - **Expected behaviour**: sheet rectangle with a margin per side; usable region as a polygon so that forbidden zones and
@@ -235,7 +235,7 @@ G1 reader + geometry model
 - **Visual verification**: usable region drawn on the sheet.
 - **Regression tests**: margin matrix.
 
-### R3 Part-to-part spacing
+### R3 Part-to-part spacing (DONE: `r_rules.md`)
 - **Purpose**: minimum distance between parts, including zero (touching).
 - **Current implementation**: one gap for all pairs; works in the rectangle packer (RUN).
 - **Expected behaviour**: distance measured on exact geometry; gap 0 allows touching and nothing more.
@@ -245,7 +245,7 @@ G1 reader + geometry model
 - **Visual verification**: closest-pair markers.
 - **Regression tests**: distance matrix.
 
-### R4 Rotation and mirror permission
+### R4 Rotation and mirror permission (DONE: `r_rules.md`)
 - **Purpose**: say which orientations a part may take.
 - **Current implementation**: 0 / 90 / 180 / 270 hardcoded in four files; NR03 unused; mirror never.
 - **Expected behaviour**: an allowed set per part (fixed list, step, or free); mirror allowed only when the part says so;
@@ -256,7 +256,7 @@ G1 reader + geometry model
 - **Visual verification**: orientation arrow on each piece.
 - **Regression tests**: orientation matrix.
 
-### R5 Part-in-hole constraints
+### R5 Part-in-hole constraints (DONE: `r_rules.md`)
 - **Purpose**: rules for placing a part inside another part's hole.
 - **Current implementation**: any hole of at least 60 mm, clearance = gap, one level.
 - **Expected behaviour**: child fully inside the hole with its own clearance value; hole eligibility by size and by a
@@ -267,7 +267,7 @@ G1 reader + geometry model
 - **Visual verification**: host / child colouring.
 - **Regression tests**: case table.
 
-### R6 Common-line constraints
+### R6 Common-line constraints (DONE: `r_rules.md`)
 - **Purpose**: define when two parts may share a cut edge.
 - **Current implementation**: gap 0 lets parts touch; nothing defines an eligible edge.
 - **Expected behaviour**: detect shared straight segments; rule on minimum shared length, maximum parts on one line and
@@ -278,7 +278,7 @@ G1 reader + geometry model
 - **Visual verification**: shared segments highlighted.
 - **Regression tests**: case table.
 
-### R7 Rule profile
+### R7 Rule profile (DONE: `r_rules.md`)
 - **Purpose**: one typed, versioned place for the values of R2-R6.
 - **Current implementation**: `tx_nest_rules.csv` + `nest_settings.json` mixed with policy and solver settings.
 - **Expected behaviour**: a profile object with validation of ranges and dependencies, a version and a hash; class A
@@ -320,5 +320,12 @@ G1 reader + geometry model
 | G6 Identity: same part, other hand, nearly the same | done, checked by Claude | `g6_identity.md` |
 | G7 Grouping by material and thickness, confirmed list | done, checked by Claude | `g7_grouping.md` |
 | G8 Tessellation with a guaranteed error bound | done, checked by Claude | `g8_tessellation.md` |
+| R1 One validator | done, checked by Claude | `r_rules.md` |
+| R2 Sheet and margins | done, checked by Claude | `r_rules.md` |
+| R3 Spacing | done, checked by Claude | `r_rules.md` |
+| R4 Rotation and mirror | done, checked by Claude | `r_rules.md` |
+| R5 Part in hole | done, checked by Claude | `r_rules.md` |
+| R6 Common line | done, checked by Claude | `r_rules.md` |
+| R7 Rule profile | done, checked by Claude | `r_rules.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

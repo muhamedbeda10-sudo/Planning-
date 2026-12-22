@@ -15,6 +15,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G6 Same part, other hand, nearly the same | `nestlab.geometry` (`identify`) | done (`docs/nesting/g6_identity.md`) |
 | G7 Material and thickness | `nestlab.geometry` (`propose`, `confirm`, `settle`) | done (`docs/nesting/g7_grouping.md`) |
 | G8 Safe polygons for solvers | `nestlab.geometry` (`outer_bound`) | done (`docs/nesting/g8_tessellation.md`) |
+| R1 to R7 Rules of a layout, and one validator | `nestlab.rules` (`validate`, `Profile`) | done (`docs/nesting/r_rules.md`) |
 
 ## Use
 
