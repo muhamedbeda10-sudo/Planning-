@@ -80,11 +80,16 @@ def use(lab: Lab, name: str, given: object, tools: tuple[Tool, ...] = TOOLS) -> 
     tool = next((t for t in tools if t.name == name), None)
     if tool is None: return _error(f'there is no tool {name!r}'), True
     if wrong := _wrong(given, tool.schema): return _error(f'{name}: {wrong}'), True
-    try: out = json.dumps(tool.call(lab, given), ensure_ascii=False)
-    except (LabError, TableError, EngineError) as e: return _error(no_paths(str(e))), True
+    try: out = json.dumps(_clean(tool.call(lab, given)), ensure_ascii=False)
+    except (LabError, TableError, EngineError) as e: return _error(_clean(str(e))), True
     except Exception as e: return _error(f'{name} does not work now: {type(e).__name__}. A person has to look at the data or the program'), True       # with no path or content of a file
     if len(out) > MOST: return _error(f'the answer has {len(out)} characters, more than {MOST}: ask for less, such as one model'), True
     return out, False
+
+
+def _clean(v):
+    if isinstance(v, dict): return {k: _clean(x) for k, x in v.items()}
+    return [_clean(x) for x in v] if isinstance(v, (list, tuple)) else no_paths(v) if isinstance(v, str) else v
 
 
 def _error(why: str) -> str: return json.dumps({'error': why}, ensure_ascii=False)

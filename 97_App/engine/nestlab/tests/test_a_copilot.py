@@ -2,6 +2,7 @@
 transport that answers here. Nothing goes over the network. The client's tests need the package anthropic."""
 import contextlib
 import csv
+import errno
 import io
 import json
 import os
@@ -12,13 +13,14 @@ import threading
 import time
 import unittest
 from dataclasses import replace
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.copilot import (TOOLS, Budget, Call, Claude, Config, Copilot, LabError, Reply, Unavailable, Usage, load, unsourced, use)  # noqa: E402
 from nestlab.copilot.__main__ import main                              # noqa: E402
-from nestlab.copilot.lab import no_paths                                # noqa: E402
+from nestlab.copilot.lab import _hold, no_paths                                # noqa: E402
 from nestlab.place import EngineError, Rectangles                       # noqa: E402
 from nestlab.rules import LineRule, Margins, Profile                    # noqa: E402
 
@@ -188,11 +190,31 @@ class ByHand(Case):                                                       # A1
         code = 'import sys, time; from nestlab.copilot.lab import _hold; h = _hold(sys.argv[1], 0); print("held", flush=True); time.sleep(60)'
         p = subprocess.Popen([sys.executable, '-c', code, path + '.lock'], stdout=subprocess.PIPE, text=True, env=os.environ | {'PYTHONPATH': os.pathsep.join(sys.path)}); self.addCleanup(p.stdout.close); self.addCleanup(p.kill)
         self.assertEqual(p.stdout.readline(), 'held\n'); other = self.lab()
-        self.assertEqual((other.results(id)['status'], other.run(id, 0.1)['status']), ('running', 'running'))
+        seen = []; prepare = other._prepare; other._prepare = lambda c: seen.append(c) or prepare(c)
+        self.assertEqual((other.results(id)['status'], other.run(id, 0.5)['status'], seen), ('running', 'running', []))       # whoever only waits prepares nothing
         t = threading.Timer(0.3, p.kill); t.start(); self.assertEqual(other.run(id, 20)['status'], 'done'); t.join(); p.wait()
         with open(path + '.json') as f: e = json.load(f)
         with open(path + '.json', 'w') as f: json.dump(e | {'status': 'running'}, f)
         self.assertEqual(self.lab().results(id)['status'], 'failed'); self.assertEqual(self.lab().run(id)['status'], 'done')
+
+    def test_a_folder_that_cannot_hold_files(self):
+        lab = self.lab(); id = lab.configure(Config(A, 1))['id']
+        with mock.patch('nestlab.copilot.lab.fcntl') as f:
+            f.flock.side_effect = OSError(errno.ENOLCK, 'No locks available')
+            with self.assertRaisesRegex(LabError, 'No locks available'): lab.run(id)
+            self.assertEqual(self.lab().results(id)['status'], 'configured')
+
+    @unittest.skipIf(os.name == 'nt', 'reading is not enough there')
+    def test_a_lock_of_another_user(self):
+        path = os.path.join(self.folder, 'x.lock'); opened = open
+
+        def refuse(p, mode='r', **k):
+            if p == path and 'a' in mode: raise PermissionError(13, 'no')
+            return opened(p, mode, **k)
+        opened(path, 'w').close()
+        with mock.patch('builtins.open', refuse):
+            with _hold(path, 0): self.assertIsNone(_hold(path, 0))
+            _hold(path, 0).close()
 
     def test_a_full_disk(self):
         lab = self.lab(); id = lab.configure(Config(A, 1))['id']; store = lab._store
@@ -200,7 +222,7 @@ class ByHand(Case):                                                       # A1
         def full(e):
             if e['status'] != 'running' or e['stocks']: raise OSError('no space left')
             store(e)
-        lab._store = full; self.assertEqual(lab.run(id)['status'], 'failed')
+        lab._store = full; r = lab.run(id); self.assertEqual((r['status'], 'no space' in r['why']), ('failed', True))
         self.assertEqual(self.lab().results(id)['status'], 'failed')                 # it is not held any more
         lab._store = store; self.assertEqual(lab.run(id)['status'], 'done')
 
@@ -293,7 +315,8 @@ class Tools(Case):                                                        # A2
         out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong)
         with open(os.path.join(self.folder, 'table.csv'), 'w') as f: f.write('x,y\n1,2\n')
         out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong); self.assertIn('table.csv: not a part table', out); self.assertNotIn(self.folder, out)
-        for text, clean in (('/a/b c/d.csv: bad', 'd.csv: bad'), (r"it's 'C:\a\b\c.exe' x", "it's 'c.exe' x"), ('38 / 32 / 5 and CF/TN', '38 / 32 / 5 and CF/TN')): self.assertEqual(no_paths(text), clean)
+        out, wrong = use(lab, 'validate_configuration', dict(model=A, units=1, strategy='auto', profile=None, engine=None, assemblies=None, stocks=None, sheet=None, kit=None, later=[], seconds=5, seed=1)); self.assertNotIn(self.folder, out)
+        for text, clean in (('/a/b c/d.csv: bad', 'd.csv: bad'), (r"it's 'C:\a\b\c.exe' x", "it's 'c.exe' x"), ('38 / 32 / 5 and CF/TN', '38 / 32 / 5 and CF/TN'), (str(FileNotFoundError(2, 'x', r'C:\Users\a\b.json')), "[Errno 2] x: 'b.json'"), (r'\\server\share\a b\c.csv: bad', 'c.csv: bad')): self.assertEqual(no_paths(text), clean)
 
     def test_many_experiments(self):
         lab = self.lab(folder=None); first = lab.configure(Config(A, 1))['id']
@@ -359,7 +382,7 @@ class Conversation(Case):                                                 # A3
         lab = self.lab(); given = dict(model=A, units=37, strategy='auto', profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet='100x300', kit=None, later=[], seconds=5, seed=1)
         def h(name, d): return [('results', [(Call('1', name, d), *use(lab, name, d))])]
         for name in ('validate_configuration', 'configure_experiment'):
-            self.assertEqual(unsourced('100x100 or 200x100, not 300', h(name, given)), ['300']); self.assertEqual(unsourced('at most 1000, not 5000', h(name, given | {'units': 5000})), ['5000'])
+            self.assertEqual(unsourced('100x100 or 200x100, not 300', h(name, given)), ['300']); self.assertEqual(unsourced('from 1 to 1000, not 5000', h(name, given | {'units': 5000})), ['5000']); self.assertEqual(unsourced('at most 60, not 61', h(name, given | {'units': 60, 'seconds': 61})), ['61'])
         self.assertEqual(unsourced('saves 37', h('run_nesting', {'id': 'E0000000000', 'wait_seconds': 37})), ['37'])
 
     def test_its_own_words_are_no_source(self):

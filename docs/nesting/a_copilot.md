@@ -55,7 +55,7 @@ The budget is checked before a call, so one answer can go past it.
 
 ## Tests and results
 
-`tests/test_a_copilot.py`, 44 tests; 4 need the package `anthropic` and run its real client against a transport that answers inside the test.
+`tests/test_a_copilot.py`, 46 tests; 4 need the package `anthropic` and run its real client against a transport that answers inside the test.
 
 | Criterion | Result |
 |---|---|
@@ -78,6 +78,7 @@ The budget is checked before a call, so one answer can go past it.
 - The check of the numbers finds a number that is nowhere. It does not find a right number in the wrong place, and a small number can be
   in the results by chance.
 - One conversation lives in one process and is not stored; experiments, proposals and preferences are.
+- The folder of the experiments has to be on a file system that can hold files (`flock`); without that the lab says so and lays nothing. Windows was not tried.
 - One trial is laid at a time. A trial cannot be stopped; its search time is limited.
 - For how many units the operator made a program is not in the files: only the utilisation can be compared.
 - There is no screen yet: the command line and the Python service only. A screen belongs to the planner and needs its own approval.

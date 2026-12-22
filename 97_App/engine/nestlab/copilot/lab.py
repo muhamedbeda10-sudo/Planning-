@@ -9,6 +9,7 @@ An experiment is a trial: nothing of it goes to the plan, to the machines or int
 (`Approved`, `decide`); experiments only choose among it. The same settings on the same data are the same experiment."""
 from __future__ import annotations
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -162,13 +163,13 @@ class Lab:
 
     def _start(self, id: str) -> None:
         """Nothing happens where another program lays it."""
-        ready = self._ready.get(id) or self._prepare(_config(self._get(id)['config']))
-        if ready['id'] != id: raise LabError(f'{id}: the data or the approved rules changed since it was configured: configure it again')
         held = self._hold(id, 0 if self._get(id)['status'] == 'running' else 0.5)                 # who only looks holds it for a moment as well
         if held is None: return
         try:
             e = self._get(id)                                                  # it may have been finished before it was held
             if e['status'] == 'done': held.__exit__(None, None, None); return
+            ready = self._ready.get(id) or self._prepare(_config(e['config']))
+            if ready['id'] != id: raise LabError(f'{id}: the data or the approved rules changed since it was configured: configure it again')
             e.update(status='running', why=None, stocks={}); self._store(e)
             self._running[id] = self._pool.submit(self._work, e, ready, held)
         except BaseException:
@@ -250,7 +251,7 @@ class Lab:
     def proposals(self) -> list[dict]:
         if not self.folder: return _copy(self._proposals)
         try:
-            with open(os.path.join(self.folder, 'proposals.json'), encoding='utf-8') as f: return json.load(f)
+            return _load(os.path.join(self.folder, 'proposals.json'))
         except FileNotFoundError: return []
 
     def _keep(self, proposals: list[dict]) -> None:
@@ -359,6 +360,10 @@ class Lab:
     def _hold(self, name: str, patience: float) -> object | None:
         return _hold(os.path.join(self.folder, name + '.lock'), patience) if self.folder else contextlib.nullcontext()
 
+    def _look(self, id: str) -> object | None:
+        try: return self._hold(id, 0)
+        except (LabError, OSError): return None                                # not to be known: it is taken for running
+
     @contextlib.contextmanager
     def _alone(self):
         """No other program adds an experiment or a proposal meanwhile."""
@@ -370,7 +375,7 @@ class Lab:
     def _read(self, id: str) -> dict | None:
         name = id + '.json'
         try:
-            with open(os.path.join(self.folder, name), encoding='utf-8') as f: e = json.load(f)
+            e = _load(os.path.join(self.folder, name))
             if e['id'] != id or not isinstance(e['stocks'], dict) or 'pieces_hash' not in e: raise ValueError('not an experiment')
             return e
         except (OSError, ValueError, KeyError, TypeError): self.damaged.append(name); return None
@@ -382,9 +387,9 @@ class Lab:
             id = name[:-5]
             if not re.fullmatch(r'E[0-9a-f]{10}\.json', name) or id in self._running or self._experiments.get(id, {}).get('status') == 'done': continue
             e = self._read(id)
-            if e and e['status'] == 'running' and (held := self._hold(id, 0)):
+            if e and e['status'] == 'running' and (held := self._look(id)):
                 with held: e = self._read(id)                                  # nobody lays it: it was finished just now, or its program is gone
-                if e and e['status'] == 'running': e.update(status='failed', why=GONE)
+                if e and e['status'] == 'running': e = mine if (mine := self._experiments.get(id, e))['status'] == 'failed' else e | {'status': 'failed', 'why': GONE}         # its own failure may not have been stored
             if e: self._experiments[id] = e
 
     def _get(self, id: str) -> dict:
@@ -412,32 +417,45 @@ def _write(path: str, data) -> None:
     new = f'{path}.{os.getpid()}.{threading.get_ident()}.new'
     try:
         with open(new, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
-        for last in (False,) * 9 + (True,):
-            try: os.replace(new, path); return
-            except PermissionError:                                            # Windows, while another program reads it
-                if last: raise
-                time.sleep(0.05)
+        _patient(lambda: os.replace(new, path))
     except BaseException:
         with contextlib.suppress(OSError): os.remove(new)
         raise
 
 
+def _load(path: str):
+    def read():
+        with open(path, encoding='utf-8') as f: return json.load(f)
+    return _patient(read)
+
+
+def _patient(do):
+    """Windows refuses to replace a file that is read, and to read one that is replaced: that lasts a moment."""
+    for _ in range(9):
+        try: return do()
+        except PermissionError: time.sleep(0.05)
+    return do()
+
+
 def _hold(path: str, patience: float):
     """The open file, held until it is closed or the program ends; None if another one holds it so long."""
-    f, end = open(path, 'a+b'), time.monotonic() + patience
+    try: f = open(path, 'a+b')
+    except PermissionError: f = open(path, 'rb')                               # another user made it: to hold it, reading is enough
+    end = time.monotonic() + patience
     while True:
         try:
             if fcntl: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             else: f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
             return f
-        except OSError:
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK): f.close(); raise LabError(f'files cannot be held in the folder of the experiments ({e.strerror}): use a folder on a disk of this computer') from e
             if time.monotonic() >= end: f.close(); return None
             time.sleep(0.02)
 
 
 def no_paths(text: str) -> str:
     """An error without the folders of this computer: it may be sent to the provider of the model."""
-    return re.sub(r'(?:^|(?<=[\s\'"(]))(?:[A-Za-z]:)?[\\/](?! )(?:[^\\/:\'"]+[\\/])+', '', text)
+    return re.sub(r'(?:^|(?<=[\s\'"(]))(?:[A-Za-z]:)?[\\/]+(?! )(?:[^\\/:\'"]+[\\/]+)+', '', text)
 
 
 def _stocked(p: Drawn, text: str) -> Drawn:
