@@ -349,5 +349,6 @@ G1 reader + geometry model
 | A2 Typed tools without any that decides | done, checked by Claude | `a_copilot.md` |
 | A3 Conversation, budget, check of the numbers | done, checked by Claude | `a_copilot.md` |
 | A4 Claude API | done, checked by Claude, not with the real model | `a_copilot.md` |
+| Screen in the planner | done on the branch, checked by Claude (D221) | `screen.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

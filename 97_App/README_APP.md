@@ -31,6 +31,8 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
    cut = the next plan's backlog; the next plan is not built until they are entered) is a fourth tab only when the app
    is not connected to Production Control (connected, the cuts are recorded there, D086; `?tab=actuals` still opens it).
 3. Dashboard, Library, Database (sync state, conflicts, audit log), Settings. `/simulate/` now opens New plan step 5.
+4. **Nesting lab** (D221, `docs/nesting/screen.md`): trials of the engine `engine/nestlab` on the library's parts, compared and drawn; the decisions about open parts
+   and sheet sizes; the copilot. It writes only to `data/nest_lab/`, never to a plan. The copilot is off until the package `anthropic` and `ANTHROPIC_API_KEY` are on the server.
 
 ## Audit fixes 03-12 (ATC_Planner_Full_Audit.pdf)
 - Workshop file = the days up to the week end only; what does not fit is `overflow.csv` (shown on Capacity / Actual cuts).

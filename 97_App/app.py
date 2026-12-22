@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import library, plans, runner, nesting, db, nest_settings, trash, main_app, manual_plan
+from core import library, plans, runner, nesting, db, nest_settings, trash, main_app, manual_plan, nest_lab
 
 CFG = load_config()
 _TL = threading.local()
@@ -207,7 +207,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main,   # root: which copy answers
                                             connected=main_app.configured()))   # D085-D087 machines, actuals, weekly plan from Production Control
             if u.path == '/api/busy':           # the stop / update scripts: end the app only when nothing runs
-                return self._send(200, runner.busy())
+                b_ = runner.busy(); b_['nest_lab'] = nest_lab.running(); b_['busy'] = b_['busy'] or b_['nest_lab']
+                return self._send(200, b_)
             if u.path == '/api/main-app':
                 return self._send(200, main_app.status())
             if u.path == '/api/tables':
@@ -233,6 +234,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, nest_settings.read(CFG))
             if u.path == '/api/nesting':
                 return self._send(200, nesting.read_nesting(CFG, q['path']))
+            if u.path == '/api/nest_lab/picture':        # Nesting lab (docs/nesting/a_copilot.md): a drawing of a trial
+                return self._file(nest_lab.picture(q.get('id'), q.get('name')))
+            if u.path.startswith('/api/nest_lab/'):
+                return self._send(200, nest_lab.get(CFG, u.path[len('/api/nest_lab/'):], q))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)
                 return self._file(self._lib_file(q['path']))
             if u.path == '/api/trackers':
@@ -370,6 +375,8 @@ class H(BaseHTTPRequestHandler):
                 if u.path == '/api/run/delete':
                     return self._send(200, trash.delete_run(CFG, b['run_id'], conn(), st['run_id'] if busy else None))
                 return self._send(200, trash.delete_upload(CFG, b['kind'], b['id'], conn()))
+            if u.path.startswith('/api/nest_lab/'):      # Nesting lab: trials, a person's decisions, the copilot
+                return self._send(200, nest_lab.post(CFG, u.path[len('/api/nest_lab/'):], json.loads(self._body() or b'{}')))
             if u.path == '/api/open_folder':
                 b = json.loads(self._body() or b'{}')
                 p = self._lib_file(b['path'])

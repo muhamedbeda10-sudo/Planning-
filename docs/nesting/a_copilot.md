@@ -79,6 +79,6 @@ The budget is checked before a call, so one answer can go past it.
   in the results by chance.
 - One conversation lives in one process and is not stored; experiments, proposals and preferences are.
 - The folder of the experiments has to be on a file system that can hold files (`flock`); without that the lab says so and lays nothing. Windows was not tried.
-- One trial is laid at a time. A trial cannot be stopped; its search time is limited.
+- One trial is laid at a time. The lab cannot stop one, its search time is limited; the planner's screen can, because it lays each trial in a program of its own (`run ID`).
 - For how many units the operator made a program is not in the files: only the utilisation can be compared.
-- There is no screen yet: the command line and the Python service only. A screen belongs to the planner and needs its own approval.
+- The planner's screen for it is in `screen.md` (D221).

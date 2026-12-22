@@ -20,6 +20,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `d_demand.md` | D1 to D7: counts for a unit from the part table, what does not agree with the drawings, shapes from the component library, units from the plan, the jobs of an order, and what differs between revisions |
 | `s_produce.md` | S1 to S5: how an order is made: programs and complete units, a kit that is repeated, pieces of later days, presets side by side |
 | `a_copilot.md` | A1 to A4: trials by hand and by the copilot on one service, its tools and what it may not do, the budget, the Claude API |
+| `screen.md` | The screen in the planner: trials, decisions, copilot |
 
 Rules that hold for every capability:
 

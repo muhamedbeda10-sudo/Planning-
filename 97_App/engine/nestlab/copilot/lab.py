@@ -234,8 +234,13 @@ class Lab:
         out = []
         for stock, r in self._made[id].items():
             for k, p in enumerate(r.programs):
-                out.append(os.path.join(folder, f'{id}_{re.sub(r"[^0-9A-Za-z.]+", "_", stock)}_{k + 1}_x{p.runs}.png')); render_layout(p.report, out[-1])
+                out.append(os.path.join(folder, _picture(id, stock, k, p.runs))); render_layout(p.report, out[-1])
         return out
+
+    def programs(self, id: str) -> dict:
+        """Every program by stock, with the name of its picture in the folder that was given to `pictures`."""
+        e, = self._done([id])
+        return _copy({s: [{**p, 'picture': _picture(id, s, k, p['runs'])} for k, p in enumerate(r['programs_list'])] for s, r in e['stocks'].items()})
 
     # what only a person decides
 
@@ -474,6 +479,9 @@ _plain = _copy
 
 
 def _config(d: dict) -> Config: return Config(**{f.name: d[f.name] for f in fields(Config)})
+
+
+def _picture(id: str, stock: str, k: int, runs: int) -> str: return f'{id}_{re.sub(r"[^0-9A-Za-z.]+", "_", stock)}_{k + 1}_x{runs}.png'
 
 
 def _size(s: Sheet) -> str: return f'{s.length:g}x{s.width:g}'

@@ -19,7 +19,7 @@ from .source import Library
 KNOWN = {'table', 'index', 'shapes', 'patterns', 'folder', 'profiles', 'sheets', 'least_margin', 'most_seconds', 'most_units', 'parts', 'fillers', 'units'}
 
 
-def load(path: str) -> Lab:
+def load(path: str, kind: type[Lab] = Lab) -> Lab:
     with open(path, encoding='utf-8') as f: d = json.load(f)
     if missing := {'table', 'index', 'shapes', 'profiles', 'sheets'} - set(d): raise LabError(f'{path}: no {sorted(missing)}')
     if more := set(d) - KNOWN: raise LabError(f'{path}: unknown {sorted(more)}')
@@ -33,7 +33,7 @@ def load(path: str) -> Lab:
     approved = Approved({n: _profile(at(p), n) for n, p in d['profiles'].items()}, {s: tuple(map(_sheet, sizes)) for s, sizes in d['sheets'].items()}, engines=engines, parts=parts,
                         fillers={m: frozenset(x) for m, x in d.get('fillers', {}).items()}, **more)
     source = Library(at(d['table']), at(d['index']), at(d['shapes']), at(d['patterns']) if d.get('patterns') else None, d.get('units'))
-    return Lab(source, approved, at(d['folder']) if d.get('folder') else None)
+    return kind(source, approved, at(d['folder']) if d.get('folder') else None)
 
 
 def _profile(path: str, name: str) -> Profile:
