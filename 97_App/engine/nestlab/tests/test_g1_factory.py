@@ -22,7 +22,19 @@ FIXTURES = os.environ.get('NESTLAB_FIXTURES', '')
 SNAPSHOT = os.environ.get('NESTLAB_SNAPSHOT', '')
 
 
-def _files():
+def compare_snapshot(case, path, records):
+    """Compare with the JSON file at `path`, or write it when NESTLAB_SNAPSHOT_WRITE=1. No path = nothing to do."""
+    if not path: return
+    if os.environ.get('NESTLAB_SNAPSHOT_WRITE') == '1':
+        with open(path, 'w') as f: json.dump(records, f, indent=1, sort_keys=True)
+        return
+    with open(path) as f: expected = json.load(f)
+    case.assertEqual(sorted(records), sorted(expected))
+    for rel in records:
+        with case.subTest(snapshot=rel): case.assertEqual(records[rel], expected[rel])
+
+
+def files():
     found = []
     for root, _, names in os.walk(FIXTURES):
         found += [os.path.join(root, n) for n in names if n.lower().endswith(('.dwg', '.dxf'))]
@@ -38,12 +50,12 @@ def _record(d) -> dict:
 @unittest.skipUnless(FIXTURES and os.path.isdir(FIXTURES), 'NESTLAB_FIXTURES is not set: no private drawings to read')
 class FactoryDrawings(unittest.TestCase):
     def test_every_drawing(self):
-        files = _files()
-        self.assertTrue(files, 'no DWG or DXF under NESTLAB_FIXTURES')
+        found = files()
+        self.assertTrue(found, 'no DWG or DXF under NESTLAB_FIXTURES')
         second_reader = importlib.util.find_spec('ezdwg') is not None
         records = {}
         with tempfile.TemporaryDirectory() as tmp:
-            for path in files:
+            for path in found:
                 rel = os.path.relpath(path, FIXTURES)
                 with self.subTest(file=rel):
                     d = read_drawing(path)
@@ -61,14 +73,7 @@ class FactoryDrawings(unittest.TestCase):
                     write_dxf(d, copy)
                     self.assertEqual(drawing_diff(d, read_drawing(copy)), [])
                     records[rel] = _record(d)
-        if not SNAPSHOT: return
-        if os.environ.get('NESTLAB_SNAPSHOT_WRITE') == '1':
-            with open(SNAPSHOT, 'w') as f: json.dump(records, f, indent=1, sort_keys=True)
-            return
-        with open(SNAPSHOT) as f: expected = json.load(f)
-        self.assertEqual(sorted(records), sorted(expected))
-        for rel in records:
-            with self.subTest(snapshot=rel): self.assertEqual(records[rel], expected[rel])
+        compare_snapshot(self, SNAPSHOT, records)
 
 
 if __name__ == '__main__':

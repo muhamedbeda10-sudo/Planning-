@@ -63,6 +63,8 @@ the two benchmark cases.
 
 Observed on the factory set (facts, not rules): the 13 DWG state millimetres; the 16 result DXF state no unit and were
 read as millimetres with the warning; no block reference, ellipse or spline occurs in them.
+The same 16 result DXF use layers that are missing from their own layer table (29 `unknown_layer` notes): their linetype
+and colour cannot be known from the file.
 
 ## Visual verification
 

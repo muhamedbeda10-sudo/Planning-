@@ -2,7 +2,8 @@
 
 Every later capability reads drawings through these types only. Lengths are millimetres, angles are degrees measured
 counter-clockwise, everything lies in the world XY plane. Curves stay exact: an arc is an arc, never a chain of chords.
-The types hold what the file says and nothing else: no tolerance, no repair, no judgement about what is cut."""
+The types hold what the file says and nothing else: no repair, no judgement about what is cut. The only allowances are
+for number noise: a full turn written rounded up (`_turn`) and a bulge too flat to be an arc (`FLAT_BULGE`)."""
 from __future__ import annotations
 import math
 from collections import Counter
@@ -22,6 +23,15 @@ class Meta:
     color: int = 7
     handle: str = ''
     block_path: tuple[str, ...] = ()
+
+
+FLAT_BULGE = 1e-8                        # below it the bow is under 0.00002 mm on 3 m and the arc's huge radius would cost more digits
+
+
+def _turn(angle: float, full: float) -> float:
+    """The part of a full turn an arc covers, above 0. A file that writes the full turn rounded a little up (6.28319)
+    means the full turn, not the tiny rest."""
+    return full if 0.0 <= angle - full <= full * 1e-6 else angle % full or full
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,8 +62,7 @@ class Arc:
 
     @property
     def sweep(self) -> float:
-        s = (self.end_angle - self.start_angle) % 360.0
-        return s if s > 0.0 else 360.0
+        return _turn(self.end_angle - self.start_angle, 360.0)
 
     def point(self, angle: float) -> Point:
         a = math.radians(angle)
@@ -75,16 +84,20 @@ class Polyline:
     closed: bool = False
     meta: Meta = Meta()
 
-    def segments(self) -> tuple[Line | Arc, ...]:
-        """The polyline as exact lines and arcs, in order. An arc is always stored counter-clockwise, so the segment
-        of a negative bulge starts at the arc's end point."""
+    def directed_segments(self) -> tuple[tuple[Line | Arc, bool], ...]:
+        """The polyline as exact lines and arcs, in order, each with a flag: True = the polyline runs through it
+        backwards. An arc is always stored counter-clockwise, so the arc of a negative bulge is run backwards."""
         v = self.vertices
         pairs = list(zip(v, v[1:])) + ([(v[-1], v[0])] if self.closed and len(v) > 1 else [])
         out = []
         for (x1, y1, b), (x2, y2, _) in pairs:
             if (x1, y1) == (x2, y2): continue
-            out.append(Line((x1, y1), (x2, y2), self.meta) if b == 0.0 else bulge_arc((x1, y1), (x2, y2), b, self.meta))
+            if abs(b) < FLAT_BULGE: out.append((Line((x1, y1), (x2, y2), self.meta), False))
+            else: out.append((bulge_arc((x1, y1), (x2, y2), b, self.meta), b < 0.0))
         return tuple(out)
+
+    def segments(self) -> tuple[Line | Arc, ...]:
+        return tuple(s for s, _ in self.directed_segments())
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +118,7 @@ class Ellipse:
     @property
     def span(self) -> float:
         """Parameter range actually drawn, in radians (a full ellipse is 2 pi)."""
-        return (self.end_param - self.start_param) % math.tau or math.tau
+        return _turn(self.end_param - self.start_param, math.tau)
 
     def point(self, t: float) -> Point:
         (cx, cy), (ax, ay), (bx, by) = self.center, self.major, self.minor
@@ -141,6 +154,10 @@ class Text:
 Entity = Line | Circle | Arc | Polyline | Ellipse | Spline | Text
 
 
+_ANNOTATION = {'DIMENSION', 'ARC_DIMENSION', 'LARGE_RADIAL_DIMENSION', 'HATCH', 'POINT', 'LEADER', 'MULTILEADER', 'MLEADER',
+               'TOLERANCE', 'TEXT', 'MTEXT', 'ATTRIB', 'ATTDEF', 'VIEWPORT', 'IMAGE', 'WIPEOUT', 'OLE2FRAME', 'ACAD_TABLE'}
+
+
 @dataclass(frozen=True, slots=True)
 class Unsupported:
     """An entity of the file that the model does not hold. It is listed, never dropped silently.
@@ -151,6 +168,11 @@ class Unsupported:
     code: str
     reason: str
     meta: Meta = Meta()
+
+    @property
+    def annotation(self) -> bool:
+        """True for types that describe a drawing and are never part of a contour."""
+        return self.dxftype in _ANNOTATION
 
 
 @dataclass(frozen=True, slots=True)

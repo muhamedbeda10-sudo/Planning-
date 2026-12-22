@@ -8,6 +8,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 |---|---|
 | `roadmap.md` | The stages, the split into mandatory constraints / configurable rules / preferences / objectives, the audit of the existing engine, the dependency order and the specification sheet of every capability |
 | `g1_geometry_extraction.md` | Capability G1 as built: what the reader does, its parameters, tests, results and known limits |
+| `g2_topology.md` | Capability G2 as built: closed contours, open chains and the list of defects with their positions |
 
 Rules that hold for every capability:
 
