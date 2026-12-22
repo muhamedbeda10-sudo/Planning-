@@ -1,5 +1,7 @@
 """D1 to D4: part tables, links, differences and orders, on drawings and tables written here."""
 import csv
+import datetime as dt
+import json
 import os
 import sys
 import tempfile
@@ -10,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 
-from nestlab.demand import OpenError, TableError, count, differences, drawn, jobs, link, material, read_parts, write_differences        # noqa: E402
+from nestlab.demand import (OpenError, TableError, asked, compare, count, differences, drawn, family, from_library, jobs, link, material, needed, read_parts, read_table,  # noqa: E402
+                            revisions, write_changes, write_differences)
 from nestlab.demand.link import Drawn                                  # noqa: E402
 from nestlab.demand.table import Row                                   # noqa: E402
 from nestlab.geometry import Circle, Polyline, Stock, Text, connect, identify, measure, propose, recognise       # noqa: E402
@@ -172,6 +175,7 @@ class Linked(unittest.TestCase):
         name = str(e.exception).split(': ')[1]
         self.assertEqual(len(drawn(identify([s]), [propose(s)], None, leave={name})), 1)
         with self.assertRaisesRegex(ValueError, 'no outline with a defect'): drawn(identify([s]), [propose(s)], None, leave={name, 'z'})
+        with self.assertRaisesRegex(ValueError, 'same file name'): drawn(identify([s, s]), [propose(s)] * 2, None, leave={name})         # it would leave out both
 
     def test_doubt_of_another_drawing(self):
         def of(source, *texts): return measure(recognise(connect(but(drawing(box(100, 40), *(Text(at, 5.0, 0.0, t) for t, at in texts)), source=source)), min_part_area=0.0, frames='off'))
@@ -181,6 +185,9 @@ class Linked(unittest.TestCase):
         self.assertFalse(one(whole, of('5mm.dxf')).doubt)
         p = one(of('a.dxf', ('5mm', (50, 60))), of('b.dxf', ('5mm SS', (50, 60)), ('5mm MS', (50, -21))), complete=None)
         self.assertEqual((p.stock, p.doubt), (Stock(5.0, 'SS'), True))
+        a, b, c = of('a.dxf', ('5mm MS', (50, 60))), of('b.dxf', ('8mm SS', (50, 60))), of('c.dxf', ('5mm SS', (50, 60)), ('3mm GI', (50, -21)))
+        found = {p.stock: p.doubt for p in drawn(identify([a, b, c]), [propose(s) for s in (a, b, c)], None)}        # two other stocks do not make this one sure
+        self.assertEqual(found, {Stock(5.0, 'MS'): False, Stock(8.0, 'SS'): False, Stock(5.0, 'SS'): True})
 
 
 class Orders(unittest.TestCase):
@@ -199,6 +206,11 @@ class Orders(unittest.TestCase):
     def test_accepting_makes_no_count(self):
         with self.assertRaises(OpenError): count(link([part('a', 100, 40)], [row('1', 100, 40, None)]), 1, accept={'a'})
 
+    def test_a_material_only_some_rows_name(self):
+        l = link([part('a', 100, 40)], [row('1', 100, 40, 2, stock='5mm SS'), row('2', 100, 40, 3, stock='5mm ?')])
+        self.assertEqual(count(l, 1, accept={'a'})[0][0].stock, Stock(5.0, None))
+        self.assertEqual(count(link([part('a', 100, 40)], [row('1', 100, 40, 2, stock='5mm SS')]), 1)[0][0].stock, Stock(5.0, 'SS'))
+
     def test_jobs(self):
         todo = count(self.links, 5, accept={'c'}, leave={'b'})
         made = jobs(todo, {Stock(5.0, 'MS'): Sheet(1000, 500), Stock(8.0, 'MS'): Sheet(1200, 600)}, Profile('p', Margins.all(3)))
@@ -206,6 +218,125 @@ class Orders(unittest.TestCase):
         self.assertTrue(all(run(j, Rectangles()).ok for j in made.values()))
         with self.assertRaisesRegex(OpenError, 'no sheet size'): jobs(todo, {Stock(5.0, 'MS'): Sheet(1000, 500)}, Profile('p'))
         with self.assertRaises(OpenError): jobs(count(link([part('a', 100, 40, None)], []), 1, given={'a': 1}), {}, Profile('p'))
+
+    def test_a_row_without_a_drawing(self):
+        l = link([part('a', 100, 40)], [row('1', 100, 40, 2), row('2', 77, 66, 1)])
+        with self.assertRaisesRegex(OpenError, '2: in the table, not drawn'): count(l, 1)
+        self.assertEqual(len(count(l, 1, leave={'2'})), 1)
+
+    def test_units_of_each_assembly(self):
+        l = link([part('a', 100, 40), part('b', 300, 40), part('c', 500, 50)], [but(row('1', 100, 40, 2), group='CF'), but(row('2', 300, 40, 3), group='TN')])
+        of = lambda u, **k: {p.name: n for p, n in count(l, u, **k)}
+        self.assertEqual(of({'CF': 5, 'TN': 2}, leave={'c'}), {'a': 10, 'b': 6})
+        self.assertEqual(of({'TN': 2}, leave={'c'}), {'b': 6})
+        self.assertEqual(of({'TN': 2}, given={'c': 4}, groups={'c': 'TN'}), {'b': 6, 'c': 8})
+        self.assertEqual(of({'TN': 2}, given={'c': 4}, groups={'c': 'CF'}), {'b': 6})
+        with self.assertRaisesRegex(OpenError, 'which assembly'): of({'TN': 2}, given={'c': 4})
+        with self.assertRaisesRegex(OpenError, 'no parts to cut for .*CB'): of({'CB': 2}, leave={'c'})
+        for bad in ({}, {'CF': 0}, {'CF': True}):
+            with self.assertRaises(ValueError): of(bad, leave={'c'})
+
+    def test_open_in_an_assembly_that_is_not_made(self):
+        l = link([part('a', 100, 40), part('b', 300, 40)], [but(row('1', 100, 40, 2), group='CF'), but(row('2', 300, 40, None), group='TN'), but(row('3', 9, 9), group='TN')])
+        self.assertEqual(len(count(l, {'CF': 1})), 1)
+        with self.assertRaisesRegex(OpenError, 'b: the table has no count / 3: '): count(l, {'CF': 1, 'TN': 1})
+
+    def test_equal_parts_of_two_assemblies(self):
+        l = link([part('a', 100, 40, hole=3), part('b', 100, 40)], [but(row('1', 100, 40, 2), group='CF'), but(row('2', 100, 40, 2), group='TN')])
+        self.assertEqual([n for _, n in count(l, {'CF': 3, 'TN': 3})], [6, 6])
+        with self.assertRaisesRegex(OpenError, 'which assembly'): count(l, {'CF': 3, 'TN': 4})
+
+
+class Library(unittest.TestCase):
+    """Shapes from the component library."""
+    SQUARE = [[0, 0], [0, 40], [100, 40], [100, 0], [0, 0]]
+
+    def read(self, rows, shapes, index):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        a, b = os.path.join(d.name, 'i.csv'), os.path.join(d.name, 's.json')
+        with open(a, 'w', newline='') as f: w = csv.writer(f); w.writerow(['part_id', 'geom_id', 'geometry_confidence', 'net_area_mm2', 'nest_check']); w.writerows(index)
+        with open(b, 'w') as f: json.dump({k: {'outer': o, 'holes': h, 'circles': c} for k, (o, h, c) in shapes.items()}, f)
+        return from_library(rows, a, b)
+
+    def test_shapes(self):
+        l = self.read([row('1', 100, 40, 2), row('2', 100, 40, 3), row('3', 100, 40, cut=False)], {'g': (self.SQUARE, [[[5, 5], [5, 9], [9, 9], [9, 5]]], [[50, 20, 10]])}, [['1', 'g', 'High', ''], ['2', 'g', 'High', '']])
+        self.assertEqual([(k.parts[0].name, k.counts, k.open) for k in l.links], [('1', (2,), ()), ('2', (3,), ())])
+        self.assertEqual(len(l.links[0].parts[0].part.holes), 2)
+        self.assertAlmostEqual(l.links[0].parts[0].area, 4000 - 16 - 314.159265, 3)
+        self.assertEqual([n for _, n in count(l, 10)], [20, 30])
+
+    def test_open(self):
+        g = {'g': (self.SQUARE, [], []), 'cut': ([[0, 0], [0, 45], [40, 45], [120, 9], [120, 0]], [], [])}
+        for r, i, open_ in ((row('1', 100, 40), ['1', 'g', 'Low', '4000'], ('shape',)), (row('1', 100, 42), ['1', 'g', 'High', ''], ('size',)), (row('1', 100, 40), ['1', 'g', 'High', '3000'], ('area',)), (row('1', 100, 40, area=3000), ['1', 'g', 'High', ''], ('area',)),
+                            (row('1', None, None), ['1', 'g', 'High', ''], ('no_size',)), (row('1', 100, 40, None), ['1', 'g', 'High', ''], ('no_count',)), (row('1', 100, 40, doubt='unsure', stock='5mm ?'), ['1', 'g', 'High', ''], ('unsure', 'row_material')),
+                            (row('1', 100, 40), ['1', 'g', 'High', '', 'agree'], ()), (row('1', 100, 40), ['1', 'g', 'High', '', 'bbox_agree_area_differs'], ('cut_differs',)),
+                            (row('1', 120, 45), ['1', 'cut', 'High', ''], ())):                # its smallest rectangle lies another way than its sides
+            self.assertEqual(self.read([r], g, [i]).links[0].open, open_)
+
+    def test_without_a_shape(self):
+        shapes = {'two': (self.SQUARE, [[[200, 0], [200, 9], [209, 9]]], []), 'bad': (self.SQUARE, [], [[50, 20, 10], [55, 20, 10]])}
+        l = self.read([row(n, 100, 40) for n in '12345'], shapes, [['1', '', 'High', ''], ['2', 'gone', 'High', ''], ['3', 'two', 'High', ''], ['4', 'bad', 'High', '']])
+        self.assertEqual((l.links, [r.id for r in l.without_part]), ((), list('12345')))
+        for n, why in zip('12345', ('no shape for it', 'does not hold', 'outlines, not one', 'not sound', 'no shape for it')): self.assertIn(why, l.reasons[n])
+        self.assertIn('not sound', differences(l)[3]['what'])
+        with self.assertRaisesRegex(OpenError, 'does not hold'): count(l, 1)
+        with self.assertRaisesRegex(TableError, 'two shapes'): self.read([row('1', 100, 40)], shapes, [['1', 'two', 'High', '']] * 2)
+
+
+class Plans(unittest.TestCase):
+    ORDER = {'model': '10001E11M11', 'mo': 'A', 'row': 7, 'open': {'CF': 3, 'TN': 0, 'TC': 2}, 'due_given': dt.date(2026, 3, 1)}
+
+    def plan(self, *orders, **more): return asked({'orders': list(orders), 'undated': [], 'not_in_library': [], 'warnings': [], **more})
+
+    def test_units(self):
+        p = self.plan(self.ORDER, {**self.ORDER, 'due_given': dt.date(2026, 3, 5), 'open': {'CF': 4}}, {**self.ORDER, 'model': 'B'}, undated=[{'model': 'C', 'mo': 'x', 'row': 9}])
+        self.assertEqual(p.units(), {'10001E11M11': {'CF': 7, 'TC': 2}, 'B': {'CF': 3, 'TC': 2}})
+        self.assertEqual(p.units(dt.date(2026, 3, 4))['10001E11M11'], {'CF': 3, 'TC': 2})
+        self.assertEqual(p.undated, (('C', 'x', 9),))
+
+    def test_refused(self):
+        with self.assertRaisesRegex(ValueError, 'left out'): self.plan(not_in_library=[{}])
+        with self.assertRaisesRegex(ValueError, 'line 7'): self.plan({**self.ORDER, 'open': {'CF': 1.5}})
+        with self.assertRaisesRegex(ValueError, 'not a plan'): asked({'orders': []})
+
+    def test_needed(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, 't.csv')
+        with open(path, 'w', newline='') as f:
+            w = csv.writer(f); w.writerow([*LIBRARY, 'plan_group'])
+            for id, model, n, cut, group in (('1', '10001E11M11', '2', 'Yes', 'CF'), ('2', '10001E11M11', '', 'Yes', 'CF'), ('3', '10001E11M11', '4', 'Yes', 'TN'), ('4', '10001E11M11', '4', 'No', 'TC'), ('5', '10002E11M11', '1', 'Yes', 'CF')):
+                w.writerow([id, model, 'p', '5', '40', '100', '', 'MS', n, cut, 's', group])
+        pieces, open_ = needed({'10001E11M11': {'CF': 3, 'TC': 1}, '10002E12M12': {'CF': 1}, '10003E11M11': {'CF': 1}}, path)
+        self.assertEqual([(p.row.id, p.units, p.pieces) for p in pieces], [('1', 3, 6)])
+        self.assertEqual([x for x, _ in open_], ['2', '10001E11M11', '10002E12M12', '10003E11M11'])
+        self.assertIn('10002E11M11', open_[2][1]); self.assertNotIn('revisions', open_[3][1])
+        with self.assertRaisesRegex(TableError, 'other revisions of it: 10002E11M11'): read_parts(path, '10002E12M12')
+        self.assertEqual(sorted(read_table(path)), ['10001E11M11', '10002E11M11'])
+
+
+class Revisions(unittest.TestCase):
+    def test_compare(self):
+        r = lambda id, w, h, n=1, name=None, design=None, group='CF', **k: but(row(id, w, h, n, **k), name=name or f'n{id}', design=design, group=group)
+        a = [r('a1', 100, 40, name='Plate', design='D1'), r('a2', 200, 50, 2, name='Rib  1'), r('a3', 300, 60, 2, name='Beam'), r('a4', 70, 70, name='Lug'), r('a5', 90, 90, name='Foot'), r('a6', None, None, name='Clip'), r('a7', 11, 11, name='Old')]
+        b = [r('b1', 100, 40, name='plate', design='D1'), r('b2', 200, 50, 2, name='rib 1', design='D2'), r('b3', 330, 60, 2, name='Beam'), r('b4', 70, 70, 3, name='Lug'), r('b5', 90, 90, name='Base'), r('b6', None, None, name='Clip'), r('b7', 12, 90, name='New'), r('b8', 11, 11, name='Old', group='TN')]
+        c = compare(a, b)
+        self.assertEqual([(p.a.id, p.b.id) for p in c.one_drawing], [('a1', 'b1')]); self.assertEqual([(p.a.id, p.b.id) for p in c.same_in_table], [('a2', 'b2')])
+        self.assertEqual({(p.a.id, p.b.id): p.what for p in c.changed}, {('a3', 'b3'): ('size',), ('a4', 'b4'): ('count',), ('a5', 'b5'): ('name',), ('a6', 'b6'): ('size not known',)})
+        self.assertEqual(([x.id for x in c.only_a], [x.id for x in c.only_b]), (['a7'], ['b7', 'b8']))
+        with tempfile.TemporaryDirectory() as d:
+            with open(write_changes(c, os.path.join(d, 'x.csv')), encoding='utf-8-sig', newline='') as f: self.assertEqual(len(list(csv.DictReader(f))), 9)
+
+    def test_closest_size_of_one_name(self):
+        a = [row('1', 100, 40), row('2', 200, 40)]; b = [row('3', 210, 40), row('4', 104, 40)]
+        a, b = ([but(x, name='Rib') for x in s] for s in (a, b))
+        self.assertEqual({(p.a.id, p.b.id) for p in compare(a, b).pairs}, {('1', '4'), ('2', '3')})
+
+    def test_family(self):
+        self.assertEqual((family('12345E11M11'), family('other')), ('12345', 'other'))
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, 't.csv')
+        with open(path, 'w', newline='') as f: csv.writer(f).writerows([LIBRARY, *([str(n), m, 'p', '5', '4', '1', '', 'MS', '1', 'Yes', ''] for n, m in enumerate(('1E12M11', '1E11M11', '2E11M11')))])
+        self.assertEqual(revisions(path), {'1': ['1E11M11', '1E12M11']})
 
 
 if __name__ == '__main__':

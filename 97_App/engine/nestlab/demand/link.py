@@ -9,7 +9,7 @@ well, but stays open until somebody accepts it. Names are not compared: the draw
 from __future__ import annotations
 import csv
 from collections.abc import Mapping, Sequence, Set
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from ..geometry import Grouping, Identity, Part, Stock, settle
 from ..geometry.grouping import Place
@@ -26,7 +26,10 @@ OPEN = {'thickness': 'the same part in another thickness', 'material': 'the same
 WHY = {**OPEN, 'not_shared_out': 'the count cannot be shared out among the drawn parts', 'no_count': 'the table has no count', 'derived': 'the count was worked out from a nest, not read from a drawing',
        'similar': 'the count is that of another model', 'unsure': 'the table itself is not sure of this row', 'several_rows': 'several rows have this size and one part is drawn', 'one_each': 'one row for several drawn parts: one of each?',
        'area': 'the size is the same, the area is not', 'two_materials': 'the rows name more than one material', 'row_material': 'the table names no material that is known', 'doubt': 'another heading is nearly as close: the thickness or the material is doubtful',
-       'complete_only': 'drawn only in the complete drawing, not in a drawing for its thickness', 'no_stock': 'the drawing does not say the thickness'}
+       'complete_only': 'drawn only in the complete drawing, not in a drawing for its thickness', 'no_stock': 'the thickness is not said',
+       'shape': 'the library is not sure of the shape', 'cut_differs': 'the library notes that another shape was cut', 'size': 'the shape has another size than the table', 'no_size': 'the table gives no size to check the shape with'}
+
+NOT_DRAWN = 'in the table, not drawn'
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +41,7 @@ class Drawn:
     length: float
     width: float
     area: float
-    how: str                             # of G7: same, replaced, only_complete, only_thickness
+    how: str                             # of G7: same, replaced, only_complete, only_thickness; library = not from a drawing of the order
     doubt: bool = False                  # no drawing says the stock without a doubt
 
 
@@ -47,7 +50,7 @@ class Link:
     """Rows and drawn parts that are the same thing. Usually one of each."""
     parts: tuple[Drawn, ...]
     rows: tuple[Row, ...]
-    basis: str                           # a key of SURE or OPEN; '' = nothing to link it with
+    basis: str                           # a key of SURE or OPEN; library = by the id of the row
     counts: tuple[int | None, ...]       # for one unit, for each of the parts
     open: tuple[str, ...]                # keys of WHY: what somebody has to accept
 
@@ -60,6 +63,7 @@ class Links:
     links: tuple[Link, ...]              # with both sides
     without_row: tuple[Drawn, ...]       # drawn, but the table has nothing like it
     without_part: tuple[Row, ...]        # cut from sheet by the table, but not drawn
+    reasons: Mapping[str, str] = field(default_factory=dict)        # id of such a row -> why, where more is known than NOT_DRAWN
 
 
 def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None = 0, stocks: Mapping[str, Stock] | None = None,
@@ -72,7 +76,9 @@ def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None =
     named = [source(g.sheet) for g in groupings]
     unclear = sorted(n for n in stocks if named.count(n) != 1)
     if unclear: raise ValueError(f'not the name of exactly one drawing: {unclear}')
-    bad = {_name(found.sheets[r.sheet], r.part) for r in found.not_compared}
+    defects = [_name(found.sheets[r.sheet], r.part) for r in found.not_compared]
+    bad = set(defects)
+    if len(bad) < len(defects): raise ValueError(f'two drawings have the same file name: {sorted(n for n in bad if defects.count(n) > 1)}')
     if set(leave) - bad: raise ValueError(f'no outline with a defect: {sorted(set(leave) - bad)}')
     if bad - set(leave): raise ValueError('outlines with a defect, which would be missing from the order: ' + ', '.join(sorted(bad - set(leave))))
     groupings = [replace(g, places=tuple(_filled(p, stocks.get(n)) for p in g.places)) for n, g in zip(named, groupings)]
@@ -91,11 +97,12 @@ def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None =
 
 
 def _doubtful(stock: Stock | None, name: str, own: list[Place], complete: list[Place]) -> bool:
-    """Whether no drawing that says this thickness or material does so without a doubt. The complete one counts only where the
-    others say nothing."""
+    """Whether no drawing that says this thickness or material does so without a doubt. One that names another stock says nothing
+    about this one; the complete one counts only where the others say nothing."""
     v = stock and getattr(stock, name)
     if v is None: return False
-    says = [p for p in own if p.stock and getattr(p.stock, name) == v] or [p for p in complete if p.stock and getattr(p.stock, name) == v]
+    fits = lambda p: p.stock is not None and getattr(p.stock, name) == v and all(None in x or x[0] == x[1] for x in ((p.stock.thickness, stock.thickness), (p.stock.material, stock.material)))
+    says = [p for p in own if fits(p)] or [p for p in complete if fits(p)]
     return bool(says) and all('between' in p.open for p in says)
 
 
@@ -205,7 +212,7 @@ def differences(links: Links, cut: Mapping[str, float] | None = None) -> list[di
                       join(size(r) for r in k.rows), join(said(r.stock) for r in k.rows), each('-' if r.count is None else r.count for r in k.rows), was(k.parts)))
     for p in links.without_row:
         lines.append(('drawn, not in the table' + ('; ' + WHY['doubt'] if p.doubt else '') + ('; ' + WHY['complete_only'] if p.how == 'only_complete' else ''), p.name, size(p), said(p.stock), '', '', '', '', '', was([p])))
-    for r in links.without_part: lines.append(('in the table, not drawn', '', '', '', r.id, r.name, size(r), said(r.stock), '-' if r.count is None else r.count, ''))
+    for r in links.without_part: lines.append((links.reasons.get(r.id, NOT_DRAWN), '', '', '', r.id, r.name, size(r), said(r.stock), '-' if r.count is None else r.count, ''))
     return [dict(zip(COLUMNS, x)) for x in lines]
 
 

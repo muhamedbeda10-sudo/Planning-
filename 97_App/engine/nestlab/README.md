@@ -17,7 +17,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G8 Safe polygons for solvers | `nestlab.geometry` (`outer_bound`) | done (`docs/nesting/g8_tessellation.md`) |
 | R1 to R7 Rules of a layout, and one validator | `nestlab.rules` (`validate`, `Profile`) | done (`docs/nesting/r_rules.md`) |
 | P1 to P8 Laying, numbers, ranking, export | `nestlab.place` (`run`, `settle`, `metrics`, `better`, `write_sheet`) | done (`docs/nesting/p_place.md`) |
-| D1 to D4 Counts for a unit, differences, orders | `nestlab.demand` (`read_parts`, `link`, `count`, `jobs`) | done (`docs/nesting/d_demand.md`) |
+| D1 to D7 Counts for a unit, differences, library shapes, plan, orders, revisions | `nestlab.demand` (`read_parts`, `link`, `from_library`, `asked`, `count`, `jobs`, `compare`) | done (`docs/nesting/d_demand.md`) |
 
 ## Use
 

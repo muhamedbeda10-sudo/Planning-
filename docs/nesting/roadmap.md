@@ -1,8 +1,8 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G8, R1 to R7, P1 to P8 and D1 to D4 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+Status: order approved by Beda (D206). G1 to G8, R1 to R7, P1 to P8 and D1 to D7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
 `g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`, `p_place.md`, `d_demand.md`);
-the rest of stage 4 and stages 5 and 6 are titles only.
+stages 5 and 6 are titles only.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
 
@@ -25,7 +25,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 | 1 | Geometry extraction and validation | done: G1 to G8 |
 | 2 | Fundamental nesting rules and constraints | done: R1 to R7 |
 | 3 | Placement algorithms and optimization | done: P1 to P8 |
-| 4 | Production data and BOM integration | begun: D1 to D4 (counts for a unit and orders) |
+| 4 | Production data and BOM integration | done: D1 to D7; gaps in the data stay open part by part |
 | 5 | Production nesting strategies | parked: titles only |
 | 6 | AI orchestration | parked: titles only |
 
@@ -302,8 +302,8 @@ G1 reader + geometry model
 
 ## 9. Parked
 
-- Stage 4, done (`d_demand.md`): Qty per Unit from the part table, material names, source-of-truth between drawings and table. Left: model
-  revisions, demand from the plan.
+- Stage 4, done (`d_demand.md`): Qty per Unit from the part table, material names, source-of-truth between drawings and table, shapes from the
+  component library, demand from the plan, model revisions.
 - Stage 5: unit-based repeat, kits and programs, completion requirement, pull-ahead, presets.
 - Stage 6: AI Copilot (design note kept with the audit drafts until stage 6 opens).
 
@@ -338,5 +338,8 @@ G1 reader + geometry model
 | D2 Which row a drawn part is | done, checked by Claude | `d_demand.md` |
 | D3 List of differences | done, checked by Claude | `d_demand.md` |
 | D4 Jobs of an order | done, checked by Claude | `d_demand.md` |
+| D5 Shapes from the component library | done, checked by Claude | `d_demand.md` |
+| D6 Units from the plan | done, checked by Claude | `d_demand.md` |
+| D7 Revisions of a model | done, checked by Claude | `d_demand.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

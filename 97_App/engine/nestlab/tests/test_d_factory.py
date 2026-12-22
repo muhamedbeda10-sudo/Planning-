@@ -97,7 +97,7 @@ class RealOrders(unittest.TestCase):
                         for p, n in zip(k.parts, k.counts):
                             if k.settled and p.name in seen and seen[p.name] != n: self.assertTrue(any(p.name in x['drawn as'] for x in lines))
                     sure = {p.name for k in links.links if k.settled for p in k.parts}
-                    todo = count(links, key[1], leave=set(names) - sure)
+                    todo = count(links, key[1], leave=set(names) - sure | {r.id for r in links.without_part})
                     self.assertEqual(len(todo), len(sure))
                     if not todo: continue
                     size = {p.stock: sheets[p.stock.thickness] for p, _ in todo}

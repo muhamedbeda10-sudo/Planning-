@@ -17,7 +17,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `g8_tessellation.md` | Capability G8 as built: polygons for solvers that never lie inside the true part |
 | `r_rules.md` | R1 to R7: the rules of a layout and the one validator that judges it |
 | `p_place.md` | P1 to P8: engines that lay the parts, the numbers of a run, which run is better, and the file for the cutting software |
-| `d_demand.md` | D1 to D4: counts for a unit from the part table, what does not agree with the drawings, and the jobs of an order |
+| `d_demand.md` | D1 to D7: counts for a unit from the part table, what does not agree with the drawings, shapes from the component library, units from the plan, the jobs of an order, and what differs between revisions |
 
 Rules that hold for every capability:
 

@@ -9,6 +9,8 @@ from __future__ import annotations
 import csv
 import math
 import re
+from collections import Counter
+from collections.abc import Set
 from dataclasses import dataclass
 
 from ..geometry import Stock
@@ -30,6 +32,8 @@ class Row:
     cut: bool                            # cut from sheet; False = saw, purchased, ...
     doubt: str | None                    # derived (worked out from a nest), similar (from another model), unsure (the table says so)
     source: str
+    group: str | None = None             # the assembly the plan counts it with (CF, TC, TN, CB); None = the table does not say
+    design: str | None = None            # number of the drawing it stands on
 
 
 # what the tables write for a material -> the material; the first that fits
@@ -44,19 +48,38 @@ def material(text: str | None) -> str | None:
     return next((m for pattern, m in MATERIALS if re.search(pattern, t)), None)
 
 
+def family(model: str) -> str:
+    """What the revisions of one model have in common: 12345E11M11 and 12345E12M11 are both 12345."""
+    m = re.fullmatch(r'(\w+?)E\d+M\d+', model)
+    return m[1] if m else model
+
+
 def read_parts(path: str, model: str) -> list[Row]:
-    """All rows of the model. A model the table does not hold is an error, not an empty list."""
+    """All rows of the model. A model the table does not hold is an error, not an empty list, and another revision of it is
+    never taken instead."""
+    rows = read_table(path, {model})
+    if model in rows: return rows[model]
+    others = sorted(m for m in read_table(path) if family(m) == family(model))
+    raise TableError(f'{model} is not in the part table' + (f'; it holds other revisions of it: {", ".join(others)}' if others else ''))
+
+
+def read_table(path: str, models: Set[str] | None = None) -> dict[str, list[Row]]:
+    """model -> its rows, for the models asked for (None = all) that the table holds."""
+    out: dict[str, list[Row]] = {}
     with open(path, newline='', encoding='utf-8-sig') as f:
         reader = csv.DictReader(f)
         names = set(reader.fieldnames or ())
         if {'part_id', 'model_id', 'in_cut_set'} <= names: this, make = (lambda r: r['model_id']), _library
         elif {'model', 'rev', 'qty_source', 'cut_machine'} <= names: this, make = (lambda r: f"{r['model']}{r['rev']}"), _older
         else: raise TableError(f'{path}: not a part table that is known')
-        rows = [make(r, line) for line, r in enumerate(reader, 2) if this(r) == model]
-    if not rows: raise TableError(f'{model} is not in the part table')
-    twice = {r.id for r in rows if sum(o.id == r.id for o in rows) > 1}
-    if twice: raise TableError(f'more than one row has the same id: {sorted(twice)}')
-    return rows
+        for line, r in enumerate(reader, 2):
+            if models is None or this(r) in models: out.setdefault(this(r), []).append(make(r, line))
+    twice = sorted(i for rows in out.values() for i, n in Counter(r.id for r in rows).items() if n > 1)
+    if twice: raise TableError(f'more than one row has the same id: {twice}')
+    return out
+
+
+def _text(r: dict, name: str) -> str | None: return (r.get(name) or '').strip() or None
 
 
 def _number(r: dict, name: str) -> float | None:
@@ -84,7 +107,7 @@ def _library(r: dict, line: int) -> Row:
     cut = r['in_cut_set'].strip() == 'Yes'
     said = (r.get('confidence') or '').lower()
     doubt = 'unsure' if said.startswith('low') or 'inferred' in said or 'verify' in said else None
-    return Row(r['part_id'], r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), _number(r, 'area_mm2'), _count(r, cut), cut, doubt, r['source'])
+    return Row(r['part_id'], r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), _number(r, 'area_mm2'), _count(r, cut), cut, doubt, r['source'], _text(r, 'plan_group'), _text(r, 'design_code'))
 
 
 def _older(r: dict, line: int) -> Row:
