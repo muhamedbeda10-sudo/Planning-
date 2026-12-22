@@ -5,13 +5,15 @@
     python -m nestlab.geometry drawing.dxf --contours [--snap 0.01] [--png out.png] [--json]
     python -m nestlab.geometry drawing.dxf --parts [--frames auto|off|all] [--min-area 100] [--mark-linetypes DASHED,CENTER] [--png out.png] [--json]
     python -m nestlab.geometry drawing.dxf --measures [--min-material MM] [--min-opening MM] [options of --parts] [--png out.png] [--json]
-    python -m nestlab.geometry drawing.dxf --measures --html check.html      (the same result as a page to look through)"""
+    python -m nestlab.geometry drawing.dxf --measures --html check.html      (the same result as a page to look through)
+    python -m nestlab.geometry drawing.dxf --same [other.dxf ...] [--match-tol 0.05] [--near 2] [--png out.png] [--json]"""
 from __future__ import annotations
 import argparse
 import json
 import sys
 
 from . import dwg
+from .identity import DIFFERENCES, MATCH_TOL, NEAR, identify
 from .measures import DEFECTS, WARNINGS, measure
 from .parts import FINDINGS, FRAMES, MIN_PART_AREA, recognise
 from .reader import UNIT_FACTOR, DrawingError, read_drawing
@@ -72,6 +74,50 @@ def _measure_line(m: dict) -> str:
             f"narrowest material {size(m['narrowest_material'])} opening {size(m['narrowest_opening'])}{'' if m['certain'] else '  look at: ' + ', '.join(m['findings'])}")
 
 
+def identity(found) -> dict:
+    sources = [s.recognition.topology.drawing for s in found.sheets]
+    name = lambda r: {'source': sources[r.sheet].source, 'part': r.part + 1}
+    rows = []
+    for n, k in enumerate(found.kinds, 1):
+        box = found.sheets[k.members[0].sheet].parts[k.members[0].part].measures.box
+        rows.append({'kind': n, 'length_mm': box.length, 'width_mm': box.width, 'symmetric': k.symmetric, 'other_hand': None if k.twin is None else k.twin + 1,
+                     'drawn': [name(r) for r in k.members]})
+    return {'sources': [d.source for d in sources], 'match_tol_mm': found.tol, 'near_mm': found.near_limit, 'outlines': sum(len(k.members) for k in found.kinds),
+            'different_parts': len(found.kinds), 'pairs_of_hands': sum(k.twin is not None for k in found.kinds) // 2, 'nearly_the_same': len(found.near),
+            'not_compared': [name(r) for r in found.not_compared], 'kinds': rows,
+            'near': [{'a': name(x.a), 'b': name(x.b), 'b_flipped': x.mirrored,
+                      'differences': [{'code': d.code, 'meaning': DIFFERENCES[d.code], 'x': d.point[0], 'y': d.point[1], 'size_mm': d.size} for d in x.differences]} for x in found.near]}
+
+
+def _print_identity(s: dict):
+    where = lambda r: f"{r['source']} #{r['part']}"
+    kinds, near = s.pop('kinds'), s.pop('near')
+    for k, v in s.items(): print(f'{k:18} {v}')
+    for k in kinds:
+        hand = 'symmetric' if k['symmetric'] else f"other hand of {k['other_hand']}" if k['other_hand'] else 'one hand only'
+        print(f"  kind {k['kind']:<4} {k['length_mm']:9.2f} x {k['width_mm']:9.2f} mm  drawn {len(k['drawn'])}  {hand:18} {', '.join(map(where, k['drawn']))}")
+    for x in near:
+        print(f"  nearly the same: {where(x['a'])} and {where(x['b'])}{' flipped' if x['b_flipped'] else ''}")
+        for d in x['differences']: print(f"      {d['size_mm']:.3f} mm at x {d['x']:.2f} y {d['y']:.2f}  {d['meaning']}")
+
+
+def _same(a, marks) -> int:
+    try:
+        found = identify([measure(recognise(connect(read_drawing(f, a.unit, a.dwg2dxf), a.snap), a.min_area, marks, a.frames)) for f in (a.file, *a.same)], a.match_tol, a.near)
+    except (DrawingError, dwg.ConverterMissing, dwg.ConversionFailed, OSError, ValueError) as err:
+        print(f'ERROR: {err}', file=sys.stderr)
+        return 2
+    if a.json: print(json.dumps(identity(found), indent=1))
+    else: _print_identity(identity(found))
+    if a.png:
+        from .render import render_identity
+        try: render_identity(found, a.png)
+        except Exception as err:                                    # the report above stands; only the picture failed
+            print(f'ERROR: picture not written: {err}', file=sys.stderr)
+            return 1
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='python -m nestlab.geometry', description='Read a DXF or DWG drawing; --contours connects it, --parts finds parts and holes, --measures checks and measures them')
     ap.add_argument('file')
@@ -84,6 +130,9 @@ def main(argv=None) -> int:
     what.add_argument('--contours', action='store_true', help='connect the entities into contours and report what does not close')
     what.add_argument('--parts', action='store_true', help='find parts, holes, islands and marks, and report every guess')
     what.add_argument('--measures', action='store_true', help='check every part and give its sizes, areas, cut length and narrowest places')
+    what.add_argument('--same', nargs='*', metavar='OTHER', help='say which outlines are the same part, here and in the other drawings, and which only look the same')
+    ap.add_argument('--match-tol', type=float, default=MATCH_TOL, help='with --same: contours this close (mm) are the same')
+    ap.add_argument('--near', type=float, default=NEAR, help='with --same: list parts whose outlines agree within this (mm)')
     ap.add_argument('--min-material', type=float, help='with --measures: warn where the material is narrower (mm); no limit unless given')
     ap.add_argument('--min-opening', type=float, help='with --measures: warn where a hole, slot or notch is narrower (mm); no limit unless given')
     ap.add_argument('--frames', choices=FRAMES, default='auto', help='with --parts or --measures: auto = labelled tables, all = also every outer rectangle, for files with a sheet outline')
@@ -94,10 +143,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if not a.measures and (a.min_material, a.min_opening) != (None, None): ap.error('--min-material and --min-opening need --measures')
     if a.html and not a.measures: ap.error('--html needs --measures')
+    marks = frozenset(n.strip() for n in a.mark_linetypes.split(',') if n.strip()) if a.mark_linetypes is not None else None
+    if a.same is not None: return _same(a, marks)
     try:
         d = read_drawing(a.file, a.unit, a.dwg2dxf)
         t = connect(d, a.snap) if a.contours or a.parts or a.measures else None
-        marks = frozenset(n.strip() for n in a.mark_linetypes.split(',') if n.strip()) if a.mark_linetypes is not None else None
         r = recognise(t, a.min_area, marks, a.frames) if a.parts or a.measures else None
         m = measure(r, a.min_material, a.min_opening) if a.measures else None
     except (DrawingError, dwg.ConverterMissing, dwg.ConversionFailed, OSError, ValueError) as err:

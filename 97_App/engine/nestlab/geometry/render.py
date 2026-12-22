@@ -2,6 +2,7 @@
 entities coloured by type. G2 (`render_topology`): contours, open chains and every reported defect at its place.
 G3 (`render_parts`): each part filled with its holes white, marks in their own colour, findings listed beside it.
 G4 (`render_measures`): one picture per part with its box and its narrowest places drawn where they are.
+G6 (`render_identity`): parts that are nearly the same, laid on each other, with every difference marked.
 Curves are sampled here for display only; the model itself keeps them exact."""
 from __future__ import annotations
 import math
@@ -9,12 +10,14 @@ import math
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.collections import LineCollection, PathCollection
 from matplotlib.patches import Patch
 from matplotlib.path import Path
 
 from .curves import BadCurve, at, directed_segments_of
 from .model import Arc, Drawing, Line, Text
+from .identity import Identity
 from .measures import MeasureSheet
 from .parts import Part, Recognition
 from .reader import open_source
@@ -213,6 +216,31 @@ def render_measures(sheet: MeasureSheet, png: str) -> str:
                      'red = narrowest material, green = narrowest opening, in mm\norange = to be looked at (G3)\nthe numbers count drawn outlines, not a quantity',
                      fontsize=8, parse_math=False)
         fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / (3.5 * rows + 0.8)))
+        fig.savefig(png, dpi=150)
+    finally:
+        plt.close(fig)
+    return png
+
+
+def render_identity(found: Identity, png: str) -> str:
+    """A card per pair that is nearly the same: the first part in blue, the second laid on it in red, circles at the differences."""
+    shown = found.near[:MAX_CARDS]
+    columns = max(1, min(3, len(shown)))
+    rows = max(1, math.ceil(len(shown) / columns))
+    fig, axes = plt.subplots(rows, columns, figsize=(6 * columns, 4 * rows + 0.6), squeeze=False)
+    name = lambda r: f'{found.sheets[r.sheet].recognition.topology.drawing.source} #{r.part + 1}'
+    try:
+        for ax in axes.flat: ax.axis('off')
+        for ax, x in zip(axes.flat, shown):
+            for ref, lay, color, width in ((x.a, None, '#1f77b4', 2.2), (x.b, x.motion, '#d62728', 0.8)):
+                lines = [np.array(p) for l in found.part(ref).loops() for e in l.edges for p in _paths(e.segment)]
+                ax.add_collection(LineCollection([lay(p) if lay else p for p in lines], colors=color, linewidths=width))
+            ax.scatter([d.point[0] for d in x.differences], [d.point[1] for d in x.differences], s=90, facecolors='none', edgecolors='#ff7f0e', linewidths=1.2, zorder=5)
+            ax.autoscale(); ax.set_aspect('equal', adjustable='datalim')
+            said = ', '.join(f'{d.code} {d.size:.2f}' for d in x.differences[:4]) + (f' and {len(x.differences) - 4} more' if len(x.differences) > 4 else '')
+            ax.set_title(f'{name(x.a)} (blue), {name(x.b)}{" flipped" if x.mirrored else ""} (red)\n{said} mm', fontsize=7, parse_math=False)
+        fig.suptitle(f'{len(found.near)} pairs nearly the same' + (f', {len(shown)} shown' if len(shown) < len(found.near) else ''), fontsize=9)
+        fig.tight_layout()
         fig.savefig(png, dpi=150)
     finally:
         plt.close(fig)
