@@ -3,12 +3,13 @@
 import { CircleCheck, CircleX, ClipboardCheck, Download } from "lucide-react";
 import { urls, type Plan } from "@/lib/api";
 import { EmptyState } from "@/components/primitives";
+import { Badge } from "@/components/Badge";
 
 /** The plan's release check (release_check.txt), item by item, the failures first: the body of the dialog the
  *  plan's release badge opens (components/plan/PlanView). */
 export function CheckList({ plan }: { plan: Plan }) {
   const c = plan.check;
-  if (!c.total) return <EmptyState icon={ClipboardCheck} warn title="No check file for this plan" hint="This plan was built without a release_check.txt next to it." />;
+  if (!c.total) return <EmptyState icon={ClipboardCheck} title="No check file for this plan" hint="This plan was built without a release_check.txt next to it." />;
   const items = [...c.items].sort((a, b) => (a.status === b.status ? a.n - b.n : a.status === "FAIL" ? -1 : 1));
   return (
     <div className="space-y-3">
@@ -20,7 +21,7 @@ export function CheckList({ plan }: { plan: Plan }) {
               <div className="text-sm"><b className="tabnum me-1.5">{i.n}.</b>{i.text}</div>
               {i.detail.length > 0 && <pre className="mt-1.5 text-xs text-muted whitespace-pre-wrap break-words code">{i.detail.join("\n")}</pre>}
             </div>
-            <span className={`pill ${i.status === "PASS" ? "pill-ok" : "pill-bad"} shrink-0`}>{i.status}</span>
+            <Badge tone={i.status === "PASS" ? "success" : "danger"} className="shrink-0">{i.status}</Badge>
           </li>
         ))}
       </ol>

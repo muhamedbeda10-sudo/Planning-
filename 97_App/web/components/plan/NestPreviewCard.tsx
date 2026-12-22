@@ -7,9 +7,9 @@ import { useApi } from "@/lib/useApi";
 import { num } from "@/lib/format";
 import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/DataTable";
 import { Modal } from "@/components/Modal";
-import { Alert, SectionCard, Seg } from "@/components/primitives";
+import { Alert, SectionCard, Segmented } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
-import { NEST_METHODS } from "@/components/planner/Methods";
+import { nestTitle } from "@/components/planner/Methods";
 import { LazySheet, modelColors, SheetDefs, SheetLegend, sheetLabel, SheetSvg, sheetTitle } from "@/components/plan/SheetSketch";
 
 // D081 the fast rough nesting of a plan preview (rectangles, seconds): per expected sheet the day, machine, material +
@@ -21,13 +21,16 @@ const contents = (s: PreviewSheet) => s.parts.map((p) => `${p.model} ${p.assy} $
 const sheetKey = (s: PreviewSheet) => `${s.day}|${s.machine}|${s.mat}|${s.thk}|${s.size}|${s.n}`;
 const PAGE = 60;
 type View = "table" | "cards";
-const VIEWS = [{ value: "table" as const, label: "Table", icon: Table2 }, { value: "cards" as const, label: "Pictures", icon: Images }];
+const VIEWS = [
+  { value: "table" as const, label: "Table", icon: <Table2 size={14} aria-hidden />, word: "Table" },
+  { value: "cards" as const, label: "Pictures", icon: <Images size={14} aria-hidden />, word: "Pictures" },
+];
 
 export function NestPreviewCard({ path }: { path: string }) {
   const pv = useApi(`nprev:${path}`, () => api.planNestPreview(path));
   const d = pv.data;
-  if (pv.error) return <SectionCard icon={Gauge} tone={3} title="Rough nesting"><ErrorState detail={pv.error} onRetry={pv.reload} /></SectionCard>;
-  if (!d) return <SectionCard icon={Gauge} tone={3} title="Rough nesting"><TableSkeleton rows={4} cols={6} /></SectionCard>;
+  if (pv.error) return <SectionCard icon={Gauge} title="Rough nesting"><ErrorState detail={pv.error} onRetry={pv.reload} /></SectionCard>;
+  if (!d) return <SectionCard icon={Gauge} title="Rough nesting"><TableSkeleton rows={4} cols={6} /></SectionCard>;
   if (!d.available || !d.totals) return null;
   return <PreviewBody path={path} data={d} onDrawn={pv.reload} />;
 }
@@ -35,7 +38,7 @@ export function NestPreviewCard({ path }: { path: string }) {
 function PreviewBody({ path, data: d, onDrawn }: { path: string; data: NestPreview; onDrawn: () => void }) {
   const toast = useToast();
   const sheets = useMemo(() => d.sheets ?? [], [d]);
-  const t = d.totals!, m = NEST_METHODS.find((x) => x.id === d.method);
+  const t = d.totals!;
   const pics = !!d.pictures && sheets.length > 0;
   const colors = useMemo(() => modelColors(sheets), [sheets]);
   const [view, setView] = useState<View>("table");
@@ -71,9 +74,9 @@ function PreviewBody({ path, data: d, onDrawn }: { path: string; data: NestPrevi
 
   const needsDraw = !pics && sheets.length > 0;
   return (
-    <SectionCard icon={Gauge} tone={3} title="Rough nesting (preview)"
-      description={<>{m?.title ?? d.method}: <b className="tabnum">{t.sheets}</b> sheets (true-area bound {t.lower_bound}), scrap {num(t.scrap_pct, 1)}%, {t.programs} programs{t.pulled_pcs ? `, ${t.pulled_pcs} pieces pulled from later days` : ""}{d.seconds != null ? ` · ${num(d.seconds, 0)} s` : ""}. {t.expected_gap.note}.</>}
-      end={pics ? <Seg label="View" value={view} onChange={setView} options={VIEWS} /> : undefined}>
+    <SectionCard icon={Gauge} title="Rough nesting (preview)"
+      description={<>{nestTitle(d.method)}: <b className="tabnum">{t.sheets}</b> sheets (true-area bound {t.lower_bound}), scrap {num(t.scrap_pct, 1)}%, {t.programs} programs{t.pulled_pcs ? `, ${t.pulled_pcs} pieces pulled from later days` : ""}{d.seconds != null ? ` · ${num(d.seconds, 0)} s` : ""}. {t.expected_gap.note}.</>}
+      end={pics ? <Segmented label="View" value={view} onChange={setView} options={VIEWS} /> : undefined}>
       {needsDraw && (drawErr || !d.can_draw
         ? <Alert tone="warn" className="mb-2">{drawErr ?? "This preview was made before the sheet pictures and its inputs are not kept: build the plan again to see the sheets."}</Alert>
         : (

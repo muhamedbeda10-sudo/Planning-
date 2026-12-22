@@ -541,11 +541,13 @@ def _settle(conn, table):
             raise ConflictError(f'{info["csv_path"]}: {info["state"]}; resolve it first (keep db or csv)')
 
 
-def sync_all(conn):
-    """App startup: sync every table. Returns dict(imported, exported, unchanged, missing, conflicts, errors);
-    a conflict or error leaves that table untouched (never chooses silently)."""
+def sync_all(conn, only=None):
+    """App startup: sync every table (or those in `only`). Returns dict(imported, exported, unchanged, missing,
+    conflicts, errors); a conflict or error leaves that table untouched (never chooses silently)."""
     res = dict(imported=[], exported=[], unchanged=[], missing=[], conflicts=[], errors=[])
     for table in tables(conn):
+        if only is not None and table not in only:
+            continue
         try:
             action, info = _sync_table(conn, table)
             if action in ('imported', 'exported', 'conflict'):
@@ -667,7 +669,7 @@ def _edit(conn, table, key, values, actor, note, export, delete):
 
 
 def insert_row(conn, table, values, actor, note='', export=True):
-    """Append a new row (tables whose key columns are not unique, e.g. gaps, decisions appended in order).
+    """Append a new row (tables whose key columns are not unique, e.g. gaps, sources appended in order).
     Audit row 'insert', then CSV export."""
     if not actor:
         raise ValueError('actor is required')

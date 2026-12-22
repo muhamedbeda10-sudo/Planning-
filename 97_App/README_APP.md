@@ -1,28 +1,29 @@
-# 97_App: local planning app (v2, 2026-12-02)
+# 97_App: the planning app
 
-Open: double-click `Start_App.bat` (keep its window open). It opens http://127.0.0.1:8765 in the browser. Offline, local only.
-Local only: nothing is pushed to GitHub / Production-Control until Beda says so (Beda 02-12 12:03).
+Runs on the server only (Beda 10-12), inside Production-Control at https://atc.bedaaps.tech/planning/ (see `../README.md`).
 
 ## Parts
-- **Backend** `app.py` (Python stdlib server, `E:\CL\.venv`), `core/`:
+- **Backend** `app.py` (Python stdlib server), `core/`:
   `plans.py` (reads plan Excel), `runner.py` (new plan, simulation, one-day Excel), `nesting.py` (nest outputs of a plan),
   `library.py` (library CSV tables), `db.py` (SQLite, D066), `common.py`.
-- **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each 'auto' plan folder;
+- **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each plan folder (every plan is the scheduler's, ADR 0073);
   `simulate.py` runs what-ifs in `data/sims/<id>`.
-- **Database** `data/atc.db` (D066, D171): `db/migrations/*.sql`; at start every library CSV is synced (taken in if it
-  changed alone, e.g. a git pull; export after app edits in the exact CSV format; same rows = in sync, line endings are
-  not a change; a table changed in both places with different rows = conflict for Beda). CLI
+- **Database** `data/atc.db` (D066, D171): `db/migrations/*.sql`; at start only `app_runs` is synced with its CSV
+  (the library tables stay the planner's own files, ADR 0110). CLI
   `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
+- `tools/nest_bench/`: nesting bench, re-nests every operator CypNest program and compares sheets (read-only; see its README).
 - **UI** `web/` (Next.js static export, design + components from Beda's repo, read-only reference clone in
-  `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/` (the v1 page in `static/` is shown only when `web/out` was never built; no second UI).
+  `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/`. `web/out` is committed: the server image copies it, with no Node build of its own. `npm run build` also writes `out/.source-hash`; the planner image workflow fails when
+  the web source changed without a rebuild (`node tools/source-hash.mjs --check`).
   Portable Node in `tools/node` (`tools/get_node.ps1`). Checks in `web/`: `npm run typecheck`, `npm run lint`, `npm test`
   (node --test, Node 22.18+; `happy-dom`, a dev-only library, is the page for a test that reads one: `lib/pageBar.test.ts`).
 
 ## Screens (one workflow, Beda 03-12: no duplicate screens)
-1. **New plan**: demand file -> objective, dates, day limit, priority -> the **preview** builds by itself (scheduler, no
-   nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage tried on the
+1. **New plan**: demand file -> plan method (Batch by model; Fit the nesting; Manual), dates, day limit, priority -> the **preview** builds by itself (scheduler, no
+   nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage / laser down tried on the
    same inputs and the same backlog, then "Use in the plan" rebuilds the preview with it) -> **Generate nesting** (step 6:
-   the same plan with drawings; it reuses the preview's backlog files and pinned scheduler, so the days are the same).
+   the same plan with drawings, nested the one way, Repeat + fill (ADR 0073); it reuses the preview's backlog files and
+   pinned scheduler, so the days are the same).
 2. **Plan** (Plans -> a plan), three tabs (D178): **Overview** (sets and sheets per day, then the plan's **capacity**:
    library machines 02_Machines vs this plan — Bodor hours of the engine (= release check info) vs 22 h, fin machine by
    kVA, Hegstar frame sets, units of each assembly vs the day limit; bottleneck; units outside the week), **Days**,
@@ -30,12 +31,15 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
    check; **Accept** is in the bar. **Actual cuts** (after the week: units really cut per Bom/SO/MO/assembly; planned -
    cut = the next plan's backlog; the next plan is not built until they are entered) is a fourth tab only when the app
    is not connected to Production Control (connected, the cuts are recorded there, D086; `?tab=actuals` still opens it).
-3. Dashboard, Library, Database (sync state, conflicts, audit log), Settings. `/simulate/` now opens New plan step 5.
+3. Dashboard, Settings (admins only, #416). The library is read and changed in Production Control (Admin › Planning
+   library, ADR 0043); the Library and Database screens were removed (#418).
 
 ## Audit fixes 03-12 (ATC_Planner_Full_Audit.pdf)
 - Workshop file = the days up to the week end only; what does not fit is `overflow.csv` (shown on Capacity / Actual cuts).
 - Backlog = planned - ACTUAL cut (db migration 0003 `actual_at`); acceptance is one transaction (a retry works).
 - What-if: capacity rows in units per assembly are used (0 = no cutting); it takes the same backlog as a build.
+- What-if laser down (ADR 0056): a set whose plate no laser up cuts waits for another day; each laser's sheets and hours per day
+  (before / after, hours provisional) and, ticked, a rough Repeat + fill nesting (`engine/plan_build/plan/laser_days.py`).
 - Sheets per unit for the scheduler = block sheets / units of all order lines (was / the largest single order).
 - Complete sets counted per unit of an MO line (the CB own set no longer counts a unit twice or zero times).
 - Year change: newest WEEK sheet by its dates; balance weeks across the year; `demand_days.csv` has full dates.
@@ -46,18 +50,17 @@ Local only: nothing is pushed to GitHub / Production-Control until Beda says so 
   release item 11 tests every close pair on the true shapes (thin overlaps fail), placements written to 1e-6 mm;
   `sheet_limit = zero_extra` is a hard cap on the sheets issued (flagged + release fails instead of a raise);
   an outline of another part name is used only as Medium with a note. requirements: matplotlib + pillow.
-- Start_App: if the port is held by ANOTHER copy of the app (an old E:\CL copy did), it says so and does not open it
-  (`/api/ping` returns the app folder). Nestbolt is found in `engine/nestbolt` (it fell back to rectangles before).
-- P1 verification matrix: `engine/scheduler/verify_plan.py <plan folder>[::<demand file>] ...` checks every plan method x
-  order priority x backlog on a plan folder's inputs against the hard rules and each method's promise; a pass / fail table
+- `/api/ping` returns the app folder, so a start script can tell this copy from another one on the port. Nestbolt is found in `engine/nestbolt` (it fell back to rectangles before).
+- P1 verification matrix: `engine/scheduler/verify_plan.py <plan folder>[::<demand file>] ...` checks the plan method
+  (`scheduler.PLAN_METHODS`) x order priority x backlog on a plan folder's inputs against the hard rules; a pass / fail table
   and `--out verify_report.json` (nothing in the plan folder changes). Heavy: run on the laptop / PC.
 - Tests: `tests/test_backlog.py`, `test_capacity.py`, `test_runner_audit.py`, `test_app_ping.py`,
   `engine/scheduler/tests/test_audit_fixes.py`, `engine/plan_build/tests/test_audit_nesting.py` (+ the existing suites).
 
 ## Rules the app follows
 - Plans come only from the ONE build (`99_Scripts/tx/plan_build`) through the demand-file runner copied into
-  `90_Plans/TX_APP_<date-time>_<demand>/`; parameters by exact one-time text replacements of that copy only.
-- Nesting ON = the build's engine (hybrid, D060); the copy's nonest.py no longer forces the old rectangle engine.
+  `90_Plans/TX_APP_<date-time>_<demand>/`; parameters in its sched_params.json and the build's environment (the copy stays the engine's own text, ADR 0073).
+- Nesting ON = the build's engine (hybrid, D060); nesting OFF = quantities only (`nesting.no_nest`, #644).
 - The app does not edit `99_Scripts`. Library CSVs change only through the database layer (audit + export + backup in
   `98_Backup/<date>_app_db/`); no editing screen yet.
 

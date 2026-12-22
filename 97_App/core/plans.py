@@ -1,6 +1,6 @@
 """Plan viewer. Reads a plan Excel that the build produced (its hidden Data_* sheets and the day issue tables, values
 already calculated by Excel/LibreOffice) plus the release-check text next to it. Nothing is recalculated here."""
-import glob, os, re, threading, warnings
+import glob, json, os, re, threading, warnings
 from .common import inside
 
 warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
@@ -25,6 +25,12 @@ def _plan_files(folder, xlsx):
     return out
 
 
+def release_ok(verdict):
+    """Only the builder's affirmative verdict, including older counted reports."""
+    m = re.fullmatch(r'RELEASE OK(?: \((\d+)/(\d+)\))?', (verdict or '').strip())
+    return bool(m and (m[1] is None or (int(m[1]) == int(m[2]) > 0)))
+
+
 def parse_check(path):
     items, verdict = [], None
     if path and os.path.exists(path):
@@ -36,11 +42,24 @@ def parse_check(path):
                 cur = dict(n=int(m.group(1)), status=m.group(2), text=m.group(3).strip(), detail=[])
                 items.append(cur)
             elif line.startswith('RELEASE'):
-                verdict = line.strip(); cur = None
+                verdict = line.strip() if verdict is None else 'RELEASE BLOCKED (multiple verdicts)'
+                cur = None
             elif cur is not None and line.startswith('      ') and len(cur['detail']) < 12:
                 cur['detail'].append(line.strip())
     passed = sum(1 for i in items if i['status'] == 'PASS')
+    if passed < len(items) and release_ok(verdict):
+        verdict = 'RELEASE BLOCKED (failed checks)'
     return dict(items=items, verdict=verdict, passed=passed, total=len(items))
+
+
+def _has_run(folder):
+    """Actual cuts belong to a planner run, not to a folder name."""
+    try:
+        with open(os.path.join(folder, 'app_run_params.json'), encoding='utf-8') as fh:
+            params = json.load(fh)
+        return isinstance(params, dict) and bool(params.get('run_id'))
+    except (OSError, ValueError):
+        return False
 
 
 def list_plans(cfg):
@@ -53,7 +72,7 @@ def list_plans(cfg):
         chk = parse_check(f['check'])
         out.append(dict(name=os.path.basename(p), folder=os.path.relpath(os.path.dirname(p), root),
                         path=os.path.relpath(p, cfg['library_root']), size=os.path.getsize(p), mtime=os.path.getmtime(p),
-                        app_run=os.path.basename(os.path.dirname(p)).startswith('TX_APP_'),
+                        app_run=_has_run(os.path.dirname(p)),
                         check=dict(passed=chk['passed'], total=chk['total'], verdict=chk['verdict'])))
     out.sort(key=lambda x: -x['mtime'])
     return out
@@ -72,11 +91,28 @@ def _num(v):
     return v if isinstance(v, (int, float)) else 0
 
 
+def _cut_in_full(x, kind):
+    """ADR 0071: a row of a build's cut_already.csv whose plan row is cut already in full (x, its pieces summed) as the
+    plan answers a row of its kind (Data_Bodor / Data_Profiles), with nothing left to cut"""
+    row = {'kind': kind, 'Day': x['day'], 'Machine': x.get('machine') or '', 'Model (BOM)': x['model'], 'MO': x['mo'], 'Assy': x['assy'], 'Part': x['part_id'],
+           'Units': int(float(x.get('units') or 0)), 'Qty (pcs)': 0, 'Note': 'Cut already before this plan', 'Cut already (pcs)': x['qty']}
+    if kind == 'profile':
+        return dict(row, Size=x.get('size') or '')
+    thk = float(x['thk_mm']) if x.get('thk_mm') not in (None, '') else None
+    return dict(row, Material=x.get('material') or '', **{'Thk (mm)': int(thk) if thk is not None and thk.is_integer() else thk,
+                'Sheet size': str(x.get('size') or '').replace('x', ' x '), 'Sheets': 0})
+
+
 def read_plan(cfg, rel):
     path = os.path.join(cfg['library_root'], rel)
     if not inside(os.path.join(cfg['library_root'], '90_Plans'), path) or not os.path.exists(path):
         raise FileNotFoundError(rel)
-    key = (path, os.path.getmtime(path))
+    folder = os.path.dirname(path)
+    chkf = _plan_files(folder, path)
+    # The workbook can stay unchanged when the builder writes the release report.
+    check = parse_check(chkf['check'])
+    app_run = _has_run(folder)
+    key = (path, os.stat(path).st_mtime_ns, chkf['check'], chkf['flags'], json.dumps(check), app_run)
     with _CLOCK:
         if key in _CACHE:
             return _CACHE[key]
@@ -125,16 +161,31 @@ def read_plan(cfg, rel):
         if r.get('Assy') in ASSY:
             x[r['Assy']] += _num(r.get('Units'))
     models = sorted({r['Model (BOM)'] for r in units + sets + bodor if r.get('Model (BOM)')})
-    chkf = _plan_files(os.path.dirname(path), path)
+    # ADR 0071 (#463): the pieces a row does not cut because they are cut already (the build's cut_already.csv), on the
+    # row of their day and order line they were taken off: its Qty is what is left to cut. Pieces no row of their day
+    # holds (a row cut already in full is in no sheet of the workbook) are listed in cut_in_full, shaped as a row of
+    # their kind with nothing left to cut, so the Machine plan keeps the line
+    from . import backlog
+    done = backlog.cut_already(os.path.dirname(path)); gone = []
+    text = lambda v: str(v or '').strip()
+    for rows_, kind in ((bodor, 'sheet'), (prof, 'profile')):
+        left = {}
+        for x in done:
+            if (x.get('kind') or 'sheet') == kind:
+                e = left.setdefault((x['day'], x['model'], x['so'], x['mo'], x['assy'], text(x['part_id'])), dict(x, qty=0)); e['qty'] += int(float(x.get('qty') or 0))
+        for r in rows_:
+            r['Cut already (pcs)'] = left.pop((r.get('Day'), r.get('Model (BOM)'), text(r.get('SO')), text(r.get('MO')), r.get('Assy'), text(r.get('Part'))), {}).get('qty', 0)
+        gone += [_cut_in_full(x, kind) for x in left.values()]
     clean = lambda rows, cols: [{c: r.get(c) for c in cols} for r in rows]
     res = dict(
         path=rel, name=os.path.basename(path), title=title, days=days, models=models,
         finished=sorted(fin.values(), key=lambda x: (days.index(x['day']) if x['day'] in days else 99, -x['sets'], x['model'])),
         issue=issue,
-        bodor=clean(bodor, ['Day', 'Machine', 'Material', 'Thk (mm)', 'Sheet size', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Part size (mm)', 'Units', 'Qty (pcs)', 'Sheets', 'Note']),
-        profiles=clean(prof, ['Day', 'Machine', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Size', 'Units', 'Qty (pcs)', 'Note']),
+        bodor=clean(bodor, ['Day', 'Machine', 'Material', 'Thk (mm)', 'Sheet size', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Part size (mm)', 'Units', 'Qty (pcs)', 'Sheets', 'Note', 'Cut already (pcs)']),
+        profiles=clean(prof, ['Day', 'Machine', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Size', 'Units', 'Qty (pcs)', 'Note', 'Cut already (pcs)']),
+        cut_already=done, cut_in_full=gone,
         fins=clean(fins, ['Day', 'Machine', 'Model (BOM)', 'MO', 'Assy', 'Part', 'Size', 'Units', 'Panels']),
-        check=parse_check(chkf['check']),
+        check=check, app_run=app_run,
         check_path=os.path.relpath(chkf['check'], cfg['library_root']) if chkf['check'] else None,
         flags_path=os.path.relpath(chkf['flags'], cfg['library_root']) if chkf['flags'] else None,
         day_excel=all(re.fullmatch(r'\d\d-[A-Z][a-z]{2} [A-Z][a-z]{2}', d) for d in days),

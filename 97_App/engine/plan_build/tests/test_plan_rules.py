@@ -16,7 +16,7 @@ def funcs(path, names):
     return ns
 
 
-def main():
+def test_plan_rules():
     pp = os.path.join(PLAN, 'plan.py'); ns = funcs(pp, {'canon_name', 'has_len'})
     cn, hl = ns['canon_name'], ns['has_len']
     assert cn('(1KV_4500A) Non magnetic plate') == 'Non magnetic plate (1KV_4500A)'
@@ -46,4 +46,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    test_plan_rules()

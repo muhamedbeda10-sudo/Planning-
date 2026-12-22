@@ -31,7 +31,7 @@ export function moveUnits(layout: Layout, from: string, index: number, to: strin
   const src = layout[from]?.[index];
   if (!src) return layout;
   const take = zero();
-  for (const a of ASSYS) take[a] = Math.max(0, Math.min(src[a] || 0, Math.floor(units[a] ?? 0)));
+  for (const a of ASSYS) take[a] = Math.max(0, Math.min(src[a] || 0, Number.isFinite(units[a]) ? Math.floor(units[a] ?? 0) : 0));
   if (src.TN && src.TC) { const p = Math.max(take.TN, take.TC); take.TN = Math.min(p, src.TN); take.TC = Math.min(p, src.TC); }
   if (empty(take) || from === to) return layout;
   const next: Layout = { ...layout, [from]: layout[from].map((r, i) => (i === index ? { ...r, ...sub(r, take) } : r)) };
@@ -81,7 +81,8 @@ export function localCheck(layout: Layout, days: ManualDay[], lines: ManualLine[
     for (const a of ASSYS) if (u[a] > (L ? L[a] : 0)) over.push({ date, assy: a, units: u[a], limit: L ? L[a] : 0 });
   }
   const diff: Record<string, Units> = {}; let missing = 0, extra = 0; const tnTc = new Set<string>();
-  const open = new Map(lines.map((l) => [lineKey(l), l.units]));
+  const open = new Map<string, Units>();
+  for (const l of lines) open.set(lineKey(l), add(open.get(lineKey(l)) ?? zero(), l.units));
   for (const k of new Set([...open.keys(), ...placed.keys()])) {
     const o = open.get(k) ?? zero(), p = placed.get(k) ?? zero(), d = zero();
     for (const a of ASSYS) { d[a] = p[a] - o[a]; if (d[a] < 0) missing -= d[a]; else extra += d[a]; }
@@ -96,7 +97,12 @@ export function localCheck(layout: Layout, days: ManualDay[], lines: ManualLine[
 
 /** the lines with units not placed yet: what is left of each (open - placed, never below 0) */
 export function unplaced(lines: ManualLine[], check: LocalCheck): (ManualLine & { left: Units })[] {
-  return lines.flatMap((l) => {
+  const grouped = new Map<string, ManualLine>();
+  for (const l of lines) {
+    const prev = grouped.get(lineKey(l));
+    grouped.set(lineKey(l), prev ? { ...prev, units: add(prev.units,l.units) } : l);
+  }
+  return [...grouped.values()].flatMap((l) => {
     const d = check.diff[lineKey(l)] ?? zero();
     const left = zero();
     for (const a of ASSYS) left[a] = Math.max(0, -d[a]);

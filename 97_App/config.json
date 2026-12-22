@@ -4,8 +4,6 @@
     "runner_dir": "engine/runner",
     "runner_files": [
         "run_thu.py",
-        "make_demand.py",
-        "nonest.py",
         "make_day.py"
     ],
     "default_priority_first": [

@@ -79,14 +79,12 @@ def test_rough_preview_of_a_day_is_that_day_of_the_week():
     R = L[L.day == L.groupby(line, sort=False).day.transform('first')].assign(day='RATES')      # rates rows: one unit's rows per order line
     S = {d: [dict(zip(line + ['units'], k)) for k in L[L.day == d][line + ['units']].drop_duplicates().itertuples(index=False)] for d in (D1, D2)}
     pcs = lambda pv, d: sum(p['qty'] for s in pv['sheets'] if s['day'] == d for p in s['parts'])
-    wk = NV.preview(R, S, 'repeat_fill')
+    wk = NV.preview(R, S)
     assert wk['totals']['pulled_pcs'] > 0                                      # the week: 06-Dec takes pieces of 07-Dec
     for d in (D1, D2):
-        one = NV.preview(R, S, 'repeat_fill', days=[d])
+        one = NV.preview(R, S, days=[d])
         assert {s['day'] for s in one['sheets']} == {d}
         assert one['sheets'] == [s for s in wk['sheets'] if s['day'] == d], d
         assert one['blocks'] == [b for b in wk['blocks'] if b['day'] == d], d
-    alone = NV.preview(R, {D2: S[D2]}, 'repeat_fill')                           # the old way: 07-Dec without its week
+    alone = NV.preview(R, {D2: S[D2]})                           # the old way: 07-Dec without its week
     assert pcs(alone, D2) == pcs(wk, D2) + wk['totals']['pulled_pcs']
-    # a method without pull-ahead: a day depends on its own rows only
-    assert NV.preview(R, S, 'operator', days=[D2])['sheets'] == NV.preview(R, {D2: S[D2]}, 'operator')['sheets']

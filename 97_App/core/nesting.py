@@ -2,15 +2,17 @@
 remnants.csv, nest_img/*.png, nest_dxf/index.csv + its DXF / ZIP files). Nothing is nested or recalculated here: figures are the build's own, only summed.
 
 Where the outputs are (PLAN_OUT of the build):
-  - 99_Scripts/tx/plan_build/run_all.py: PLAN_OUT = the plan folder itself (beside Cutting_Plan_W48_TX_<ver>.xlsx)
+  - a plan folder of the first build script (run_all.py, removed 13-12, ADR 0073): the plan folder itself (beside Cutting_Plan_W48_TX_<ver>.xlsx)
   - run_thu.py (demand-file runner, also the app's TX_APP_* folders): <plan folder>/_run/out. run_thu.py deletes _run at
     every run, so only the LAST run's outputs are there; hand-kept copies are named _run_<tag>/out.
 The outputs are matched to the Excel by its block tabs (the Excel's nesting tabs = nest_blocks.csv 'block'), so outputs
 of another run in the same folder are never shown as this plan's nesting."""
-import csv, glob, os, re, threading
-from .common import inside
+import csv, glob, os, re, subprocess, threading
+from .common import background, inside
 
 _CACHE, _CLOCK = {}, threading.Lock()
+DXF_TIMEOUT_S = 1800                       # a week's DXF takes seconds to a minute
+_DXF, _DXF_LOCK = set(), threading.Lock()  # #376 Make DXF files: the nesting output folders whose DXF is being made
 _DAY_A = re.compile(r'^(\d\d-[A-Z][a-z]{2}) ([A-Z][a-z]{2})$')     # '03-Dec Thu' (demand-file runner)
 _DAY_B = re.compile(r'^([A-Z][a-z]{2}) (\d\d-[A-Z][a-z]{2})$')     # 'Tue 01-Dec' (W48 build)
 _AFTER_BLOCKS = ('Build info',)
@@ -125,16 +127,67 @@ def read_nesting(cfg, plan_rel):
     except FileNotFoundError:
         return dict(available=False, reason=f'plan not found: {plan_rel}')
     cands = _candidates(xlsx)
-    key = (xlsx, os.path.getmtime(xlsx), tuple(cands))
+    # its DXF files change without a new nesting (#376): both ends of an export write their last file (ALL_DXF.zip / ERROR.txt)
+    ends = tuple(_mtime(os.path.join(d, 'nest_dxf', f)) for d, _, _ in cands for f in ('ALL_DXF.zip', 'ERROR.txt'))
+    key = (xlsx, os.path.getmtime(xlsx), tuple(cands), ends)
     with _CLOCK:
-        if key in _CACHE:
-            return _CACHE[key]
-    res = _build(root, xlsx, cands)
-    with _CLOCK:
-        if len(_CACHE) > 20:
-            _CACHE.clear()
-        _CACHE[key] = res
-    return res
+        res = _CACHE.get(key)
+    if res is None:
+        res = _build(root, xlsx, cands)
+        with _CLOCK:
+            if len(_CACHE) > 20:
+                _CACHE.clear()
+            _CACHE[key] = res
+    with _DXF_LOCK:
+        running = res.get('available') and os.path.join(root, res['source']) in _DXF
+    return dict(res, dxf_running=True) if running else res        # the cached result itself otherwise
+
+
+def _mtime(p):
+    return os.path.getmtime(p) if os.path.exists(p) else 0
+
+
+def dxf_running():
+    """a Make DXF files job runs now (the stop / update scripts wait for it)"""
+    with _DXF_LOCK:
+        return bool(_DXF)
+
+
+def make_dxf(cfg, plan_rel):
+    """#376: the cut-ready DXF files of a plan nested before the DXF export (08-12), or whose export failed, made from its
+    own nesting files (engine nest_dxf.py on the build's output folder, in the background): nothing is nested again and
+    no figure of the plan changes. The Nesting tab shows the files once it ends (dxf_running meanwhile), or nest_dxf/ERROR.txt."""
+    res = read_nesting(cfg, plan_rel)
+    if not res.get('available'):
+        raise ValueError('This plan has no nesting: generate the nesting first')
+    out_dir = os.path.join(cfg['library_root'], res['source'])
+    with _DXF_LOCK:
+        if out_dir in _DXF:
+            raise ValueError('The DXF files of this plan are being made')
+        _DXF.add(out_dir)
+    threading.Thread(target=_dxf_job, args=(cfg, out_dir), daemon=True).start()
+    return dict(started=True)
+
+
+def _dxf_job(cfg, out_dir):
+    from .runner import engine_env
+    script = os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'nest_dxf.py')
+    cmd, kw = background([cfg['python'], '-u', script, out_dir])
+    err = None                  # the engine writes nest_dxf/ERROR.txt itself when the export fails
+    try:
+        subprocess.run(cmd, cwd=os.path.dirname(script), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env=engine_env(CL_ROOT=cfg['library_root']), timeout=DXF_TIMEOUT_S, **kw)
+    except subprocess.TimeoutExpired:      # never 'running' for ever (busy() would hold the app's stop / update)
+        err = f'DXF export failed: stopped after {DXF_TIMEOUT_S // 60} minutes'
+    except Exception as e:      # the engine could not be started
+        err = f'DXF export failed: {type(e).__name__}: {e}'
+    if err:
+        try:
+            d = os.path.join(out_dir, 'nest_dxf'); os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, 'ERROR.txt'), 'w', encoding='utf-8') as fh: fh.write(err[:300] + '\n')
+        except OSError: pass
+    with _DXF_LOCK:
+        _DXF.discard(out_dir)
 
 
 def _build(root, xlsx, cands):
@@ -219,7 +272,7 @@ def _build(root, xlsx, cands):
             p = os.path.join(img_dir, f'{d[:3]}_N{int(m.group(1)):02d}_L{L["layout"]:02d}.png') if m else None
             L['image'] = rel(p) if p and d not in clash and os.path.exists(p) else None
             x = dxf.get((tab, L['layout'])) or {}
-            f = os.path.join(dxf_dir, x['file']) if x else None
+            f = os.path.join(dxf_dir, x['file']) if x.get('file') else None      # #430: a layout with an overlap has no file
             L['dxf'] = rel(f) if f and os.path.exists(f) else None
             L['dxf_check'] = _i(x.get('check_pieces'))
             L['dxf_check_text'] = x.get('check') or ''
@@ -268,9 +321,14 @@ def _build(root, xlsx, cands):
     total['pull_sheets'] = round(sum(_f(p.get('sheets')) for p in PU), 2)
     for b in allb:
         b.pop('_area'); b.pop('_parts_area')
-    files = {n: rel(os.path.join(out_dir, n)) for n in ('nest_blocks.csv', 'nest_placements.csv', 'pull_ahead.csv', 'remnants.csv')
+    kpis = [dict(material=r['material'], thk_mm=_f(r['thk_mm'], None), sheet=r['sheet'], blocks=_i(r['blocks']), sheets=_i(r['sheets']),
+                 use_pct=_f(r['use_pct']), operator_pct=_f(r['operator_pct'], None), diff_pts=_f(r['diff_pts'], None),
+                 compared_sheets=_i(r['compared_sheets']), compared_use_pct=_f(r['compared_use_pct'], None),
+                 weak_sheets=_i(r['weak_sheets']), programs=_i(r['programs']), operator_source=r['operator_source'], note=r['note'])
+            for r in _read(os.path.join(out_dir, 'nest_kpis.csv'))]      # #465; none for a nesting made before it
+    files = {n: rel(os.path.join(out_dir, n)) for n in ('nest_blocks.csv', 'nest_kpis.csv', 'nest_placements.csv', 'pull_ahead.csv', 'remnants.csv')
              if os.path.exists(os.path.join(out_dir, n))}
     if os.path.exists(os.path.join(dxf_dir, 'ALL_DXF.zip')):
         files['ALL_DXF.zip'] = rel(os.path.join(dxf_dir, 'ALL_DXF.zip'))
     return dict(base, available=True, source=rel(out_dir), files=files, engine=info['engine'], mode=info['mode'],
-                true_shapes=true_shapes, days=days, total=total, warnings=warnings)
+                true_shapes=true_shapes, days=days, total=total, kpis=kpis, warnings=warnings)

@@ -6,17 +6,18 @@ import { api, type AutoPlanMethod, type ManualCheck, type ManualSession, type Ma
 import { useApi, usePoll } from "@/lib/useApi";
 import { ASSYS, lineKey, localCheck, moveUnits, place, reorder, rowUnits, unplace, unplaced, zero, type Layout, type LayoutRow, type ManualDay, type ManualLine, type Units } from "@/lib/manual";
 import { Alert, Ltr } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { PLAN_METHODS } from "@/components/planner/Methods";
 import { num, signed } from "@/lib/format";
+import { Badge } from "@/components/Badge";
 
 // D190 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
-// himself. The editor opens on the best automatic plan (or any method, or empty), checks the day limits, TN + TC and the
-// totals at once in the page, and asks the engine (core/manual_plan.check) for its rules and the numbers next to the four
-// methods. Units past the week go on the days after the week end (not built). Laptop: drag a card; phone: Move.
+// himself. The editor opens on the automatic plan (Batch by model, ADR 0073; or the saved draft, or empty), checks the
+// day limits, TN + TC and the totals at once in the page, and asks the engine (core/manual_plan.check) for its rules and
+// the numbers next to that plan. Units past the week go on the days after the week end (not built). Laptop: drag a card;
+// phone: Move.
 
-const METHOD_TITLE = Object.fromEntries(PLAN_METHODS.map((m) => [m.id, m.title])) as Record<AutoPlanMethod, string>;
 const MEASURES: { key: ManualCheck["compare"]["rows"][number]["measure"]; label: string; digits?: number }[] = [
   { key: "complete_sets_week", label: "Complete sets in the week" },
   { key: "late_units", label: "Late units" },
@@ -85,7 +86,7 @@ export function ManualPlan({ base, blocked, onBuild, building }: {
         <button type="button" className="btn btn-primary" onClick={start} disabled={starting || !!blocked}>
           {starting ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <ArrowRightLeft size={15} aria-hidden />}Open the manual editor
         </button>
-        <span className="text-xs text-muted">{blocked ?? "Plans the four methods first (about 1–2 minutes), then opens on the best one."}</span>
+        <span className="text-xs text-muted">{blocked ?? "Plans the week by Batch by model first, then opens on that plan."}</span>
       </div>
       {startErr && <Alert tone="bad">{startErr}</Alert>}
     </div>
@@ -97,7 +98,7 @@ export function ManualPlan({ base, blocked, onBuild, building }: {
     </div>
   );
   if (!session.data) return session.error ? <Alert tone="bad">{session.error}</Alert> : (
-    <p className="text-sm text-muted inline-flex items-center gap-2"><Loader2 size={14} className="animate-spin" aria-hidden />Planning the four methods for the editor…</p>
+    <p className="text-sm text-muted inline-flex items-center gap-2"><Loader2 size={14} className="animate-spin" aria-hidden />Planning the week for the editor…</p>
   );
   return <Editor key={id} s={session.data} onBuild={onBuild} building={building} toast={toast} />;
 }
@@ -161,7 +162,7 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-semibold text-muted flex flex-col gap-1">Start from
           <select className="ctl" value={from} onChange={(e) => startFrom(e.target.value)}>
-            {PLAN_METHODS.map((m) => <option key={m.id} value={m.id}>{m.title}{m.id === s.best ? " (best)" : ""}</option>)}
+            {PLAN_METHODS.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
             {s.draft && <option value="draft">Saved draft</option>}
             <option value="empty">Empty (place every unit yourself)</option>
           </select>
@@ -191,8 +192,8 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
           <div className="text-xs font-semibold text-bad-fg inline-flex items-center gap-1.5"><PackageX size={14} aria-hidden />Not placed ({local.missing} units): tap one to put it on a day</div>
           <div className="flex flex-wrap gap-1.5">
             {left.map((l) => (
-              <button key={lineKey(l)} type="button" className="pill pill-bad pill-btn" onClick={() => setPick({ kind: "unplaced", key: lineKey(l) })}>
-                <Ltr>{l.model} · {l.mo}</Ltr>&nbsp;<UnitsText u={l.left} />
+              <button key={lineKey(l)} type="button" className="pill-btn" onClick={() => setPick({ kind: "unplaced", key: lineKey(l) })}>
+                <Badge tone="danger"><Ltr>{l.model} · {l.mo}</Ltr>&nbsp;<UnitsText u={l.left} /></Badge>
               </button>
             ))}
           </div>
@@ -214,17 +215,17 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
       {pick && <MoveDialog pick={pick} layout={layout} days={days} left={left} onClose={() => setPick(null)}
         onApply={(l) => { set(l); setPick(null); }} />}
       {confirm && (
-        <Modal title="Build with warnings?" onClose={() => setConfirm(false)} width="max-w-lg"
-          footer={<>
-            <button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Back to the editor</button>
-            <button type="button" className="btn btn-primary" onClick={() => { setConfirm(false); onBuild(layout); toast("Building the preview of the manual plan"); }}>Build anyway</button>
-          </>}>
+        <Modal title="Build with warnings?" onClose={() => setConfirm(false)} width="max-w-lg">
           <p className="text-sm mb-2">The plan keeps every hard rule. These are warnings only:{" "}
             <b>{warnings.filter((w) => w.rule === "late").reduce((n, w) => n + (w.units ?? 0), 0)}</b> units after their cutting due day,{" "}
             <b>{warnings.filter((w) => w.rule === "backlog_not_first").reduce((n, w) => n + (w.units ?? 0), 0)}</b> backlog units cut after newer units.</p>
           <ul className="text-sm list-disc ps-5 space-y-0.5 max-h-64 overflow-y-auto">
             {warnings.map((w, i) => <li key={i}>{w.text}</li>)}
           </ul>
+          <ModalActions>
+            <button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Back to the editor</button>
+            <button type="button" className="btn btn-primary" onClick={() => { setConfirm(false); onBuild(layout); toast("Building the preview of the manual plan"); }}>Build anyway</button>
+          </ModalActions>
         </Modal>
       )}
     </div>
@@ -247,7 +248,7 @@ function DayColumn({ day, rows, load, late, tnTc, line, sets, onDragStart, onDro
       onDrop={(e) => { e.preventDefault(); setOver(false); onDrop(); }}>
       <header className="px-2 pt-2 pb-1.5 border-b space-y-1">
         <div className="flex items-center gap-1.5 text-sm font-semibold"><Ltr>{day.label}</Ltr>
-          {!day.in_week && <span className="pill pill-muted" title="Not built in this week's file; stays open demand">after the week</span>}
+          {!day.in_week && <Badge title="Not built in this week's file; stays open demand">after the week</Badge>}
           {sets !== null && <span className="ms-auto text-xs font-normal text-muted tabnum" title="Complete sets on this day (engine check)">{sets} sets</span>}
         </div>
         <div className="grid grid-cols-4 gap-1">
@@ -271,9 +272,9 @@ function DayColumn({ day, rows, load, late, tnTc, line, sets, onDragStart, onDro
               <button type="button" onClick={() => onPick(i)} className={`w-full text-start rounded-md border bg-surface px-2 py-1.5 hover:border-border-strong cursor-grab ${split ? "border-bad-fg" : ""}`}
                 title="Tap to move part of it, or drag it to another day">
                 <div className="flex items-center gap-1 text-sm font-semibold min-w-0"><Ltr className="truncate">{r.model}</Ltr>
-                  {l?.backlog && <span className="pill pill-info">backlog</span>}
-                  {isLate && <span className="pill pill-warn">late</span>}
-                  {split && <span className="pill pill-bad">TN/TC split</span>}
+                  {l?.backlog && <Badge tone="info">backlog</Badge>}
+                  {isLate && <Badge tone="warning">late</Badge>}
+                  {split && <Badge tone="danger">TN/TC split</Badge>}
                 </div>
                 <div className="text-xs text-muted truncate"><Ltr>{r.mo}</Ltr> · <Ltr>{r.so}</Ltr></div>
                 <div className="text-xs mt-0.5"><UnitsText u={r} /></div>
@@ -304,12 +305,7 @@ function MoveDialog({ pick, layout, days, left, onClose, onApply }: {
   const apply = () => onApply(pick.kind === "row" ? moveUnits(layout, pick.date, pick.index, to, units) : place(layout, who, to, units));
   return (
     <Modal title={<><Ltr>{who.model}</Ltr> · <Ltr>{who.mo}</Ltr></>} sub={pick.kind === "row" ? `On ${days.find((d) => d.date === pick.date)?.label ?? pick.date}` : "Not placed yet"}
-      icon={ArrowRightLeft} onClose={onClose} width="max-w-md"
-      footer={<>
-        {pick.kind === "row" && <button type="button" className="btn btn-ghost btn-danger me-auto" onClick={() => onApply(unplace(layout, pick.date, pick.index))}>Take off the day</button>}
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn btn-primary" disabled={!rowUnits(units)} onClick={apply}>{pick.kind === "row" ? "Move" : "Place"}</button>
-      </>}>
+      icon={ArrowRightLeft} onClose={onClose} width="max-w-md">
       <div className="space-y-3">
         <label className="text-xs font-semibold text-muted flex flex-col gap-1">To day
           <select className="ctl" value={to} onChange={(e) => setTo(e.target.value)}>
@@ -331,6 +327,11 @@ function MoveDialog({ pick, layout, days, left, onClose, onApply }: {
           </div>
         )}
       </div>
+      <ModalActions>
+        {pick.kind === "row" && <button type="button" className="btn btn-ghost btn-danger me-auto" onClick={() => onApply(unplace(layout, pick.date, pick.index))}>Take off the day</button>}
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={!rowUnits(units)} onClick={apply}>{pick.kind === "row" ? "Move" : "Place"}</button>
+      </ModalActions>
     </Modal>
   );
 }
@@ -362,14 +363,14 @@ function Issues({ local, line, fresh, checking, checkErr }: {
 }
 
 function Compare({ r }: { r: ManualCheck }) {
-  const methods = PLAN_METHODS.map((m) => m.id);
+  const auto = PLAN_METHODS.find((m) => m.id === r.compare.best)?.title ?? r.compare.best;      // the automatic plan the layout is set against (ADR 0073: Batch by model)
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm tabnum">
-        <caption className="text-start text-xs text-muted pb-1">Your plan next to the four methods (sheets: estimate before nesting). Best method = {METHOD_TITLE[r.compare.best]}; green = the best value of each measure.</caption>
+        <caption className="text-start text-xs text-muted pb-1">Your plan next to the automatic plan, {auto} (sheets: estimate before nesting). Green = your plan is better, red = worse.</caption>
         <thead><tr className="text-xs text-muted">
-          <th className="text-start font-semibold p-1">Measure</th><th className="text-end p-1">Manual</th><th className="text-end p-1">vs best</th>
-          {methods.map((m) => <th key={m} className={`text-end p-1 ${m === r.compare.best ? "text-brand-ink" : ""}`}>{METHOD_TITLE[m]}</th>)}
+          <th className="text-start font-semibold p-1">Measure</th><th className="text-end p-1">Manual</th><th className="text-end p-1">Difference</th>
+          <th className="text-end p-1">{auto}</th>
         </tr></thead>
         <tbody>
           {MEASURES.map(({ key, label, digits }) => {
@@ -377,14 +378,11 @@ function Compare({ r }: { r: ManualCheck }) {
             if (!row) return null;
             const good = row.delta === 0 ? "" : (row.better === "higher") === row.delta > 0 ? "text-ok-fg" : "text-bad-fg";
             const f = (v: number) => num(v, digits ?? 0);
-            const vals = methods.map((m) => row.methods[m]);
-            const top = row.better === "higher" ? Math.max(...vals) : Math.min(...vals);     // the best automatic value of this measure
             return (
               <tr key={key} className="border-t">
                 <td className="p-1">{label}</td><td className="p-1 text-end font-semibold">{f(row.manual)}</td>
                 <td className={`p-1 text-end font-semibold ${good}`}>{signed(row.delta, digits ?? 0)}</td>
-                {methods.map((m) => <td key={m} className={`p-1 text-end ${row.methods[m] === top ? "font-semibold text-ok-fg" : "text-muted"}`}
-                  title={row.methods[m] === top ? "Best automatic value" : undefined}>{f(row.methods[m])}</td>)}
+                <td className="p-1 text-end text-muted">{f(row.best)}</td>
               </tr>
             );
           })}

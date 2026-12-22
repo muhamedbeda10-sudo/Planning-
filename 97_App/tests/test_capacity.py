@@ -8,7 +8,6 @@ LIB = dict(
               'BOD2': dict(machine_name='Bodor laser 2', hours_per_day='22', confidence='Medium-Low'),
               'FIN': dict(machine_name='Fin machine', confidence='High'),
               'HEG': dict(machine_name='Hegstar', rate_value='45-50', rate_unit='frame sets/day', confidence='Medium')},
-    cut=[(3.0, 12.0, ''), (5.0, 31.0, ''), (8.0, 45.0, '')],
     fin=[(1000.0, None, 25.0), (500.0, 1000.0, 30.0), (0.0, 500.0, 37.0)],
     kva={'M1': 1500.0, 'M2': 630.0, 'M3': None})
 
@@ -20,19 +19,10 @@ def plan(**kw):
 
 
 class Capacity(unittest.TestCase):
-    def test_minutes_per_sheet(self):
-        self.assertEqual(C.min_per_sheet(LIB['cut'], 5), 31)
-        self.assertEqual(C.min_per_sheet(LIB['cut'], 4), 21.5)                 # half way between 3 mm and 5 mm
-        self.assertEqual(C.min_per_sheet(LIB['cut'], 1), 12)                   # below the table: the nearest row
-        self.assertEqual(C.min_per_sheet(LIB['cut'], 20), 45)
-
     def test_bodor_hours_and_bottleneck(self):
-        issue = {'03-Dec Thu': [dict(machine='Bodor 1', thk=5, size='1220x2440', issue=40), dict(machine='Bodor 1', thk=3, size='1500x3000', issue=10),
-                                dict(machine='Bodor 2', thk=8, size='1220x2440', issue=10), dict(machine='Total', issue=60)]}
-        r = C.compute(plan(issue=issue), LIB, {})
+        r = C.compute(plan(), LIB, {}, {'03-Dec Thu': {'Bodor 1': 23.69, 'Bodor 2': 7.5}, '05-Dec Sat': {}})
         cell = {(c['day'], c['resource']): c for c in r['cells']}
-        # 40 x 31 min + 10 x 12 min x (1500x3000 / 1220x2440) = 1240 + 181.3 = 1421.3 min = 23.69 h > 22 h
-        self.assertAlmostEqual(cell[('03-Dec Thu', 'BOD1')]['load'], round((1240 + 120 * 4500000 / 2976800) / 60, 2), places=2)
+        self.assertEqual(cell[('03-Dec Thu', 'BOD1')]['load'], 23.69)
         self.assertGreater(cell[('03-Dec Thu', 'BOD1')]['util'], 1)
         self.assertEqual(cell[('03-Dec Thu', 'BOD2')]['load'], 7.5)
         self.assertEqual(cell[('05-Dec Sat', 'BOD1')]['load'], 0)
@@ -48,8 +38,20 @@ class Capacity(unittest.TestCase):
         self.assertEqual(cell[('03-Dec Thu', 'BOD1')]['load'], 37.4)
         self.assertEqual(cell[('03-Dec Thu', 'BOD2')]['load'], 11)
         self.assertAlmostEqual(cell[('03-Dec Thu', 'BOD1')]['util'], round(37.4 / 22, 4))
-        self.assertFalse(any('estimated' in n for n in r['notes']))
-        self.assertTrue(any('estimated' in n for n in C.compute(plan(issue=issue), LIB, {})['notes']))
+        self.assertFalse(any(n.startswith('No Bodor hours') for n in r['notes']))
+        # 774: no per-thickness estimate any more - a plan without the engine's hours shows no Bodor load, and says so
+        old = C.compute(plan(issue=issue), LIB, {})
+        self.assertFalse(any(c['resource'].startswith('BOD') for c in old['cells']))
+        self.assertTrue(any(n.startswith('No Bodor hours') for n in old['notes']))
+
+    def test_the_notes_say_what_the_bodor_hours_rest_on(self):
+        # 493 (ADR 0057): the build's own note on its hours (other.json 'cut_time') is shown, a plan built before has none
+        ct = dict(source='laser cut parameters (library) x each machine\'s speed setting (Plant setup); cut and pierces only',
+                  speed_pct={'Bodor 1': 35.0, 'Bodor 2': 35.0}, estimated=['Bodor 2 Carbon 4 mm: between the 3 and 5 mm rows'])
+        notes = C.compute(plan(), LIB, {}, {'03-Dec Thu': {'Bodor 1': 20, 'Bodor 2': 11}}, ct)['notes']
+        self.assertTrue(any(n.startswith('Bodor hours: laser cut parameters') and 'Bodor 1 at 35 %, Bodor 2 at 35 %' in n for n in notes))
+        self.assertTrue(any('Bodor 2 Carbon 4 mm: between the 3 and 5 mm rows' in n for n in notes))
+        self.assertFalse(any(n.startswith('Bodor hours:') for n in C.compute(plan(), LIB, {}, {'03-Dec Thu': {'Bodor 1': 20}})['notes']))
 
     def test_fin_share_and_unknown_kva(self):
         fins = [{'Day': '03-Dec Thu', 'Model (BOM)': 'M1', 'MO': 'A', 'Units': 10}, {'Day': '03-Dec Thu', 'Model (BOM)': 'M1', 'MO': 'A', 'Units': 10},

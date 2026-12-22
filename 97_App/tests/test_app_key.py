@@ -44,18 +44,12 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(self.call('/api/plans'), 401)
         self.assertEqual(self.call('/api/plans', key='wrong-key-wrong-key-x'), 401)
         self.assertEqual(self.call('/api/plan/delete', method='POST', body=b'{}'), 401)
-        self.assertEqual(self.call('/plans/', redirect=False), 302)   # a screen: sent to the same screen through PC
+        self.assertEqual(self.call('/plans/', redirect=False), 401)   # a screen too (no Production Control to send it to)
 
     def test_open_with_key(self):
         os.environ['PLANNING_SHARED_KEY'] = 'k' * 24 + '\n'          # an env file's newline: read trimmed, as PC does
         self.assertNotEqual(self.call('/api/plans', key='k' * 24), 401)
         self.assertEqual(self.call('/api/plans', key='k' * 23 + 'é'), 401)  # not ASCII: refused, not a dropped call
-
-    def test_screen_goes_to_the_public_address(self):
-        os.environ['PLANNING_SHARED_KEY'] = 'k' * 24
-        with unittest.mock.patch.dict(os.environ, {'ATC_PUBLIC_URL': 'https://atc.example.test', 'ATC_APP_URL': 'http://pc:3000'}):
-            self.assertEqual(self.call('/plans/?x=1', redirect=False), 302)
-        self.assertEqual(self.location, 'https://atc.example.test/planning/plans/?x=1')
 
     def test_ping_and_busy_open(self):
         os.environ['PLANNING_SHARED_KEY'] = 'k' * 24

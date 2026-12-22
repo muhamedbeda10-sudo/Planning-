@@ -3,7 +3,7 @@
 // choices (a switch, tabs, a select) and status pills — that the framing page draws in ITS top bar, with its own
 // components. A press there comes back as the item's id and is played on the real control, so every handler, dialog
 // and download stays where it is. Nothing a page writes changes for it: a button, link, select, tab strip, switch or
-// pill added to a page's bar is carried. A bar that holds something else to type in (an input) does not travel: it
+// pill added to a page's bar is carried. Only explicit planner searches travel. Other text inputs keep the bar local: it
 // is shown in the frame (`whole` false). While a dialog is open here the framing page's copy is locked.
 
 export const BAR_MESSAGE = "planning:bar";
@@ -20,6 +20,7 @@ type BarTone = "primary" | "secondary" | "ghost" | "danger";
 type PillTone = "ok" | "warn" | "bad" | "info" | "muted" | "brand";
 interface BarOption { value: string; label: string; icon?: string; count?: string }
 export type BarItem =
+  | { kind: "search"; id: string; label: string; value: string; end?: true }
   | { kind: "button"; id: string; label: string; icon?: string; tone: BarTone; /** A status that is pressed (the release badge): drawn as its pill. */ status?: PillTone;
       /** Drawn as its icon alone, the label for a screen reader and the tooltip. */ compact?: true; disabled?: true; busy?: true; title?: string; end?: true }
   | { kind: "choice"; id: string; look: "seg" | "tabs" | "select"; label: string; value: string; options: BarOption[]; end?: true }
@@ -61,7 +62,9 @@ export function readBar(root: Element): { items: BarItem[]; targets: Map<string,
   };
   const visit = (el: Element, end: boolean) => {
     if (el instanceof HTMLElement && (el.hidden || el.getAttribute("aria-hidden") === "true")) return;
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) whole = false;
+    if (el instanceof HTMLInputElement && el.type === "search" && el.hasAttribute("data-bar-search")) {
+      add(el, { kind: "search", label: el.placeholder, value: el.value }, end);
+    } else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) whole = false;
     else if (el instanceof HTMLSelectElement) {
       add(el, { kind: "choice", look: "select", label: el.getAttribute("aria-label") ?? "", value: el.value,
         options: [...el.options].map((o) => ({ value: o.value, label: cut(text(o)) })) }, end);
@@ -105,7 +108,11 @@ export function readBar(root: Element): { items: BarItem[]; targets: Map<string,
 export function pressBar(targets: ReadonlyMap<string, Element>, id: string, value?: string): void {
   const el = targets.get(id);
   if (!el || !el.isConnected) return;
-  if (el instanceof HTMLSelectElement) {
+  if (el instanceof HTMLInputElement && el.type === "search" && el.hasAttribute("data-bar-search")) {
+    if (value === undefined || value.length > 256 || el.disabled) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  } else if (el instanceof HTMLSelectElement) {
     if (value === undefined || ![...el.options].some((o) => o.value === value)) return;
     // the value through the element's own setter, then the event React listens for
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(el, value);

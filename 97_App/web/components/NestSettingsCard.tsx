@@ -9,7 +9,7 @@ import { Alert, Field, Ltr } from "@/components/primitives";
 /** Nesting choices of a plan run (Beda 02-12 13:14 / 13:16, in "2. planning objective" of New plan). The schema comes
  *  from the server (97_App/core/nest_settings.py); the values start from 10_TX_Library/nesting/nest_settings.json and
  *  are written there when the plan starts, so the build reads them and the next plan starts from the same choices. */
-export function NestOptions({ value, onChange, disabled, hide = [] }: { value: NestValues | null; onChange: (v: NestValues) => void; disabled?: boolean; hide?: string[] }) {
+export function NestOptions({ value, onChange, disabled }: { value: NestValues | null; onChange: (v: NestValues) => void; disabled?: boolean }) {
   const s = useApi("nest_settings", api.nestSettings);
   useEffect(() => {
     if (s.data && value === null) onChange(s.data.values);
@@ -17,9 +17,9 @@ export function NestOptions({ value, onChange, disabled, hide = [] }: { value: N
 
   const groups = useMemo(() => {
     const g = new Map<string, NestOption[]>();
-    for (const o of s.data?.schema ?? []) if (!hide.includes(o.key)) g.set(o.group, [...(g.get(o.group) ?? []), o]);
+    for (const o of s.data?.schema ?? []) g.set(o.group, [...(g.get(o.group) ?? []), o]);
     return [...g.entries()];
-  }, [s.data, hide]);
+  }, [s.data]);
 
   if (s.error) return <Alert tone="bad">{s.error}</Alert>;
   if (!s.data || !value) return <div className="text-muted text-sm">…</div>;
@@ -49,19 +49,18 @@ export function NestOptions({ value, onChange, disabled, hide = [] }: { value: N
 }
 
 function OptionField({ o, v, onChange }: { o: NestOption; v: string | number | boolean | undefined; onChange: (v: string | number | boolean) => void }) {
-  const id = `ns-${o.key}`;
   if (o.readonly) {     // library rule (tx_nest_rules.csv): the build stops if it differs, so it is not set per plan
     return (
-      <Field label={o.label} hint={<>Library rule <Ltr>{o.readonly}</Ltr>{o.help ? ` · ${o.help}` : ""}</>} htmlFor={id}>
-        <span className="flex items-center"><input id={id} className="ctl w-28 tabnum" value={v === undefined ? "" : String(v)} readOnly disabled />
+      <Field label={o.label} note={<>Library rule <Ltr>{o.readonly}</Ltr>{o.help ? ` · ${o.help}` : ""}</>}>
+        <span className="flex items-center"><input className="ctl w-28 tabnum" value={v === undefined ? "" : String(v)} readOnly disabled />
           {o.unit && <span className="text-muted text-xs ms-1"><Ltr>{o.unit}</Ltr></span>}</span>
       </Field>
     );
   }
   if (o.type === "choice") {
     return (
-      <Field label={o.label} hint={o.help} htmlFor={id}>
-        <select id={id} className="ctl w-full" value={String(v ?? "")} onChange={(e) => onChange(e.target.value)}>
+      <Field label={o.label} note={o.help}>
+        <select className="ctl w-full" value={String(v ?? "")} onChange={(e) => onChange(e.target.value)}>
           {o.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       </Field>
@@ -72,9 +71,9 @@ function OptionField({ o, v, onChange }: { o: NestOption; v: string | number | b
     const mode = s.startsWith("pct:") ? "pct" : s;
     const pct = s.startsWith("pct:") ? Number(s.slice(4)) : 5;
     return (
-      <Field label={o.label} hint={o.help} htmlFor={id}>
+      <Field label={o.label} note={o.help}>
         <div className="flex gap-2 items-center">
-          <select id={id} className="ctl flex-1 min-w-0" value={mode} onChange={(e) => onChange(e.target.value === "pct" ? `pct:${pct}` : e.target.value)}>
+          <select className="ctl flex-1 min-w-0" value={mode} onChange={(e) => onChange(e.target.value === "pct" ? `pct:${pct}` : e.target.value)}>
             {o.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
           {mode === "pct" && (
@@ -87,23 +86,23 @@ function OptionField({ o, v, onChange }: { o: NestOption; v: string | number | b
   }
   if (o.type === "bool") {
     return (
-      <Field label={o.label} hint={o.help} htmlFor={id}>
-        <label className="inline-flex items-center gap-2 text-sm"><input id={id} type="checkbox" checked={!!v} onChange={(e) => onChange(e.target.checked)} /> {v ? "On" : "Off"}</label>
+      <Field label={o.label} note={o.help}>
+        <span className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v} onChange={(e) => onChange(e.target.checked)} /> {v ? "On" : "Off"}</span>
       </Field>
     );
   }
   if (o.type === "number") {
     return (
-      <Field label={o.label} hint={o.help} htmlFor={id}>
-        <span className="flex items-center"><input id={id} type="number" className="ctl w-28 tabnum" min={o.min} max={o.max} step={o.step ?? "any"}
+      <Field label={o.label} note={o.help}>
+        <span className="flex items-center"><input type="number" className="ctl w-28 tabnum" min={o.min} max={o.max} step={o.step ?? "any"}
           value={v === undefined ? "" : Number(v)} onChange={(e) => onChange(Number(e.target.value))} />
           {o.unit && <span className="text-muted text-xs ms-1"><Ltr>{o.unit}</Ltr></span>}</span>
       </Field>
     );
   }
   return (
-    <Field label={o.label} hint={o.help} htmlFor={id}>
-      <input id={id} className="ctl w-full code" value={String(v ?? "")} onChange={(e) => onChange(e.target.value)} />
+    <Field label={o.label} note={o.help}>
+      <input className="ctl w-full code" value={String(v ?? "")} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }

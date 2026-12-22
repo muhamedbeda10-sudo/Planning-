@@ -6,7 +6,9 @@
 #   2 a balance carried from an earlier week (remark "<n> CF, TN & TC BLNC FRM WEEK-47") -> one order with the remark's
 #     quantities and assemblies, cutting due = (last oven day of that week) - lead days, so the oldest balances go first
 #   3 a row with no day quantity and no balance remark is NOT planned this week (listed as 'undated'); Medium
-#   4 a model not in tx_models.csv cannot be planned (no parts) -> listed as 'not_in_library' (tx_gaps rows)
+#   4 a model not in tx_models.csv cannot be planned (no parts) -> listed as 'not_in_library' (tx_gaps rows); so is an order
+#     row whose BOM is no model id at all (#257)
+#   5 a remark may carry several balances (a repeated MO's remarks joined): each is an order, and a warning says so (#257)
 # Pure reader: no library writes. Deterministic (file order).
 import datetime as dt, re
 from tracker_due import cut_due, LEAD_DAYS
@@ -84,18 +86,21 @@ def is_weekly_plan(path):
         return False
 
 
-def parse_balance(remark):
-    """'26 CF, 7-TN & TC BLNC FRM WEEK-48' -> ({'CF': 26, 'TN': 7, 'TC': 7}, 48); not a balance -> (None, None)."""
+def parse_balances(remark):
+    """every balance a remark carries, each its quantities before its marker and the week after it (#257: a repeated MO's
+    remarks come joined, '26 CF BLNC FRM WEEK-47 · 10 TN BLNC FRM WEEK-48'):
+    '26 CF, 7-TN & TC BLNC FRM WEEK-48' -> [({'CF': 26, 'TN': 7, 'TC': 7}, 48)]; no balance -> []."""
     r = _txt(remark).upper()
-    m = BAL_RE.search(r)
-    if not m:
-        return None, None
-    wk = WEEK_RE.search(r[m.start():])
-    q, n = {}, None
-    for num, a, f in TOK_RE.findall(r[:m.start()]):
-        if num: n = int(num)
-        elif n is not None: q[a or 'CF'] = n                # a lone "F" = CF (typo in the sheet)
-    return (q or None), (int(wk.group(1)) if wk else None)
+    out, at = [], 0
+    while (m := BAL_RE.search(r, at)):
+        wk = WEEK_RE.search(r, m.start())
+        q, n = {}, None
+        for num, a, f in TOK_RE.findall(r[at:m.start()]):
+            if num: n = int(num)
+            elif n is not None: q[a or 'CF'] = n            # a lone "F" = CF (typo in the sheet)
+        if q: out.append((q, int(wk.group(1)) if wk else None))
+        at = wk.end() if wk else len(r)
+    return out
 
 
 def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
@@ -129,12 +134,13 @@ def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
     model_re = re.compile(r'^\d{5}E\d\dM\d\d$')
     for i in range((sub if sub is not None else hdr) + 1, len(R)):
         r = R[i]; m = _txt(r[0])
-        if not model_re.match(m):
-            continue
         so, mo, total = _txt(r[1]), _txt(r[2]), r[5]
+        if not m or not (model_re.match(m) or mo):
+            continue                                                 # a blank, title or total row (no BOM, or no MO)
         remark = _txt(r[rem_col]) if rem_col is not None else ''
         base = dict(model=m, so=so, mo=mo, row=i + 1, remark=remark, total=total)
-        if models is not None and m not in models:
+        # #257: an order row whose BOM is no library model id (US05-S134M12) is listed, never dropped unseen
+        if not model_re.match(m) or (models is not None and m not in models):
             out['not_in_library'].append(base); continue
         per_assy = {a: 0 for a in ASSY}; got = False
         for c, d in days:
@@ -147,17 +153,20 @@ def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
             if op:
                 got = True
                 out['orders'].append(dict(base, open=op, due_given=cut_due(d, lead), oven=str(d), kind='day', src='weekly plan'))
-        bal, wk = parse_balance(remark)
-        if bal:
+        bals = parse_balances(remark)
+        for bal, wk in bals:
             wk = wk or (weekno - 1 if weekno > 1 else dt.date(first.year - 1, 12, 28).isocalendar()[1])
             oven = balance_oven(wb, wk, weekno, first, last_oven)
             out['orders'].append(dict(base, open=bal, due_given=cut_due(oven, lead), oven=str(oven), kind=f'balance wk{wk}', src='weekly plan'))
             for a, n in bal.items(): per_assy[a] += n
-        elif not got:
+        if len(bals) > 1:
+            out['warnings'].append(f'row {i + 1} {m} {mo}: {len(bals)} balances in the remark, each planned: ' +
+                                   '; '.join(f"{', '.join(f'{n} {a}' for a, n in q.items())} from week {wk or '?'}" for q, wk in bals))
+        if not bals and not got:
             out['undated'].append(base)
         if isinstance(total, (int, float)) and max(per_assy.values()) > total:
             out['warnings'].append(f'row {i + 1} {m} {mo}: planned {per_assy} more than the row total {int(total)}')
-        if remark and not bal and BAL_RE.search(remark):
+        if remark and not bals and BAL_RE.search(remark):
             out['warnings'].append(f'row {i + 1} {m}: balance remark not understood: {remark!r}')
     return out
 
