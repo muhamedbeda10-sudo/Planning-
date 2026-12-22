@@ -42,7 +42,9 @@ def main(argv: list[str] | None = None) -> int:
             more = {k: json.loads(v) for k, _, v in (x.partition('=') for x in a.set)}
             e = lab.configure(Config(a.model, a.units, a.strategy, seconds=a.seconds, **more))
             out = lab.run(e['id'])
-            if a.png and out['status'] == 'done': out['pictures'] = lab.pictures(e['id'], a.png) if e['status'] != 'done' else 'laid earlier: its layouts are not kept'
+            if a.png and out['status'] == 'done':
+                try: out['pictures'] = lab.pictures(e['id'], a.png)
+                except LabError as x: out['pictures'] = str(x)
         else:
             out = {'models': lab.models, 'rules': lab.rules, 'materials': lab.materials, 'proposals': lab.proposals, 'parts': lambda: lab.parts(a.model), 'operator': lambda: lab.operator(a.model), 'list': lambda: lab.experiments(a.model),
                    'show': lambda: lab.results(a.id), 'utilisation': lambda: lab.utilisation(a.id), 'completeness': lambda: lab.completeness(a.id), 'validation': lambda: lab.validation(a.id), 'compare': lambda: lab.compare(a.ids, a.operator),

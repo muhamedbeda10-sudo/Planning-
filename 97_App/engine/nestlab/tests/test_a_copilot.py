@@ -5,9 +5,11 @@ import csv
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from dataclasses import replace
 
@@ -16,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.copilot import (TOOLS, Budget, Call, Claude, Config, Copilot, LabError, Reply, Unavailable, Usage, load, unsourced, use)  # noqa: E402
 from nestlab.copilot.__main__ import main                              # noqa: E402
+from nestlab.copilot.lab import no_paths                                # noqa: E402
 from nestlab.place import EngineError, Rectangles                       # noqa: E402
 from nestlab.rules import LineRule, Margins, Profile                    # noqa: E402
 
@@ -145,10 +148,8 @@ class ByHand(Case):                                                       # A1
         r = lab.run(id, wait=0.05); self.assertEqual((r['status'], r['progress']), ('running', '0 of 2 stocks'))
         other = self.lab(); self.assertEqual(other.results(id)['status'], 'running')           # another program sees it and does not lay it again
         self.assertEqual(other.run(id, wait=0.3)['status'], 'running'); self.assertEqual(other._running, {})
-        os.utime(lab._mark(id), (1, 1)); self.assertEqual(self.lab().results(id)['status'], 'failed')       # no sign of life
-        os.utime(lab._mark(id))
         with self.assertRaisesRegex(LabError, 'is running'): lab.compare([id])
-        go.set(); self.assertEqual(lab.run(id)['status'], 'done'); self.assertEqual((other.run(id)['status'], os.path.exists(lab._mark(id))), ('done', False))
+        go.set(); self.assertEqual(lab.run(id)['status'], 'done'); self.assertEqual(other.run(id)['status'], 'done')
 
     def test_a_person_decides(self):
         lab = self.lab(); p = lab.propose('preference', ' few programs '); lab.propose('rule', 'gap 2 mm')
@@ -164,6 +165,44 @@ class ByHand(Case):                                                       # A1
         self.assertEqual([(p['number'], p['text'], p['status']) for p in a.proposals()], [(1, 'one', 'approved'), (2, 'two', 'waits for a person'), (3, 'three', 'waits for a person')]); self.assertEqual((a.preferences(), a.proposals()), (['one'], b.proposals()))
         with self.assertRaisesRegex(LabError, 'already'): a.decide(1, False, 'someone else')
         e = self.done(a); self.assertEqual(b.experiments()[0]['totals'], e['totals'])
+        self.assertFalse([n for n in os.listdir(a.folder) if n.endswith('.new')])
+
+    def test_one_of_two_programs_lays_it(self):
+        labs, laid = [self.lab() for _ in range(4)], []
+
+        class Counted(Rectangles):
+            def place(self, *a): laid.append(1); time.sleep(0.05); return super().place(*a)
+        for lab in labs: id = lab.configure(Config(A, 1, strategy='operator'))['id']; lab._ready[id]['engines'] = [Counted()]
+        ts = [threading.Thread(target=lab.run, args=(id,)) for lab in labs]
+        for t in ts: t.start()
+        for t in ts: t.join()
+        self.assertEqual([lab.results(id)['status'] for lab in labs], ['done'] * 4)
+        n = len(laid); self.assertEqual(sum(bool(lab._made.get(id)) for lab in labs), 1); alone = self.lab(folder=None); alone._ready = {alone.configure(Config(A, 1, strategy='operator'))['id']: labs[0]._ready[id]}
+        laid.clear(); alone.run(id); self.assertEqual(n, len(laid))
+
+    def test_a_program_that_was_killed(self):
+        """It is seen at once, and the next run lays the experiment."""
+        lab = self.lab(); id = lab.configure(Config(A, 1))['id']; path = os.path.join(lab.folder, id)
+        with open(path + '.json') as f: e = json.load(f)
+        with open(path + '.json', 'w') as f: json.dump(e | {'status': 'running'}, f)
+        code = 'import sys, time; from nestlab.copilot.lab import _hold; h = _hold(sys.argv[1], 0); print("held", flush=True); time.sleep(60)'
+        p = subprocess.Popen([sys.executable, '-c', code, path + '.lock'], stdout=subprocess.PIPE, text=True, env=os.environ | {'PYTHONPATH': os.pathsep.join(sys.path)}); self.addCleanup(p.stdout.close); self.addCleanup(p.kill)
+        self.assertEqual(p.stdout.readline(), 'held\n'); other = self.lab()
+        self.assertEqual((other.results(id)['status'], other.run(id, 0.1)['status']), ('running', 'running'))
+        t = threading.Timer(0.3, p.kill); t.start(); self.assertEqual(other.run(id, 20)['status'], 'done'); t.join(); p.wait()
+        with open(path + '.json') as f: e = json.load(f)
+        with open(path + '.json', 'w') as f: json.dump(e | {'status': 'running'}, f)
+        self.assertEqual(self.lab().results(id)['status'], 'failed'); self.assertEqual(self.lab().run(id)['status'], 'done')
+
+    def test_a_full_disk(self):
+        lab = self.lab(); id = lab.configure(Config(A, 1))['id']; store = lab._store
+
+        def full(e):
+            if e['status'] != 'running' or e['stocks']: raise OSError('no space left')
+            store(e)
+        lab._store = full; self.assertEqual(lab.run(id)['status'], 'failed')
+        self.assertEqual(self.lab().results(id)['status'], 'failed')                 # it is not held any more
+        lab._store = store; self.assertEqual(lab.run(id)['status'], 'done')
 
     def test_other_pieces_are_not_compared(self):
         a = self.done(self.lab(parts={B: {'accept': ['B-2']}}), model=B); lab = self.lab(parts={B: {'leave': ['B-2']}}); b = self.done(lab, model=B)
@@ -174,6 +213,17 @@ class ByHand(Case):                                                       # A1
         lab = self.lab(); e = self.done(lab, stocks=('4mm MS',), assemblies=('CF',))
         self.assertEqual(lab.completeness(e['id'])['not_laid'], {'stocks': [], 'parts': [], 'assemblies': ['TN']})
         e = self.done(lab, stocks=('4mm MS',)); self.assertEqual((e['not_laid']['stocks'], lab.compare([e['id']])['experiments'][0]['not_laid']['stocks']), (['5mm MS'], ['5mm MS']))
+
+    def test_a_row_without_a_drawing(self):
+        """Its assembly is named, and leaving it out is another experiment."""
+        lab = self.lab(); id = lab.configure(Config(A, 1, assemblies=('CF', 'TN')))['id']
+        with open(os.path.join(self.folder, 'table.csv'), newline='') as f: rows = list(csv.DictReader(f))
+        with open(os.path.join(self.folder, 'table.csv'), 'a', newline='') as f: csv.DictWriter(f, HEAD).writerow(rows[0] | {'part_id': 'A-9', 'plan_group': 'TC'})
+        path = os.path.join(self.folder, 'settings.json'); lab = load(path)
+        self.assertEqual(lab.configure(Config(A, 1, assemblies=('CF', 'TN')))['not_laid']['assemblies'], ['TC'])
+        with open(path) as f: d = json.load(f)
+        with open(path, 'w') as f: json.dump(d | {'parts': {A: {'leave': ['A-9']}}}, f)
+        e = load(path).configure(Config(A, 1, assemblies=('CF', 'TN'))); self.assertNotEqual(e['id'], id); self.assertEqual(e['not_laid']['parts'], ['A-9'])
 
     def test_a_rule_that_is_not_approved_any_more(self):
         e = self.done(self.lab()); lab = self.lab()
@@ -240,7 +290,10 @@ class Tools(Case):                                                        # A2
         out, wrong = use(lab, 'get_operator_patterns', {'model': A}); self.assertTrue(wrong); self.assertNotIn(self.folder, out)
         with open(os.path.join(self.folder, 'table.csv')) as f: rows = f.read().splitlines()
         with open(os.path.join(self.folder, 'table.csv'), 'a') as f: f.write(rows[1] + '\n')
-        self.assertTrue(use(lab, 'list_models', {})[1])
+        out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong)
+        with open(os.path.join(self.folder, 'table.csv'), 'w') as f: f.write('x,y\n1,2\n')
+        out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong); self.assertIn('table.csv: not a part table', out); self.assertNotIn(self.folder, out)
+        for text, clean in (('/a/b c/d.csv: bad', 'd.csv: bad'), (r"it's 'C:\a\b\c.exe' x", "it's 'c.exe' x"), ('38 / 32 / 5 and CF/TN', '38 / 32 / 5 and CF/TN')): self.assertEqual(no_paths(text), clean)
 
     def test_many_experiments(self):
         lab = self.lab(folder=None); first = lab.configure(Config(A, 1))['id']
@@ -298,9 +351,16 @@ class Conversation(Case):                                                 # A3
         a = c.ask('and?'); self.assertEqual((a.text, a.unsourced), ('still 55%', ('55',)))
 
     def test_numbers(self):
-        h = [('user', 'for 30 units, 1,200 mm'), ('results', [(Call('1', 'x', {'kit': 7}), json.dumps({'u': 0.8725, 'cut': 437.41, 'd': -6, 'ids': ['E12ab', 'b'], 's': '4mm MS 2440x1220'}), False)])]
-        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', 'kit of 7', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم', 'لـ30 وحدة', 'و٣٠وحدة'): self.assertEqual(unsourced(text, h), [], text)
-        for text, wrong in (('88%', ['88']), ('437.5', ['437.5']), ('5 fewer', ['5']), ('31 and 31', ['31']), ('9mm', ['9']), ('٩٠٪', ['90']), ('وفرنا بـ37 لوح', ['37']), ('و٣٧لوح', ['37']), ('600%', ['600'])): self.assertEqual(unsourced(text, h), wrong, text)
+        h = [('user', 'for 30 units, 1,200 mm'), ('results', [(Call('1', 'configure_experiment', {'units': 30, 'kit': 7, 'seconds': 12.5, 'later': [{'model': 'x', 'units': 45, 'day': 1}], 'seed': 58}), json.dumps({'u': 0.8725, 'cut': 437.41, 'd': -6, 'ids': ['E12ab', 'b'], 's': '4mm MS 2440x1220'}), False)])]
+        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', 'kit of 7', '45 units', 'الهالك 437 م2', '٤٣٧م٢', '437 m2', '437 m²', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم', 'لـ30 وحدة', 'و٣٠وحدة'): self.assertEqual(unsourced(text, h), [], text)
+        for text, wrong in (('88%', ['88']), ('437.5', ['437.5']), ('5 fewer', ['5']), ('31 and 31', ['31']), ('9mm', ['9']), ('٩٠٪', ['90']), ('وفرنا بـ37 لوح', ['37']), ('و٣٧لوح', ['37']), ('600%', ['600']), ('seed 58', ['58'])): self.assertEqual(unsourced(text, h), wrong, text)
+
+    def test_what_an_error_adds_is_a_source(self):
+        lab = self.lab(); given = dict(model=A, units=37, strategy='auto', profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet='100x300', kit=None, later=[], seconds=5, seed=1)
+        def h(name, d): return [('results', [(Call('1', name, d), *use(lab, name, d))])]
+        for name in ('validate_configuration', 'configure_experiment'):
+            self.assertEqual(unsourced('100x100 or 200x100, not 300', h(name, given)), ['300']); self.assertEqual(unsourced('at most 1000, not 5000', h(name, given | {'units': 5000})), ['5000'])
+        self.assertEqual(unsourced('saves 37', h('run_nesting', {'id': 'E0000000000', 'wait_seconds': 37})), ['37'])
 
     def test_its_own_words_are_no_source(self):
         lab = self.lab(); m = Script([('propose_to_a_person', {'kind': 'rule', 'text': 'saves 37 sheets'}), ('get_model_parts', {'model': '37 sheets'})], 'it saves 37 sheets', 'it saves 37 sheets')
@@ -311,6 +371,9 @@ class Conversation(Case):                                                 # A3
         for x in (Unavailable('down'), Reply('length', '', (), 'raw', Usage()), Reply('refused', '', (), 'raw', Usage())):
             c = Copilot(self.lab(), Script('99 sheets', x, 'fine')); a = c.ask('q')
             self.assertEqual((a.text, a.stop, a.unsourced, [k for k, _ in c.history]), ('99 sheets', 'end', ('99',), ['user', 'model'])); self.assertEqual(c.ask('r').text, 'fine')
+            c = Copilot(self.lab(), Script('99 sheets', [('list_models', {})], x, 'fine')); a = c.ask('q')
+            self.assertEqual((a.text, [k for k, _ in c.history]), ('99 sheets', ['user', 'model']))
+        c = Copilot(self.lab(), Script('99 sheets', [('list_models', {})], 'fine'), Budget(calls=2)); self.assertEqual((c.ask('q').text, len(c.history)), ('99 sheets', 2))
 
     def test_failed_experiments_count(self):
         lab = self.lab(); id = lab.configure(Config(A, 1))['id']; lab._ready[id]['engines'] = []

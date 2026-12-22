@@ -19,6 +19,9 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, fields, replace
 
+try: import fcntl
+except ImportError: fcntl = None; import msvcrt                          # Windows
+
 from ..demand import Drawn, Links, OpenError, count, jobs
 from ..geometry import Stock
 from ..place import EngineError, Rectangles
@@ -27,7 +30,7 @@ from ..produce import PRESETS, Later, Order, Result, Search, Strategy, complete_
 from ..rules import Profile, Shape, Sheet, render_layout
 
 GOALS = {'complete': -1, 'sheets': 1, 'programs': 1, 'utilisation': -1, 'cut_length': 1, 'pierces': 1, 'pulled': -1}           # -1: more is better
-DEAD = 30.0                              # seconds without a sign of life: the program that laid an experiment is gone
+GONE = 'the program ended while it was running'
 KINDS = ('preference', 'rule', 'release', 'data')
 
 
@@ -134,7 +137,7 @@ class Lab:
 
     def configure(self, config: Config, by: str = 'person') -> dict:
         ready = self._prepare(config)
-        with self._lock:
+        with self._alone():
             self._refresh()
             e = self._experiments.get(ready['id'])
             if e is None:
@@ -147,21 +150,30 @@ class Lab:
     def run(self, id: str, wait: float | None = None) -> dict:
         """Starts it and waits so many seconds; None = until it is done. One that is done or running is not started again."""
         end = None if wait is None else time.monotonic() + wait
-        with self._lock:
-            e = self._get(id)
-            if id not in self._running and e['status'] not in ('done', 'running'):
-                ready = self._ready.get(id) or self._prepare(_config(e['config']))
-                if ready['id'] != id: raise LabError(f'{id}: the data or the approved rules changed since it was configured: configure it again')
-                if self._begin(id):
-                    e.update(status='running', why=None, stocks={}); self._store(e)
-                    self._running[id] = self._pool.submit(self._work, e, ready)
-            job = self._running.get(id)
-        if job is not None:
-            try: job.result(wait)
-            except TimeoutError: pass
-        else:                                                                  # another program lays it
-            while self._get(id)['status'] == 'running' and (end is None or time.monotonic() < end): time.sleep(0.2)
-        return self.results(id)
+        while True:
+            with self._lock:
+                if id not in self._running and self._get(id)['status'] != 'done': self._start(id)
+                e, job = self._get(id), self._running.get(id)
+            if job is not None:
+                try: job.result(None if end is None else max(end - time.monotonic(), 0))
+                except TimeoutError: pass
+            if job is not None or e['status'] == 'done' or end is not None and time.monotonic() >= end: return self.results(id)
+            time.sleep(0.2)                                                    # another program lays it; if it ends before that is done, it is laid here
+
+    def _start(self, id: str) -> None:
+        """Nothing happens where another program lays it."""
+        ready = self._ready.get(id) or self._prepare(_config(self._get(id)['config']))
+        if ready['id'] != id: raise LabError(f'{id}: the data or the approved rules changed since it was configured: configure it again')
+        held = self._hold(id, 0 if self._get(id)['status'] == 'running' else 0.5)                 # who only looks holds it for a moment as well
+        if held is None: return
+        try:
+            e = self._get(id)                                                  # it may have been finished before it was held
+            if e['status'] == 'done': held.__exit__(None, None, None); return
+            e.update(status='running', why=None, stocks={}); self._store(e)
+            self._running[id] = self._pool.submit(self._work, e, ready, held)
+        except BaseException:
+            held.__exit__(None, None, None); self._experiments.pop(id, None) if self.folder else None
+            raise
 
     def results(self, id: str) -> dict:
         with self._lock:
@@ -216,7 +228,7 @@ class Lab:
 
     def pictures(self, id: str, folder: str) -> list[str]:
         """Every program of an experiment that was run by this object."""
-        if id not in self._made: raise LabError(f'{id}: its layouts are not kept any more: run it again')
+        if id not in self._made: raise LabError(f'{id}: it was laid earlier or by another program: its layouts are not kept')
         os.makedirs(folder, exist_ok=True)
         out = []
         for stock, r in self._made[id].items():
@@ -229,38 +241,33 @@ class Lab:
     def propose(self, kind: str, text: str, by: str = 'copilot') -> dict:
         """Something for a person to decide. It changes nothing."""
         if kind not in KINDS or not text.strip(): raise LabError(f'a proposal has a text and one of these kinds: {KINDS}')
-        p = {'kind': kind, 'text': text.strip(), 'by': by}
-        with self._lock:
-            if not self.folder: self._proposals.append(p); return self.proposals()[-1]
-            number = len(self.proposals()) + 1
-            while not _new(os.path.join(self.folder, f'P{number:04}.json'), p): number += 1           # another program was faster
-            return self._proposal(number)
+        with self._alone():
+            ps = self.proposals()
+            ps.append({'number': len(ps) + 1, 'kind': kind, 'text': text.strip(), 'by': by, 'status': 'waits for a person', 'decided_by': None})
+            self._keep(ps)
+            return ps[-1]
 
     def proposals(self) -> list[dict]:
-        with self._lock:
-            if not self.folder: return [{'number': k, 'status': 'waits for a person', 'decided_by': None, **p} for k, p in enumerate(self._proposals, 1)]
-            return [self._proposal(int(n[1:5])) for n in sorted(os.listdir(self.folder)) if re.fullmatch(r'P\d{4}\.json', n)]
-
-    def _proposal(self, number: int) -> dict:
-        """The proposal and the decision are a file each and neither is written twice, so no program can undo what another one wrote."""
-        path = os.path.join(self.folder, f'P{number:04}')
-        with open(path + '.json', encoding='utf-8') as f: p = json.load(f)
+        if not self.folder: return _copy(self._proposals)
         try:
-            with open(path + '.decided.json', encoding='utf-8') as f: p |= json.load(f)
-        except FileNotFoundError: p |= {'status': 'waits for a person', 'decided_by': None}
-        return {'number': number, **p}
+            with open(os.path.join(self.folder, 'proposals.json'), encoding='utf-8') as f: return json.load(f)
+        except FileNotFoundError: return []
+
+    def _keep(self, proposals: list[dict]) -> None:
+        if self.folder: _write(os.path.join(self.folder, 'proposals.json'), proposals)
+        else: self._proposals = _copy(proposals)
 
     def decide(self, number: int, yes: bool, by: str) -> dict:
         """For the screen of a person: no tool of the copilot comes here. Approved, a preference is used from now on; a rule, a release or
         a correction of data is still carried out by a person."""
         if not by.strip(): raise LabError('who decides?')
-        with self._lock:
-            p = next((p for p in self.proposals() if p['number'] == number), None)
+        with self._alone():
+            ps = self.proposals()
+            p = next((p for p in ps if p['number'] == number), None)
             if p is None: raise LabError(f'no proposal {number}')
-            said = {'status': 'approved' if yes else 'refused', 'decided_by': by.strip()}
-            if p['decided_by'] or self.folder and not _new(os.path.join(self.folder, f'P{number:04}.decided.json'), said): raise LabError(f'proposal {number} was decided already')
-            if not self.folder: self._proposals[number - 1] |= said
-            return p | said
+            if p['decided_by']: raise LabError(f'proposal {number} was decided already, by {p["decided_by"]}')
+            p.update(status='approved' if yes else 'refused', decided_by=by.strip()); self._keep(ps)
+            return p
 
     def preferences(self) -> list[str]:
         return [p['text'] for p in self.proposals() if p['kind'] == 'preference' and p['status'] == 'approved']
@@ -315,11 +322,12 @@ class Lab:
         for model, units, day in c.later:
             for k, j in self._jobs([(p, n) for p, n in self._count(model, None) if str(p.stock) in chosen], sheets, profile).items():
                 later[str(k)] += [Later(day, model, n.shape, n.count * units, n.shape.name in a.fillers.get(model, ())) for n in j.needs]
+        links = self._links(c.model)
         pieces = [[s, sorted([n.shape.name, n.count, n.shape.polygon.wkb_hex] for n in o.each)] for s, o in sorted(orders.items())]
-        not_laid = {'stocks': sorted(set(there) - set(chosen)), 'parts': sorted(a.parts.get(c.model, Accepted()).leave), 'assemblies': sorted({r.group for k in self._links(c.model).links for r in k.rows if r.group} - set(c.assemblies)) if c.assemblies else []}
+        not_laid = {'stocks': sorted(set(there) - set(chosen)), 'parts': sorted(a.parts.get(c.model, Accepted()).leave), 'assemblies': sorted({r.group for r in (*(r for k in links.links for r in k.rows), *links.without_part) if r.group} - set(c.assemblies)) if c.assemblies else []}
         search = Search(c.seed, float(c.seconds), a.least_margin)
         text = json.dumps([_plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, asdict(strategy), [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
-                           [[s, x.day, x.model, x.shape.name, x.count, x.filler, x.shape.polygon.wkb_hex] for s, xs in sorted(later.items()) for x in xs]], sort_keys=True)
+                           [[s, x.day, x.model, x.shape.name, x.count, x.filler, x.shape.polygon.wkb_hex] for s, xs in sorted(later.items()) for x in xs], not_laid], sort_keys=True)
         return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'pieces': hashlib.sha256(json.dumps(pieces).encode()).hexdigest()[:12], 'not_laid': not_laid, 'orders': orders, 'later': later, 'strategy': strategy, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
 
     def _sheet(self, stock: str, size: str | None) -> Sheet:
@@ -330,53 +338,54 @@ class Lab:
             if _size(s) == size: return s
         raise LabError(f'{stock}: {size!r} is not approved; there is {[_size(s) for s in sizes]}')
 
-    def _work(self, e: dict, ready: dict) -> None:
+    def _work(self, e: dict, ready: dict, held) -> None:
         made: dict[str, Result] = {}
-        over = threading.Event()
-        if self.folder: threading.Thread(target=self._beat, args=(e['id'], over), daemon=True).start()
+        with held:                                                             # let go of whatever happens, after the last word is stored
+            try:
+                for stock, order in ready['orders'].items():
+                    r, left = produce(order, ready['strategy'], ready['engines'], ready['later'][stock], ready['model'], ready['search'])
+                    made[stock] = r
+                    with self._lock: e['stocks'][stock] = _row(r, sum(x.count for x in left)); self._store(e)
+                with self._lock: e['totals'] = _totals(e, list(made.values())); e['status'] = 'done'; self._store(e)
+            except Exception as x:                                             # it must not stay "running"
+                with self._lock:
+                    e.update(status='failed', why=no_paths(str(x) if isinstance(x, (EngineError, ValueError)) else f'{type(x).__name__}: {x}'))
+                    with contextlib.suppress(OSError): self._store(e)
+            finally:
+                with self._lock: self._made[e['id']] = made; self._running.pop(e['id'], None)
+
+    # several programs may use one folder: a file that is held says who works, and the system lets go of it when that program ends
+
+    def _hold(self, name: str, patience: float) -> object | None:
+        return _hold(os.path.join(self.folder, name + '.lock'), patience) if self.folder else contextlib.nullcontext()
+
+    @contextlib.contextmanager
+    def _alone(self):
+        """No other program adds an experiment or a proposal meanwhile."""
+        with self._lock:
+            held = self._hold('lab', 10.0)
+            if held is None: raise LabError('another program keeps the folder of the experiments busy: try again')
+            with held: yield
+
+    def _read(self, id: str) -> dict | None:
+        name = id + '.json'
         try:
-            for stock, order in ready['orders'].items():
-                r, left = produce(order, ready['strategy'], ready['engines'], ready['later'][stock], ready['model'], ready['search'])
-                made[stock] = r
-                with self._lock: e['stocks'][stock] = _row(r, sum(x.count for x in left)); self._store(e)
-            with self._lock: e['totals'] = _totals(e, list(made.values())); e['status'] = 'done'
-        except Exception as x:                                                 # it must not stay "running"
-            with self._lock: e.update(status='failed', why=str(x) if isinstance(x, (EngineError, ValueError)) else f'{type(x).__name__}: {x}')
-        finally:
-            with self._lock: self._made[e['id']] = made; self._running.pop(e['id'], None); self._store(e)
-            over.set()
-            if self.folder:
-                with contextlib.suppress(OSError): os.remove(self._mark(e['id']))
-
-    # several programs may use one folder: who lays an experiment holds a file and touches it as long as it lives
-
-    def _mark(self, id: str) -> str: return os.path.join(self.folder, id + '.running')
-
-    def _laid_by_another(self, id: str) -> bool:
-        try: return time.time() - os.path.getmtime(self._mark(id)) < DEAD
-        except OSError: return False
-
-    def _begin(self, id: str) -> bool:
-        if not self.folder: return True
-        if not self._laid_by_another(id):
-            with contextlib.suppress(OSError): os.remove(self._mark(id))
-        return _new(self._mark(id), {})
-
-    def _beat(self, id: str, over: threading.Event) -> None:
-        while not over.wait(DEAD / 6):
-            with contextlib.suppress(OSError): os.utime(self._mark(id))
+            with open(os.path.join(self.folder, name), encoding='utf-8') as f: e = json.load(f)
+            if e['id'] != id or not isinstance(e['stocks'], dict) or 'pieces_hash' not in e: raise ValueError('not an experiment')
+            return e
+        except (OSError, ValueError, KeyError, TypeError): self.damaged.append(name); return None
 
     def _refresh(self) -> None:
         """What other programs stored. What this one lays, and what is done, does not change any more."""
         self.damaged: list[str] = []
         for name in sorted(os.listdir(self.folder)) if self.folder else ():
-            if re.fullmatch(r'E[0-9a-f]{10}\.json', name) and name[:-5] not in self._running and self._experiments.get(name[:-5], {}).get('status') != 'done':
-                try:
-                    with open(os.path.join(self.folder, name), encoding='utf-8') as f: e = json.load(f)
-                    if e['id'] + '.json' != name or not isinstance(e['stocks'], dict) or 'pieces_hash' not in e: raise ValueError('not an experiment')
-                except (OSError, ValueError, KeyError, TypeError): self.damaged.append(name); continue
-                if e['status'] == 'running' and not self._laid_by_another(e['id']): e.update(status='failed', why='the program ended while it was running')
-                self._experiments[e['id']] = e
+            id = name[:-5]
+            if not re.fullmatch(r'E[0-9a-f]{10}\.json', name) or id in self._running or self._experiments.get(id, {}).get('status') == 'done': continue
+            e = self._read(id)
+            if e and e['status'] == 'running' and (held := self._hold(id, 0)):
+                with held: e = self._read(id)                                  # nobody lays it: it was finished just now, or its program is gone
+                if e and e['status'] == 'running': e.update(status='failed', why=GONE)
+            if e: self._experiments[id] = e
 
     def _get(self, id: str) -> dict:
         with self._lock:
@@ -400,16 +409,35 @@ class Lab:
 
 
 def _write(path: str, data) -> None:
-    with open(path + '.new', 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
-    os.replace(path + '.new', path)
-
-
-def _new(path: str, data) -> bool:
-    """False: the file is there already, and stays as it is."""
+    new = f'{path}.{os.getpid()}.{threading.get_ident()}.new'
     try:
-        with open(path, 'x', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
-    except FileExistsError: return False
-    return True
+        with open(new, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
+        for last in (False,) * 9 + (True,):
+            try: os.replace(new, path); return
+            except PermissionError:                                            # Windows, while another program reads it
+                if last: raise
+                time.sleep(0.05)
+    except BaseException:
+        with contextlib.suppress(OSError): os.remove(new)
+        raise
+
+
+def _hold(path: str, patience: float):
+    """The open file, held until it is closed or the program ends; None if another one holds it so long."""
+    f, end = open(path, 'a+b'), time.monotonic() + patience
+    while True:
+        try:
+            if fcntl: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else: f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            return f
+        except OSError:
+            if time.monotonic() >= end: f.close(); return None
+            time.sleep(0.02)
+
+
+def no_paths(text: str) -> str:
+    """An error without the folders of this computer: it may be sent to the provider of the model."""
+    return re.sub(r'(?:^|(?<=[\s\'"(]))(?:[A-Za-z]:)?[\\/](?! )(?:[^\\/:\'"]+[\\/])+', '', text)
 
 
 def _stocked(p: Drawn, text: str) -> Drawn:

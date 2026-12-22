@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from ..demand import TableError
 from ..place import EngineError
-from .lab import GOALS, KINDS, Config, Lab, LabError
+from .lab import GOALS, KINDS, Config, Lab, LabError, no_paths
 
 MOST = 40_000                            # characters of one result
 LATEST = 25                              # experiments in one list
@@ -81,7 +81,7 @@ def use(lab: Lab, name: str, given: object, tools: tuple[Tool, ...] = TOOLS) -> 
     if tool is None: return _error(f'there is no tool {name!r}'), True
     if wrong := _wrong(given, tool.schema): return _error(f'{name}: {wrong}'), True
     try: out = json.dumps(tool.call(lab, given), ensure_ascii=False)
-    except (LabError, TableError, EngineError) as e: return _error(str(e)), True
+    except (LabError, TableError, EngineError) as e: return _error(no_paths(str(e))), True
     except Exception as e: return _error(f'{name} does not work now: {type(e).__name__}. A person has to look at the data or the program'), True       # with no path or content of a file
     if len(out) > MOST: return _error(f'the answer has {len(out)} characters, more than {MOST}: ask for less, such as one model'), True
     return out, False

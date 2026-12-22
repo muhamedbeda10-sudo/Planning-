@@ -11,6 +11,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Protocol
@@ -111,12 +112,14 @@ class Copilot:
     def ask(self, text: str) -> Answer:
         if not text.strip(): raise ValueError('no question')
         start, first, used = len(self.history), None, []                       # first: an answer whose numbers are asked about
+
+        def stands() -> Answer: del self.history[mark:]; return first          # without the question about it and what came after
         self.history.append(('user', text.strip()))
         for _ in range(self.budget.calls):
-            if self.spent >= self.budget.usd: return first or Answer('', 'budget', f'the conversation has cost ${self.spent:.2f} of ${self.budget.usd:.2f}', used=tuple(used))
+            if self.spent >= self.budget.usd: return stands() if first else Answer('', 'budget', f'the conversation has cost ${self.spent:.2f} of ${self.budget.usd:.2f}', used=tuple(used))
             try: r = self.model.reply(RULES, TOOLS, self.history)
             except Unavailable as e:
-                if first: self.history.pop(); return first                     # the answer stands, without the question about it
+                if first: return stands()
                 if len(self.history) == start + 1: self.history.pop()          # nothing was answered: the question can be asked again
                 return Answer('', 'unavailable', str(e), used=tuple(used))
             self._note(r.usage)
@@ -125,16 +128,16 @@ class Copilot:
                 used += [c.name for c in r.calls]
                 continue
             if r.stop != 'end':
-                if first: self.history.pop(); return first
+                if first: return stands()
                 del self.history[start:]                                       # sent again, it would stop the next question as well; the experiments are in the lab
                 return Answer('', r.stop if r.stop != 'calls' else 'broken', {'length': 'the answer was cut off', 'refused': 'the model declined'}.get(r.stop, 'the answer cannot be used'), used=tuple(used))
             self.history.append(('model', r.raw))
             wrong = unsourced(r.text, self.history)
             if not wrong or first: return Answer(r.text, unsourced=tuple(wrong), used=tuple(used))
-            first = Answer(r.text, unsourced=tuple(wrong), used=tuple(used))
+            first, mark = Answer(r.text, unsourced=tuple(wrong), used=tuple(used)), len(self.history)
             if self.spent >= self.budget.usd: return first
             self.history.append(('check', CHECK.format(', '.join(wrong))))
-        return first or Answer('', 'budget', f'{self.budget.calls} calls were not enough for this question', used=tuple(used))
+        return stands() if first else Answer('', 'budget', f'{self.budget.calls} calls were not enough for this question', used=tuple(used))
 
     def _use(self, c: Call) -> tuple[str, bool]:
         given = c.input if isinstance(c.input, dict) else {}
@@ -158,6 +161,7 @@ _NUMBER = re.compile(r'(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?![\w]|[.,]\d)')
 def _numbers(text: str) -> list[str]:
     """The numbers of a text. A name such as 12007E17M15 or E1a2b is none; 4mm and 2440x1220 are."""
     text = re.sub(r'(?m)^\s*\d+[.)]\s', ' ', text.translate(_DIGITS))
+    text = re.sub(r'(?<![\u0600-\u06ff])(مم|سم|كم|م|متر)[23](?!\d)', r'\1', text)          # square metres
     text = re.sub(r'(?<=[\u0600-\u06ff])(?=\d)|(?<=\d)(?=[\u0600-\u06ff])', ' ', text)                # an Arabic word is often written onto its number
     text = re.sub(r'(?<=\d)(?=(?:mm|cm|m|m2|m²|kg|s|x|×|%)(?![A-Za-z]))|(?<=[x×])(?=\d)', ' ', text)
     return [n.replace(',', '') for n in _NUMBER.findall(text)]
@@ -178,8 +182,10 @@ def unsourced(text: str, history: Sequence[tuple[str, object]]) -> list[str]:
         if kind == 'user': known |= set(_values(what))
         elif kind == 'results':
             for c, out, wrong in what:
-                if not wrong and c.name not in ECHO: known |= set(_values(json.loads(out)))
-                if isinstance(c.input, dict): known |= {float(v) for v in c.input.values() if isinstance(v, (int, float)) and not isinstance(v, bool)}         # units, kit, seconds of a trial
+                said = Counter(_values(json.loads(out)))
+                if wrong or c.name in ECHO: said -= Counter(_values(c.input))                                # what it adds to the words it repeats
+                elif c.name == 'configure_experiment': said.update(_values([c.input[k] for k in ('units', 'kit', 'seconds', 'later')])[:-1])         # the settings of a trial that is stored
+                known |= set(said)
     out = []
     for n in _numbers(text):
         digits = len(n.partition('.')[2])

@@ -55,7 +55,7 @@ The budget is checked before a call, so one answer can go past it.
 
 ## Tests and results
 
-`tests/test_a_copilot.py`, 39 tests; 4 need the package `anthropic` and run its real client against a transport that answers inside the test.
+`tests/test_a_copilot.py`, 44 tests; 4 need the package `anthropic` and run its real client against a transport that answers inside the test.
 
 | Criterion | Result |
 |---|---|
