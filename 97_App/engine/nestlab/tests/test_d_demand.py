@@ -235,7 +235,7 @@ class Orders(unittest.TestCase):
         with self.assertRaisesRegex(OpenError, 'which assembly'): of({'TN': 2}, given={'c': 4})
         with self.assertRaisesRegex(OpenError, 'no parts to cut for .*CB'): of({'CB': 2}, leave={'c'})
         with self.assertRaisesRegex(ValueError, 'no such assembly'): of({'TN': 2}, given={'c': 4}, groups={'c': 'tn'})
-        self.assertEqual(of({'CF': 5}, leave={'c'}, groups={'b': 'CF'}), {'a': 10})                      # its row says TN
+        with self.assertRaisesRegex(ValueError, 'tells the assembly already'): of({'CF': 5}, leave={'c'}, groups={'b': 'CF'})
         for bad in ({}, {'CF': 0}, {'CF': True}):
             with self.assertRaises(ValueError): of(bad, leave={'c'})
 
@@ -357,6 +357,8 @@ class Revisions(unittest.TestCase):
     def test_closest_size_of_one_name(self):
         a = [row('1', 100, 40), row('2', 200, 40)]; b = [row('3', 210, 40), row('4', 104, 40)]
         a, b = ([but(x, name='Rib') for x in s] for s in (a, b))
+        near = compare([but(row('1', 100, 40, 2), name='Rib')], [but(row('2', 500, 40, 2), name='Rib'), but(row('3', 101.5, 40, 3), name='Rib')])
+        self.assertEqual(near.pairs[0].b.id, '3')
         self.assertEqual({(p.a.id, p.b.id) for p in compare(a, b).pairs}, {('1', '4'), ('2', '3')})
 
     def test_rows_without_a_size(self):

@@ -24,7 +24,7 @@ def count(links: Links, units: int | Mapping[str, int], accept: Set[str] = froze
 
     units: complete units, or how many of each assembly of the plan ({'CF': 12, 'TN': 7}); an assembly that is not named is not
     made. By the name of a part: accept = what is open about its link is right; given = its count for a unit, set by a person
-    (a doubtful thickness has to be accepted as well); groups = its assembly, where no row tells it (it changes nothing a row tells); leave = it is not made for
+    (a doubtful thickness has to be accepted as well); groups = its assembly, where no row tells it; leave = it is not made for
     this order. A row to cut that no drawing shows stops the order as well: it is left out by its id."""
     given, groups, by_group = dict(given or {}), dict(groups or {}), isinstance(units, Mapping)
     if by_group and not units: raise ValueError('units: no assembly is named')
@@ -36,6 +36,8 @@ def count(links: Links, units: int | Mapping[str, int], accept: Set[str] = froze
     if unknown: raise ValueError(f'no such part: {unknown}')
     twice = sorted(set(leave) & (set(given) | set(accept)))
     if twice: raise ValueError(f'both left out and counted: {twice}')
+    told = sorted(set(groups) & {p.name for k in links.links if all(r.group for r in k.rows) for p in k.parts})
+    if told: raise ValueError(f'the table tells the assembly already: {told}')
     known = {r.group for r in rows} | (set(units) if by_group else set())
     if set(groups.values()) - known: raise ValueError(f'no such assembly: {sorted(set(groups.values()) - known)}')
     empty = sorted(set(units) - {r.group for r in rows} - set(groups.values())) if by_group else []
@@ -56,11 +58,11 @@ def count(links: Links, units: int | Mapping[str, int], accept: Set[str] = froze
         else: add(p, [(n, None if None in of else min(of))])
 
     for k in links.links:
-        told, of = {r.stock.material for r in k.rows}, {r.group for r in k.rows}
+        made_of, of = {r.stock.material for r in k.rows}, {r.group for r in k.rows}
         if by_group and None not in of and not of & set(units): continue          # nothing of it is made: what is open does not matter
         for p, n in zip(k.parts, k.counts):
             if p.name in leave: continue
-            if p.stock and p.stock.material is None and len(told) == 1 and None not in told: p = replace(p, stock=Stock(p.stock.thickness, *told))        # the drawing leaves it open and every row says the same
+            if p.stock and p.stock.material is None and len(made_of) == 1 and None not in made_of: p = replace(p, stock=Stock(p.stock.thickness, *made_of))        # the drawing leaves it open and every row says the same
             if p.name in given and (not p.doubt or p.name in accept): one(p, given[p.name], of)
             elif p.name not in given and n is not None and (not k.open or p.name in accept):
                 if len(k.parts) == 1: add(p, [(r.count, r.group) for r in k.rows])

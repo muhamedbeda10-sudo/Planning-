@@ -54,13 +54,13 @@ def revisions(path: str) -> dict[str, list[str]]:
 
 def compare(a: Sequence[Row], b: Sequence[Row]) -> Changes:
     """Rows of the same assembly are paired, the surest first: everything the same; the same name and size; the same size; the
-    same name, with the fewest differences and then the closest size first. Whatever is left is only in one of them."""
+    same name, the closest size first and then the one with the fewest differences. Whatever is left is only in one of them."""
     left_a, left_b = [r for r in a if r.cut], [r for r in b if r.cut]
     pairs = []
     steps = (lambda x, y, w: not w and _drawing(x, y), lambda x, y, w: not w, lambda x, y, w: 'name' not in w and _sized(w),
              lambda x, y, w: _sized(w), lambda x, y, w: 'name' not in w)
     for fits in steps:
-        found = sorted(((len(_what(x, y)), _off(x, y), i, j) for i, x in enumerate(left_a) for j, y in enumerate(left_b) if x.group == y.group and fits(x, y, _what(x, y))))
+        found = sorted(((_off(x, y), len(_what(x, y)), i, j) for i, x in enumerate(left_a) for j, y in enumerate(left_b) if x.group == y.group and fits(x, y, _what(x, y))))
         used_a, used_b = set(), set()
         for *_, i, j in found:
             if i in used_a or j in used_b: continue
