@@ -1,5 +1,6 @@
 """Visual verification. G1 (`render`): the source drawing as an independent renderer draws it, next to the parsed
 entities coloured by type. G2 (`render_topology`): contours, open chains and every reported defect at its place.
+G3 (`render_parts`): each part filled with its holes white, marks in their own colour, findings listed beside it.
 Curves are sampled here for display only; the model itself keeps them exact."""
 from __future__ import annotations
 import math
@@ -7,10 +8,13 @@ import math
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.collections import LineCollection
+from matplotlib.collections import LineCollection, PathCollection
+from matplotlib.patches import Patch
+from matplotlib.path import Path
 
 from .curves import BadCurve, at, directed_segments_of
 from .model import Arc, Drawing, Line, Text
+from .parts import Recognition
 from .reader import open_source
 from .topology import Topology
 
@@ -105,6 +109,63 @@ def render_topology(topology: Topology, png: str) -> str:
                      f'widest join {topology.largest_snap:.2g} mm' + (f', {len(topology.not_read)} entities not read' if topology.not_read else ''),
                      fontsize=9, parse_math=False)
         fig.subplots_adjust(left=0.05, right=0.99, top=0.95, bottom=0.1)
+        fig.savefig(png, dpi=150)
+    finally:
+        plt.close(fig)
+    return png
+
+
+FILLS = {'certain': '#9ecae1', 'to be looked at': '#fdd49e', 'island': '#c994c7', 'too small': '#d9d9d9'}
+MARK_COLOR, FRAME_COLOR = '#d62728', '#7f7f7f'
+MAX_LISTED = 45                          # lines of the list beside the picture
+
+
+def _outline(loop) -> Path:
+    """One closed contour as a display path."""
+    pts = [p for e in loop.edges for path in _paths(e.segment) for p in (path[::-1] if e.backwards else path)]
+    return Path(pts + pts[:1], closed=True)
+
+
+def render_parts(recognition: Recognition, png: str) -> str:
+    r = recognition
+    fills = {name: [] for name in FILLS}
+    for p in r.parts:
+        fills['certain' if p.certain else 'to be looked at'].append(p)
+        todo = list(p.islands)
+        while todo: i = todo.pop(); fills['island'].append(i); todo += i.islands
+    fills['too small'] = list(r.small)
+    fig, (ax, side) = plt.subplots(1, 2, figsize=(16, 9), width_ratios=(4, 1))
+    try:
+        for z, (name, parts) in enumerate(fills.items(), 1):
+            if not parts: continue                                  # matplotlib cannot place an empty collection of paths
+            # with their holes as inner contours the holes stay white; an outline runs one way round, its holes the other
+            shapes = [Path.make_compound_path(_outline(p.outline), *(Path(_outline(h).vertices[::-1], closed=True) for h in p.holes)) for p in parts]
+            ax.add_collection(PathCollection(shapes, facecolors=FILLS[name], edgecolors='#08306b', linewidths=0.4, zorder=z))
+        ax.add_collection(LineCollection([p for l in r.frames for e in l.edges for p in _paths(e.segment)], colors=FRAME_COLOR, linestyles='dashed',
+                                         linewidths=0.8, zorder=8, label=f'frame {len(r.frames)}'))
+        ax.add_collection(LineCollection([p for m in r.marks for p in _paths(m.edge.segment)], colors=MARK_COLOR, linewidths=0.9, zorder=9,
+                                         label=f'not a contour {len(r.marks)}'))
+        texts = [e for e in r.topology.drawing.entities if isinstance(e, Text)]
+        ax.plot([t.insert[0] for t in texts], [t.insert[1] for t in texts], '+', color=MARK_COLOR, markersize=4, zorder=9, label=f'text {len(texts)}')
+        dashed = [f.point for f in r.findings if f.code == 'dashed']
+        ax.scatter([p[0] for p in dashed], [p[1] for p in dashed], s=30, facecolors='none', edgecolors=MARK_COLOR, linewidths=0.8, zorder=9,
+                   label=f'dashed linetype {len(dashed)}')
+        lines = [f'{len(r.parts)} outlines, {sum(len(p.holes) for p in r.parts)} holes', '']
+        for n, p in enumerate(r.parts):
+            x1, y1, x2, y2 = p.outline.bbox
+            if len(r.parts) <= MAX_LABELS: ax.annotate(str(n + 1), ((x1 + x2) / 2, (y1 + y2) / 2), fontsize=6, ha='center', zorder=10, clip_on=True)
+            if not p.certain: lines.append(f'{n + 1}: {", ".join(p.findings)}')
+        alone = [f.code for f in r.findings if f.part is None]
+        lines += [f'no part: {c} {alone.count(c)}' for c in sorted(set(alone))]
+        if len(lines) > MAX_LISTED: lines[MAX_LISTED:] = [f'... and {len(lines) - MAX_LISTED} more']
+        side.axis('off')
+        side.text(0, 1, '\n'.join(lines), fontsize=7, va='top', parse_math=False, wrap=True)
+        ax.autoscale(); ax.set_aspect('equal', adjustable='datalim'); ax.tick_params(labelsize=6)
+        shown = [Patch(facecolor=FILLS[name], edgecolor='#08306b', label=f'{name} {len(parts)}') for name, parts in fills.items() if parts]
+        ax.legend(handles=shown + ax.get_legend_handles_labels()[0], fontsize=7, loc='upper center', bbox_to_anchor=(0.5, -0.04), ncol=9, frameon=False)
+        ax.set_title(f'{r.topology.drawing.source}   {"certain" if r.certain else "to be looked at"}   numbers count drawn outlines, not a quantity',
+                     fontsize=9, parse_math=False)
+        fig.subplots_adjust(left=0.04, right=0.99, top=0.95, bottom=0.1, wspace=0.03)
         fig.savefig(png, dpi=150)
     finally:
         plt.close(fig)

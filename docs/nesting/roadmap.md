@@ -1,6 +1,6 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 and G2 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`); every other capability is a
+Status: order approved by Beda (D206). G1 to G3 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`); every other capability is a
 specification and waits for its own go-ahead.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
@@ -20,7 +20,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Geometry extraction and validation | G1, G2 done; G3-G8 specified below |
+| 1 | Geometry extraction and validation | G1, G2, G3 done; G4-G8 specified below |
 | 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |
@@ -57,7 +57,7 @@ Completed units, kits, programs, repeat counts, pull-ahead and due dates are pro
 
 | Capability | Exists | State | Evidence |
 |---|---|---|---|
-| Read DWG / DXF drawings into parts | G1, G2 only | entities are read exactly and connected into contours by `nestlab.geometry` (G1, G2); parts are G3. The code that built `tx_geometry.json` is not in the repository | READ |
+| Read DWG / DXF drawings into parts | G1 to G3 | entities are read exactly, connected into contours and recognised as parts with holes by `nestlab.geometry`; the planner does not use it. The code that built `tx_geometry.json` is not in the repository | READ |
 | Read a CypNest project | yes (`tools/nest_patterns`) | works; **incorrect**: joins open chains up to 5 mm silently | READ; 5 mm destroys the factory drawings (RUN) |
 | Geometry model | polygons + a separate circle list | **limited**: arcs are flattened with no stated error; no exact arcs; no linetype or layer kept | READ |
 | Outline preparation `make_part` | yes | **incorrect for gap 0**: `simplify(0.2)` removes material. A circle of radius 100 drawn with 720 points keeps 64 points and the real part sticks out of the nest outline by 0.137 mm (0.158 mm at radius 500). Two such parts placed touching overlap in reality. Holes are not simplified | RUN |
@@ -312,5 +312,7 @@ G1 reader + geometry model
 |---|---|---|
 | G1 Drawing reader and canonical geometry model | done, waiting for Beda's visual acceptance | `g1_geometry_extraction.md` |
 | G2 Topology: loops, tolerance and repair report | done, waiting for Beda's visual acceptance | `g2_topology.md` |
+| G3 Part recognition: outlines, holes, islands, marks | done, waiting for Beda's visual acceptance | `g3_part_recognition.md` |
 
-G5 stays minimal (static pictures written by `nestlab.geometry.render`) until G3 exists.
+The snap tolerance of G2 (0.01 mm) is approved (D208). G5 stays minimal (static pictures written by
+`nestlab.geometry.render`) until its own go-ahead.

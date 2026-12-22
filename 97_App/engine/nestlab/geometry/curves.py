@@ -7,6 +7,7 @@ are ellipses and splines replaced by chords (`pieces`), short enough to stay wit
 from __future__ import annotations
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -150,6 +151,42 @@ def pieces(s: Segment, tol: float) -> tuple[Line | Arc, ...]:
             todo += [(mid, hi, depth + 1), (lo, mid, depth + 1)]
         elif p != q: pts.append(q)
     return tuple(Line(p, q, s.meta) for p, q in zip(pts, pts[1:]))
+
+
+def polyline(s: Segment, tol: float) -> list[Point]:
+    """Points along the segment, from its start to its end, whose chords stay within about a tenth of tol of it."""
+    if isinstance(s, Line): return [s.start, s.end]
+    if isinstance(s, (Arc, Circle)):
+        turn = math.radians(s.sweep) if isinstance(s, Arc) else math.tau
+        step = 2 * math.acos(max(0.0, 1 - tol / 10 / s.radius)) if s.radius > 0 else math.tau
+        n = max(math.ceil(turn / min(step, math.pi / 4)), 1)
+        curve = along(s)
+        return [curve(i / n) for i in range(n + 1)]
+    ps = pieces(s, tol)
+    return [ps[0].start] + [p.end for p in ps]
+
+
+def stretch(s: Segment, u0: float, u1: float) -> Segment:
+    """The part of the segment from u0 to u1, exact. A spline cannot be cut."""
+    if (u0, u1) == (0.0, 1.0): return s
+    if isinstance(s, Line): return Line(at(s, u0), at(s, u1), s.meta)
+    if isinstance(s, Circle): return Arc(s.center, s.radius, 360.0 * u0, 360.0 * u1, s.meta)
+    if isinstance(s, Arc): return Arc(s.center, s.radius, s.start_angle + s.sweep * u0, s.start_angle + s.sweep * u1, s.meta)
+    if isinstance(s, Ellipse): return replace(s, start_param=s.start_param + s.span * u0, end_param=s.start_param + s.span * u1)
+    raise TypeError('a spline cannot be cut')
+
+
+def place(s: Segment, p: Point) -> float:
+    """u of a point p that lies on the segment (not for splines)."""
+    if isinstance(s, (Line, Arc)): return param(s, p)
+    if isinstance(s, Circle): return param(Arc(s.center, s.radius, 0.0, 360.0), p)
+    if isinstance(s, Ellipse):
+        dx, dy = p[0] - s.center[0], p[1] - s.center[1]
+        (ax, ay), (bx, by) = s.major, s.minor
+        t = (math.atan2((dx * bx + dy * by) / (bx * bx + by * by), (dx * ax + dy * ay) / (ax * ax + ay * ay)) - s.start_param) % math.tau
+        if t <= s.span: return t / s.span
+        return 1.0 if t - s.span < math.tau - t else 0.0
+    raise TypeError('a spline cannot be cut')
 
 
 def param(s: Line | Arc, p: Point) -> float:

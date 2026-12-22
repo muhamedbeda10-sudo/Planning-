@@ -144,7 +144,7 @@ class _Connect:
         chains = [self.chain(c) for c in chains]
         networks = [Network(tuple(self.edges[r] for r in sorted(n, key=self.keys.__getitem__)), self.total(n)) for n in networks]
         self.report_overlaps()
-        by_edges = lambda item: [_key(e.segment) for e in item.edges]
+        by_edges = lambda item: [sort_key(e.segment) for e in item.edges]
         return Topology(self.drawing, self.tol,
                         tuple(sorted(loops, key=lambda l: (-l.area, by_edges(l)))), tuple(sorted(chains, key=by_edges)),
                         tuple(sorted(networks, key=by_edges)),
@@ -170,7 +170,7 @@ class _Connect:
             for segment, backwards in directed_segments_of(e):
                 refs.append(len(self.edges))
                 self.edges.append(Edge(segment, backwards, i))
-                self.keys.append((_key(segment), e.meta.handle))
+                self.keys.append((sort_key(segment), e.meta.handle))
                 self.lengths.append(self.length(segment))
             if any(math.isnan(self.lengths[r]) for r in refs):
                 self.aside.update(refs)
@@ -196,14 +196,14 @@ class _Connect:
             if r in self.aside: continue
             for p in pieces(e.segment, self.tol):
                 self.pieces.append(p); self.piece_of.append(r)
-        self.tree = shapely.STRtree(_boxes(self.pieces, self.tol))
+        self.tree = shapely.STRtree(boxes(self.pieces, self.tol))
 
     def compare(self):
         """Pairs of edges that are the same curve (twins), or that share a stretch (lines, arcs and circles only)."""
         self.twins: dict[int, set[int]] = defaultdict(set)
         self.shared: dict[tuple[int, int], tuple[float, Point]] = {}
         compared = set()
-        for a, b in _pairs(self.tree):
+        for a, b in pairs(self.tree):
             ra, rb = sorted((self.piece_of[a], self.piece_of[b]), key=self.keys.__getitem__)
             if ra == rb or (ra, rb) in compared: continue
             compared.add((ra, rb))
@@ -237,7 +237,7 @@ class _Connect:
         """Join the ends of the open units and walk through them: paths of loops, paths of chains, refs of networks."""
         tips = [p for u in units for p in (self.edges[u[0]].start, self.edges[u[-1]].end)]     # 2k, 2k + 1 = unit k
         tip_ref = [r for u in units for r in (u[0], u[-1])]
-        nodes = _clusters(tips, self.tol)
+        nodes = clusters(tips, self.tol)
         node_at = {m: members for members in nodes for m in members}
         for members in nodes:
             points, refs = [tips[m] for m in members], [tip_ref[m] for m in members]
@@ -300,7 +300,7 @@ class _Connect:
         n = min(range(len(path)), key=lambda i: self.keys[path[i][0]])
         path = path[n:] + path[:n]
         if self.edges[path[0][0]].backwards != path[0][1]: path = _turned(path)        # a fixed direction first, so that
-        area = _area(self.path_edges(path))                                            # a zero area also gives one answer
+        area = signed_area(self.path_edges(path))                                            # a zero area also gives one answer
         if area < 0: path, area = _turned(path), -area
         return Loop(tuple(self.path_edges(path)), area, self.total(r for r, _ in path), not self.crosses_itself(path, closed=True))
 
@@ -321,7 +321,7 @@ class _Connect:
             d = abs(along(i, p) - along(j, p))
             return min(d, position - d) if closed else d
         found: list[Point] = []
-        for i, j in _pairs(shapely.STRtree(_boxes([p for p, _, _ in run], self.tol))):
+        for i, j in pairs(shapely.STRtree(boxes([p for p, _, _ in run], self.tol))):
             a, b = run[i][0], run[j][0]
             joints = [1.0] * (j - i == 1) + [0.0] * (closed and i == 0 and j == len(run) - 1)      # ends of a where b continues
             for p in crossings(a, b, self.tol):
@@ -341,7 +341,7 @@ class _Connect:
 
 
 # ---------------------------------------------------------------------- helpers
-def _key(s: Segment) -> tuple:
+def sort_key(s: Segment) -> tuple:
     """Sort key made of the numbers of a segment only, never of its place in the file."""
     return (bbox(s), s.kind, tuple(repr(getattr(s, f.name)) for f in fields(s) if f.name != 'meta'))
 
@@ -351,7 +351,7 @@ def _turned(path):
     return [(r, not turned) for r, turned in path[:1] + path[:0:-1]]
 
 
-def _area(edges: list[Edge]) -> float:
+def signed_area(edges: list[Edge]) -> float:
     """Signed area. Coordinates are taken from the contour's own corner: far from the origin digits would be lost."""
     origin = union_bbox(bbox(e.segment) for e in edges)[:2]
     parts = [-swept_area(e.segment, origin) if e.backwards else swept_area(e.segment, origin) for e in edges]
@@ -359,21 +359,21 @@ def _area(edges: list[Edge]) -> float:
     return math.fsum(parts)
 
 
-def _boxes(curves, tol: float):
+def boxes(curves, tol: float):
     if not curves: return []
     x1, y1, x2, y2 = zip(*(bbox(c) for c in curves))
     grow = tol / 2
     return shapely.box([v - grow for v in x1], [v - grow for v in y1], [v + grow for v in x2], [v + grow for v in y2])
 
 
-def _pairs(tree: shapely.STRtree):
+def pairs(tree: shapely.STRtree):
     """Positions (i < j) whose boxes touch, in order."""
     if len(tree.geometries) < 2: return []
     left, right = tree.query(tree.geometries)
     return sorted((int(i), int(j)) for i, j in zip(left, right) if i < j)
 
 
-def _clusters(points: list[Point], tol: float) -> list[list[int]]:
+def clusters(points: list[Point], tol: float) -> list[list[int]]:
     """Points within tol of each other, directly or through others, as lists of positions."""
     parent = list(range(len(points)))
 
