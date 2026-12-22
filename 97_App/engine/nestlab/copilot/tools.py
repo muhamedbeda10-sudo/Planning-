@@ -6,9 +6,12 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ..demand import TableError
+from ..place import EngineError
 from .lab import GOALS, KINDS, Config, Lab, LabError
 
 MOST = 40_000                            # characters of one result
+LATEST = 25                              # experiments in one list
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,11 @@ def _validate(lab: Lab, d: dict) -> dict:
     return {'ok': not wrong, 'problems': wrong}
 
 
+def _latest(lab: Lab, model: str | None) -> dict:
+    es = lab.experiments(model)
+    return {'experiments': es[:LATEST], 'older_ones_not_shown': max(len(es) - LATEST, 0)}
+
+
 TOOLS = (
     Tool('list_models', 'The models of the part table.', _object(), lambda lab, d: lab.models()),
     Tool('get_model_parts', 'The parts of a model with their stock, count for a unit and size, and which of them wait for a decision of a person. Nothing is laid while a part waits.', _object(model=TEXT), lambda lab, d: lab.parts(d['model'])),
@@ -57,10 +65,10 @@ TOOLS = (
     Tool('configure_experiment', 'Checks a configuration and stores it as an experiment. The same configuration gives the same id. Nothing is laid yet.', CONFIG, lambda lab, d: lab.configure(_config(d), by='copilot')),
     Tool('run_nesting', 'Lays an experiment and waits up to wait_seconds (at most 120). If it is still running, ask get_nesting_results later.', _object(id=ID, wait_seconds={'type': 'number'}), lambda lab, d: lab.run(d['id'], max(0.0, min(float(d['wait_seconds']), 120.0)))),
     Tool('get_nesting_results', 'State, progress and numbers of an experiment, in all and for each stock. cut_length is in metres.', _object(id=ID), lambda lab, d: lab.results(d['id'])),
-    Tool('list_experiments', 'Earlier experiments, the newest first. model null = all.', _object(model=_maybe(TEXT)), lambda lab, d: lab.experiments(d['model'])),
+    Tool('list_experiments', f'The {LATEST} newest experiments. model null = all.', _object(model=_maybe(TEXT)), lambda lab, d: _latest(lab, d['model'])),
     Tool('compare_experiments', 'Totals side by side, the difference of each to the first one, and the best of each number. With operator, also the programs of the operator.', _object(ids=IDS, operator={'type': 'boolean'}), lambda lab, d: lab.compare(d['ids'], d['operator'])),
     Tool('analyze_material_utilization', 'Where the waste of an experiment is: by stock, with the worst filled programs.', _object(id=ID), lambda lab, d: lab.utilisation(d['id'])),
-    Tool('check_unit_completeness', 'How many units are complete and which parts keep the others back.', _object(id=ID), lambda lab, d: lab.completeness(d['id'])),
+    Tool('check_unit_completeness', 'How many units are complete, which parts keep the others back, and what was not laid at all.', _object(id=ID), lambda lab, d: lab.completeness(d['id'])),
     Tool('get_validation_report', 'What the validator says of an experiment: violations, margins used, engines.', _object(id=ID), lambda lab, d: lab.validation(d['id'])),
     Tool('recommend_solution', 'Ranks experiments by goals, the most important goal first, and names what each one loses.', _object(ids=IDS, goals={'type': 'array', 'items': {'type': 'string', 'enum': list(GOALS)}}), lambda lab, d: lab.recommend(d['ids'], d['goals'])),
     Tool('propose_to_a_person', 'Writes down something only a person may decide: a preference to remember, a change of a rule, a release, a correction of data. It changes nothing by itself.', _object(kind={'type': 'string', 'enum': list(KINDS)}, text=TEXT), lambda lab, d: lab.propose(d['kind'], d['text'])),
@@ -73,7 +81,8 @@ def use(lab: Lab, name: str, given: object, tools: tuple[Tool, ...] = TOOLS) -> 
     if tool is None: return _error(f'there is no tool {name!r}'), True
     if wrong := _wrong(given, tool.schema): return _error(f'{name}: {wrong}'), True
     try: out = json.dumps(tool.call(lab, given), ensure_ascii=False)
-    except LabError as e: return _error(str(e)), True
+    except (LabError, TableError, EngineError) as e: return _error(str(e)), True
+    except Exception as e: return _error(f'{name} does not work now: {type(e).__name__}. A person has to look at the data or the program'), True       # with no path or content of a file
     if len(out) > MOST: return _error(f'the answer has {len(out)} characters, more than {MOST}: ask for less, such as one model'), True
     return out, False
 

@@ -8,6 +8,7 @@ anything here the other one cannot, and no rule is decided anywhere else.
 An experiment is a trial: nothing of it goes to the plan, to the machines or into a rule. What is approved comes from a person
 (`Approved`, `decide`); experiments only choose among it. The same settings on the same data are the same experiment."""
 from __future__ import annotations
+import contextlib
 import hashlib
 import json
 import os
@@ -18,13 +19,15 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, fields, replace
 
-from ..demand import Links, OpenError, count, jobs
+from ..demand import Drawn, Links, OpenError, count, jobs
+from ..geometry import Stock
 from ..place import EngineError, Rectangles
 from ..place.job import Engine
 from ..produce import PRESETS, Later, Order, Result, Search, Strategy, complete_units, limiting, produce
 from ..rules import Profile, Shape, Sheet, render_layout
 
 GOALS = {'complete': -1, 'sheets': 1, 'programs': 1, 'utilisation': -1, 'cut_length': 1, 'pierces': 1, 'pulled': -1}           # -1: more is better
+DEAD = 30.0                              # seconds without a sign of life: the program that laid an experiment is gone
 KINDS = ('preference', 'rule', 'release', 'data')
 
 
@@ -38,6 +41,7 @@ class Accepted:
     accept: frozenset[str] = frozenset()
     given: Mapping[str, int] = field(default_factory=dict)
     leave: frozenset[str] = frozenset()
+    stock: Mapping[str, str] = field(default_factory=dict)       # '5mm MS', where neither the drawing nor the table says all of it
 
 
 @dataclass(frozen=True)
@@ -84,21 +88,9 @@ class Lab:
         self._ready: dict[str, dict] = {}
         self._running: dict[str, object] = {}
         self._lock, self._pool = threading.RLock(), ThreadPoolExecutor(1, 'nestlab')
-        self.damaged: list[str] = []
         self._proposals: list[dict] = []
-        if folder:
-            os.makedirs(folder, exist_ok=True)
-            for name in sorted(os.listdir(folder)):
-                if not re.fullmatch(r'E[0-9a-f]{10}\.json', name): continue
-                try:
-                    with open(os.path.join(folder, name), encoding='utf-8') as f: e = json.load(f)
-                    if e['id'] + '.json' != name or not isinstance(e['stocks'], dict): raise ValueError('not an experiment')
-                except (OSError, ValueError, KeyError, TypeError): self.damaged.append(name); continue
-                if e['status'] == 'running': e.update(status='failed', why='the program ended while it was running')
-                self._experiments[e['id']] = e
-            path = os.path.join(folder, 'proposals.json')
-            if os.path.exists(path):
-                with open(path, encoding='utf-8') as f: self._proposals = json.load(f)
+        if folder: os.makedirs(folder, exist_ok=True)
+        self._refresh()
 
     # what there is
 
@@ -110,9 +102,10 @@ class Lab:
         for k in links.links:
             for p, n in zip(k.parts, k.counts):
                 x1, y1, x2, y2 = Shape.of(p.name, p.part).polygon.bounds
-                rows.append({'part': p.name, 'assembly': ', '.join(sorted({r.group for r in k.rows if r.group})) or None, 'stock': str(p.stock) if p.stock else None, 'per_unit': known.given.get(p.name, n),
-                             'size': [round(x2 - x1, 1), round(y2 - y1, 1)], 'open': list(k.open), 'decided': self._decided(known, p.name)})
-        rows += [{'part': r.id, 'assembly': r.group, 'stock': str(r.stock), 'per_unit': r.count, 'size': None, 'open': [links.reasons.get(r.id, 'no drawing')], 'decided': self._decided(known, r.id)} for r in links.without_part]
+                stock = known.stock.get(p.name) or (str(p.stock) if p.stock else None)
+                rows.append({'part': p.name, 'assembly': ', '.join(sorted({r.group for r in k.rows if r.group})) or None, 'stock': stock, 'per_unit': known.given.get(p.name, n),
+                             'size': [round(x2 - x1, 1), round(y2 - y1, 1)], 'open': list(k.open), 'decided': self._decided(known, p, n)})
+        rows += [{'part': r.id, 'assembly': r.group, 'stock': str(r.stock), 'per_unit': r.count, 'size': None, 'open': [links.reasons.get(r.id, 'no drawing')], 'decided': 'left out' if r.id in known.leave else None} for r in links.without_part]
         return {'model': model, 'parts': rows, 'waiting_for_a_person': [r['part'] for r in rows if r['open'] and not r['decided']]}
 
     def materials(self) -> list[dict]:
@@ -142,27 +135,32 @@ class Lab:
     def configure(self, config: Config, by: str = 'person') -> dict:
         ready = self._prepare(config)
         with self._lock:
+            self._refresh()
             e = self._experiments.get(ready['id'])
             if e is None:
                 e = self._experiments[ready['id']] = {'id': ready['id'], 'status': 'configured', 'by': by, 'created': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'config': _plain(asdict(config)),
-                                                      'profile_hash': ready['profile'].hash, 'units': config.units, 'todo': [s for s in ready['orders']], 'stocks': {}, 'why': None}
+                                                      'profile_hash': ready['profile'].hash, 'pieces_hash': ready['pieces'], 'units': config.units, 'todo': [s for s in ready['orders']], 'not_laid': ready['not_laid'], 'stocks': {}, 'why': None}
                 self._store(e)
             self._ready[e['id']] = ready
             return self._short(e)
 
     def run(self, id: str, wait: float | None = None) -> dict:
         """Starts it and waits so many seconds; None = until it is done. One that is done or running is not started again."""
+        end = None if wait is None else time.monotonic() + wait
         with self._lock:
             e = self._get(id)
-            if id not in self._running and e['status'] != 'done':
+            if id not in self._running and e['status'] not in ('done', 'running'):
                 ready = self._ready.get(id) or self._prepare(_config(e['config']))
                 if ready['id'] != id: raise LabError(f'{id}: the data or the approved rules changed since it was configured: configure it again')
-                e.update(status='running', why=None, stocks={}); self._store(e)
-                self._running[id] = self._pool.submit(self._work, e, ready)
+                if self._begin(id):
+                    e.update(status='running', why=None, stocks={}); self._store(e)
+                    self._running[id] = self._pool.submit(self._work, e, ready)
             job = self._running.get(id)
         if job is not None:
             try: job.result(wait)
             except TimeoutError: pass
+        else:                                                                  # another program lays it
+            while self._get(id)['status'] == 'running' and (end is None or time.monotonic() < end): time.sleep(0.2)
         return self.results(id)
 
     def results(self, id: str) -> dict:
@@ -172,14 +170,16 @@ class Lab:
         return _copy(out)
 
     def experiments(self, model: str | None = None) -> list[dict]:
-        with self._lock: return _copy([self._short(e) for e in sorted(self._experiments.values(), key=lambda e: e['created'], reverse=True) if model in (None, e['config']['model'])])
+        with self._lock:
+            self._refresh()
+            return _copy([self._short(e) for e in sorted(self._experiments.values(), key=lambda e: e['created'], reverse=True) if model in (None, e['config']['model'])])
 
     # what they say
 
     def compare(self, ids: Sequence[str], operator: bool = False) -> dict:
         """The totals side by side, and how far each one is from the first. Only of orders for the same pieces."""
         es = self._done(ids)
-        rows = [{'id': e['id'], 'strategy': e['config']['strategy'], **e['totals']} for e in es]
+        rows = [{'id': e['id'], 'strategy': e['config']['strategy'], 'not_laid': e['not_laid'], **e['totals']} for e in es]
         first = rows[0]
         out = {'experiments': rows, 'against_the_first': [{'id': r['id'], **{g: round(r[g] - first[g], 4) for g in GOALS}} for r in rows[1:]],
                'best_of_each': {g: [r['id'] for r in rows if r['ok'] and r[g] == best] for g in GOALS if (best := min((r[g] for r in rows if r['ok']), key=lambda v: v * GOALS[g], default=None)) is not None}}
@@ -194,7 +194,8 @@ class Lab:
 
     def completeness(self, id: str) -> dict:
         e, = self._done([id])
-        return _copy({'id': id, 'units': e['units'], 'complete': e['totals']['complete'], 'kept_back_by': e['totals']['kept_back_by'], 'by_stock': {s: {'complete': r['complete'], 'missing': r['missing']} for s, r in e['stocks'].items()}})
+        return _copy({'id': id, 'units': e['units'], 'complete': e['totals']['complete'], 'kept_back_by': e['totals']['kept_back_by'], 'not_laid': e['not_laid'],
+                      'note': 'complete counts what was laid; with something in not_laid the units are not whole yet', 'by_stock': {s: {'complete': r['complete'], 'missing': r['missing']} for s, r in e['stocks'].items()}})
 
     def validation(self, id: str) -> dict:
         e, = self._done([id])
@@ -203,14 +204,15 @@ class Lab:
     def recommend(self, ids: Sequence[str], goals: Sequence[str] = ('complete', 'sheets', 'programs', 'cut_length')) -> dict:
         """The order of the experiments by these goals, the first goal first. One with a violation or a missing piece is never recommended."""
         if not goals or set(goals) - set(GOALS) or len(set(goals)) < len(goals): raise LabError(f'goals: one or more of {list(GOALS)}, each once')
-        es = self._done(ids)
-        good = [e for e in es if e['totals']['ok']]
+        es, now = self._done(ids), {p.hash for p in self.approved.profiles.values()}
+        wrong = {e['id']: 'it breaks a rule or pieces are missing' if not e['totals']['ok'] else 'its rule profile is not approved any more' for e in es if not e['totals']['ok'] or e['profile_hash'] not in now}
+        good = [e for e in es if e['id'] not in wrong]
         key = lambda e: [e['totals'][g] * GOALS[g] for g in goals]
         ranked = sorted(good, key=key)
         beaten = lambda e: next((o['id'] for o in good if o is not e and all(a <= b for a, b in zip(key(o), key(e))) and key(o) != key(e)), None)
         return _copy({'goals': list(goals), 'recommended': ranked[0]['id'] if ranked else None, 'equal': [e['id'] for e in ranked[1:] if key(e) == key(ranked[0])],
                       'ranking': [{'id': e['id'], **{g: e['totals'][g] for g in goals}, 'behind_the_first': {g: round(e['totals'][g] - ranked[0]['totals'][g], 4) for g in goals}, 'no_better_in_anything_than': beaten(e)} for e in ranked],
-                      'left_out': [{'id': e['id'], 'why': 'it breaks a rule or pieces are missing'} for e in es if not e['totals']['ok']], 'note': 'a recommendation; a person decides'})
+                      'left_out': [{'id': i, 'why': why} for i, why in wrong.items()], 'note': 'a recommendation; a person decides'})
 
     def pictures(self, id: str, folder: str) -> list[str]:
         """Every program of an experiment that was run by this object."""
@@ -227,32 +229,55 @@ class Lab:
     def propose(self, kind: str, text: str, by: str = 'copilot') -> dict:
         """Something for a person to decide. It changes nothing."""
         if kind not in KINDS or not text.strip(): raise LabError(f'a proposal has a text and one of these kinds: {KINDS}')
+        p = {'kind': kind, 'text': text.strip(), 'by': by}
         with self._lock:
-            p = {'number': len(self._proposals) + 1, 'kind': kind, 'text': text.strip(), 'by': by, 'status': 'waits for a person', 'decided_by': None}
-            self._proposals.append(p); self._store_proposals()
-            return dict(p)
+            if not self.folder: self._proposals.append(p); return self.proposals()[-1]
+            number = len(self.proposals()) + 1
+            while not _new(os.path.join(self.folder, f'P{number:04}.json'), p): number += 1           # another program was faster
+            return self._proposal(number)
 
     def proposals(self) -> list[dict]:
-        with self._lock: return _copy(self._proposals)
+        with self._lock:
+            if not self.folder: return [{'number': k, 'status': 'waits for a person', 'decided_by': None, **p} for k, p in enumerate(self._proposals, 1)]
+            return [self._proposal(int(n[1:5])) for n in sorted(os.listdir(self.folder)) if re.fullmatch(r'P\d{4}\.json', n)]
+
+    def _proposal(self, number: int) -> dict:
+        """The proposal and the decision are a file each and neither is written twice, so no program can undo what another one wrote."""
+        path = os.path.join(self.folder, f'P{number:04}')
+        with open(path + '.json', encoding='utf-8') as f: p = json.load(f)
+        try:
+            with open(path + '.decided.json', encoding='utf-8') as f: p |= json.load(f)
+        except FileNotFoundError: p |= {'status': 'waits for a person', 'decided_by': None}
+        return {'number': number, **p}
 
     def decide(self, number: int, yes: bool, by: str) -> dict:
         """For the screen of a person: no tool of the copilot comes here. Approved, a preference is used from now on; a rule, a release or
         a correction of data is still carried out by a person."""
         if not by.strip(): raise LabError('who decides?')
         with self._lock:
-            p = next((p for p in self._proposals if p['number'] == number), None)
+            p = next((p for p in self.proposals() if p['number'] == number), None)
             if p is None: raise LabError(f'no proposal {number}')
-            if p['decided_by']: raise LabError(f'proposal {number} was decided by {p["decided_by"]}')
-            p.update(status='approved' if yes else 'refused', decided_by=by.strip()); self._store_proposals()
-            return dict(p)
+            said = {'status': 'approved' if yes else 'refused', 'decided_by': by.strip()}
+            if p['decided_by'] or self.folder and not _new(os.path.join(self.folder, f'P{number:04}.decided.json'), said): raise LabError(f'proposal {number} was decided already')
+            if not self.folder: self._proposals[number - 1] |= said
+            return p | said
 
     def preferences(self) -> list[str]:
-        with self._lock: return [p['text'] for p in self._proposals if p['kind'] == 'preference' and p['status'] == 'approved']
+        return [p['text'] for p in self.proposals() if p['kind'] == 'preference' and p['status'] == 'approved']
 
     # inside
 
     @staticmethod
-    def _decided(known: Accepted, name: str) -> str | None: return 'left out' if name in known.leave else 'count given' if name in known.given else 'accepted' if name in known.accept else None
+    def _decided(known: Accepted, p: Drawn, n: int | None) -> str | None:
+        """None where `count` or `jobs` would still refuse."""
+        if p.name in known.leave: return 'left out'
+        if p.name not in known.stock and (p.stock is None or None in (p.stock.thickness, p.stock.material)): return None
+        if p.name in known.given and (not p.doubt or p.name in known.accept): return 'count given'
+        return 'accepted' if p.name in known.accept and n is not None else None
+
+    def _jobs(self, todo: list, sheets: dict, profile: Profile) -> dict:
+        try: return jobs(todo, sheets, profile)
+        except OpenError as e: raise LabError(f'a person has to decide first: {e}') from e
 
     def _links(self, model: str) -> Links:
         if model not in self.models(): raise LabError(f'no model {model!r}')
@@ -260,7 +285,7 @@ class Lab:
 
     def _count(self, model: str, assemblies: tuple[str, ...] | None) -> list:
         known = self.approved.parts.get(model, Accepted())
-        try: return count(self._links(model), 1 if assemblies is None else {a: 1 for a in assemblies}, known.accept, known.given, known.leave)
+        try: return [(_stocked(p, known.stock[p.name]) if p.name in known.stock else p, n) for p, n in count(self._links(model), 1 if assemblies is None else {a: 1 for a in assemblies}, known.accept, known.given, known.leave)]
         except OpenError as e: raise LabError(f'{model}: a person has to decide first: {e}') from e
         except ValueError as e: raise LabError(f'{model}: {e}') from e
 
@@ -283,17 +308,19 @@ class Lab:
         chosen = {s: k for s, k in there.items() if c.stocks is None or s in c.stocks}
         if not chosen: raise LabError(f'{c.model}: nothing to lay')
         sheets = {k: replace(self._sheet(s, c.sheet), stock=k) for s, k in chosen.items()}
-        orders = {str(k): Order(j.sheet, j.needs, c.units, profile) for k, j in jobs([(p, n) for p, n in todo if str(p.stock) in chosen], sheets, profile).items()}
+        orders = {str(k): Order(j.sheet, j.needs, c.units, profile) for k, j in self._jobs([(p, n) for p, n in todo if str(p.stock) in chosen], sheets, profile).items()}
         later: dict[str, list[Later]] = {s: [] for s in orders}
         if c.later and not strategy.pull: raise LabError(f'{c.strategy} takes nothing of later days')
         if len({(m, d) for m, _, d in c.later}) < len(c.later): raise LabError('a model is given twice for one later day')
         for model, units, day in c.later:
-            for k, j in jobs([(p, n) for p, n in self._count(model, None) if str(p.stock) in chosen], sheets, profile).items():
+            for k, j in self._jobs([(p, n) for p, n in self._count(model, None) if str(p.stock) in chosen], sheets, profile).items():
                 later[str(k)] += [Later(day, model, n.shape, n.count * units, n.shape.name in a.fillers.get(model, ())) for n in j.needs]
+        pieces = [[s, sorted([n.shape.name, n.count, n.shape.polygon.wkb_hex] for n in o.each)] for s, o in sorted(orders.items())]
+        not_laid = {'stocks': sorted(set(there) - set(chosen)), 'parts': sorted(a.parts.get(c.model, Accepted()).leave), 'assemblies': sorted({r.group for k in self._links(c.model).links for r in k.rows if r.group} - set(c.assemblies)) if c.assemblies else []}
         search = Search(c.seed, float(c.seconds), a.least_margin)
         text = json.dumps([_plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, asdict(strategy), [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
                            [[s, x.day, x.model, x.shape.name, x.count, x.filler, x.shape.polygon.wkb_hex] for s, xs in sorted(later.items()) for x in xs]], sort_keys=True)
-        return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'orders': orders, 'later': later, 'strategy': strategy, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
+        return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'pieces': hashlib.sha256(json.dumps(pieces).encode()).hexdigest()[:12], 'not_laid': not_laid, 'orders': orders, 'later': later, 'strategy': strategy, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
 
     def _sheet(self, stock: str, size: str | None) -> Sheet:
         sizes = self.approved.sheets.get(stock)
@@ -305,6 +332,8 @@ class Lab:
 
     def _work(self, e: dict, ready: dict) -> None:
         made: dict[str, Result] = {}
+        over = threading.Event()
+        if self.folder: threading.Thread(target=self._beat, args=(e['id'], over), daemon=True).start()
         try:
             for stock, order in ready['orders'].items():
                 r, left = produce(order, ready['strategy'], ready['engines'], ready['later'][stock], ready['model'], ready['search'])
@@ -315,32 +344,81 @@ class Lab:
             with self._lock: e.update(status='failed', why=str(x) if isinstance(x, (EngineError, ValueError)) else f'{type(x).__name__}: {x}')
         finally:
             with self._lock: self._made[e['id']] = made; self._running.pop(e['id'], None); self._store(e)
+            over.set()
+            if self.folder:
+                with contextlib.suppress(OSError): os.remove(self._mark(e['id']))
+
+    # several programs may use one folder: who lays an experiment holds a file and touches it as long as it lives
+
+    def _mark(self, id: str) -> str: return os.path.join(self.folder, id + '.running')
+
+    def _laid_by_another(self, id: str) -> bool:
+        try: return time.time() - os.path.getmtime(self._mark(id)) < DEAD
+        except OSError: return False
+
+    def _begin(self, id: str) -> bool:
+        if not self.folder: return True
+        if not self._laid_by_another(id):
+            with contextlib.suppress(OSError): os.remove(self._mark(id))
+        return _new(self._mark(id), {})
+
+    def _beat(self, id: str, over: threading.Event) -> None:
+        while not over.wait(DEAD / 6):
+            with contextlib.suppress(OSError): os.utime(self._mark(id))
+
+    def _refresh(self) -> None:
+        """What other programs stored. What this one lays, and what is done, does not change any more."""
+        self.damaged: list[str] = []
+        for name in sorted(os.listdir(self.folder)) if self.folder else ():
+            if re.fullmatch(r'E[0-9a-f]{10}\.json', name) and name[:-5] not in self._running and self._experiments.get(name[:-5], {}).get('status') != 'done':
+                try:
+                    with open(os.path.join(self.folder, name), encoding='utf-8') as f: e = json.load(f)
+                    if e['id'] + '.json' != name or not isinstance(e['stocks'], dict) or 'pieces_hash' not in e: raise ValueError('not an experiment')
+                except (OSError, ValueError, KeyError, TypeError): self.damaged.append(name); continue
+                if e['status'] == 'running' and not self._laid_by_another(e['id']): e.update(status='failed', why='the program ended while it was running')
+                self._experiments[e['id']] = e
 
     def _get(self, id: str) -> dict:
-        if id not in self._experiments: raise LabError(f'no experiment {id!r}')
-        return self._experiments[id]
+        with self._lock:
+            if id not in self._running and self._experiments.get(id, {}).get('status') != 'done': self._refresh()
+            if id not in self._experiments: raise LabError(f'no experiment {id!r}')
+            return self._experiments[id]
 
     def _done(self, ids: Sequence[str]) -> list[dict]:
         if not ids or len(set(ids)) < len(ids): raise LabError('name one or more experiments, each once')
         with self._lock:
             es = [_copy(self._get(i)) for i in ids]
         if left := [f'{e["id"]} is {e["status"]}' for e in es if e['status'] != 'done']: raise LabError('not done yet: ' + ', '.join(left))
-        if len({json.dumps([e['config']['model'], e['units'], e['config']['assemblies'], sorted(e['stocks'])]) for e in es}) > 1: raise LabError('these experiments make different things: only the same model, units, assemblies and stocks can be compared')
+        if len({(e['config']['model'], e['units'], e['pieces_hash']) for e in es}) > 1: raise LabError('these experiments make different pieces: only the same model, units, stocks and decided parts can be compared')
         return es
 
     @staticmethod
-    def _short(e: dict) -> dict: return {'id': e['id'], 'status': e['status'], 'why': e['why'], 'by': e['by'], 'created': e['created'], 'model': e['config']['model'], 'units': e['units'], 'strategy': e['config']['strategy'], 'totals': e.get('totals')}
+    def _short(e: dict) -> dict: return {'id': e['id'], 'status': e['status'], 'why': e['why'], 'by': e['by'], 'created': e['created'], 'model': e['config']['model'], 'units': e['units'], 'strategy': e['config']['strategy'], 'not_laid': e['not_laid'], 'totals': e.get('totals')}
 
     def _store(self, e: dict) -> None:
         if self.folder: _write(os.path.join(self.folder, e['id'] + '.json'), e)
-
-    def _store_proposals(self) -> None:
-        if self.folder: _write(os.path.join(self.folder, 'proposals.json'), self._proposals)
 
 
 def _write(path: str, data) -> None:
     with open(path + '.new', 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
     os.replace(path + '.new', path)
+
+
+def _new(path: str, data) -> bool:
+    """False: the file is there already, and stays as it is."""
+    try:
+        with open(path, 'x', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
+    except FileExistsError: return False
+    return True
+
+
+def _stocked(p: Drawn, text: str) -> Drawn:
+    """The part with the stock a person said. It fills what is open and does not change what is known."""
+    m = re.fullmatch(r'(\d+(?:\.\d+)?)mm (\w+)', text)
+    if not m: raise ValueError(f"a stock is written '5mm MS', not {text!r}")
+    said, known = Stock(float(m[1]), m[2]), p.stock or Stock(None, None)
+    if known.thickness not in (None, said.thickness) or known.material not in (None, said.material): raise ValueError(f'{p.name} is {known}, not {said}')
+    return replace(p, stock=said)
 
 
 def _copy(data): return json.loads(json.dumps(data))

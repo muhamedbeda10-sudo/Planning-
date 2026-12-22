@@ -2,7 +2,7 @@
 
     {"table": "tx_cut_parts.csv", "index": "...csv", "shapes": "...json", "patterns": "...json.gz", "folder": "experiments",
      "profiles": {"factory": "tx_nest_rules.csv"}, "sheets": {"4mm MS": ["2440x1220"]}, "least_margin": 0.5,
-     "parts": {"MODEL": {"accept": [...], "given": {"PART": 2}, "leave": [...]}}, "fillers": {"MODEL": ["PART"]}, "units": {"MODEL": {"CF": 12}}}
+     "parts": {"MODEL": {"accept": [...], "given": {"PART": 2}, "leave": [...], "stock": {"PART": "5mm MS"}}}, "fillers": {"MODEL": ["PART"]}, "units": {"MODEL": {"CF": 12}}}
 
 Paths are taken from the place of the file. A profile is a file of `Profile.to_json`, or the rule file (.csv). The true-shape
 engine is there where NESTBOLT is set. A key of the API has no place in it."""
@@ -26,8 +26,8 @@ def load(path: str) -> Lab:
     at = lambda name: os.path.join(os.path.dirname(os.path.abspath(path)), name)
     parts = {}
     for m, x in d.get('parts', {}).items():
-        if more := set(x) - {'accept', 'given', 'leave'}: raise LabError(f'{path}: {m}: unknown {sorted(more)}')
-        parts[m] = Accepted(frozenset(x.get('accept', ())), dict(x.get('given', {})), frozenset(x.get('leave', ())))
+        if more := set(x) - {'accept', 'given', 'leave', 'stock'}: raise LabError(f'{path}: {m}: unknown {sorted(more)}')
+        parts[m] = Accepted(frozenset(x.get('accept', ())), dict(x.get('given', {})), frozenset(x.get('leave', ())), dict(x.get('stock', {})))
     more = {k: d[k] for k in ('least_margin', 'most_seconds', 'most_units') if k in d}
     engines = {'rectangles': Rectangles(), **({'nestbolt': Nestbolt()} if os.path.isfile(os.environ.get('NESTBOLT', '')) else {})}
     approved = Approved({n: _profile(at(p), n) for n, p in d['profiles'].items()}, {s: tuple(map(_sheet, sizes)) for s, sizes in d['sheets'].items()}, engines=engines, parts=parts,

@@ -70,7 +70,7 @@ class ByHand(Case):                                                       # A1
     def test_the_same_settings_are_the_same_experiment(self):
         lab = self.lab(); a, b = lab.configure(Config(A, 4)), lab.configure(Config(A, 4, stocks=None, seconds=10), by='copilot')
         self.assertEqual(a, b); self.assertNotEqual(a['id'], lab.configure(Config(A, 5))['id'])
-        lab.run(a['id']); lab._pool.submit = None                               # a finished one is not laid again
+        lab.run(a['id']); lab._begin = None                               # a finished one is not laid again
         self.assertEqual(lab.run(a['id'])['status'], 'done')
 
     def test_kept(self):
@@ -143,9 +143,12 @@ class ByHand(Case):                                                       # A1
             def place(self, *a): go.wait(10); return super().place(*a)
         lab._ready[id]['engines'] = [Slow()]
         r = lab.run(id, wait=0.05); self.assertEqual((r['status'], r['progress']), ('running', '0 of 2 stocks'))
-        self.assertEqual(self.lab().results(id)['status'], 'failed')            # another program finds it unfinished
+        other = self.lab(); self.assertEqual(other.results(id)['status'], 'running')           # another program sees it and does not lay it again
+        self.assertEqual(other.run(id, wait=0.3)['status'], 'running'); self.assertEqual(other._running, {})
+        os.utime(lab._mark(id), (1, 1)); self.assertEqual(self.lab().results(id)['status'], 'failed')       # no sign of life
+        os.utime(lab._mark(id))
         with self.assertRaisesRegex(LabError, 'is running'): lab.compare([id])
-        go.set(); self.assertEqual(lab.run(id)['status'], 'done')
+        go.set(); self.assertEqual(lab.run(id)['status'], 'done'); self.assertEqual((other.run(id)['status'], os.path.exists(lab._mark(id))), ('done', False))
 
     def test_a_person_decides(self):
         lab = self.lab(); p = lab.propose('preference', ' few programs '); lab.propose('rule', 'gap 2 mm')
@@ -154,6 +157,44 @@ class ByHand(Case):                                                       # A1
         self.assertEqual((lab.rules()['preferences'], lab.approved.profiles['factory'].gap), (['few programs'], 0.0))
         for bad in (lambda: lab.decide(1, False, 'x'), lambda: lab.decide(9, True, 'x'), lambda: lab.decide(2, True, ' '), lambda: lab.propose('x', 'y'), lambda: lab.propose('rule', ' ')):
             with self.assertRaises(LabError): bad()
+
+    def test_two_programs_and_one_folder(self):
+        a, b = self.lab(), self.lab()
+        a.propose('preference', 'one'); b.propose('preference', 'two'); b.decide(1, True, 'someone'); a.propose('rule', 'three')
+        self.assertEqual([(p['number'], p['text'], p['status']) for p in a.proposals()], [(1, 'one', 'approved'), (2, 'two', 'waits for a person'), (3, 'three', 'waits for a person')]); self.assertEqual((a.preferences(), a.proposals()), (['one'], b.proposals()))
+        with self.assertRaisesRegex(LabError, 'already'): a.decide(1, False, 'someone else')
+        e = self.done(a); self.assertEqual(b.experiments()[0]['totals'], e['totals'])
+
+    def test_other_pieces_are_not_compared(self):
+        a = self.done(self.lab(parts={B: {'accept': ['B-2']}}), model=B); lab = self.lab(parts={B: {'leave': ['B-2']}}); b = self.done(lab, model=B)
+        self.assertEqual((a['not_laid']['parts'], b['not_laid']['parts']), ([], ['B-2']))
+        with self.assertRaisesRegex(LabError, 'different pieces'): lab.recommend([a['id'], b['id']], ['cut_length'])
+
+    def test_what_was_not_laid_is_said(self):
+        lab = self.lab(); e = self.done(lab, stocks=('4mm MS',), assemblies=('CF',))
+        self.assertEqual(lab.completeness(e['id'])['not_laid'], {'stocks': [], 'parts': [], 'assemblies': ['TN']})
+        e = self.done(lab, stocks=('4mm MS',)); self.assertEqual((e['not_laid']['stocks'], lab.compare([e['id']])['experiments'][0]['not_laid']['stocks']), (['5mm MS'], ['5mm MS']))
+
+    def test_a_rule_that_is_not_approved_any_more(self):
+        e = self.done(self.lab()); lab = self.lab()
+        lab.approved.profiles['factory'] = Profile('factory', Margins.all(1.0))
+        r = lab.recommend([e['id']]); self.assertIsNone(r['recommended']); self.assertIn('not approved', r['left_out'][0]['why'])
+
+    def test_a_part_without_material_or_count(self):
+        s = write(self.folder); path = os.path.join(self.folder, 'table.csv')
+        with open(path, newline='') as f: rows = list(csv.DictReader(f))
+        next(r for r in rows if r['part_id'] == 'B-2').update(material='', qty_per_unit='')
+        with open(path, 'w', newline='') as f: w = csv.DictWriter(f, HEAD); w.writeheader(); w.writerows(rows)
+
+        def lab(**told):
+            with open(s) as f: d = json.load(f)
+            with open(s, 'w') as f: json.dump(d | {'parts': {B: told}, 'folder': None}, f)
+            return load(s)
+        for told in ({'accept': ['B-2']}, {'accept': ['B-2'], 'stock': {'B-2': '4mm MS'}}, {'accept': ['B-2'], 'given': {'B-2': 2}}, {'accept': ['B-2'], 'given': {'B-2': 2}, 'stock': {'B-2': '5mm MS'}}):
+            self.assertTrue(lab(**told).check(Config(B, 1)), told)
+            if told.get('stock') != {'B-2': '5mm MS'}: self.assertEqual(lab(**told).parts(B)['waiting_for_a_person'], ['B-2'], told)
+        x = lab(accept=['B-2'], given={'B-2': 2}, stock={'B-2': '4mm MS'})
+        self.assertEqual((x.check(Config(B, 1)), x.parts(B)['waiting_for_a_person']), ([], [])); self.assertEqual(self.done(x, model=B, units=1)['totals']['utilisation'], 0.6)
 
     def test_settings(self):
         for more in ({'key': 'x'}, {'sheets': {'4mm MS': ['100']}}, {'parts': {A: {'x': 1}}}):
@@ -192,6 +233,19 @@ class Tools(Case):                                                        # A2
         for name, d in (('approve', {}), ('decide', {'number': 1}), ('get_model_parts', {}), ('get_model_parts', {'model': 1}), ('get_model_parts', {'model': A, 'x': 1}), ('get_model_parts', None), ('get_model_parts', {'model': 'x'}), ('configure_experiment', self.CONFIG | {'units': 1.5}), ('configure_experiment', self.CONFIG | {'units': True}),
                         ('configure_experiment', self.CONFIG | {'later': [{'model': A}]}), ('recommend_solution', {'ids': [], 'goals': ['profit']}), ('run_nesting', {'id': 'E1', 'wait_seconds': float('nan')}), ('run_nesting', {'id': 'E1', 'wait_seconds': 1})):
             out, wrong = use(lab, name, d); self.assertTrue(wrong, name); self.assertIn('error', json.loads(out))
+
+    def test_a_problem_of_the_data_is_an_answer(self):
+        lab = self.lab()
+        with open(os.path.join(self.folder, 'operator.json'), 'w') as f: json.dump({'programs': [{'models': [A]}]}, f)
+        out, wrong = use(lab, 'get_operator_patterns', {'model': A}); self.assertTrue(wrong); self.assertNotIn(self.folder, out)
+        with open(os.path.join(self.folder, 'table.csv')) as f: rows = f.read().splitlines()
+        with open(os.path.join(self.folder, 'table.csv'), 'a') as f: f.write(rows[1] + '\n')
+        self.assertTrue(use(lab, 'list_models', {})[1])
+
+    def test_many_experiments(self):
+        lab = self.lab(folder=None); first = lab.configure(Config(A, 1))['id']
+        for k in range(300): lab._experiments[f'x{k}'] = lab._experiments[first]
+        out, wrong = use(lab, 'list_experiments', {'model': None}); self.assertEqual((wrong, json.loads(out)['older_ones_not_shown'], len(json.loads(out)['experiments'])), (False, 276, 25))
 
     def test_schemas(self):
         """What the strict mode of the provider asks for: every object is closed and names all its properties; no limits it does not know."""
@@ -232,7 +286,7 @@ class Conversation(Case):                                                 # A3
                    lambda h: [('recommend_solution', {'ids': [id(h, 0), id(h, 1)], 'goals': ['sheets']})], 'أحسن حل ٦ ألواح لـ ٤ وحدات، والاستغلال ٨٧٪', 'تمام')
         c = Copilot(lab, m, log=os.path.join(self.folder, 'log', 'usage.jsonl'))
         a = c.ask('عايز أقل عدد ألواح لـ 4 وحدات')
-        self.assertEqual((a.stop, a.unsourced, len(a.used)), ('end', (), 7)); self.assertAlmostEqual(c.spent, 0.05); self.assertEqual(len(c.ran), 2)
+        self.assertEqual((a.stop, a.unsourced, len(a.used)), ('end', (), 7)); self.assertAlmostEqual(c.spent, 0.05); self.assertEqual(c.started, 2)
         c.ask('شكرا'); self.assertEqual(m.seen[-1][:len(m.seen[-2])], m.seen[-2])       # only ever added to
         with open(c.log) as f: self.assertEqual([json.loads(x)['input'] for x in f], [100] * 6)
         with open(c.log) as f: self.assertNotIn('ألواح', f.read())
@@ -245,8 +299,23 @@ class Conversation(Case):                                                 # A3
 
     def test_numbers(self):
         h = [('user', 'for 30 units, 1,200 mm'), ('results', [(Call('1', 'x', {'kit': 7}), json.dumps({'u': 0.8725, 'cut': 437.41, 'd': -6, 'ids': ['E12ab', 'b'], 's': '4mm MS 2440x1220'}), False)])]
-        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', 'kit of 7', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم'): self.assertEqual(unsourced(text, h), [], text)
-        for text, wrong in (('88%', ['88']), ('437.5', ['437.5']), ('5 fewer', ['5']), ('31 and 31', ['31']), ('9mm', ['9']), ('٩٠٪', ['90']), ('600%', ['600'])): self.assertEqual(unsourced(text, h), wrong, text)
+        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', 'kit of 7', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم', 'لـ30 وحدة', 'و٣٠وحدة'): self.assertEqual(unsourced(text, h), [], text)
+        for text, wrong in (('88%', ['88']), ('437.5', ['437.5']), ('5 fewer', ['5']), ('31 and 31', ['31']), ('9mm', ['9']), ('٩٠٪', ['90']), ('وفرنا بـ37 لوح', ['37']), ('و٣٧لوح', ['37']), ('600%', ['600'])): self.assertEqual(unsourced(text, h), wrong, text)
+
+    def test_its_own_words_are_no_source(self):
+        lab = self.lab(); m = Script([('propose_to_a_person', {'kind': 'rule', 'text': 'saves 37 sheets'}), ('get_model_parts', {'model': '37 sheets'})], 'it saves 37 sheets', 'it saves 37 sheets')
+        a = Copilot(lab, m).ask('q'); self.assertEqual((a.unsourced, lab.proposals()), (('37',), []))
+        self.assertEqual(json.loads(use(lab, 'list_experiments', {'model': None})[0])['experiments'], [])
+
+    def test_the_answer_stands_when_the_check_fails(self):
+        for x in (Unavailable('down'), Reply('length', '', (), 'raw', Usage()), Reply('refused', '', (), 'raw', Usage())):
+            c = Copilot(self.lab(), Script('99 sheets', x, 'fine')); a = c.ask('q')
+            self.assertEqual((a.text, a.stop, a.unsourced, [k for k, _ in c.history]), ('99 sheets', 'end', ('99',), ['user', 'model'])); self.assertEqual(c.ask('r').text, 'fine')
+
+    def test_failed_experiments_count(self):
+        lab = self.lab(); id = lab.configure(Config(A, 1))['id']; lab._ready[id]['engines'] = []
+        run = [('run_nesting', {'id': id, 'wait_seconds': 60})]; m = Script(run, run, run, [('run_nesting', {'id': ['x'], 'wait_seconds': 1})], 'no'); c = Copilot(lab, m, Budget(experiments=2)); c.ask('q')
+        self.assertEqual((c.started, [m.seen[k][-1][1][0][2] for k in (1, 2, 3, 4)]), (2, [False, False, True, True]))
 
     def test_budget(self):
         lab = self.lab(); look = [('list_models', {})]
@@ -271,7 +340,7 @@ class Conversation(Case):                                                 # A3
         """Its calls are not carried out and it does not enter the conversation."""
         for stop in ('length', 'refused', 'broken'):
             lab = self.lab(folder=None); c = Copilot(lab, Script(Reply(stop, 'half', (Call('1', 'propose_to_a_person', {'kind': 'rule', 'text': 'x'}),), 'raw', Usage())))
-            a = c.ask('q'); self.assertEqual((a.text, a.stop, lab.proposals(), [k for k, _ in c.history]), ('', stop, [], ['user']))
+            a = c.ask('q'); self.assertEqual((a.text, a.stop, lab.proposals(), [k for k, _ in c.history]), ('', stop, [], []))
 
     def test_it_only_proposes(self):
         lab = self.lab(); Copilot(lab, Script([('propose_to_a_person', {'kind': 'preference', 'text': 'few programs'})], 'a person decides')).ask('remember it')
