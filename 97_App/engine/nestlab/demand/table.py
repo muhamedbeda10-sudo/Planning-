@@ -90,5 +90,5 @@ def _library(r: dict, line: int) -> Row:
 def _older(r: dict, line: int) -> Row:
     """Its rows have no id: the line in the file names them."""
     said = r['qty_source'] or ''
-    doubt = 'derived' if 'نست' in said else 'similar' if 'مشابه' in said else None
+    doubt = 'derived' if 'نست' in said else 'similar' if 'مشابه' in said else 'unsure' if (r.get('confidence') or '').strip().lower() in ('low', 'none') else None
     return Row(f'line {line}', r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), None, _count(r, True), True, doubt, said)

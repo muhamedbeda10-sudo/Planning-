@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from dataclasses import replace as but
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
@@ -113,9 +114,9 @@ class Linked(unittest.TestCase):
 
     def test_what_is_not_sure_stays_open(self):
         a = part('a', 100, 40)
-        for rows, why, counts in (([row('1', 100, 40, 2), row('2', 100, 40, 3, stock='5mm SS')], 'two_materials', (None,)), ([row('1', 100, 40, 2, stock='5mm ?')], 'row_material', (2,)), ([row('1', 100, 40, 2, area=1500)], 'area', (2,))):
+        for rows, why, counts in (([row('1', 100, 40, 2), row('2', 100, 40, 3, stock='5mm SS')], 'two_materials', (None,)), ([row('1', 100, 40, 2, stock='5mm ?')], 'row_material', (2,)), ([row('1', 100, 40, 2), row('2', 100, 40, 3, stock='5mm ?')], ('several_rows', 'row_material'), (5,)), ([row('1', 100, 40, 2, area=1500)], 'area', (2,))):
             k, = link([a], rows).links
-            self.assertEqual((k.open, k.counts), ((why,), counts))
+            self.assertEqual((k.open, k.counts), (why if isinstance(why, tuple) else (why,), counts))
         self.assertEqual(link([part('a', 100, 40)], [row('1', 100, 40, 2, area=4000)]).links[0].open, ())
 
     def test_equal_numbers_are_all_shown(self):
@@ -139,7 +140,6 @@ class Linked(unittest.TestCase):
             with open(write_differences(l, os.path.join(d, 'x.csv')), encoding='utf-8-sig', newline='') as f: self.assertEqual(len(list(csv.DictReader(f))), 3)
 
     def test_from_drawings(self):
-        from dataclasses import replace as but
         sheet = lambda source, *e: measure(recognise(connect(but(drawing(*e), source=source)), min_part_area=0.0, frames='off'))
         sheets = [sheet('all.dxf', box(100, 40), box(300, 40, 0, 100)), sheet('5mm.dxf', box(100, 40)), sheet('x.dxf', box(80, 60))]
         parts = drawn(identify(sheets), [propose(s) for s in sheets], stocks={'x.dxf': Stock(8.0, None)})
@@ -161,13 +161,26 @@ class Linked(unittest.TestCase):
         with self.assertRaises(OpenError): count(l, 1, given={p.name: 1})
         self.assertEqual(count(l, 1, accept={p.name})[0][1], 2); self.assertEqual(count(l, 1, accept={p.name}, given={p.name: 7})[0][1], 7)
         self.assertEqual(of(('S.S', (50, 60)), stocks=Stock(5.0, None)).stock, Stock(5.0, 'SS'))
+        self.assertEqual(of(stocks=Stock(5.0, 'S.S')).stock, Stock(5.0, 'SS'))
         self.assertEqual(of(('3mm', (50, 60)), stocks=Stock(5.0, 'SS')).stock, Stock(3.0, 'SS'))
         self.assertEqual(of(('3mm Aluminium', (50, 60))).stock, Stock(3.0, 'AL'))
 
     def test_outline_with_a_defect(self):
         s = measure(recognise(connect(drawing(box(300, 40, 0, 400), box(300, 200), Circle((80, 100), 40), Circle((120, 100), 40))), min_part_area=0.0, frames='off'))
         self.assertTrue(identify([s]).not_compared)
-        with self.assertRaisesRegex(ValueError, 'defect'): drawn(identify([s]), [propose(s)], None)
+        with self.assertRaisesRegex(ValueError, 'missing from the order') as e: drawn(identify([s]), [propose(s)], None)
+        name = str(e.exception).split(': ')[1]
+        self.assertEqual(len(drawn(identify([s]), [propose(s)], None, leave={name})), 1)
+        with self.assertRaisesRegex(ValueError, 'no outline with a defect'): drawn(identify([s]), [propose(s)], None, leave={name, 'z'})
+
+    def test_doubt_of_another_drawing(self):
+        def of(source, *texts): return measure(recognise(connect(but(drawing(box(100, 40), *(Text(at, 5.0, 0.0, t) for t, at in texts)), source=source)), min_part_area=0.0, frames='off'))
+        def one(*sheets, complete=0): return drawn(identify(sheets), [propose(s) for s in sheets], complete)[0]
+        whole = of('all.dxf', ('5mm', (50, 60)), ('8mm', (50, -21)))
+        self.assertTrue(one(whole, of('x.dxf')).doubt); self.assertTrue(one(whole, of('x.dxf', ('S.S', (50, 60)))).doubt)
+        self.assertFalse(one(whole, of('5mm.dxf')).doubt)
+        p = one(of('a.dxf', ('5mm', (50, 60))), of('b.dxf', ('5mm SS', (50, 60)), ('5mm MS', (50, -21))), complete=None)
+        self.assertEqual((p.stock, p.doubt), (Stock(5.0, 'SS'), True))
 
 
 class Orders(unittest.TestCase):

@@ -22,7 +22,7 @@ for stock, job in jobs(todo, sheet_of_each_stock, profile).items(): run(with_roo
 
 Settled is only what can be meant in one way. Several rows for one drawn part, one row for several drawn parts, an area that does not fit the size,
 a material the table does not name, and a thickness the drawing leaves in doubt: all of these stay open, with a proposed count where there is one.
-An outline with a defect stops the order, since it would be missing from it.
+An outline with a defect stops the order, since it would be missing from it, unless it is left out by name.
 
 ## The margin (D216)
 
@@ -39,7 +39,7 @@ An outline with a defect stops the order, since it would be missing from it.
 
 ## Tests and results
 
-Synthetic: `tests/test_d_demand.py`, 18 tests. Real: `tests/test_d_factory.py`, private: the drawings and cutting programs of two orders against the
+Synthetic: `tests/test_d_demand.py`, 19 tests. Real: `tests/test_d_factory.py`, private: the drawings and cutting programs of two orders against the
 two part tables of the repository.
 
 | Criterion | Result |
@@ -47,7 +47,7 @@ two part tables of the repository.
 | Every drawn part and every row to cut is in exactly one place: linked, or in the list | pass, both orders, both tables |
 | Order 1: counts settled by the library against the pieces really cut | 22 of 23 the same; the other one is in the list |
 | Order 1: drawn parts settled | 23 of 48; 12 of the open ones are drawn only in the complete drawing and were not cut |
-| Order 2 | the model is not in the library; the older table has it, with 6 of 38 parts settled, since most of its counts come from nests |
+| Order 2 | the model is not in the library; the older table has it, with 5 of 38 parts settled, since most of its counts come from nests |
 | Jobs from the settled counts are laid without a violation | pass |
 
 ## Remaining limitations

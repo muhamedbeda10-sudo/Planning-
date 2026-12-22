@@ -32,7 +32,7 @@ def count(links: Links, units: int, accept: Set[str] = frozenset(), given: Mappi
     if twice: raise ValueError(f'both left out and counted: {twice}')
     out, left = [], []
     for k in links.links:
-        told = {r.stock.material for r in k.rows}
+        told = {r.stock.material for r in k.rows} - {None}
         for p, n in zip(k.parts, k.counts):
             if p.name in leave: continue
             if p.stock and p.stock.material is None and len(told) == 1: p = replace(p, stock=Stock(p.stock.thickness, *told))        # the drawing leaves it open

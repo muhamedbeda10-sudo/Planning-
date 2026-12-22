@@ -8,7 +8,7 @@ A row and a drawn part belong together when size, thickness and material agree. 
 well, but stays open until somebody accepts it. Names are not compared: the drawings carry none."""
 from __future__ import annotations
 import csv
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, replace
 
 from ..geometry import Grouping, Identity, Part, Stock, settle
@@ -25,7 +25,7 @@ SURE = {'size': 'size, thickness and material agree', 'area': 'area, thickness a
 OPEN = {'thickness': 'the same part in another thickness', 'material': 'the same part in another material', 'near': 'nearly the same size'}
 WHY = {**OPEN, 'not_shared_out': 'the count cannot be shared out among the drawn parts', 'no_count': 'the table has no count', 'derived': 'the count was worked out from a nest, not read from a drawing',
        'similar': 'the count is that of another model', 'unsure': 'the table itself is not sure of this row', 'several_rows': 'several rows have this size and one part is drawn', 'one_each': 'one row for several drawn parts: one of each?',
-       'area': 'the size is the same, the area is not', 'two_materials': 'the rows name more than one material', 'row_material': 'the table names no material that is known', 'doubt': 'another heading is nearly as close: the thickness is doubtful',
+       'area': 'the size is the same, the area is not', 'two_materials': 'the rows name more than one material', 'row_material': 'the table names no material that is known', 'doubt': 'another heading is nearly as close: the thickness or the material is doubtful',
        'complete_only': 'drawn only in the complete drawing, not in a drawing for its thickness', 'no_stock': 'the drawing does not say the thickness'}
 
 
@@ -62,15 +62,19 @@ class Links:
     without_part: tuple[Row, ...]        # cut from sheet by the table, but not drawn
 
 
-def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None = 0, stocks: Mapping[str, Stock] | None = None) -> list[Drawn]:
+def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None = 0, stocks: Mapping[str, Stock] | None = None,
+          leave: Set[str] = frozenset()) -> list[Drawn]:
     """complete: which of the drawings is the complete one; None = there is none. stocks: file name -> its stock, for a drawing
-    that does not say it; what a drawing says itself is not changed."""
+    that does not say it; what a drawing says itself is not changed. leave: outlines with a defect that are not needed, by name;
+    any other one stops the order, since it would be missing from it."""
     out, stocks = [], dict(stocks or {})
     source = lambda sheet: sheet.recognition.topology.drawing.source
     named = [source(g.sheet) for g in groupings]
     unclear = sorted(n for n in stocks if named.count(n) != 1)
     if unclear: raise ValueError(f'not the name of exactly one drawing: {unclear}')
-    if found.not_compared: raise ValueError('outlines with a defect, which would be missing from the order: ' + ', '.join(_name(found.sheets[r.sheet], r.part) for r in found.not_compared))
+    bad = {_name(found.sheets[r.sheet], r.part) for r in found.not_compared}
+    if set(leave) - bad: raise ValueError(f'no outline with a defect: {sorted(set(leave) - bad)}')
+    if bad - set(leave): raise ValueError('outlines with a defect, which would be missing from the order: ' + ', '.join(sorted(bad - set(leave))))
     groupings = [replace(g, places=tuple(_filled(p, stocks.get(n)) for p in g.places)) for n, g in zip(named, groupings)]
     whole = -1 if complete is None else complete
     kind_of = {r: k for k in found.kinds for r in k.members}
@@ -80,16 +84,26 @@ def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None =
         name = _name(sheet, s.use.part)
         if any(d.name == name for d in out): name = f'{name} ({s.stock})'
         if any(d.name == name for d in out): raise ValueError(f'two drawings have the same file name: {name}')
-        places = [groupings[r.sheet].places[r.part] for r in kind_of[s.use].members if s.how == 'only_complete' or r.sheet != whole]
-        says = [p for p in places if s.stock and p.stock and p.stock.thickness == s.stock.thickness]
-        out.append(Drawn(name, c.part, s.stock, c.measures.box.length, c.measures.box.width, c.measures.net_area, s.how, bool(says) and all('between' in p.open for p in says)))
+        place = lambda refs: [groupings[r.sheet].places[r.part] for r in refs]
+        places = place(r for r in kind_of[s.use].members if s.how == 'only_complete' or r.sheet != whole), place(s.complete)
+        out.append(Drawn(name, c.part, s.stock, c.measures.box.length, c.measures.box.width, c.measures.net_area, s.how, any(_doubtful(s.stock, x, *places) for x in ('thickness', 'material'))))
     return out
+
+
+def _doubtful(stock: Stock | None, name: str, own: list[Place], complete: list[Place]) -> bool:
+    """Whether no drawing that says this thickness or material does so without a doubt. The complete one counts only where the
+    others say nothing."""
+    v = stock and getattr(stock, name)
+    if v is None: return False
+    says = [p for p in own if p.stock and getattr(p.stock, name) == v] or [p for p in complete if p.stock and getattr(p.stock, name) == v]
+    return bool(says) and all('between' in p.open for p in says)
 
 
 def _filled(p: Place, given: Stock | None) -> Place:
     """What the drawing leaves open from what the caller says; and the material in the words of the tables."""
     s = p.stock or Stock(None, None)
-    both = Stock(s.thickness if s.thickness is not None or not given else given.thickness, (material(s.material) or s.material) or (given.material if given else None))
+    word = lambda m: material(m) or m
+    both = Stock(s.thickness if s.thickness is not None or not given else given.thickness, word(s.material) or (word(given.material) if given else None))
     if both == s: return p
     return replace(p, stock=both, **({'basis': 'changed', 'open': tuple(o for o in p.open if o == 'between')} if both.thickness is not None and s.thickness is None else {}))
 
@@ -163,7 +177,7 @@ def _linked(parts: list[Drawn], rows: list[Row], basis: str) -> Link:
 def _shared_out(parts: list[Drawn], rows: list[Row]) -> tuple[tuple[int | None, ...], list[str]]:
     """A count for each part, and why somebody has to look at it. Settled is only what can be meant in one way."""
     n, counts = len(parts), [r.count for r in rows]
-    if len({r.stock.material for r in rows}) > 1: return (None,) * n, ['two_materials']
+    if len({r.stock.material for r in rows} - {None}) > 1: return (None,) * n, ['two_materials']
     if None in counts: return (None,) * n, ['no_count']
     if n == len(counts) and len(set(counts)) == 1: return tuple(counts), []                    # whichever row is which part
     if n == 1: return (sum(counts),), ['several_rows']
