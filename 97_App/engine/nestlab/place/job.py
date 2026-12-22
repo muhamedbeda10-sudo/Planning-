@@ -23,12 +23,12 @@ from ..rules import TOL, Layout, Margins, Piece, Placement, Profile, Report, Sha
 HAIR = 2 * TOL                           # mm: two things this far apart touch no more
 
 
-def distances(p: Profile) -> tuple[Margins, float, float]:
+def distances(p: Profile, apart: bool = False) -> tuple[Margins, float, float]:
     """The margins, the gap and the clearance in holes an engine must keep: where a line may not be shared, not to touch is
-    part of the rule."""
+    part of the rule. apart: nothing touches."""
     sides = {f.name: getattr(p.margins, f.name) for f in fields(Margins)}
-    if not p.lines.sheet_edge: sides = {k: v or HAIR for k, v in sides.items()}
-    least = 0.0 if p.lines.allowed else HAIR
+    if apart or not p.lines.sheet_edge: sides = {k: v or HAIR for k, v in sides.items()}
+    least = HAIR if apart or not p.lines.allowed else 0.0
     return Margins(**sides), max(p.gap, least), max(p.hole_clearance, least)
 
 
@@ -48,6 +48,8 @@ class Job:
     needs: tuple[Need, ...]
     profile: Profile
     sheets: int | None = None            # how many there are; None = as many as it takes
+    apart: bool = False                  # for the engine: no part may touch another one ...
+    flat: bool = False                   # ... and what may lie in a hole holds nothing itself. `run` asks for it where the rules need it
 
     def __post_init__(self):
         object.__setattr__(self, 'needs', tuple(self.needs))
@@ -123,6 +125,17 @@ class Run:
 
 
 def run(job: Job, engine: Engine, seed: int = 1, budget: float = 30.0) -> Run:
+    """An engine knows no rule about short or crowded common lines and none about the depth in holes. Where its sheets break
+    one, it lays the job once more in a way that cannot; the record says so."""
+    r = _run(job, engine, seed, budget)
+    codes = {c for x in r.reports for c in x.counts()}
+    apart, flat = bool(codes & {'short_line', 'crowded_line'}), 'hole_depth' in codes
+    if not apart and not flat: return r
+    again = _run(replace(job, apart=apart, flat=flat), engine, seed, budget)
+    return replace(again, job=job, seconds=r.seconds + again.seconds, steps=(*(['laid again without touching'] if apart else []), *(['laid again without depth'] if flat else [])))
+
+
+def _run(job: Job, engine: Engine, seed: int, budget: float) -> Run:
     start = time.perf_counter()
     proposal = engine.place(job, seed, budget)
     seconds = time.perf_counter() - start

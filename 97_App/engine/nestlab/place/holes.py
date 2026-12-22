@@ -4,12 +4,13 @@ what lies in it. No part in a hole holds a part itself."""
 from __future__ import annotations
 import math
 from collections import Counter, defaultdict
+from dataclasses import replace
 
 import shapely
 
 from ..rules import Placement, Turning
 from .job import Job, Proposal, distances
-from .nestbolt import ROOM, Nestbolt, opened
+from .nestbolt import ROOM, Nestbolt, opened, smaller_side
 
 
 class InHoles:
@@ -17,7 +18,10 @@ class InHoles:
 
     def __init__(self, engine: Nestbolt, share: float = 0.3):
         """share: the part of the budget for the holes."""
-        self.engine, self.version, self.share = engine, engine.version, share
+        self.engine, self.share = engine, share
+
+    @property
+    def version(self) -> str: return self.engine.version
 
     def place(self, job: Job, seed: int = 1, budget: float = 30.0) -> Proposal:
         filled, left = self._fill(job, seed, budget * self.share)
@@ -30,20 +34,27 @@ class InHoles:
                 out.append((name, at))
                 if filled[name]: out += [(child, _inside(at, c)) for child, c in filled[name].pop(0)]
             sheets.append(tuple(out))
-        return Proposal(tuple(sheets), rest.repeatable)
+        first = Proposal(tuple(sheets), rest.repeatable)
+        if not any(filled.values()): return first
+        # a host found no sheet, and what lies in it has none either: once more with only the hosts that found one
+        laid = Counter(n for x in sheets for n, _ in x)
+        fewer = [replace(n, count=c) for n in job.needs if (c := laid[n.shape.name] if filled[n.shape.name] else n.count)]
+        again = self.place(replace(job, needs=fewer), seed, budget) if fewer else first
+        area = lambda p: sum(job.shapes[n].polygon.area for x in p.sheets for n, _ in x)
+        return max((first, again), key=area)
 
     def _fill(self, job: Job, seed: int, budget: float):
         """host -> for each of its copies what lies in it, in the drawing of the host; and how many of each shape are left."""
         filled: dict[str, list] = defaultdict(list)
         left = dict(job.wanted)
-        size = {n: _smaller_side(s.polygon) for n, s in job.shapes.items()}
+        size = {n: smaller_side(s.polygon) for n, s in job.shapes.items()}
         holes = {n: [shapely.Polygon(h) for h in opened(job, s).interiors] for n, s in job.shapes.items()}
         smallest = min(size.values(), default=0.0)
-        holes = {n: [h for h in hs if _smaller_side(h) >= smallest - 2 * ROOM] for n, hs in holes.items()}
+        holes = {n: [h for h in hs if smaller_side(h) >= smallest - 2 * ROOM] for n, hs in holes.items()}
         hosts = [n for n, hs in holes.items() if hs]
         children = {n: t for n in job.shapes if n not in hosts and (t := _with_hosts(job, n, hosts))}
         if not hosts or not children: return filled, left
-        _, gap, _ = distances(job.profile)
+        _, gap, _ = distances(job.profile, job.apart)
         rows, where = [], {}
         for n in hosts:
             for k, h in enumerate(holes[n]):
@@ -65,11 +76,6 @@ class InHoles:
         for copies in filled.values():
             for child, n in Counter(c for laid in copies for c, _ in laid).items(): left[child] -= n
         return filled, {n: c for n, c in left.items() if c}
-
-
-def _smaller_side(p: shapely.Polygon) -> float:
-    c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(p))
-    return min(math.dist(c[0], c[1]), math.dist(c[1], c[2])) if len(c) > 3 else 0.0
 
 
 def _with_hosts(job: Job, name: str, hosts: list[str]) -> Turning | None:

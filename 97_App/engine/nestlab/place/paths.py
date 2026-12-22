@@ -42,8 +42,8 @@ def moved(s, at: Placement):
     if isinstance(s, Line): return replace(s, start=spot(s.start), end=spot(s.end))
     if isinstance(s, Circle): return replace(s, center=spot(s.center))
     if isinstance(s, Arc):
-        a, b = (180.0 - s.end_angle, 180.0 - s.start_angle) if at.mirrored else (s.start_angle, s.end_angle)
-        return replace(s, center=spot(s.center), start_angle=(a + turn) % 360.0, end_angle=(b + turn) % 360.0)
+        start = ((180.0 - s.end_angle if at.mirrored else s.start_angle) + turn) % 360.0
+        return replace(s, center=spot(s.center), start_angle=start, end_angle=start + s.sweep)      # the sweep is kept: a full turn stays one
     if isinstance(s, Ellipse):
         a, b = (-s.end_param, -s.start_param) if at.mirrored else (s.start_param, s.end_param)
         return replace(s, center=spot(s.center), major=way(s.major), start_param=a, end_param=b)

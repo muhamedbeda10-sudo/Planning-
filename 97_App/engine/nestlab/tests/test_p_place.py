@@ -108,6 +108,15 @@ class Boxes(unittest.TestCase):                                        # P2
         self.assertEqual(metrics(self.lay(job((rect(100, 50, 'a'), 40), profile=no))).shared_length, 0)
         self.assertGreater(metrics(self.lay(job((rect(100, 50, 'a'), 40), profile=PLAIN))).shared_length, 0)
 
+    def test_beside_a_zone(self):
+        self.lay(job((rect(100, 50, 'a'), 1), sheet=(140, 60), zones=(shapely.box(105, 0, 140, 60),), profile=replace(LOOSE, gap=5)), 1)
+        self.lay(job((rect(100, 50, 'a'), 1), sheet=(140, 60), zones=(shapely.box(0, 0, 35, 60),), profile=replace(LOOSE, gap=5)), 1)
+
+    def test_rules_about_lines(self):
+        for rule in (LineRule(sheet_edge=True, min_length=60), LineRule(max_parts=2)):
+            r = self.lay(job((rect(100, 50, 'a'), 8), (rect(70, 33, 'b'), 6), profile=Profile('x', lines=rule)))
+            self.assertEqual(r.steps, ('laid again without touching',))
+
     def test_random_jobs(self):
         rnd = random.Random(3)
         for _ in range(15):
@@ -171,6 +180,28 @@ class TrueShapes(unittest.TestCase):                                   # P3, P4
         self.assertEqual(metrics(self.lay(job((host, 1), (only, 3)), engine)).in_holes, 0)
         self.assertGreater(metrics(self.lay(job((replace(host, turning=Turning(angles=(0,))), 1), (only, 3)), engine)).in_holes, 0)
 
+    def test_as_wide_as_the_sheet(self):
+        for w, h, sheet in ((300, 300, (300, 1200)), (1500, 700, (1500, 3000)), (1980, 1480, (6000, 1500)), (3000, 1500, (3000, 1500))):
+            margin = Margins(10, 10, 10, 10) if h == 1480 else Margins()
+            for more in ({}, {'turning': Turning(angles=(0,))}, {'turning': Turning(step=0, mirror=True)}):
+                small = replace(rect(90, 70, 'c'), turning=Turning(angles=(0, 90)))
+                r = self.lay(job((replace(rect(w, h, 'wide'), **more), 2), (small, 5), sheet=sheet, profile=replace(PLAIN if h == 1480 else LOOSE, gap=2, margins=margin)), budget=1)
+                self.assertEqual(len(r.layouts), 3 if h == 1500 else 1, (w, h, more))
+        with self.assertRaises(EngineError): run(job((rect(300.1, 300.1, 'a'), 1), sheet=(300, 1200)), Nestbolt())
+
+    def test_depth(self):
+        big, small = frame(300, 300, 50, 50, 200, 200), replace(frame(150, 150, 20, 20, 110, 110), name='small')
+        j = job((big, 1), (small, 1), (rect(100, 100, 'a'), 1), sheet=(300, 420))
+        r = self.lay(j)
+        self.assertLess(metrics(r).in_holes, 3)
+        self.assertTrue(self.lay(replace(j, profile=replace(LOOSE, holes=HoleRule(max_depth=2)))).ok)
+
+    def test_hosts_without_a_sheet(self):
+        host = frame(300, 300, 50, 50, 200, 200)
+        j = job((host, 3), (rect(90, 90, 'c'), 12), sheet=(610, 420), sheets=1)
+        r = run(j, InHoles(Nestbolt()), budget=4)
+        self.assertTrue(r.valid); self.assertEqual(r.missing.get('frame'), 1); self.assertNotIn('c', r.missing)
+
     def test_number_of_sheets(self):
         r = run(job((rect(100, 50, 'a'), 150), sheets=1), Nestbolt(), budget=3)
         self.assertTrue(r.valid); self.assertEqual(len(r.reports), 1); self.assertGreaterEqual(r.missing['a'], 50)
@@ -181,8 +212,11 @@ class TrueShapes(unittest.TestCase):                                   # P3, P4
 
 class Adapter(unittest.TestCase):
     def test_no_program(self):
-        with mock.patch.dict(os.environ, {'NESTBOLT': ''}), self.assertRaises(EngineError): Nestbolt()
-        with self.assertRaises(EngineError): Nestbolt('/nowhere/nestbolt')
+        j = job((L, 1))
+        for engine in (Nestbolt('/nowhere/nestbolt'), InHoles(Nestbolt('/nowhere/nestbolt'))):
+            with self.assertRaises(EngineError): run(j, engine)
+            r = run_first(j, [engine, Rectangles()])
+            self.assertEqual(r.engine, 'rectangles'); self.assertIn('not there', r.degraded)
 
     @unittest.skipIf(os.name == 'nt', 'needs a shell script')
     def test_a_run_stopped_by_the_clock_is_no_result(self):
@@ -229,6 +263,13 @@ class Settled(unittest.TestCase):                                      # P5
         self.assertTrue(s.ok, s.reports[0].violations)
         a, *_ = s.layouts[0].pieces
         self.assertLess(a.at.x + a.at.y, 100)
+
+    def test_round_parts_that_touch_already(self):
+        for radius in (25, 30, 77):
+            disc = part(Circle((0, 0), radius), name='disc')
+            j = job((rect(400, 50, 'bar'), 1), (disc, 1), (rect(60, 30, 'b'), 1))
+            s = settle(placed(j, [('bar', 0, 0), ('disc', radius, 50 + radius), ('b', 700, 300)]))
+            self.assertLess(s.layouts[0].pieces[2].at.x, 500, radius)
 
     def test_a_piece_takes_along_what_lies_in_it(self):
         host = frame(300, 300, 50, 50, 200, 200)
@@ -284,6 +325,12 @@ class Numbers(unittest.TestCase):                                      # P6
         m = metrics(placed(j, [('a', 0, 0)]))
         self.assertAlmostEqual(m.cut_length, 150); self.assertEqual(m.pierces, 1)
 
+    def test_a_hole_drawn_as_one_arc(self):
+        for angle in (0, 30.1, 33.3, 217.7):
+            for mirrored in (False, True):
+                a = moved(Arc((50, 25), 10, 0, 360), Placement(3, 4, angle, mirrored))
+                self.assertAlmostEqual(a.sweep, 360, 9)
+
     def test_curves_where_they_are_laid(self):
         curves = (Line((1, 2), (30, 5)), Circle((5, 6), 7), Arc((5, 6), 7, 30, 250), Arc((5, 6), 7, 300, 20), Ellipse((3, 4), (10, 2), 0.4, 0.3, 4.0),
                   Spline(3, ((0, 0), (10, 20), (30, -5), (40, 10)), (0, 0, 0, 0, 1, 1, 1, 1)))
@@ -314,6 +361,12 @@ class Ranking(unittest.TestCase):                                      # P7
         o = Objective(('utilisation', 'cut_length'), allow={'sheets': 0})
         self.assertIn('sheets', next(w for r, _, w in rank([self.two, self.near], o) if r is self.two))
         self.assertTrue(all(w is None for *_, w in rank([self.two, self.near], Objective(('cut_length',), allow={'sheets': 1}))))
+
+    def test_limits_one_after_the_other(self):
+        o = Objective(('sheets',), allow={'sheets': 0, 'material': 10})
+        rows = rank([self.two, self.near], o)
+        self.assertIs(rows[0][0], self.near); self.assertIsNone(rows[0][2]); self.assertIsNotNone(rows[1][2])
+        self.assertIs(better([self.two, self.near], Objective(('sheets',), allow={'cut_length': 0, 'sheets': 0})), self.near)
 
     def test_nothing_to_take(self):
         for runs in ([], [self.bad]):

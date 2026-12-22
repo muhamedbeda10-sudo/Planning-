@@ -13,12 +13,14 @@ from dataclasses import replace
 import numpy as np
 import shapely
 
+from ..geometry.tessellate import BOUND_TOL
 from ..rules import TOL, Layout, Piece, Report, validate
 from .job import Run, distances
 
 SIDES = {'bottom': 0, 'left': 1, 'top': 2, 'right': 3}       # quarter turns that bring the side down
 STILL = 1e-4                             # mm: less is no movement
 ROUNDS = 40
+SUNK = TOL + 2 * BOUND_TOL             # mm: the polygons of two curved parts that touch may go into each other by this much
 
 
 def settle(run: Run, towards: tuple[str, ...] = ('bottom', 'left')) -> Run:
@@ -92,5 +94,5 @@ def _fall(a: np.ndarray, b: np.ndarray) -> float:
     lo, hi = np.maximum(p[:, 0], q[:, 2]), np.minimum(p[:, 2], q[:, 0])
     height = lambda s, x: s[:, 1] + (s[:, 3] - s[:, 1]) * (x - s[:, 0]) / (s[:, 2] - s[:, 0])
     way = np.minimum(height(p, lo) - height(q, lo), height(p, hi) - height(q, hi))
-    way = way[way >= -TOL]                                                    # the rest of b lies above a
+    way = way[way >= -SUNK]                                                   # the rest of b lies above a
     return max(float(way.min()), 0.0) if len(way) else math.inf

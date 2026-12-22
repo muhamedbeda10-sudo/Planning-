@@ -63,9 +63,9 @@ class Rectangles:
 
     def place(self, job: Job, seed: int = 1, budget: float = 0.0) -> Proposal:
         """seed and budget change nothing: there is no chance in it."""
-        s, (m, gap, _) = job.sheet, distances(job.profile)
+        s, (m, gap, _) = job.sheet, distances(job.profile, job.apart)
         room = (m.left, m.bottom, s.length - m.right + gap, s.width - m.top + gap)
-        zones = [(z.bounds[0] - gap, z.bounds[1] - gap, z.bounds[2] + gap, z.bounds[3] + gap) for z in s.zones]
+        zones = [(z.bounds[0], z.bounds[1], z.bounds[2] + gap, z.bounds[3] + gap) for z in s.zones]          # left of it and below it a box has its own gap
         ways = {n.shape.name: self._ways(job, n.shape) for n in job.needs}
         best = None
         for sort in SORTS:
