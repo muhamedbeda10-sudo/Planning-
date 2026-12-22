@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { FlaskConical, Play, Plus, X } from "lucide-react";
 import { Alert, Ltr, SectionCard } from "@/components/primitives";
 import { nestLab, type Overview, type Parts } from "@/lib/nestLab";
-import { byStock, STRATEGIES, strategyTitle, trials, whole } from "@/lib/nestLabCalc";
+import { byStock, sharedSizes, STRATEGIES, strategyTitle, trials, whole } from "@/lib/nestLabCalc";
 import { Chips, errorText, Labeled, toggled } from "@/components/nestlab/parts";
 
 const MOST = 6;    // core/nest_lab.py MAX_TRIALS
@@ -24,15 +24,17 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
   const [error, setError] = useState<string | null>(null);
 
   const made = useMemo(() => parts.parts.filter((p) => p.decided !== "left out" && p.size), [parts]);
-  const allStocks = useMemo(() => [...new Set(made.flatMap((p) => (p.stock ? [p.stock] : [])))].sort(byStock), [made]);
   const allAssy = useMemo(() => [...new Set(made.flatMap((p) => (p.assembly ? p.assembly.split(", ") : [])))].sort(), [made]);
-  const bare = allStocks.filter((s) => !o.sheets[s]?.length);
-  const onStocks = stocks ?? allStocks.filter((s) => !bare.includes(s));
   const onAssy = assemblies ?? allAssy;
-  const sizes = [...new Set(onStocks.flatMap((s) => o.sheets[s] ?? []))];
+  // the thicknesses the chosen assemblies have: the server refuses one that none of their parts has
+  const allStocks = [...new Set(made.filter((p) => onAssy.length === allAssy.length || p.assembly?.split(", ").some((a) => onAssy.includes(a))).flatMap((p) => (p.stock ? [p.stock] : [])))].sort(byStock);
+  const bare = allStocks.filter((s) => !o.sheets[s]?.length);
+  const onStocks = stocks ? stocks.filter((s) => allStocks.includes(s)) : allStocks.filter((s) => !bare.includes(s));
+  const sizes = sharedSizes(onStocks, o.sheets);
 
   const n = whole(units, 1, o.most_units);
-  const k = kit.trim() ? whole(kit, 1, o.most_units) : null;
+  const kits = ways.some((w) => o.strategies.find((s) => s.name === w)?.kit);
+  const k = kits && kit.trim() ? whole(kit, 1, o.most_units) : null;
   const secs = whole(seconds, 1, o.most_seconds);
   const pulls = ways.some((w) => o.strategies.find((s) => s.name === w)?.pull);
   const rows = pulls ? later : [];
@@ -43,7 +45,7 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
     : ways.length > MOST ? `At most ${MOST} trials at once`
     : !onStocks.length ? "Pick at least one thickness"
     : !onAssy.length ? "Pick at least one assembly"
-    : kit.trim() && k === null ? "Units in a kit: a whole number, or empty to have it searched"
+    : kits && kit.trim() && k === null ? "Units in a kit: a whole number, or empty to have it searched"
     : secs === null ? `Search time: 1 to ${o.most_seconds} seconds`
     : rows.some((l) => !l.model || whole(l.units, 1, o.most_units) === null) ? "Later units: pick the model and write how many units"
     : null;
@@ -54,7 +56,7 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
     try {
       const { ids } = await nestLab.start(trials({
         model: parts.model, units: n, strategies: ways, stocks: onStocks.length === allStocks.length ? [] : onStocks, assemblies: onAssy.length === allAssy.length ? [] : onAssy,
-        sheet: sizes.includes(sheet) ? sheet : "", kit: k, seconds: secs, later: rows.map((l) => ({ model: l.model, units: Number(l.units) })),
+        sheet: sizes.includes(sheet) ? sheet : "", kit: k, seconds: secs, later: rows.map((l) => ({ model: l.model, units: Number(l.units) })), kinds: o.strategies,
       }));
       onStarted(ids);
     } catch (e) { setError(errorText(e)); }
@@ -94,9 +96,11 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
                   {sizes.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </Labeled>
-              <Labeled label="Units in a kit" hint="Empty: the best kit is searched">
-                <input type="number" className="ctl w-28" min={1} placeholder="Searched" value={kit} onChange={(e) => setKit(e.target.value)} />
-              </Labeled>
+              {kits && (
+                <Labeled label="Units in a kit" hint="Empty: the best kit is searched. Not for Full hybrid, which has no kit">
+                  <input type="number" className="ctl w-28" min={1} placeholder="Searched" value={kit} onChange={(e) => setKit(e.target.value)} />
+                </Labeled>
+              )}
               <Labeled label="Search time (seconds a layout)">
                 <input type="number" className="ctl w-28" min={1} max={o.most_seconds} value={seconds} onChange={(e) => setSeconds(e.target.value)} />
               </Labeled>

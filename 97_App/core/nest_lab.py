@@ -16,13 +16,14 @@ MAX_TRIALS = 6                  # started by one click
 MAX_TALKS = 20                  # conversations kept in memory, the oldest leaves
 MAX_TEXT = 4000
 _L = threading.RLock()
-_LAB = dict(sign=None, lab=None)
+_LAB = dict(sign=None, lab=None, gone=None)
 _QUEUE = ThreadPoolExecutor(1, 'nest-lab')
 _JOBS = {}                      # experiment -> its place in the queue
 _PROC = dict(id=None, proc=None)
 _STOPPED = set()                # stopped by a person
 _SAID = {}                      # the last words of a program that ended before the experiment had a result
 _TALKS = {}
+_CLOSED = threading.Event()
 
 
 def _paths(cfg):
@@ -43,8 +44,9 @@ def _nestlab(cfg):
 # ---------------------------------------------------------------- what a person decided
 
 def _decisions():
-    try:
-        with open(os.path.join(ROOT, 'decisions.json'), encoding='utf-8') as f: d = json.load(f)
+    def read():
+        with open(os.path.join(ROOT, 'decisions.json'), encoding='utf-8') as f: return json.load(f)
+    try: d = _patient(read)
     except FileNotFoundError: d = {}
     return dict(parts=d.get('parts') or {}, sheets=d.get('sheets') or {})
 
@@ -53,16 +55,23 @@ def _write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f'{path}.{uuid.uuid4().hex[:8]}.tmp'
     with open(tmp, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    _patient(lambda: os.replace(tmp, path))
+
+
+def _patient(do):
+    """Windows refuses to replace a file that is being read: that lasts a moment"""
+    for _ in range(9):
+        try: return do()
+        except PermissionError: time.sleep(0.05)
+    return do()
 
 
 def _decided(d, what, by):
     by = str(by or '').strip()[:60]
     if not by: raise ValueError('Write your name: a decision keeps who made it')
     row = dict(at=dt.datetime.now().isoformat(timespec='seconds'), by=by, **what)
-    os.makedirs(ROOT, exist_ok=True)
-    with open(os.path.join(ROOT, 'decisions_log.jsonl'), 'a', encoding='utf-8') as f: f.write(json.dumps(row, ensure_ascii=False) + '\n')
     _write(os.path.join(ROOT, 'decisions.json'), d)
+    with open(os.path.join(ROOT, 'decisions_log.jsonl'), 'a', encoding='utf-8') as f: f.write(json.dumps(row, ensure_ascii=False) + '\n')
     return row
 
 
@@ -85,7 +94,8 @@ def _size(text):
     return f'{a:g}x{b:g}'
 
 
-def _settings(cfg, d):
+def _settings(cfg, d, gone=()):
+    """gone: (model, part) of decisions about something the library does not hold any more: kept, not used"""
     p = _paths(cfg); own = cfg.get('nest_lab') or {}
     sheets = _used_sheets(p['used'])
     for stock, sizes in d['sheets'].items(): sheets[stock] = list(dict.fromkeys([*sheets.get(stock, []), *sizes]))
@@ -93,6 +103,7 @@ def _settings(cfg, d):
     for model, rows in d['parts'].items():
         x = parts[model] = dict(accept=[], given={}, leave=[], stock={})
         for part, r in rows.items():
+            if (model, part) in gone: continue
             if r['decision'] == 'leave': x['leave'].append(part); continue
             x['accept'].append(part)
             if r.get('count'): x['given'][part] = r['count']
@@ -116,6 +127,8 @@ def _kind(n):
                 except Exception: pass                      # still running, stopped before its turn, or in the experiment's `why`
             return self.results(id)
 
+        def laid(self, id): return self._get(id)['status'] == 'done'
+
         def _short(self, e):
             out = n.Lab._short(e); job = _JOBS.get(e['id'])
             if out['status'] == 'done' and job is not None and not job.done(): out['status'] = 'running'       # its drawings are being made
@@ -136,10 +149,27 @@ def lab(cfg):
     with _L:
         sign = _sign(cfg)
         if _LAB['lab'] is None or _LAB['sign'] != sign:
-            n = _nestlab(cfg); path = os.path.join(ROOT, 'settings.json')
-            _write(path, _settings(cfg, _decisions()))
-            _LAB.update(lab=n.load(path, _kind(n)), sign=sign, cfg=cfg)
+            n = _nestlab(cfg); path = os.path.join(ROOT, 'settings.json'); d = _decisions()
+            def load(gone):
+                own = _settings(cfg, d, gone); _write(path, own)
+                x = n.load(path, _kind(n)); x.own = own
+                return x
+            old = _LAB['sign']; gone = _LAB['gone'] if old and old[:-1] == sign[:-1] else None        # the last one is the file of the decisions
+            x = load(gone or ())
+            if gone is None:
+                gone = _gone(x, d)
+                if gone: x = load(gone)
+            _LAB.update(lab=x, sign=sign, cfg=cfg, gone=gone)
         return _LAB['lab']
+
+
+def _gone(x, d):
+    """{(model, part)}: a part that left the library, or one to be used that has no drawing any more"""
+    out, models = set(), set(x.models())
+    for model, rows in d['parts'].items():
+        size = {p['part']: p['size'] for p in x.parts(model)['parts']} if model in models else {}
+        out |= {(model, part) for part, r in rows.items() if part not in size or r['decision'] == 'use' and size[part] is None}
+    return out
 
 
 def _start(lab_, id):
@@ -148,7 +178,11 @@ def _start(lab_, id):
         if lab_.results(id)['status'] in ('done', 'running', 'queued'): return
         if runner.status()['running']: raise lab_error('A plan is being built now: start the trial when it is finished')
         _STOPPED.discard(id); _SAID.pop(id, None)
+        _write(_own(id), lab_.own)                          # a decision made while it waits does not reach it
         _JOBS[id] = _QUEUE.submit(_lay, _LAB['cfg'], id)
+
+
+def _own(id): return os.path.join(ROOT, 'queue', f'{id}.json')
 
 
 def lab_error(text):
@@ -157,12 +191,21 @@ def lab_error(text):
 
 
 def _lay(cfg, id):
+    try:
+        while runner.status()['running'] and id not in _STOPPED and not _CLOSED.wait(2): pass        # a plan is built first
+        _run(cfg, id)
+    finally:
+        try: os.remove(_own(id))
+        except OSError: pass
+
+
+def _run(cfg, id):
     log = os.path.join(ROOT, 'run.log')
-    cmd = [cfg['python'], '-m', 'nestlab.copilot', os.path.join(ROOT, 'settings.json'), 'run', id, '--png', os.path.join(ROOT, 'pictures', id), '--nice', '10']
+    cmd = [cfg['python'], '-m', 'nestlab.copilot', _own(id), 'run', id, '--png', os.path.join(ROOT, 'pictures', id), '--nice', '10']
     own = dict(creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else dict(start_new_session=True)
     with open(log, 'w', encoding='utf-8') as f:
         with _L:
-            if id in _STOPPED: return
+            if id in _STOPPED or _CLOSED.is_set(): return
             env = {k: v for k, v in os.environ.items() if not k.startswith('ANTHROPIC') and k != 'PLANNING_SHARED_KEY'}       # an engine needs no keys
             p = subprocess.Popen(cmd, cwd=cfg['engine_dir'], env=env | {'PYTHONUTF8': '1'}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=f, **own)
             _PROC.update(id=id, proc=p)
@@ -177,6 +220,12 @@ def _kill(p):
     else:
         try: os.killpg(p.pid, signal.SIGKILL)
         except ProcessLookupError: pass
+
+
+def close():
+    """the app ends: what waits is not laid any more, what runs is stopped"""
+    _CLOSED.set(); _QUEUE.shutdown(wait=False, cancel_futures=True)
+    with _L: _kill(_PROC['proc'])
 
 
 atexit.register(lambda: _kill(_PROC['proc']))
@@ -228,7 +277,7 @@ def picture(id, name):
 def _config(cfg, d):
     n = _nestlab(cfg)
     if not isinstance(d, dict): raise ValueError('No settings of a trial')
-    known = {'model', 'units', 'strategy', 'assemblies', 'stocks', 'sheet', 'kit', 'later', 'seconds', 'seed', 'engine'}
+    known = {'model', 'units', 'strategy', 'assemblies', 'stocks', 'sheet', 'kit', 'later', 'seconds', 'seed', 'engine', 'profile'}
     if more := set(d) - known: raise ValueError(f'Unknown settings: {sorted(more)}')
     for k in ('assemblies', 'stocks', 'later'):
         if d.get(k) is not None and not isinstance(d[k], list): raise ValueError(f'{k}: a list')
@@ -249,14 +298,26 @@ def start(cfg, configs):
 
 
 def again(cfg, id):
-    _start(lab(cfg), id)
-    return dict(ids=[id])
+    """the same settings with the library and the decisions of now (it may become another trial). One that is done is laid again only
+    where drawings are missing: its program ended before they were made"""
+    with _L:
+        x = lab(cfg); e = experiment(cfg, id)
+        if e['status'] in ('queued', 'running'): return dict(ids=[id])
+        c = _config(cfg, e['config'])
+        if wrong := x.check(c): raise ValueError('; '.join(wrong))
+        new = x.configure(c)['id']
+        if new == id and e['status'] == 'done':
+            if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id])
+            x.forget(id); x.configure(c)
+        _start(x, new)
+    return dict(ids=[new])
 
 
 def stop(cfg, id):
     with _L:
         job = _JOBS.get(id)
         if job is None or job.done(): raise RuntimeError('It does not run any more')
+        if lab(cfg).laid(id): raise RuntimeError('It is laid, its drawings are being made: a moment')
         _STOPPED.add(id)
         if not job.cancel() and _PROC['id'] == id: _kill(_PROC['proc'])
     return dict(ok=True)
@@ -272,22 +333,22 @@ def decide_part(cfg, model, part, decision, by, count=None, stock=None):
     """use = it is right as it is linked (count = its pieces for a unit where they are open), leave = not made with this
     model's units here, open = the decision is taken back"""
     with _L:
+        d = _decisions(); rows = d['parts'].setdefault(model, {})
         row = next((r for r in lab(cfg).parts(model)['parts'] if r['part'] == part), None)
         if row is None: raise ValueError(f'{model} has no part {part}')
-        d = _decisions(); rows = d['parts'].setdefault(model, {})
         if decision == 'open': rows.pop(part, None)
         elif decision == 'leave': rows[part] = dict(decision='leave')
         elif decision == 'use':
             if row['size'] is None: raise ValueError(f'{part} has no drawing: it cannot be laid, only left out')
             if count is not None and (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 1000): raise ValueError('Pieces for a unit: a whole number from 1 to 1000')
-            known, linked = _library_part(cfg, model, part)
+            thickness, material, linked = _library_part(cfg, model, part)
             if count is None and linked is None: raise ValueError(f'{part}: how many pieces one unit takes is not known; write it')
             if stock:
-                m = re.fullmatch(r'(\d+(?:\.\d+)?)mm [A-Z]{2,10}', stock)
+                m = re.fullmatch(r'(\d+(?:\.\d+)?)mm ([A-Z]{2,10})', str(stock))
                 if not m: raise ValueError(f"A stock is written '5mm MS', not {stock!r}")
-                if known and known != stock and not stock.startswith(known + ' '): raise ValueError(f'{part} is {known} in the library, not {stock}')
-            elif not known or ' ' not in known: raise ValueError(f'{part}: its thickness or material is not known; write it')
-            rows[part] = {k: v for k, v in dict(decision='use', count=count, stock=stock if stock != known else None).items() if v is not None}
+                if thickness not in (None, float(m[1])) or material not in (None, m[2]): raise ValueError(f'{part} is {row["stock"]} in the library, not {stock}')
+            elif None in (thickness, material): raise ValueError(f'{part}: its thickness or material is not known; write it')
+            rows[part] = {k: v for k, v in dict(decision='use', count=count, stock=stock if None in (thickness, material) else None).items() if v is not None}
         else: raise ValueError(f'Unknown decision {decision!r}')
         if not rows: d['parts'].pop(model)
         _decided(d, dict(what='part', model=model, part=part, decision=decision, count=count, stock=stock, was_open=row['open']), by)
@@ -295,9 +356,9 @@ def decide_part(cfg, model, part, decision, by, count=None, stock=None):
 
 
 def _library_part(cfg, model, part):
-    """(stock, pieces for a unit) as the library links it, without any decision"""
+    """(thickness, material, pieces for a unit) as the library links it, without any decision; None = not known"""
     p, n = next((p, n) for k in lab(cfg).source.links(model).links for p, n in zip(k.parts, k.counts) if p.name == part)
-    return str(p.stock) if p.stock else None, n
+    return (p.stock.thickness, p.stock.material, n) if p.stock else (None, None, n)
 
 
 def decide_sheet(cfg, stock, size, on, by):

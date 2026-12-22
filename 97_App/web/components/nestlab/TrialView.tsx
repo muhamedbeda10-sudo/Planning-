@@ -9,21 +9,22 @@ import { Alert, Kpi, KpiStrip, Ltr, SectionCard } from "@/components/primitives"
 import { nestLab, type Program, type StockResult, type TrialResult } from "@/lib/nestLab";
 import { byStock, figure, notLaid, settingsLine, strategyTitle } from "@/lib/nestLabCalc";
 import { num } from "@/lib/format";
-import { useApi } from "@/lib/useApi";
+import { useApi, usePoll } from "@/lib/useApi";
 import { TrialBadge } from "@/components/nestlab/parts";
 
 type StockRow = StockResult & { stock: string };
 type Shot = Program & { stock: string; n: number };
 
 /** One trial: its figures, each thickness, and a drawing of every cutting program. `mark` changes when its state does. */
-export function TrialView({ id, mark }: { id: string; mark: string }) {
+export function TrialView({ id, mark, onAgain }: { id: string; mark: string; onAgain: (id: string) => void }) {
   const { data: t, error, reload } = useApi(`trial:${id}:${mark}`, () => nestLab.trial(id));
-  if (error) return <SectionCard icon={Layers} title="Trial"><ErrorState detail={error} onRetry={reload} /></SectionCard>;
+  usePoll(reload, 3000, t?.status === "running" || t?.status === "queued");
+  if (error && !t) return <SectionCard icon={Layers} title="Trial"><ErrorState detail={error} onRetry={reload} /></SectionCard>;
   if (!t) return <SectionCard icon={Layers} title="Trial"><TableSkeleton rows={3} cols={6} /></SectionCard>;
-  return <Result key={t.id} t={t} />;
+  return <Result key={t.id} t={t} onAgain={onAgain} />;
 }
 
-function Result({ t }: { t: TrialResult }) {
+function Result({ t, onAgain }: { t: TrialResult; onAgain: (id: string) => void }) {
   const [shot, setShot] = useState<number | null>(null);
   const stocks = Object.keys(t.by_stock).sort(byStock);
   const rows: StockRow[] = stocks.map((stock) => ({ stock, ...t.by_stock[stock] }));
@@ -97,7 +98,14 @@ function Result({ t }: { t: TrialResult }) {
             </div>
           </div>
         )}
-        {x && !drawn.length && <p className="text-sm text-muted">There are no drawings of this trial on the server.</p>}
+        {x && t.status === "done" && drawn.length < shots.length && (
+          <Alert tone="warn">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>{drawn.length ? "Some drawings are" : "The drawings are"} missing: the server stopped before they were made. Laying it again makes them; the figures may change a little.</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAgain(t.id)}>Lay it again</button>
+            </div>
+          </Alert>
+        )}
       </div>
       {shot !== null && drawn[shot] && <Lightbox id={t.id} shots={drawn} at={shot} onAt={setShot} />}
     </SectionCard>

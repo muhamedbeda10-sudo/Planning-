@@ -45,21 +45,29 @@ export function distance(goal: Goal, v: number): string {
 /** 1 = better, -1 = worse, 0 = the same */
 export const better = (goal: Goal, v: number): 1 | 0 | -1 => (v === 0 ? 0 : v > 0 === GOALS[goal].more ? 1 : -1);
 
-/** One trial for each chosen strategy. What is not set is left out, so the server's own defaults hold. */
+/** One trial for each chosen strategy. What is not set is left out, so the server's own defaults hold; a kit and later units go only to
+ *  the strategies that take them (`kinds`), because the server refuses them for the others. */
 export function trials(f: {
   model: string; units: number; strategies: string[]; stocks: string[]; assemblies: string[]; sheet: string; kit: number | null; seconds: number | null;
-  later: { model: string; units: number }[];
+  later: { model: string; units: number }[]; kinds: { name: string; kit: boolean; pull: boolean }[];
 }): TrialConfig[] {
   const later = f.later.filter((l) => l.model && l.units > 0).map((l, i): [string, number, number] => [l.model, l.units, i + 1]);
+  const takes = (strategy: string) => f.kinds.find((k) => k.name === strategy);
   return f.strategies.map((strategy) => ({
     model: f.model, units: f.units, strategy,
     ...(f.stocks.length ? { stocks: f.stocks } : {}),
     ...(f.assemblies.length ? { assemblies: f.assemblies } : {}),
     ...(f.sheet ? { sheet: f.sheet } : {}),
-    ...(f.kit ? { kit: f.kit } : {}),
+    ...(f.kit && takes(strategy)?.kit ? { kit: f.kit } : {}),
     ...(f.seconds ? { seconds: f.seconds } : {}),
-    ...(later.length ? { later } : {}),
+    ...(later.length && takes(strategy)?.pull ? { later } : {}),
   }));
+}
+
+/** the sheet sizes that every one of these stocks has: one size is used for all of them */
+export function sharedSizes(stocks: string[], sheets: Record<string, string[]>): string[] {
+  const [first, ...rest] = stocks.map((s) => sheets[s] ?? []);
+  return (first ?? []).filter((z) => rest.every((r) => r.includes(z)));
 }
 
 /** a whole number in a range from what was typed; null = it is not one */

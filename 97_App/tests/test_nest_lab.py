@@ -30,6 +30,7 @@ class Case(unittest.TestCase):
         for p in (mock.patch.object(app, 'CFG', cfg), mock.patch.object(nest_lab, 'ROOT', os.path.join(d.name, 'data')), mock.patch.dict(nest_lab._LAB, sign=None, lab=None),
                   mock.patch.dict(os.environ, NESTBOLT=os.path.join(d.name, 'none'), PLANNING_SHARED_KEY=''), mock.patch.object(runner, 'status', lambda: dict(running=self.building))): p.start(); self.addCleanup(p.stop)
         self.building = False; self.root = nest_lab.ROOT
+        nest_lab._LAB['gone'] = None
         for x in (nest_lab._JOBS, nest_lab._SAID, nest_lab._TALKS, nest_lab._STOPPED): x.clear()
         s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
         self.url = f'http://127.0.0.1:{s.server_address[1]}/api/'
@@ -105,6 +106,39 @@ class Decide(Case):
         self.refused('operator', 'decide_sheet', dict(stock='4mm MS', size='400x200', on=False, by='x'))
         self.assertNotIn('5mm MS', self.ok('decide_sheet', d | dict(by='x', on=False))['sheets'])
 
+    def test_a_part_with_half_a_stock(self):
+        with open(nest_lab._paths(app.CFG)['table'], newline='') as f: rows = list(csv.DictReader(f))
+        for r in rows:
+            if r['part_id'] == 'A-3': r['thk_mm'] = ''
+        with open(nest_lab._paths(app.CFG)['table'], 'w', newline='') as f: w = csv.DictWriter(f, rows[0]); w.writeheader(); w.writerows(rows)
+        self.assertEqual(self.ok('parts?model=' + A)['waiting_for_a_person'], ['A-3'])
+        d = dict(model=A, part='A-3', decision='use', by='x')
+        self.refused('not known', 'decide_part', d); self.refused('in the library', 'decide_part', d | dict(stock='5mm SS'))
+        p, = [p for p in self.ok('decide_part', d | dict(stock='5mm MS'))['parts'] if p['part'] == 'A-3']; self.assertEqual((p['stock'], p['decided']), ('5mm MS', 'accepted'))
+
+    def test_a_decided_part_that_left_the_library(self):
+        self.ok('decide_part', dict(model=B, part='B-2', decision='use', by='x')); self.ok('decide_part', dict(model=A, part='A-1', decision='leave', by='x'))
+        t = nest_lab._paths(app.CFG)['table']
+        with open(t, newline='') as f: rows = [r for r in csv.DictReader(f) if r['part_id'] != 'B-2']
+        with open(t, 'w', newline='') as f: w = csv.DictWriter(f, rows[0]); w.writeheader(); w.writerows(rows)
+        self.assertEqual(self.done(self.start(model=B))['not_laid']['parts'], [])
+        self.assertEqual([p['decided'] for p in self.ok('parts?model=' + A)['parts'] if p['part'] == 'A-1'], ['left out'])        # the others hold
+        self.ok('decide_part', dict(model=A, part='A-2', decision='leave', by='x')); self.done(self.start(model=B, units=3))
+        with open(os.path.join(self.root, 'decisions.json'), encoding='utf-8') as f: self.assertIn('B-2', json.load(f)['parts'][B])        # kept, not used
+
+    def test_the_log_holds_only_what_was_kept(self):
+        with mock.patch.object(nest_lab, '_write', side_effect=OSError('disk')), self.assertRaises(OSError): nest_lab._decided({}, dict(what='part'), 'x')
+        self.assertFalse(os.path.exists(os.path.join(self.root, 'decisions_log.jsonl')))
+
+    def test_a_file_that_is_read(self):
+        real, n = os.replace, []
+        def replace(a, b):
+            n.append(b)
+            if len(n) < 3: raise PermissionError('in use')
+            return real(a, b)
+        with mock.patch.object(nest_lab.os, 'replace', replace): nest_lab._write(os.path.join(self.root, 'x.json'), 1)
+        self.assertEqual(len(n), 3); self.assertEqual(os.listdir(self.root), ['x.json'])
+
     def test_a_proposal(self):
         nest_lab.lab(app.CFG).propose('preference', 'few programs')
         self.assertEqual(self.ok('overview')['waiting'], 1); self.refused('who', 'decide_proposal', dict(number=1, yes=True)); self.refused('Which', 'decide_proposal', dict(number=True, yes=True, by='x'))
@@ -147,6 +181,50 @@ class Trials(Case):
         self.assertEqual({(e['status'], e['why']) for e in self.ok('experiments')['experiments']}, {('failed', 'stopped')})
         self.refused('any more', 'stop', dict(id=a), status=409); self.assertFalse(self.call('busy')[1]['nest_lab'])
         self.ok('again', dict(id=a)); self.done(a)
+
+    def slowly(self):
+        real = nest_lab.subprocess.Popen; go = os.path.join(self.root, 'go')
+        wait = f'import os,sys,time\nwhile not os.path.exists({go!r}): time.sleep(0.05)\nfrom nestlab.copilot.__main__ import main\nsys.exit(main(sys.argv[1:]))'
+        p = mock.patch.object(nest_lab.subprocess, 'Popen', lambda cmd, **k: real([cmd[0], '-c', wait, *cmd[3:]], **k)); p.start(); self.addCleanup(p.stop)
+        return lambda: open(go, 'w').close()
+
+    def test_a_decision_while_trials_wait(self):
+        go = self.slowly(); a, b = self.start(), self.start(units=5)
+        self.until(lambda: nest_lab._PROC['id'] == a)
+        self.ok('decide_part', dict(model=A, part='A-2', decision='leave', by='x')); go()
+        self.assertEqual([self.done(i)['not_laid']['parts'] for i in (a, b)], [[], []])           # laid as they were checked
+        self.until(lambda: not nest_lab.running()); self.assertEqual(os.listdir(os.path.join(self.root, 'queue')), [])
+
+    def test_again_after_the_data_changed(self):
+        go = self.slowly(); a = self.start(); self.until(lambda: nest_lab._PROC['id'] == a); self.ok('stop', dict(id=a)); go()
+        self.until(lambda: not nest_lab.running())
+        self.ok('decide_part', dict(model=A, part='A-2', decision='leave', by='x'))
+        b, = self.ok('again', dict(id=a))['ids']; self.assertNotEqual(a, b); self.assertEqual(self.done(b)['not_laid']['parts'], ['A-2'])
+
+    def test_drawings_that_are_missing(self):
+        a = self.start(); e = self.done(a); self.assertEqual(self.ok('again', dict(id=a)), dict(ids=[a])); self.assertFalse(nest_lab.running())
+        name = e['programs']['4mm MS'][0]['picture']; os.remove(os.path.join(self.root, 'pictures', a, name))
+        self.assertIsNone(self.ok('experiment?id=' + a)['programs']['4mm MS'][0]['picture'])
+        self.assertEqual(self.ok('again', dict(id=a)), dict(ids=[a])); self.until(lambda: not nest_lab.running())
+        self.assertEqual(self.done(a)['programs']['4mm MS'][0]['picture'], name)
+
+    def test_not_stopped_while_it_is_drawn(self):
+        a = self.start(); self.done(a); job = mock.Mock(done=lambda: False, cancel=lambda: False)
+        with mock.patch.dict(nest_lab._JOBS, {a: job}):
+            self.assertEqual(self.ok('experiment?id=' + a)['status'], 'running'); self.refused('drawings', 'stop', dict(id=a), status=409)
+        self.assertEqual(self.ok('experiment?id=' + a)['status'], 'done')
+
+    def test_a_plan_comes_first(self):
+        go = self.slowly(); a, b, c = self.start(), self.start(units=5), self.start(units=6)
+        self.until(lambda: nest_lab._PROC['id'] == a); self.building = True; go(); self.until(lambda: self.ok('experiment?id=' + a)['status'] == 'done')
+        time.sleep(0.5); self.assertIsNone(nest_lab._PROC['id']); self.assertEqual(self.ok('experiment?id=' + b)['status'], 'queued')
+        self.ok('stop', dict(id=b)); self.assertEqual(self.ok('experiment?id=' + c)['status'], 'queued'); self.building = False; self.done(c)
+        self.assertEqual(self.ok('experiment?id=' + b)['why'], 'stopped')
+
+    def test_the_app_ends(self):
+        with mock.patch.object(nest_lab, '_QUEUE', nest_lab.ThreadPoolExecutor(1)), mock.patch.object(nest_lab, '_CLOSED', threading.Event()):
+            self.slowly(); a = self.start(); self.start(units=5); self.until(lambda: nest_lab._PROC['id'] == a); p = nest_lab._PROC['proc']
+            nest_lab.close(); self.until(lambda: not nest_lab.running(), 5); self.assertIsNotNone(p.poll())
 
     def test_a_program_that_breaks_is_said(self):
         real = nest_lab.subprocess.Popen

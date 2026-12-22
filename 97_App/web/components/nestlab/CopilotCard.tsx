@@ -6,6 +6,7 @@ import { Badge } from "@/components/Badge";
 import { ErrorState } from "@/components/DataTable";
 import { Alert, EmptyState, SectionCard } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
+import { ApiError } from "@/lib/api";
 import { nestLab, type Overview, type Proposal, type Talk, type TalkMessage } from "@/lib/nestLab";
 import { useApi, usePoll } from "@/lib/useApi";
 import { errorText } from "@/components/nestlab/parts";
@@ -15,16 +16,21 @@ const STOPS: Record<string, string> = {
   refused: "The service refused this question.", broken: "Something went wrong on the way.",
 };
 
+/** the conversation, and the model it was last told about */
+export interface OpenTalk { id: string; model: string }
+
 /** The same lab in words: the copilot starts and compares trials with the engine, and proposes. It decides nothing. */
-export function CopilotCard({ o, model, talk, onTalk, onChange }: { o: Overview; model: string; talk: string | null; onTalk: (id: string | null) => void; onChange: () => void }) {
+export function CopilotCard({ o, model, talk, onTalk, onChange }: { o: Overview; model: string; talk: OpenTalk | null; onTalk: (t: OpenTalk | null) => void; onChange: () => void }) {
   const [text, setText] = useState("");
   const [t, setT] = useState<Talk | null>(null);
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const busy = sending || !!t?.busy;
-  const read = (id: string) => nestLab.talk(id).then((x) => { setT(x); if (!x.busy) onChange(); }, () => { setT(null); onTalk(null); });
-  usePoll(() => { if (talk) void read(talk); }, 2000, !!talk && (t === null || t.busy));
+  const read = (id: string) => nestLab.talk(id).then((x) => { setT(x); if (!x.busy) onChange(); }, (e) => {
+    if (e instanceof ApiError && e.status === 404) { setT(null); onTalk(null); }      // it is over; after any other error the next poll asks again
+  });
+  usePoll(() => { if (talk) void read(talk.id); }, 2000, !!talk && (t === null || t.busy));
   const n = t?.messages.length ?? 0;
   useEffect(() => { if (n) end.current?.scrollIntoView({ block: "nearest" }); }, [n, busy]);
 
@@ -33,8 +39,8 @@ export function CopilotCard({ o, model, talk, onTalk, onChange }: { o: Overview;
     if (!said || busy) return;
     setSending(true);
     try {
-      const { talk: id } = await nestLab.ask(n ? said : `Model on the screen: ${model}.\n${said}`, talk);
-      setText(""); onTalk(id); await read(id);
+      const { talk: id } = await nestLab.ask(talk?.model === model ? said : `Model on the screen: ${model}.\n${said}`, talk?.id ?? null);
+      setText(""); onTalk({ id, model }); await read(id);
     } catch (e) { toast(errorText(e), true); }
     setSending(false);
   };

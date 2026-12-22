@@ -234,8 +234,19 @@ class Lab:
         out = []
         for stock, r in self._made[id].items():
             for k, p in enumerate(r.programs):
-                out.append(os.path.join(folder, _picture(id, stock, k, p.runs))); render_layout(p.report, out[-1])
+                out.append(os.path.join(folder, _picture(id, stock, k, p.runs)))
+                render_layout(p.report, out[-1] + '.new.png'); os.replace(out[-1] + '.new.png', out[-1])             # a picture is whole or not there
         return out
+
+    def forget(self, id: str) -> None:
+        """The stored numbers go, so that it can be laid again: for one whose pictures were never made."""
+        with self._alone():
+            held = self._hold(id, 0)
+            if held is None or id in self._running: raise LabError(f'{id} is being laid')
+            with held:
+                self._experiments.pop(id, None); self._made.pop(id, None)
+                if self.folder:
+                    with contextlib.suppress(FileNotFoundError): os.remove(os.path.join(self.folder, id + '.json'))
 
     def programs(self, id: str) -> dict:
         """Every program by stock, with the name of its picture in the folder that was given to `pictures`."""

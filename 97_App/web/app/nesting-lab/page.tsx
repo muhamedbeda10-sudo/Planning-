@@ -5,13 +5,14 @@ import { Bot, FlaskConical, Puzzle, Scale } from "lucide-react";
 import { ErrorState, TableSkeleton } from "@/components/DataTable";
 import { Alert, PageTitle, SectionCard, Tabs } from "@/components/primitives";
 import { CompareCard } from "@/components/nestlab/CompareCard";
-import { CopilotCard, ProposalsCard } from "@/components/nestlab/CopilotCard";
+import { CopilotCard, ProposalsCard, type OpenTalk } from "@/components/nestlab/CopilotCard";
 import { NameNote, PartsCard } from "@/components/nestlab/PartsCard";
-import { NameField } from "@/components/nestlab/parts";
+import { errorText, NameField } from "@/components/nestlab/parts";
 import { SheetsCard } from "@/components/nestlab/SheetsCard";
 import { TrialForm } from "@/components/nestlab/TrialForm";
 import { TrialList } from "@/components/nestlab/TrialList";
 import { TrialView } from "@/components/nestlab/TrialView";
+import { useToast } from "@/components/Toast";
 import { nestLab, type Overview, type OverviewAnswer } from "@/lib/nestLab";
 import type { Goal } from "@/lib/nestLabCalc";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
@@ -39,12 +40,15 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
-  const [talk, setTalk] = useState<string | null>(null);
+  const [talk, setTalk] = useState<OpenTalk | null>(null);
   const [told, setTold] = useState(0);
   const model = o.models.includes(saved) ? saved : (o.models[0] ?? "");
   const parts = useApi(model ? `parts:${model}` : null, () => nestLab.parts(model));
   const list = useApi(model ? `trials:${model}` : null, () => nestLab.trials(model));
   usePoll(list.reload, 3000, !!list.data?.running);
+  usePoll(list.reload, 5000, tab === "trials" && !!talk);      // the copilot starts trials as well
+  const toast = useToast();
+  const again = (id: string) => void nestLab.again(id).then((r) => { list.reload(); if (open === id) setOpen(r.ids[0]); }, (e) => toast(errorText(e), true));
 
   const pick = (m: string) => { setModel(m); setOpen(null); setPicked([]); setComparing(false); };
   const choose = (ids: string[]) => { setPicked(ids); if (ids.length < 2) setComparing(false); };
@@ -77,10 +81,10 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
             : parts.data ? <TrialForm key={model} o={o} parts={parts.data} onParts={() => setTab("parts")} onStarted={() => list.reload()} />
             : <SectionCard icon={FlaskConical} title="New trial"><TableSkeleton rows={3} cols={4} /></SectionCard>}
           {list.error && <Alert tone="bad">{list.error}</Alert>}
-          {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
+          {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
           <div ref={below} className="scroll-mt-16">
             {comparing && picked.length > 1 && <CompareCard ids={picked} goals={goalsOn} all={o.goals} onGoals={setGoals} onClose={() => setComparing(false)} />}
-            {!comparing && open && shown && <TrialView id={open} mark={shown.status} />}
+            {!comparing && open && shown && <TrialView id={open} mark={shown.status} onAgain={again} />}
           </div>
         </>
       )}

@@ -11,8 +11,8 @@ import { errorText, toggled, TrialBadge } from "@/components/nestlab/parts";
 
 const SHOWN: Goal[] = ["complete", "sheets", "programs", "utilisation", "cut_length", "pierces"];
 
-export function TrialList({ list, picked, onPicked, open, onOpen, onChange }: {
-  list: Trials; picked: string[]; onPicked: (ids: string[]) => void; open: string | null; onOpen: (id: string) => void; onChange: () => void;
+export function TrialList({ list, picked, onPicked, open, onOpen, onAgain, onChange }: {
+  list: Trials; picked: string[]; onPicked: (ids: string[]) => void; open: string | null; onOpen: (id: string) => void; onAgain: (id: string) => void; onChange: () => void;
 }) {
   const toast = useToast();
   const act = (f: () => Promise<unknown>) => void f().then(onChange, (e) => { toast(errorText(e), true); onChange(); });
@@ -37,7 +37,7 @@ export function TrialList({ list, picked, onPicked, open, onOpen, onChange }: {
       render: (t) => {
         const name = `${strategyTitle(t.strategy)}, ${t.units} units`;
         if (t.status === "running" || t.status === "queued") return <button type="button" className="btn btn-ghost btn-sm" aria-label={`Stop ${name}`} onClick={(e) => { e.stopPropagation(); act(() => nestLab.stop(t.id)); }}><Square size={12} aria-hidden />Stop</button>;
-        if (t.status === "failed" || t.status === "configured") return <button type="button" className="btn btn-ghost btn-sm" aria-label={`Start ${name} again`} onClick={(e) => { e.stopPropagation(); act(() => nestLab.again(t.id)); }}><RotateCcw size={12} aria-hidden />{t.status === "failed" ? "Again" : "Start"}</button>;
+        if (t.status === "failed" || t.status === "configured") return <button type="button" className="btn btn-ghost btn-sm" aria-label={`Start ${name} again`} onClick={(e) => { e.stopPropagation(); onAgain(t.id); }}><RotateCcw size={12} aria-hidden />{t.status === "failed" ? "Again" : "Start"}</button>;
         return null;
       },
     },

@@ -453,7 +453,8 @@ def main():
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
-    srv.serve_forever()
+    try: srv.serve_forever()
+    finally: nest_lab.close()
 
 
 if __name__ == '__main__':

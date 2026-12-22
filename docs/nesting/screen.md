@@ -20,9 +20,9 @@ What was not laid (thicknesses, parts, assemblies) stands with the figures every
 ## How it works
 
 - Each trial is laid by a program of its own (`python -m nestlab.copilot settings.json run ID`), one at a time, at a low priority, with no key in its environment. It can
-  be stopped. It does not start while a plan is being built, and `/api/busy` says so while one runs, so an update waits for it.
+  be stopped. It does not start while a plan is being built, and `/api/busy` says so while one runs, so an update waits for it. A trial that waits is laid with the decisions it was checked with; `Again` takes those of now.
 - The settings of the lab are made from the library: parts, shapes, rules (`tx_nest_rules.csv`), and the sheet sizes of the operator's programs (`tx_nest_util.csv`, confidence
-  High or Medium, the most used first). On top come the decisions of people.
+  High or Medium, the most used first). On top come the decisions of people; one about a part the library does not hold any more is kept and not used.
 - Data in `97_App/data/nest_lab/` (not in git): `decisions.json`, every decision with name and time in `decisions_log.jsonl`, `experiments/`, `pictures/`, `usage.jsonl`.
 - `config.json`, `nest_lab`: `least_margin_mm`, `usd_per_conversation`, `usd_per_day`, and `model` if another than the default is wanted.
 - The name of who decides is what a person types. It is a note, not a proof: the planner has one shared access and no accounts.
@@ -35,7 +35,7 @@ On the server: `pip install anthropic` and the variable `ANTHROPIC_API_KEY`. The
 
 | Check | Result |
 |---|---|
-| `97_App/tests/test_nest_lab.py`: decisions, refusals, queue, stop, a program that breaks, pictures, comparison, copilot off and with a model that follows a script | pass (16) |
+| `97_App/tests/test_nest_lab.py`: decisions, refusals, queue, stop, a program that breaks, pictures, comparison, copilot off and with a model that follows a script | pass (26) |
 | `web/`: types, lint, tests, build | pass |
 | The whole way in the browser: decide, start, open, compare, ask, approve | pass |
 | Light, dark, phone (390 px): no sideways scrolling, nothing in the console | pass |
@@ -46,5 +46,6 @@ On the server: `pip install anthropic` and the variable `ANTHROPIC_API_KEY`. The
 ## Remaining limitations
 
 - The live planner is the newer copy in `Production-Control`. There the screen still has to be put in: these files, the routes in its `app.py`, the entry in its `AppNav`.
+- The drawings are made after the numbers. If the server ends in between, they are missing; the screen says so and can lay the trial again.
 - A trial that was stopped is shown as not started after a restart of the server; it can be started again.
 - A conversation is kept until the server restarts.
