@@ -1,7 +1,7 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G4 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`); every other capability is a
+Status: order approved by Beda (D206). G1 to G5 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`); every other capability is a
 specification and waits for its own go-ahead.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
@@ -21,7 +21,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Geometry extraction and validation | G1 to G4 done; G5-G8 specified below |
+| 1 | Geometry extraction and validation | G1 to G5 done; G6-G8 specified below |
 | 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |
@@ -161,7 +161,7 @@ G1 reader + geometry model
 - **Visual verification**: measure sheet per part (dimensions drawn on the thumbnail).
 - **Regression tests**: measure table snapshot.
 
-### G5 Visual verification viewer
+### G5 Visual verification viewer (DONE: `g5_viewer.md`)
 - **Purpose**: let Beda see what was extracted before anything is trusted.
 - **Current implementation**: nest preview screens only.
 - **Expected behaviour**: source drawing and extracted parts overlaid, zoom and pan, per-part thumbnail, toggle for
@@ -170,7 +170,7 @@ G1 reader + geometry model
 - **Test cases**: every G1-G4 fixture renders; a large drawing (about 1,500 entities) stays usable.
 - **Acceptance criteria**: every entity of the source is visible in exactly one category; light and dark mode readable.
 - **Visual verification**: this capability is the visual check; reviewed by Beda on two drawings.
-- **Regression tests**: image snapshots of the synthetic set.
+- **Regression tests**: the drawn path of every entity compared with the entity (instead of image snapshots, see the record).
 
 ### G6 Identity: signature, duplicates, handedness
 - **Purpose**: recognise the same part again and keep left and right hand apart.
@@ -315,6 +315,6 @@ G1 reader + geometry model
 | G2 Topology: loops, tolerance and repair report | done, waiting for Beda's visual acceptance | `g2_topology.md` |
 | G3 Part recognition: outlines, holes, islands, marks | done, accepted by Beda (D209) | `g3_part_recognition.md` |
 | G4 Geometry validation and measures | done, waiting for Beda's visual acceptance | `g4_validation_measures.md` |
+| G5 Visual verification viewer | done, waiting for Beda's visual acceptance | `g5_viewer.md` |
 
-The snap tolerance of G2 (0.01 mm) is approved (D208). G5 stays minimal (static pictures written by
-`nestlab.geometry.render`) until its own go-ahead.
+The snap tolerance of G2 (0.01 mm) is approved (D208).

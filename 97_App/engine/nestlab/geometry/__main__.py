@@ -4,7 +4,8 @@
     python -m nestlab.geometry drawing.dxf [--png out.png] [--json] [--write-dxf copy.dxf] [--unit mm] [--dwg2dxf PATH]
     python -m nestlab.geometry drawing.dxf --contours [--snap 0.01] [--png out.png] [--json]
     python -m nestlab.geometry drawing.dxf --parts [--frames auto|off|all] [--min-area 100] [--mark-linetypes DASHED,CENTER] [--png out.png] [--json]
-    python -m nestlab.geometry drawing.dxf --measures [--min-material MM] [--min-opening MM] [options of --parts] [--png out.png] [--json]"""
+    python -m nestlab.geometry drawing.dxf --measures [--min-material MM] [--min-opening MM] [options of --parts] [--png out.png] [--json]
+    python -m nestlab.geometry drawing.dxf --measures --html check.html      (the same result as a page to look through)"""
 from __future__ import annotations
 import argparse
 import json
@@ -77,6 +78,7 @@ def main(argv=None) -> int:
     ap.add_argument('--unit', default='mm', choices=sorted(UNIT_FACTOR), help='unit when the file names none')
     ap.add_argument('--dwg2dxf', help=f'DWG converter (else ${dwg.ENV}, else dwg2dxf on PATH)')
     ap.add_argument('--png', help='write the visual check: source next to parsed entities')
+    ap.add_argument('--html', help='with --measures: write one page to look through the drawing and everything found in it')
     ap.add_argument('--write-dxf', help='write the parsed entities back as DXF')
     what = ap.add_mutually_exclusive_group()
     what.add_argument('--contours', action='store_true', help='connect the entities into contours and report what does not close')
@@ -91,6 +93,7 @@ def main(argv=None) -> int:
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
     if not a.measures and (a.min_material, a.min_opening) != (None, None): ap.error('--min-material and --min-opening need --measures')
+    if a.html and not a.measures: ap.error('--html needs --measures')
     try:
         d = read_drawing(a.file, a.unit, a.dwg2dxf)
         t = connect(d, a.snap) if a.contours or a.parts or a.measures else None
@@ -111,6 +114,12 @@ def main(argv=None) -> int:
         for row in measured: print(_measure_line(row))
         for f in found: print(f"  {f['code']:18} x {f['x']:.3f}  y {f['y']:.3f}  size {f['size_mm']:.4g} mm  part {f['part'] or '-'}  {f['meaning']}")
     if a.write_dxf: write_dxf(d, a.write_dxf)
+    if a.html:
+        from .viewer import write_view
+        try: write_view(m, a.html)
+        except (OSError, ValueError) as err:                        # the report above stands; only the page failed
+            print(f'ERROR: page not written: {err}', file=sys.stderr)
+            return 1
     if a.png:
         from .render import render, render_measures, render_parts, render_topology
         try:

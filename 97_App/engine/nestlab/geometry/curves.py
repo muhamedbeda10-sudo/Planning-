@@ -79,7 +79,7 @@ def ends(s: Segment) -> tuple[Point, Point]:
 def extent(s: Segment) -> BBox:
     """The box of the curve itself. `bbox` of a spline is the box of its stored points, which is another one."""
     if not isinstance(s, Spline): return bbox(s)
-    xs, ys = zip(*(p for piece in pieces(s, 1e-3) for p in (piece.start, piece.end)))
+    xs, ys = zip(*polyline(s, 1e-3))
     return (min(xs), min(ys), max(xs), max(ys))
 
 
@@ -167,7 +167,7 @@ def polyline(s: Segment, tol: float) -> list[Point]:
         curve = along(s)
         return [curve(i / n) for i in range(n + 1)]
     ps = pieces(s, tol)
-    return [ps[0].start] + [p.end for p in ps]
+    return [ps[0].start if ps else at(s, 0.0)] + [p.end for p in ps]           # no chords: all of the curve is one point
 
 
 def stretch(s: Segment, u0: float, u1: float) -> Segment:
