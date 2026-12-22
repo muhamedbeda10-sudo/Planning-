@@ -14,6 +14,7 @@ from collections import Counter
 from statistics import median
 
 from .curves import BadCurve, Segment, at, directed_segments_of, ends, extent, length, polyline
+from .grouping import propose
 from .measures import DEFECTS, WARNINGS, MeasureSheet
 from .model import Arc, BBox, Circle, Drawing, Line, Point, Spline, Text, bbox, union_bbox
 from .parts import FINDINGS, Part
@@ -113,7 +114,7 @@ def view_data(sheet: MeasureSheet) -> dict:
         'box': page.frame(page.box), 'origin': [page.x0, page.y0], 'snap_mm': t.snap_tol,
         'categories': [{'key': k, 'name': name, 'count': counts[k]} for k, name in CATEGORIES.items() if counts[k] or k == 'unplaced'],
         'entities': [_entity(e, kind, page) for e, kind in zip(d.entities, kinds)],
-        'parts': [_part(c, page) for c in sheet.parts],
+        'parts': [_part(c, page) | {'stock': str(p.stock) if p.stock else ''} for c, p in zip(sheet.parts, propose(sheet).places)],
         'small': [page.closed(p.loops()) for p in r.small],
         'pieces': [{'kind': m.kind, 'd': page.open([(m.edge.segment, m.edge.backwards)])} for m in r.marks if m.kind in ('tail', 'repeated')],
         'notes': _notes(sheet, page),

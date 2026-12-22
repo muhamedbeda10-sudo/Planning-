@@ -1,7 +1,7 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G6 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`); every other capability is a
+Status: order approved by Beda (D206). G1 to G7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`); every other capability is a
 specification.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
@@ -22,7 +22,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Geometry extraction and validation | G1 to G6 done; G7-G8 specified below |
+| 1 | Geometry extraction and validation | G1 to G7 done; G8 specified below |
 | 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |
@@ -185,7 +185,7 @@ G1 reader + geometry model
 - **Visual verification**: difference overlay of two parts.
 - **Regression tests**: signature table.
 
-### G7 Grouping and mapping review (no quantities)
+### G7 Grouping and mapping review (no quantities) (DONE: `g7_grouping.md`)
 - **Purpose**: attach each part to the material / thickness group drawn on the sheet, with the user confirming.
 - **Current implementation**: none.
 - **Expected behaviour**: groups from frames when present, otherwise from headings by proximity, always shown as a
@@ -318,5 +318,6 @@ G1 reader + geometry model
 | G4 Geometry validation and measures | done, checked by Claude | `g4_validation_measures.md` |
 | G5 Visual verification viewer | done, checked by Claude | `g5_viewer.md` |
 | G6 Identity: same part, other hand, nearly the same | done, checked by Claude | `g6_identity.md` |
+| G7 Grouping by material and thickness, confirmed list | done, checked by Claude | `g7_grouping.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

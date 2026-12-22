@@ -13,6 +13,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `g4_validation_measures.md` | Capability G4 as built: which parts are sound, their areas, lengths, sizes and narrowest places |
 | `g5_viewer.md` | Capability G5 as built: one page per drawing to look through everything that was read and found |
 | `g6_identity.md` | Capability G6 as built: the same part again, its other hand, and parts that only look the same |
+| `g7_grouping.md` | Capability G7 as built: which material and thickness each outline is drawn under, the list somebody confirms, and which drawing is right |
 
 Rules that hold for every capability:
 

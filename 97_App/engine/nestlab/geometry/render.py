@@ -3,6 +3,7 @@ entities coloured by type. G2 (`render_topology`): contours, open chains and eve
 G3 (`render_parts`): each part filled with its holes white, marks in their own colour, findings listed beside it.
 G4 (`render_measures`): one picture per part with its box and its narrowest places drawn where they are.
 G6 (`render_identity`): parts that are nearly the same, laid on each other, with every difference marked.
+G7 (`render_groups`): outlines coloured by the material and thickness they are drawn under.
 Curves are sampled here for display only; the model itself keeps them exact."""
 from __future__ import annotations
 import math
@@ -17,6 +18,7 @@ from matplotlib.path import Path
 
 from .curves import BadCurve, at, directed_segments_of
 from .model import Arc, Drawing, Line, Text
+from .grouping import Grouping
 from .identity import Identity
 from .measures import MeasureSheet
 from .parts import Part, Recognition
@@ -241,6 +243,35 @@ def render_identity(found: Identity, png: str) -> str:
             ax.set_title(f'{name(x.a)} (blue), {name(x.b)}{" flipped" if x.mirrored else ""} (red)\n{said} mm', fontsize=7, parse_math=False)
         fig.suptitle(f'{len(found.near)} pairs nearly the same' + (f', {len(shown)} shown' if len(shown) < len(found.near) else ''), fontsize=9)
         fig.tight_layout()
+        fig.savefig(png, dpi=150)
+    finally:
+        plt.close(fig)
+    return png
+
+
+STOCK_COLORS = ('#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#edc948', '#76b7b2', '#9c755f', '#ff9da7')
+
+
+def render_groups(grouping: Grouping, png: str) -> str:
+    r, groups = grouping.sheet.recognition, grouping.groups()
+    fig, ax = plt.subplots(figsize=(16, 9))
+    try:
+        shown = []
+        for k, (stock, members) in enumerate(groups.items()):
+            color = '#ffffff' if stock is None else STOCK_COLORS[k % len(STOCK_COLORS)]
+            edge = MARK_COLOR if stock is None else '#222222'
+            ax.add_collection(PathCollection([_filled(grouping.sheet.parts[n].part) for n in members], facecolors=color, edgecolors=edge, linewidths=0.6))
+            shown.append(Patch(facecolor=color, edgecolor=edge, label=f'{stock or "unassigned"} {len(members)}'))
+            for n in members:
+                x1, y1, x2, y2 = grouping.sheet.parts[n].part.outline.bbox
+                doubt = '?' if grouping.places[n].open else ''
+                if len(grouping.places) <= MAX_LABELS: ax.annotate(f'{n + 1}{doubt}', ((x1 + x2) / 2, (y1 + y2) / 2), fontsize=6, ha='center', clip_on=True)
+        ax.add_collection(LineCollection([p for l in r.frames for e in l.edges for p in _paths(e.segment)], colors=FRAME_COLOR, linestyles='dashed', linewidths=0.8))
+        for h in grouping.headings: ax.annotate(h.text, h.point, fontsize=11, fontweight='bold', color=MARK_COLOR, parse_math=False)
+        ax.autoscale(); ax.set_aspect('equal', adjustable='datalim'); ax.tick_params(labelsize=6)
+        ax.legend(handles=shown, fontsize=8, loc='upper center', bbox_to_anchor=(0.5, -0.04), ncol=9, frameon=False)
+        ax.set_title(f'{r.topology.drawing.source}   proposal, not confirmed   ? = to be decided   the numbers count drawn outlines, not a quantity', fontsize=9, parse_math=False)
+        fig.subplots_adjust(left=0.04, right=0.99, top=0.95, bottom=0.1)
         fig.savefig(png, dpi=150)
     finally:
         plt.close(fig)

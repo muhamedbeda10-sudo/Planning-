@@ -1,7 +1,9 @@
 """Stage 1, geometry. G1: `read_drawing` is the only way a drawing enters the Nesting Lab. G2: `connect` turns its
 entities into closed contours and reports what does not close. G3: `recognise` says which contours are parts, holes,
 islands and marks, and what is only a guess. G4: `measure` checks each part and gives its numbers. G5: `write_view` writes a page to look
-through all of it. G6: `identify` says which outlines are the same part, which are its other hand, and which differ a little."""
+through all of it. G6: `identify` says which outlines are the same part, which are its other hand, and which differ a little.
+G7: `propose` says under which material and thickness each outline is drawn; `confirm` makes a list of it that somebody stands for."""
+from .grouping import Grouping, Stock, confirm, disagree, draft, propose, save_list, settle
 from .identity import Difference, Identity, Kind, Near, Ref, identify
 from .measures import Box, Checked, Measures, MeasureSheet, measure
 from .model import (Arc, Circle, Drawing, Ellipse, Entity, Line, Meta, Note, Polyline, Spline, Text, Unsupported, bbox,
@@ -13,6 +15,6 @@ from .viewer import write_view
 from .widths import Place
 from .writer import write_dxf
 
-__all__ = ['Arc', 'Box', 'Chain', 'Checked', 'Circle', 'Difference', 'Drawing', 'DrawingError', 'Edge', 'Ellipse', 'Entity', 'Finding', 'Identity', 'Issue', 'Kind', 'Line', 'Loop', 'Mark', 'Measures', 'MeasureSheet', 'Meta',
-           'Near', 'Network', 'Note', 'Part', 'Place', 'Polyline', 'Recognition', 'Ref', 'Spline', 'Text', 'Topology', 'Unsupported', 'bbox', 'connect', 'drawing_diff', 'entity_diff', 'identify',
-           'measure', 'read_drawing', 'recognise', 'write_dxf', 'write_view']
+__all__ = ['Arc', 'Box', 'Chain', 'Checked', 'Circle', 'Difference', 'Drawing', 'DrawingError', 'Edge', 'Ellipse', 'Entity', 'Finding', 'Grouping', 'Identity', 'Issue', 'Kind', 'Line', 'Loop', 'Mark', 'Measures', 'MeasureSheet', 'Meta',
+           'Near', 'Network', 'Note', 'Part', 'Place', 'Polyline', 'Recognition', 'Ref', 'Spline', 'Stock', 'Text', 'Topology', 'Unsupported', 'bbox', 'confirm', 'connect', 'disagree', 'draft', 'drawing_diff', 'entity_diff', 'identify',
+           'measure', 'propose', 'read_drawing', 'recognise', 'save_list', 'settle', 'write_dxf', 'write_view']

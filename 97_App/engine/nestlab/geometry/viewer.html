@@ -208,6 +208,7 @@ const rows = D.parts.map((p, n) => {
   const s = el('span', '', null, b)
   el('strong', '', `${n + 1}: ` + (p.length ? `${mm(p.length)} × ${mm(p.width)} mm` : `${mm(p.box[2])} × ${mm(p.box[3])} mm`), s)
   el('span', 'small', count(p.holes, 'hole') + (p.loose ? `, ${p.loose} inside holes` : '') + (p.cut_mm ? `, cut ${mm(p.cut_mm / 1000)} m` : ''), s)
+  if (p.stock) el('div', 'small', `drawn under ${p.stock}`, s)
   if (p.net_mm2) el('div', 'small', `net ${(p.net_mm2 / 1e6).toLocaleString('en', { maximumFractionDigits: 5 })} m²`, s)
   const narrow = ['material', 'opening'].filter(k => p[k]).map(k => `${k} ${mm(p[k].mm)}`)
   if (narrow.length) el('div', 'small', `narrowest ${narrow.join(', ')} mm`, s)

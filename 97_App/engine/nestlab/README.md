@@ -13,6 +13,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G4 Validation and measures | `nestlab.geometry` (`measure`) | done (`docs/nesting/g4_validation_measures.md`) |
 | G5 Page to look through a drawing | `nestlab.geometry` (`write_view`) | done (`docs/nesting/g5_viewer.md`) |
 | G6 Same part, other hand, nearly the same | `nestlab.geometry` (`identify`) | done (`docs/nesting/g6_identity.md`) |
+| G7 Material and thickness | `nestlab.geometry` (`propose`, `confirm`, `settle`) | done (`docs/nesting/g7_grouping.md`) |
 
 ## Use
 
