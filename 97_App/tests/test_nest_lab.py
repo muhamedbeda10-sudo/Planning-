@@ -101,6 +101,7 @@ class Decide(Case):
         d = dict(stock='5mm MS', size='150 x 300', on=True)
         self.refused('5mm MS', 'start', dict(configs=[dict(model=A, units=1, strategy='operator')]))
         self.refused('name', 'decide_sheet', d); self.refused('written', 'decide_sheet', d | dict(by='x', size='big')); self.refused('written', 'decide_sheet', d | dict(by='x', stock='steel'))
+        for size in ('000x1220', '1220x099'): self.refused('100 mm', 'decide_sheet', d | dict(by='x', size=size))
         o = self.ok('decide_sheet', d | dict(by='x')); self.assertEqual((o['sheets']['5mm MS'], o['added']), (['300x150'], {'5mm MS': ['300x150']}))
         self.assertEqual(self.done(self.start(stocks=None))['not_laid']['stocks'], [])
         self.refused('operator', 'decide_sheet', dict(stock='4mm MS', size='400x200', on=False, by='x'))
@@ -240,6 +241,12 @@ class Trials(Case):
         self.ok('stop', dict(id=a)); self.until(lambda: nest_lab._PROC['id'] == b); self.assertEqual((shown()['status'], shown()['totals']), ('done', e['totals']))
         self.ok('again', dict(id=a)); self.ok('stop', dict(id=a)); self.assertEqual((shown()['status'], shown()['totals']), ('done', e['totals']))      # stopped before its turn
 
+    def test_the_app_ended_while_it_was_laid_again(self):
+        a = self.start(); e = self.done(a); self.until(lambda: not nest_lab.running())
+        before = os.path.join(self.root, 'before', a + '.json'); os.makedirs(os.path.dirname(before)); shutil.move(os.path.join(self.root, 'experiments', a + '.json'), before)
+        nest_lab._LAB['lab'] = None                                                       # a new start of the app
+        x = self.ok('experiment?id=' + a); self.assertEqual((x['status'], x['totals']), ('done', e['totals'])); self.assertFalse(os.path.exists(before))
+
     def test_not_stopped_while_it_is_drawn(self):
         a = self.start(); self.done(a); job = mock.Mock(done=lambda: False, cancel=lambda: False)
         with mock.patch.dict(nest_lab._JOBS, {a: job}):
@@ -303,6 +310,15 @@ class Talking(Case):
     def test_the_day_is_paid_up(self):
         self.on('a', 'b', usd=3.0)
         i, _ = self.answer('one'); self.refused("today's", 'ask', dict(text='two', talk=i), status=409)
+
+    def test_questions_at_once_count_together(self):
+        self.on('a'); usd = nest_lab.copilot(app.CFG)
+        def open_talks(**busy): return {k: dict(busy=b, messages=[], copilot=mock.Mock(spent=0.0)) for k, b in busy.items()}
+        with mock.patch.dict(nest_lab._TALKS, open_talks(a=True, b=True, c=True, d=False)):
+            self.refused('Three questions', 'ask', dict(text='x', talk='d'), status=409); self.refused('Three questions', 'ask', dict(text='x'), status=409)
+            self.refused('last question', 'ask', dict(text='x', talk='a'), status=409)
+        with mock.patch.dict(nest_lab._TALKS, open_talks(a=True, b=False)), mock.patch.object(nest_lab, '_today', lambda: usd['usd_day'] - usd['usd_talk'] / 2):
+            self.refused("today's", 'ask', dict(text='x', talk='b'), status=409)          # what the other one may still cost counts
 
     def test_a_wrong_question(self):
         self.on('a')

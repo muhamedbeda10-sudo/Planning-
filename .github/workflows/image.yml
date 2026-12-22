@@ -18,13 +18,14 @@ on:
     paths-ignore: ["**/*.md"]
   pull_request:
     branches: [main]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
 concurrency:
   group: planner-image-${{ github.ref }}
-  cancel-in-progress: true
+  # never on main: a run that has pushed :latest has to get to its redeploy
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

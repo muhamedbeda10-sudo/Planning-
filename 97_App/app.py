@@ -1,7 +1,7 @@
 """ATC cutting planning app. Runs on the server in its container (Dockerfile); for development: python app.py.
 Stdlib web server (127.0.0.1 by default; ATC_HOST in the container). Reads the library; calls the existing build scripts; never edits
 library CSVs or scripts."""
-import atexit, json, mimetypes, os, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
+import atexit, json, mimetypes, os, signal, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -485,6 +485,7 @@ def main():
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))       # docker stop / a redeploy: the app ends the way it does on Ctrl+C
     try: srv.serve_forever()
     finally: nest_lab.close()
 

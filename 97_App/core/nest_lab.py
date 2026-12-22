@@ -6,7 +6,7 @@ decisions_log.jsonl), settings.json (made from the library and the decisions, re
 A trial is laid by a program of its own (nestlab.copilot run), one at a time and at a low priority, so the planner's pages
 stay quick and a crash of the engine does not reach them. The copilot needs the package anthropic and ANTHROPIC_API_KEY in the
 environment of the server; without them everything else works."""
-import atexit, csv, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
+import atexit, contextlib, csv, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from .common import DATA_DIR
 from . import free_nest, runner
@@ -23,7 +23,6 @@ _PROC = dict(id=None, proc=None)
 _STOPPED = set()                # stopped by a person
 _SAID = {}                      # the last words of a program that ended before the experiment had a result
 _TALKS = {}
-_BEFORE = {}                    # what a trial that is laid again had
 _CLOSED = threading.Event()
 
 
@@ -92,6 +91,7 @@ def _size(text):
     m = re.fullmatch(r'\s*(\d{3,5}(?:\.\d)?)\s*[xX×*]\s*(\d{3,5}(?:\.\d)?)\s*', str(text or ''))
     if not m: raise ValueError(f'A sheet size is written 2440x1220, not {text!r}')
     a, b = sorted((float(m[1]), float(m[2])), reverse=True)
+    if b < 100: raise ValueError(f'A sheet is 100 mm or more on each side, not {text!r}')
     return f'{a:g}x{b:g}'
 
 
@@ -150,6 +150,7 @@ def lab(cfg):
     with _L:
         sign = _sign(cfg)
         if _LAB['lab'] is None or _LAB['sign'] != sign:
+            _put_back()
             n = _nestlab(cfg); path = os.path.join(ROOT, 'settings.json'); d = _decisions()
             def load(gone):
                 own = _settings(cfg, d, gone); _write(path, own)
@@ -191,6 +192,12 @@ def _start(lab_, id):
         _JOBS[id] = _QUEUE.submit(_lay, _LAB['cfg'], id)
 
 
+def _stored(id): return os.path.join(ROOT, 'experiments', f'{id}.json')
+
+
+def _made(path): os.makedirs(os.path.dirname(path), exist_ok=True); return path
+
+
 def _own(id): return os.path.join(ROOT, 'queue', f'{id}.json')
 
 
@@ -210,12 +217,26 @@ def _after(id):
     """laid, stopped or broken: its own settings go, and one that was to be laid again keeps the result it had where there is no new one"""
     try: os.remove(_own(id))
     except OSError: pass
-    old, path = _BEFORE.pop(id, None), os.path.join(ROOT, 'experiments', f'{id}.json')
-    if old is None: return
+    before, path = _before(id), _stored(id)
+    if not os.path.exists(before): return
     try:
         with open(path, encoding='utf-8') as f: done = json.load(f)['status'] == 'done'
-    except (OSError, ValueError): done = False
-    if not done: _write(path, old)
+    except (OSError, ValueError, KeyError): done = False
+    if done: os.remove(before)
+    else: _made(path); _patient(lambda: os.replace(before, path))
+
+
+def _before(id):
+    """the result of a trial that is laid again, in a file: the app can end at any moment"""
+    return os.path.join(ROOT, 'before', f'{id}.json')
+
+
+def _put_back():
+    """the results of trials that were being laid again when the app ended"""
+    with contextlib.suppress(FileNotFoundError):
+        for name in os.listdir(os.path.join(ROOT, 'before')):
+            id, job = name[:-5], _JOBS.get(name[:-5])
+            if name.endswith('.json') and (job is None or job.done()): _after(id)
 
 
 def _run(cfg, id):
@@ -245,7 +266,7 @@ def close():
     """the app ends: what waits is not laid any more, what runs is stopped"""
     _CLOSED.set(); _QUEUE.shutdown(wait=False, cancel_futures=True)
     with _L: _kill(_PROC['proc'])
-    for id in list(_BEFORE):
+    for id in list(_JOBS):
         if _PROC['id'] != id: _after(id)
 
 
@@ -330,7 +351,7 @@ def again(cfg, id):
         if new == id and e['status'] == 'done':
             if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id])
             if w := _nesting_now(): raise RuntimeError(w)
-            _BEFORE[id] = x.forget(id); shutil.rmtree(os.path.join(ROOT, 'pictures', id), ignore_errors=True); x.configure(c)      # drawings of the old layout are not those of the new one
+            shutil.copyfile(_stored(id), _made(_before(id))); x.forget(id); shutil.rmtree(os.path.join(ROOT, 'pictures', id), ignore_errors=True); x.configure(c)      # drawings of the old layout are not those of the new one
         _start(x, new)
     return dict(ids=[new])
 
@@ -435,18 +456,19 @@ def ask(cfg, text, talk=None):
     if not text or len(text) > MAX_TEXT: raise ValueError(f'A question of 1 to {MAX_TEXT} characters')
     c = copilot(cfg)
     if not c['available']: raise RuntimeError(f'The copilot is off: {c["why"]}. Everything can be done by hand')
-    if c['usd_today'] >= c['usd_day']: raise RuntimeError(f"The copilot has used today's ${c['usd_day']:.2f}. Everything can be done by hand")
     x = lab(cfg); n = _nestlab(cfg)
     with _L:
+        busy = [t for t in _TALKS.values() if t['busy']]                        # each may still use what is left of its conversation
+        if talk in _TALKS and _TALKS[talk]['busy']: raise RuntimeError('The last question is still being answered')
+        if len(busy) >= 3: raise RuntimeError('Three questions are being answered now: try again in a minute')
+        if _today() + sum(max(0, c['usd_talk'] - t['copilot'].spent) for t in busy) >= c['usd_day']: raise RuntimeError(f"The copilot has used today's ${c['usd_day']:.2f}, with the questions being answered now. Everything can be done by hand")
         if talk is None:
-            if sum(t['busy'] for t in _TALKS.values()) >= 3: raise RuntimeError('Three questions are being answered now: try again in a minute')
             while len(_TALKS) >= MAX_TALKS and (old := next((k for k, t in _TALKS.items() if not t['busy']), None)): _TALKS.pop(old)
             talk = uuid.uuid4().hex
             model = (cfg.get('nest_lab') or {}).get('model')
             _TALKS[talk] = dict(busy=False, messages=[], copilot=n.Copilot(x, n.Claude(model) if model else n.Claude(), n.Budget(usd=c['usd_talk']), _log()))
         t = _TALKS.get(talk)
         if t is None: raise FileNotFoundError('This conversation is over: start a new one')
-        if t['busy']: raise RuntimeError('The last question is still being answered')
         t['busy'] = True; t['copilot'].lab = x; t['messages'].append(dict(role='user', text=text))
     threading.Thread(target=_answer, args=(t, text), daemon=True).start()
     return dict(talk=talk)
