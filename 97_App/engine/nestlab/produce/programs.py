@@ -22,6 +22,8 @@ class Order:
     units: int
     profile: Profile
     extra: tuple[Need, ...] = ()         # pieces beyond complete units: what is left of an order that was begun
+    cut: Mapping[str, int] = field(default_factory=dict)         # pieces that are there already, by the names of the shapes; they are not made again
+    goal: int | None = None              # units that are complete with those; None = the units above
 
     def __post_init__(self):
         object.__setattr__(self, 'each', tuple(self.each)); object.__setattr__(self, 'extra', tuple(self.extra))
@@ -29,6 +31,10 @@ class Order:
         if any(n.count < 1 for n in (*self.each, *self.extra)): raise ValueError('a part that is not wanted')
         if isinstance(self.units, bool) or not isinstance(self.units, int) or self.units < 0: raise ValueError(f'units: a whole number, not {self.units!r}')
         if not self.units and not self.extra: raise ValueError('an order of nothing')
+        if self.goal is None: object.__setattr__(self, 'goal', self.units)
+        if self.goal < self.units: raise ValueError(f'{self.units} units are made, but only {self.goal} are wanted')
+        for needs in (self.each, self.extra):
+            if len({n.shape.name for n in needs}) < len(needs): raise ValueError('a part is given twice')
         shapes = {n.shape.name: n.shape for n in self.each}
         if any(shapes.get(n.shape.name, n.shape) is not n.shape for n in self.extra): raise ValueError('two shapes of one order have the same name')
         self.job(1)
@@ -45,7 +51,7 @@ class Order:
 
     def less(self, done: Mapping[str, int]) -> Order | None:
         """The order without pieces that are already cut (by the names of its shapes): the units nothing was taken from, and the
-        pieces that are left beyond them. None: nothing is left."""
+        pieces that are left beyond them. It still counts the units of the whole order as complete. None: nothing is left."""
         left = self.wanted
         for name, n in done.items():
             if not 0 <= n <= left.get(name, 0): raise ValueError(f'{name}: {n} pieces cannot be taken off {left.get(name, 0)}')
@@ -54,7 +60,7 @@ class Order:
         for n in self.each: left[n.shape.name] -= n.count * units
         shapes = {n.shape.name: n.shape for n in (*self.each, *self.extra)}
         extra = tuple(Need(shapes[k], c) for k, c in left.items() if c)
-        return replace(self, units=units, extra=extra) if units or extra else None
+        return replace(self, units=units, extra=extra, cut=dict(Counter(self.cut) + Counter(done))) if units or extra else None
 
 
 @dataclass(frozen=True)
@@ -121,7 +127,7 @@ class Result:
         kits = [p for p in self.programs if p.part == 'kit']
         rounds = self.order.units // self.kit if self.kit and kits else 0
         sheets = [p for _ in range(rounds) for p in kits for _ in range(p.runs // rounds)] + [p for p in self.programs if p.part != 'kit' for _ in range(p.runs)]
-        out, have = [], Counter()
+        out, have = [], Counter()                                              # `complete` adds what was there before
         for p in sheets:
             have.update({n: c for n, c in p.pieces.items() if n not in self.pulled})
             out.append(complete(self.order, have))
@@ -136,8 +142,12 @@ class Result:
                 'offcut': total('offcut'), 'cut_length': total('cut_length'), 'pierces': total('pierces'), 'pulled': sum(self.pulled.values()), 'ok': self.ok}
 
 
-def complete(order: Order, have: Counter) -> int:
-    return min(order.units, min(have[n.shape.name] // n.count for n in order.each))
+def _units(order: Order, have: Counter, n: Need) -> int:
+    """Units this part is there for, with what was cut before."""
+    return (have[n.shape.name] + order.cut.get(n.shape.name, 0)) // n.count
+
+
+def complete(order: Order, have: Counter) -> int: return min(order.goal, *(_units(order, have, n) for n in order.each))
 
 
 def complete_units(results: Sequence[Result]) -> int:
@@ -151,7 +161,7 @@ def limiting(results: Sequence[Result]) -> list[str]:
     n = complete_units(results)
     out = []
     for r in results:
-        if n >= r.order.units: continue
+        if n >= r.order.goal: continue
         made = r.made
-        out += [e.shape.name for e in r.order.each if made[e.shape.name] // e.count == n]
+        out += [e.shape.name for e in r.order.each if _units(r.order, made, e) == n]
     return out

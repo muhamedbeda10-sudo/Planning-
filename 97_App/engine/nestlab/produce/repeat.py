@@ -63,9 +63,11 @@ def repeated(order: Order, engines: Sequence[Engine], kit: int, how: Search = Se
 def search(order: Order, engines: Sequence[Engine], how: Search = Search()) -> tuple[Result, dict[int, int | None]]:
     """The kit with the fewest sheets, then the fewest programs, then the fewest units; and the sheets of every kit that was
     laid, None where that was not possible. A kit that cannot win by its area alone is not laid. The smallest kit of every such
-    bound comes first, then the second one of every bound: a bound no kit reaches does not use up all tries (D163, D176)."""
+    bound comes first, then the second one of every bound: a bound no kit reaches does not use up all tries (D163, D176).
+    One unit on its own is laid as well where it can win, beyond the tries."""
     if not order.units: raise ValueError('no whole unit to repeat')
     room = order.sheet.usable(order.profile.margins if how.least_margin is None else with_room(order.job(1), how.least_margin).profile.margins).area * how.fill
+    if room <= 0: raise EngineError('the margins and zones leave no room on the sheet')
     area = lambda units, extra=(): sum(n.shape.polygon.area * n.count for n in order.each) * units + sum(n.shape.polygon.area * n.count for n in extra)
     least = lambda a: math.ceil(a / room - 1e-9) if a else 0
 
@@ -77,9 +79,8 @@ def search(order: Order, engines: Sequence[Engine], how: Search = Search()) -> t
         if k == 1 or least(area(k)) <= how.sheets: bounds.setdefault(bound(k), []).append(k)
     kits = sorted((place, low, k) for low, ks in bounds.items() for place, k in enumerate(ks))
     best, tried, laid, failed = None, {}, {}, []
-    for _, low, k in kits:
-        if len(tried) == how.tries: break
-        if best is not None and low > best.sheets: continue
+    for _, low, k in sorted(kits, key=lambda x: x[2] == 1):                  # one unit last
+        if len(tried) == how.tries and k > 1 or best is not None and low > best.sheets: continue
         try: r = repeated(order, engines, k, how, laid)
         except EngineError as e: failed.append(f'{k}: {e}'); tried[k] = None; continue
         tried[k] = r.sheets

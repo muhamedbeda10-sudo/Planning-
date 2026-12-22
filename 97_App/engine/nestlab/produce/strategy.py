@@ -4,7 +4,7 @@
     for row in compare(order, PRESETS, engines, later, model='A'): print(row)
 
 Repeat first: a repeated kit is taken, unless the free layout needs fewer sheets with no more programs. Within: the kit is taken
-while it needs at most so many sheets more than the free layout."""
+while it needs at most so many sheets more than the free layout and saves programs (or sheets)."""
 from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -46,7 +46,7 @@ PRESETS = (OPERATOR, REPEAT_FILL, HYBRID, AUTO)
 def choose(kit: Result, free: Result, strategy: Strategy) -> Result:
     """The one the rule takes, with the reason in its notes."""
     if strategy.rule == 'repeat_first': take = not (free.sheets < kit.sheets and len(free.programs) <= len(kit.programs))
-    elif strategy.rule == 'within': take = kit.sheets <= free.sheets + max(strategy.extra_sheets, strategy.extra_share * free.sheets)
+    elif strategy.rule == 'within': take = kit.sheets <= free.sheets + max(strategy.extra_sheets, strategy.extra_share * free.sheets) and (kit.sheets < free.sheets or len(kit.programs) < len(free.programs))
     else: take = strategy.rule == 'repeat'
     said = f'kit of {kit.kit}: {kit.sheets} sheets, {len(kit.programs)} programs; laid freely: {free.sheets} sheets, {len(free.programs)} programs'
     r = kit if take else free

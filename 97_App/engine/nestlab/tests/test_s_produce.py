@@ -74,7 +74,8 @@ class Programs(unittest.TestCase):
             left = o.less(done)
             self.assertEqual((left.units, {n.shape.name: n.count for n in left.extra}), (units, extra))
             self.assertEqual(Counter(left.wanted) + Counter(done), Counter(o.wanted))
-            self.assertTrue(produce(left, PRESETS[0], E)[0].ok)
+            r = produce(left, PRESETS[0], E)[0]
+            self.assertEqual((r.ok, r.complete, complete_units([r, repeated(o, E, 1)]), r.finished()[-1]), (True, 5, 5, 5))
         self.assertEqual(o.less({'a': 1}).less({'a': 1}).wanted, {'a': 8, 'b': 5})
         self.assertIsNone(o.less(o.wanted))
         for bad in ({'a': 11}, {'c': 1}, {'a': -1}):
@@ -82,7 +83,7 @@ class Programs(unittest.TestCase):
 
     def test_refused(self):
         a = box('a', 50, 50)
-        for bad in (lambda: order(units=1), lambda: order((a, 1), units=0), lambda: order((a, 1), units=0), lambda: order((a, 1), units=True), lambda: search(order((a, 1), units=0, extra=((a, 1),)), E), lambda: order((a, 0)), lambda: order((a, 1), extra=((box('a', 9, 9), 1),))):
+        for bad in (lambda: order(units=1), lambda: order((a, 1), units=0), lambda: order((a, 1), units=0), lambda: order((a, 1), units=True), lambda: search(order((a, 1), units=0, extra=((a, 1),)), E), lambda: order((a, 0)), lambda: order((a, 1), (a, 2)), lambda: order((a, 1), (box('a', 9, 9), 1)), lambda: order((a, 1), extra=((a, 1), (a, 1))), lambda: replace(order((a, 1), units=3), goal=2), lambda: order((a, 1), extra=((box('a', 9, 9), 1),))):
             with self.assertRaises(ValueError): bad()
 
 
@@ -117,7 +118,10 @@ class Kits(unittest.TestCase):
         self.assertEqual((r.kit, r.sheets), (1, 5))
         r, tried = search(order((box('a', 100, 60), 1), (box('b', 100, 45), 1), units=4), E)             # more than one sheet for a unit
         self.assertEqual((r.sheets, r.complete), (6, 4)); self.assertEqual(r.kit, 2)
-        self.assertLessEqual(len(search(order((box('a', 7, 7), 1), units=50), E, Search(tries=2))[1]), 2)
+        self.assertLessEqual(len(search(order((box('a', 7, 7), 1), units=50), E, Search(tries=2))[1]), 3)
+        o = order((box('a', 51, 51), 1), (box('b', 20, 20), 1), units=210)          # any kit: one sheet for one unit
+        self.assertEqual((search(o, E)[0].kit, search(o, E)[0].sheets), (1, 210))
+        with self.assertRaisesRegex(EngineError, 'no room'): search(order((box('a', 5, 5), 1), profile=Profile('m', Margins.all(50.0))), E)
 
     def test_engines(self):
         o = order((box('a', 50, 50), 1), units=4)
@@ -133,14 +137,40 @@ class Kits(unittest.TestCase):
 
 
 class Pull(unittest.TestCase):
+    def test_order_of_the_later_pieces(self):
+        """One place: with fillers the own model comes before the day, with any model the day before the model."""
+        r = repeated(order((box('a', 100, 60), 1), (box('b', 50, 40), 1)), E, 1)
+        s = box('s', 50, 40)
+        later = [Later(1, 'B', s, 1, filler=True), Later(2, 'A', s, 1), Later(3, 'A', s, 1)]
+        self.assertEqual(fill(r, later, E, 'A')[0].pulled, {'s of A, day 2': 1}); self.assertEqual(fill(r, later, E, 'A', scope='any')[0].pulled, {'s of B, day 1': 1})
+
+    def test_programs_cut_often_choose_first(self):
+        o = order((box('a', 100, 60), 1), units=3, extra=((box('c', 100, 55), 1),))
+        got, left = fill(repeated(o, E, 1), [Later(1, 'A', box('s', 50, 40), 3), Later(2, 'A', box('t', 50, 40), 9)], E, 'A')
+        self.assertEqual(got.pulled['s of A, day 1'], 3); self.assertEqual([x.day for x in left], [2] if left else [])
+
+    def test_lines_with_the_pieces_that_lie_there(self):
+        """A line too short, or with too many parts, against a piece of the day: laid again without touching."""
+        for rule, needs, n in ((LineRule(min_length=30), box('s', 20, 20), 1), (LineRule(max_parts=2), box('s', 20, 30), 4)):
+            r = repeated(order((box('a', 100, 60), 1), sheet=(106, 106), profile=Profile('x', Margins.all(3.0), lines=rule)), E, 1)
+            got, _ = fill(r, [Later(1, 'A', needs, n)], E, 'A')
+            self.assertEqual((got.ok, bool(got.pulled)), (True, True), rule)
+
+    def test_the_free_place_is_filled_to_the_edge(self):
+        """Rounding of the areas does not keep a piece away that fits exactly."""
+        for k in range(1, 40):
+            w, h, a = 100 + k * 7.3, 90 + k * 3.1, round(41.7 + k * 1.1, 1)
+            r = repeated(order((box('a', w, a), 1), sheet=(w, h)), E, 1)
+            self.assertTrue(fill(r, [Later(1, 'A', box('s', w, h - a), 1)], E, 'A')[0].pulled, k)
+
     def test_nearest_day_and_own_model_first(self):
         r = repeated(order((box('a', 100, 60), 1), units=2), E, 1)      # 40 mm are free, twice
         s = box('s', 50, 40)
-        later = [Later(2, 'A', s, 9), Later(1, 'B', box('t', 50, 40), 9), Later(1, 'B', box('f', 50, 40), 2, filler=True), Later(1, 'A', s, 2)]
+        later = [Later(2, 'B', s, 9), Later(1, 'B', box('t', 50, 40), 9), Later(1, 'B', box('f', 50, 40), 2, filler=True), Later(1, 'A', s, 2)]
         got, left = fill(r, later, E, 'A')
         self.assertTrue(got.ok); self.assertEqual((got.sheets, len(got.programs)), (2, 1))
         self.assertEqual(got.pulled, {'s of A, day 1': 2, 'f of B, day 1': 2})
-        self.assertEqual({x.name: x.count for x in left}, {'s of A, day 2': 9, 't of B, day 1': 9})
+        self.assertEqual({x.name: x.count for x in left}, {'s of B, day 2': 9, 't of B, day 1': 9})
         self.assertEqual((got.made, got.complete), (r.made, 2))
         before, after = (x.programs[0].report.layout.pieces for x in (r, got))
         self.assertEqual([(p.shape.name, p.at) for p in before], [(p.shape.name, p.at) for p in after[:len(before)]])          # today's pieces stay
@@ -180,6 +210,18 @@ class Pull(unittest.TestCase):
         got, _ = fill(r, [Later(1, 'A', box('s', 50, 50), 5)], [Nestbolt()], 'A', Search(budget=2.0))
         self.assertEqual((got.pulled, got.ok), ({'s of A, day 1': 2}, True)); self.assertEqual(got.numbers()['pulled'], 2)
 
+    @unittest.skipUnless(os.environ.get('NESTBOLT'), 'NESTBOLT is not set')
+    def test_a_piece_in_a_hole_holds_nothing_more(self):
+        from nestlab.rules import Layout, Piece, Placement, validate
+        big, ring = box('a', 100, 100, (10, 10, 90, 90)), box('r', 70, 70, (10, 10, 60, 60))
+        r = repeated(order((big, 1), (ring, 1)), [Nestbolt()], 1, Search(budget=1.0))
+        p = r.programs[0]
+        whole = validate(Layout(p.report.layout.sheet, (Piece('a', big, Placement(0, 0)), Piece('r', ring, Placement(15, 15)))), FLAT)
+        self.assertTrue(whole.valid)
+        r = replace(r, programs=(replace(p, runs=1, run=replace(p.run, reports=(whole,))),))
+        got, _ = fill(r, [Later(1, 'A', box('s', 40, 40), 1)], [Nestbolt()], 'A', Search(budget=1.0))
+        self.assertEqual((got.pulled, got.ok, got.notes), ({}, True, ()))
+
 
 class Rules(unittest.TestCase):
     def fake(self, o, sheets, kinds, kit=None):
@@ -189,7 +231,7 @@ class Rules(unittest.TestCase):
     def test_choose(self):
         o = order((box('a', 100, 100), 1), units=40)
         for rule, kit, free, takes in (('repeat_first', (10, 3), (9, 3), 'free'), ('repeat_first', (10, 3), (9, 4), 'kit'), ('repeat_first', (10, 3), (10, 1), 'kit'), ('repeat_first', (14, 2), (10, 3), 'kit'), ('repeat', (20, 5), (1, 1), 'kit'), ('mixed', (1, 1), (9, 9), 'free'),
-                                       ('within', (11, 2), (10, 9), 'kit'), ('within', (12, 2), (10, 9), 'free'), ('within', (103, 2), (100, 9), 'kit'), ('within', (104, 2), (100, 9), 'free')):
+                                       ('within', (11, 2), (10, 9), 'kit'), ('within', (12, 2), (10, 9), 'free'), ('within', (11, 5), (10, 3), 'free'), ('within', (10, 3), (10, 3), 'free'), ('within', (9, 3), (10, 3), 'kit'), ('within', (103, 2), (100, 9), 'kit'), ('within', (104, 2), (100, 9), 'free')):
             k, f = self.fake(o, *kit, kit=2), self.fake(o, *free)
             got = choose(k, f, Strategy('x', rule))
             self.assertEqual(got.kit, 2 if takes == 'kit' else None, (rule, kit, free)); self.assertIn(rule, got.notes[-1])
