@@ -51,15 +51,20 @@ def loop_from(edges: list[Edge]) -> Loop:
     return Loop(tuple(edges[n:] + edges[:n]), area, math.fsum(length(e.segment) for e in edges), True)
 
 
-def polygon(loop: Loop, tol: float) -> shapely.Polygon:
-    """The contour as a polygon that stays within about a tenth of tol of it. G2 lets a contour cross itself within a few
-    tolerances of a corner; shapely does not, so such a speck is taken off."""
+def chord_polygon(loop: Loop, tol: float) -> shapely.Polygon:
+    """The contour as a polygon that stays within about a tenth of tol of it, valid or not."""
     pts: list[Point] = []
     for e in loop.edges:
         line = polyline(e.segment, tol)
         pts += line[:0:-1] if e.backwards else line[:-1]
     if len(pts) < 3: pts = [at(e.segment, u) for e in loop.edges for u in ((1.0, 0.5) if e.backwards else (0.0, 0.5))]     # a sliver
-    shape = shapely.Polygon(pts)
+    return shapely.Polygon(pts)
+
+
+def polygon(loop: Loop, tol: float) -> shapely.Polygon:
+    """The same, always valid. G2 lets a contour cross itself within a few tolerances of a corner; shapely does not, so
+    such a speck is taken off."""
+    shape = chord_polygon(loop, tol)
     if shape.is_valid: return shape
     return max((g for g in shapely.get_parts(shapely.make_valid(shape)) if isinstance(g, shapely.Polygon)), key=lambda g: g.area, default=shape)
 

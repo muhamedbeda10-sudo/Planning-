@@ -10,6 +10,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `g1_geometry_extraction.md` | Capability G1 as built: what the reader does, its parameters, tests, results and known limits |
 | `g2_topology.md` | Capability G2 as built: closed contours, open chains and the list of defects with their positions |
 | `g3_part_recognition.md` | Capability G3 as built: parts, holes, islands, frames and marks, and the list of guesses to look at |
+| `g4_validation_measures.md` | Capability G4 as built: which parts are sound, their areas, lengths, sizes and narrowest places |
 
 Rules that hold for every capability:
 

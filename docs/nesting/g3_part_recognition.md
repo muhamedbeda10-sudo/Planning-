@@ -1,6 +1,6 @@
 # G3 | Part recognition: outlines, holes, islands, marks
 
-Status: implemented (D208), waiting for Beda's visual acceptance. Code: `nestlab/geometry/parts.py` (what is a part),
+Status: implemented (D208), accepted by Beda 2026-12-22 (D209). Code: `nestlab/geometry/parts.py` (what is a part),
 `nestlab/geometry/faces.py` (outlines that G2 could not close alone).
 
 ## Purpose

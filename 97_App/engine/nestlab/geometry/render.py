@@ -1,6 +1,7 @@
 """Visual verification. G1 (`render`): the source drawing as an independent renderer draws it, next to the parsed
 entities coloured by type. G2 (`render_topology`): contours, open chains and every reported defect at its place.
 G3 (`render_parts`): each part filled with its holes white, marks in their own colour, findings listed beside it.
+G4 (`render_measures`): one picture per part with its box and its narrowest places drawn where they are.
 Curves are sampled here for display only; the model itself keeps them exact."""
 from __future__ import annotations
 import math
@@ -14,7 +15,8 @@ from matplotlib.path import Path
 
 from .curves import BadCurve, at, directed_segments_of
 from .model import Arc, Drawing, Line, Text
-from .parts import Recognition
+from .measures import MeasureSheet
+from .parts import Part, Recognition
 from .reader import open_source
 from .topology import Topology
 
@@ -126,6 +128,11 @@ def _outline(loop) -> Path:
     return Path(pts + pts[:1], closed=True)
 
 
+def _filled(part: Part) -> Path:
+    """The part with its holes left white: an outline runs one way round, its holes the other."""
+    return Path.make_compound_path(_outline(part.outline), *(Path(_outline(h).vertices[::-1], closed=True) for h in part.holes))
+
+
 def render_parts(recognition: Recognition, png: str) -> str:
     r = recognition
     fills = {name: [] for name in FILLS}
@@ -138,8 +145,7 @@ def render_parts(recognition: Recognition, png: str) -> str:
     try:
         for z, (name, parts) in enumerate(fills.items(), 1):
             if not parts: continue                                  # matplotlib cannot place an empty collection of paths
-            # with their holes as inner contours the holes stay white; an outline runs one way round, its holes the other
-            shapes = [Path.make_compound_path(_outline(p.outline), *(Path(_outline(h).vertices[::-1], closed=True) for h in p.holes)) for p in parts]
+            shapes = [_filled(p) for p in parts]
             ax.add_collection(PathCollection(shapes, facecolors=FILLS[name], edgecolors='#08306b', linewidths=0.4, zorder=z))
         ax.add_collection(LineCollection([p for l in r.frames for e in l.edges for p in _paths(e.segment)], colors=FRAME_COLOR, linestyles='dashed',
                                          linewidths=0.8, zorder=8, label=f'frame {len(r.frames)}'))
@@ -166,6 +172,47 @@ def render_parts(recognition: Recognition, png: str) -> str:
         ax.set_title(f'{r.topology.drawing.source}   {"certain" if r.certain else "to be looked at"}   numbers count drawn outlines, not a quantity',
                      fontsize=9, parse_math=False)
         fig.subplots_adjust(left=0.04, right=0.99, top=0.95, bottom=0.1, wspace=0.03)
+        fig.savefig(png, dpi=150)
+    finally:
+        plt.close(fig)
+    return png
+
+
+PLACE_COLORS = {'material': '#d62728', 'opening': '#006d2c'}
+MAX_CARDS = 48
+
+
+def render_measures(sheet: MeasureSheet, png: str) -> str:
+    """A card per part, largest first. Where not all fit, parts with a defect or a warning go before the others."""
+    chosen = sorted(range(len(sheet.parts)), key=lambda n: not (sheet.parts[n].defects or sheet.parts[n].warnings))[:MAX_CARDS]
+    cards = [(n + 1, sheet.parts[n]) for n in sorted(chosen)]
+    columns = max(1, min(6, math.ceil(math.sqrt(1.5 * len(cards)))))
+    rows = max(1, math.ceil(len(cards) / columns))
+    fig, axes = plt.subplots(rows, columns, figsize=(3.6 * columns, 3.5 * rows + 0.8), squeeze=False)
+    try:
+        for ax in axes.flat: ax.axis('off')
+        for ax, (n, c) in zip(axes.flat, cards):
+            fill = FILLS['certain' if c.part.certain else 'to be looked at'] if c.valid else '#ffffff'
+            ax.add_collection(PathCollection([_filled(c.part)], facecolors=fill, edgecolors='#08306b' if c.valid else MARK_COLOR, linewidths=0.6))
+            lines = [f'{n}   NOT VALID', *sorted({f.code for f in c.defects})]
+            if (m := c.measures):
+                box = [*m.box.corners, m.box.corners[0]]
+                ax.plot([p[0] for p in box], [p[1] for p in box], color=FRAME_COLOR, linestyle='dashed', linewidth=0.5)
+                lines = [f'{n}   {m.box.length:.2f} x {m.box.width:.2f} mm   holes {m.holes}', f'net {m.net_area / 1e6:.5f} m2   cut {m.cut_length / 1e3:.3f} m']
+                for name, place, up in (('material', m.material, -10), ('opening', m.opening, 4)):
+                    if place is None: continue
+                    ax.plot(*zip(place.a, place.b), color=PLACE_COLORS[name], linewidth=1.6, marker='o', markersize=2.5, zorder=5)
+                    ax.annotate(f'{place.size:.2f}', place.b, xytext=(4, up), textcoords='offset points', fontsize=7, color=PLACE_COLORS[name], zorder=6)
+                lines.append('narrowest ' + ', '.join(f'{name} {place.size:.2f}' if place else f'{name} -' for name, place in (('material', m.material), ('opening', m.opening))))
+                if c.warnings: lines.append('WARNING: ' + ', '.join(f.code for f in c.warnings))
+            for f in c.defects: ax.plot(*f.point, 'x', color=MARK_COLOR, markersize=7, zorder=5)
+            ax.autoscale(); ax.set_aspect('equal', adjustable='datalim')
+            ax.set_title('\n'.join(lines), fontsize=7, color='black' if c.valid and not c.warnings else MARK_COLOR, parse_math=False)
+        left = f', {len(cards)} shown (defects and warnings first, then the largest)' if len(cards) < len(sheet.parts) else ''
+        fig.suptitle(f'{sheet.recognition.topology.drawing.source}   {len(sheet.parts)} outlines{left}, {sum(c.valid for c in sheet.parts)} valid\n'
+                     'red = narrowest material, green = narrowest opening, in mm\norange = to be looked at (G3)\nthe numbers count drawn outlines, not a quantity',
+                     fontsize=8, parse_math=False)
+        fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / (3.5 * rows + 0.8)))
         fig.savefig(png, dpi=150)
     finally:
         plt.close(fig)

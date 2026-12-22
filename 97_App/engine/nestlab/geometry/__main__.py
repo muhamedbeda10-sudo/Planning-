@@ -3,13 +3,15 @@
     cd 97_App/engine
     python -m nestlab.geometry drawing.dxf [--png out.png] [--json] [--write-dxf copy.dxf] [--unit mm] [--dwg2dxf PATH]
     python -m nestlab.geometry drawing.dxf --contours [--snap 0.01] [--png out.png] [--json]
-    python -m nestlab.geometry drawing.dxf --parts [--frames auto|off|all] [--min-area 100] [--mark-linetypes DASHED,CENTER] [--png out.png] [--json]"""
+    python -m nestlab.geometry drawing.dxf --parts [--frames auto|off|all] [--min-area 100] [--mark-linetypes DASHED,CENTER] [--png out.png] [--json]
+    python -m nestlab.geometry drawing.dxf --measures [--min-material MM] [--min-opening MM] [options of --parts] [--png out.png] [--json]"""
 from __future__ import annotations
 import argparse
 import json
 import sys
 
 from . import dwg
+from .measures import DEFECTS, WARNINGS, measure
 from .parts import FINDINGS, FRAMES, MIN_PART_AREA, recognise
 from .reader import UNIT_FACTOR, DrawingError, read_drawing
 from .topology import CODES, SNAP_TOL, connect
@@ -46,8 +48,31 @@ def parts(r) -> dict:
                           'part': None if f.part is None else f.part + 1} for f in r.findings]}
 
 
+def measures(s) -> dict:
+    r, drawing = s.recognition, s.recognition.topology.drawing
+    place = lambda p: p and {'size_mm': p.size, 'x1': p.a[0], 'y1': p.a[1], 'x2': p.b[0], 'y2': p.b[1]}
+    listed = []
+    for n, c in enumerate(s.parts, 1):
+        m, row = c.measures, {'number': n, 'valid': c.valid, 'certain': c.part.certain, 'findings': list(c.part.findings)}
+        if m: row |= {'length_mm': m.box.length, 'width_mm': m.box.width, 'angle_deg': m.box.angle, 'x_size_mm': m.width, 'y_size_mm': m.height,
+                      'outer_area_mm2': m.outer_area, 'net_area_mm2': m.net_area, 'perimeter_mm': m.perimeter, 'holes': m.holes, 'holes_length_mm': m.holes_length,
+                      'islands_length_mm': m.islands_length, 'cut_length_mm': m.cut_length, 'narrowest_material': place(m.material), 'narrowest_opening': place(m.opening)}
+        listed.append(row)
+    return {'source': drawing.source, 'sha256': drawing.sha256, 'outlines_drawn': len(s.parts), 'valid': sum(c.valid for c in s.parts), 'certain': sum(p.certain for p in r.parts),
+            'not_read': len(r.topology.not_read), **{f'{k}_mm': v for k, v in s.limits.items()}, 'counts': s.counts(), 'measures': listed,
+            'findings': [{'code': f.code, 'meaning': (DEFECTS | WARNINGS)[f.code], 'x': f.point[0], 'y': f.point[1], 'size_mm': f.size, 'part': f.part + 1}
+                         for c in s.parts for f in c.defects + c.warnings]}
+
+
+def _measure_line(m: dict) -> str:
+    if not m['valid']: return f"  part {m['number']:<4} NOT VALID: no numbers"
+    size = lambda p: f"{p['size_mm']:.2f}" if p else '-'
+    return (f"  part {m['number']:<4} {m['length_mm']:9.2f} x {m['width_mm']:9.2f} mm  net {m['net_area_mm2']:12.1f} mm2  holes {m['holes']:<4} cut {m['cut_length_mm']:9.1f} mm  "
+            f"narrowest material {size(m['narrowest_material'])} opening {size(m['narrowest_opening'])}{'' if m['certain'] else '  look at: ' + ', '.join(m['findings'])}")
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog='python -m nestlab.geometry', description='Read a DXF or DWG drawing; --contours connects it, --parts finds parts and holes')
+    ap = argparse.ArgumentParser(prog='python -m nestlab.geometry', description='Read a DXF or DWG drawing; --contours connects it, --parts finds parts and holes, --measures checks and measures them')
     ap.add_argument('file')
     ap.add_argument('--unit', default='mm', choices=sorted(UNIT_FACTOR), help='unit when the file names none')
     ap.add_argument('--dwg2dxf', help=f'DWG converter (else ${dwg.ENV}, else dwg2dxf on PATH)')
@@ -56,34 +81,41 @@ def main(argv=None) -> int:
     what = ap.add_mutually_exclusive_group()
     what.add_argument('--contours', action='store_true', help='connect the entities into contours and report what does not close')
     what.add_argument('--parts', action='store_true', help='find parts, holes, islands and marks, and report every guess')
-    ap.add_argument('--frames', choices=FRAMES, default='auto', help='with --parts: auto = labelled tables, all = also every outer rectangle, for files with a sheet outline')
-    ap.add_argument('--min-area', type=float, default=MIN_PART_AREA, help='with --parts: a smaller outline standing alone (mm2) is not a part')
-    ap.add_argument('--mark-linetypes', help='with --parts: linetypes that suggest a mark, separated by commas (default: all but CONTINUOUS)')
-    ap.add_argument('--snap', type=float, default=SNAP_TOL, help='with --contours or --parts: ends this close (mm) are the same point')
+    what.add_argument('--measures', action='store_true', help='check every part and give its sizes, areas, cut length and narrowest places')
+    ap.add_argument('--min-material', type=float, help='with --measures: warn where the material is narrower (mm); no limit unless given')
+    ap.add_argument('--min-opening', type=float, help='with --measures: warn where a hole, slot or notch is narrower (mm); no limit unless given')
+    ap.add_argument('--frames', choices=FRAMES, default='auto', help='with --parts or --measures: auto = labelled tables, all = also every outer rectangle, for files with a sheet outline')
+    ap.add_argument('--min-area', type=float, default=MIN_PART_AREA, help='with --parts or --measures: a smaller outline standing alone (mm2) is not a part')
+    ap.add_argument('--mark-linetypes', help='with --parts or --measures: linetypes that suggest a mark, separated by commas (default: all but CONTINUOUS)')
+    ap.add_argument('--snap', type=float, default=SNAP_TOL, help='with --contours, --parts or --measures: ends this close (mm) are the same point')
     ap.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
+    if not a.measures and (a.min_material, a.min_opening) != (None, None): ap.error('--min-material and --min-opening need --measures')
     try:
         d = read_drawing(a.file, a.unit, a.dwg2dxf)
-        t = connect(d, a.snap) if a.contours or a.parts else None
+        t = connect(d, a.snap) if a.contours or a.parts or a.measures else None
         marks = frozenset(n.strip() for n in a.mark_linetypes.split(',') if n.strip()) if a.mark_linetypes is not None else None
-        r = recognise(t, a.min_area, marks, a.frames) if a.parts else None
+        r = recognise(t, a.min_area, marks, a.frames) if a.parts or a.measures else None
+        m = measure(r, a.min_material, a.min_opening) if a.measures else None
     except (DrawingError, dwg.ConverterMissing, dwg.ConversionFailed, OSError, ValueError) as err:
         print(f'ERROR: {err}', file=sys.stderr)
         return 2
-    s = parts(r) if r else contours(t) if t else summary(d)
+    s = measures(m) if m else parts(r) if r else contours(t) if t else summary(d)
     if a.json:
         print(json.dumps(s, indent=1))
     else:
-        issues, found, listed = (s.pop(k, []) for k in ('issues', 'findings', 'parts'))
+        issues, found, listed, measured = (s.pop(k, []) for k in ('issues', 'findings', 'parts', 'measures'))
         for k, v in s.items(): print(f'{k:18} {v}')
         for i in issues: print(f"  {i['code']:18} x {i['x']:.3f}  y {i['y']:.3f}  size {i['size_mm']:.4g} mm  {i['meaning']}  {i['handles']}")
         for p in listed: print(f"  part {p['number']:<4} {p['width_mm']:9.2f} x {p['height_mm']:9.2f} mm  holes {p['holes']:<4} net {p['net_area_mm2']:12.1f} mm2  {', '.join(p['findings'])}")
+        for row in measured: print(_measure_line(row))
         for f in found: print(f"  {f['code']:18} x {f['x']:.3f}  y {f['y']:.3f}  size {f['size_mm']:.4g} mm  part {f['part'] or '-'}  {f['meaning']}")
     if a.write_dxf: write_dxf(d, a.write_dxf)
     if a.png:
-        from .render import render, render_parts, render_topology
+        from .render import render, render_measures, render_parts, render_topology
         try:
-            if r: render_parts(r, a.png)
+            if m: render_measures(m, a.png)
+            elif r: render_parts(r, a.png)
             elif t: render_topology(t, a.png)
             else: render(d, a.png, a.file, a.dwg2dxf)
         except Exception as err:                                    # the report above stands; only the picture failed
