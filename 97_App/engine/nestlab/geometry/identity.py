@@ -116,7 +116,7 @@ class _Shape:
         levels = _levels(part)
         self.levels = [depth for depth, _ in levels]
         polygons = [polygon(l, snap) for _, l in levels]
-        self.rings = [shapely.get_coordinates(shapely.segmentize(p.exterior, 25.0)) for p in polygons]
+        self.rings = [shapely.get_coordinates(shapely.segmentize(p.exterior, min(25.0, p.exterior.length / 100))) for p in polygons]
         self.middles = np.array([(p.centroid.x, p.centroid.y) for p in polygons])
         self.lengths = [l.length for _, l in levels]
         self.area, self.box = m.outer_area, np.array(m.box.corners)

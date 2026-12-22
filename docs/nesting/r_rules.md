@@ -21,7 +21,7 @@ render_layout(report, 'layout.png')
 | R2 | A margin of its own for each side; zones no part may use | `Sheet.usable(margins)` gives the region as a polygon |
 | R3 | The distance between two parts | On the true curves. Gap 0 = they may touch, no more |
 | R4 | The angles a part may take, and whether it may be turned over | A list, a step, or free; for each part or for all. A way of lying that looks the same as an allowed one is allowed; `orientations` lists each way once |
-| R5 | A part in a hole: clearance, smallest hole, depth, holes that must stay empty | The clearance counts to the edge of the hole, the gap between two parts in one hole |
+| R5 | A part in a hole: clearance, smallest hole, depth, holes that must stay empty | The clearance (the gap, unless told otherwise) counts to the edge of the hole, the gap between two parts in one hole |
 | R6 | Straight cutting lines two parts share: allowed, shortest length, most parts on one unbroken line, sheet edge | Edges against each other within the tolerance. Corners and curves that touch share nothing |
 | R7 | The values of R2 to R6 | Checked for range and contradiction, with a hash. The rule file in use is read (NR01, NR02, NR03), never written |
 
@@ -35,7 +35,7 @@ All of R2 to R6 are in `Profile`; the neutral profile has no margin, no gap and 
 
 ## Tests and results
 
-Synthetic: `tests/test_r_rules.py`, 41 tests against answers worked out by hand. Real: `tests/test_r_factory.py`, private: the 28 sheets of
+Synthetic: `tests/test_r_rules.py`, 44 tests against answers worked out by hand. Real: `tests/test_r_factory.py`, private: the 28 sheets of
 the cutting programs of two orders, 770 pieces.
 
 | Criterion | Result |

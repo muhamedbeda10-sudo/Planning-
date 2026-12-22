@@ -84,7 +84,7 @@ class _Validate:
     def run(self) -> Report:
         for n in range(len(self.pieces)): self.on_sheet(n); self.turned(n)
         self.hosted()
-        reach = max(self.profile.gap, self.profile.holes.clearance) + TOL
+        reach = max(self.profile.gap, self.profile.hole_clearance) + TOL
         i, k = shapely.STRtree(self.shapes).query(self.shapes, predicate='dwithin', distance=reach) if self.shapes else ((), ())
         touching, self.stretches = [], []
         for a, b in sorted((int(a), int(b)) for a, b in zip(i, k) if a < b):
@@ -127,7 +127,7 @@ class _Validate:
         if holes and spots:
             for k, n in zip(*shapely.STRtree([h[2] for h in holes]).query(spots, predicate='within')):
                 host, h, hole = holes[int(n)]
-                if host != k and shapely.Polygon(self.shapes[k].exterior).area < hole.area + TOL * hole.length: inside[k].append((hole.area, host, h))
+                if host != k and shapely.buffer(hole, TOL).covers(self.shapes[k]): inside[k].append((hole.area, host, h))
         self.host = [min(x)[1] if x else None for x in inside]
         self.around = [{host for _, host, _ in x} for x in inside]
         for k, x in enumerate(inside):
@@ -147,7 +147,7 @@ class _Validate:
             deep = max(filter(None, (_deepest(s, t), _deepest(t, s))), key=lambda x: x[1], default=None)
             if deep: self.add('overlap', (a, b), *deep); return False
         in_hole = b in self.around[a] or a in self.around[b]
-        limit, left = self.profile.holes.clearance if in_hole else self.profile.gap, shapely.distance(s, t)
+        limit, left = self.profile.hole_clearance if in_hole else self.profile.gap, shapely.distance(s, t)
         if left < limit - TOL:
             p, q = shapely.get_coordinates(shapely.shortest_line(s, t))
             pair = (b, a) if b in self.around[a] else (a, b)

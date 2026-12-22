@@ -53,7 +53,7 @@ def shared(a: int, one: np.ndarray, b: int | None, two: np.ndarray, tol: float) 
     for i, k in zip(*np.nonzero(ok)):
         at = lambda t: (float(one[i, 0] + u[i, 0, 0] * t), float(one[i, 1] + u[i, 0, 1] * t))
         found.append(Shared(a, b, at(lo[i, k]), at(hi[i, k])))
-    return [s for s in _joined(found, tol) if s.length >= POINT]
+    return [s for s in _joined([s for s in found if s.length > 2 * tol], tol) if s.length >= POINT]       # a corner on an edge leaves a speck without a direction
 
 
 def _joined(found: Sequence[Shared], tol: float) -> list[Shared]:

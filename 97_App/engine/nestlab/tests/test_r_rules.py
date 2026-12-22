@@ -17,7 +17,7 @@ import shapely                                                         # noqa: E
 from nestlab.geometry import Circle, Line, Polyline, connect, recognise                # noqa: E402
 from nestlab.rules import (HoleRule, Layout, LineRule, Margins, Piece, Placement, Profile, ProfileError, Shape, Sheet, TOL, Turning, VIOLATIONS,      # noqa: E402
                            orientations, render_layout, validate)
-from test_g2_topology import drawing                                   # noqa: E402
+from test_g2_topology import drawing, path                                   # noqa: E402
 
 LOOSE = Profile('loose')                                               # nothing but the fixed limits, and quarter turns
 
@@ -185,7 +185,7 @@ class Turned(Base):                                                    # R4
     L = poly((0, 0), (100, 0), (100, 20), (30, 20), (30, 60), (0, 60), name='L')
 
     def test_angles(self):
-        for angle, wrong in ((0, 0), (90, 0), (-90, 0), (450, 0), (45, 1), (90.1, 1), (89.9999999, 0)):
+        for angle, wrong in ((0, 0), (90, 0), (-90, 0), (450, 0), (45, 1), (90.1, 1), (0.01, 1), (89.9999999, 0)):
             with self.subTest(angle=angle): self.judge(laid((self.L, 300, 300, angle)), **({'turned': 1} if wrong else {}))
 
     def test_the_part_says_it_itself(self):
@@ -207,9 +207,11 @@ class Turned(Base):                                                    # R4
         free = lambda s: replace(s, turning=Turning(step=0))
         plug = part(Circle((0, 0), 50), Circle((30, 10), 8))
         two = part(Circle((0, 0), 50), Circle((30, 10), 8), Circle((-20, 5), 4))
+        hexagon = poly(*((50 * math.cos(math.pi * (k + 0.3) / 3), 50 * math.sin(math.pi * (k + 0.3) / 3)) for k in range(6)))
+        tilted = part(*path((0, 0), (80, 60), (50, 100), (-30, 40)))
         house = poly((0, 0), (60, 0), (60, 40), (30, 70), (0, 40))
         slot = part(Polyline(((0, 0, 0), (80, 0, 1), (80, 30, 0), (0, 30, 1)), True), Circle((0, 15), 5))
-        for shape, own in ((plug, True), (two, False), (house, True), (slot, True), (self.L, False), (rect(80, 80), True)):
+        for shape, own in ((plug, True), (two, False), (house, True), (slot, True), (self.L, False), (rect(80, 80), True), (hexagon, True), (tilted, True)):
             for angle in (0, 33):
                 with self.subTest(shape=shape.name, own=own, angle=angle):
                     self.judge(laid((free(shape), 300, 300, angle, True)), **({} if own else {'mirrored': 1}))
@@ -222,6 +224,10 @@ class Turned(Base):                                                    # R4
         self.assertEqual(orientations(part(Circle((0, 0), 20)), Turning(step=15)), ((0, False),))
         self.assertEqual(len(orientations(frame(100, 100, 10, 10, 20, 20), Turning(step=90))), 4)      # the hole tells them apart
         self.judge(laid((rect(100, 50, turning=Turning(angles=(0,))), 300, 300, 180)))
+        # every corner of an H lies on an edge of the I it becomes, and it is still not the same
+        h = poly((0, 0), (10, 0), (10, 10), (20, 10), (20, 0), (30, 0), (30, 30), (20, 30), (20, 20), (10, 20), (10, 30), (0, 30))
+        self.assertEqual(orientations(h, Turning(step=90)), ((0, False), (90, False)))
+        self.judge(laid((replace(h, turning=Turning(angles=(0,))), 300, 300, 90)), turned=1)
 
 
 class InHole(Base):                                                    # R5
@@ -252,6 +258,13 @@ class InHole(Base):                                                    # R5
         self.assertEqual((v.pieces, v.size), ((2, 0), 2))
         self.assertEqual(self.judge(layout, replace(LOOSE, holes=HoleRule(max_depth=2))).hosts, (2, None, 1))
 
+    def test_a_part_across_the_hole(self):
+        r = self.judge(laid((self.F, 100, 0), (rect(500, 20), 0, 140)), replace(LOOSE, holes=HoleRule(allowed=False)), overlap=1)
+        self.assertEqual(r.hosts, (None, None))
+
+    def test_the_gap_is_the_clearance_unless_told(self):
+        self.judge(laid((self.F, 0, 0), (rect(80, 80), 54, 55)), replace(LOOSE, gap=5, holes=HoleRule(min_size=10)), hole_clearance=1)
+
     def test_a_part_that_covers_the_hole(self):
         r = self.judge(laid((self.F, 0, 0), (rect(220, 220), 40, 40)), overlap=1)
         self.assertEqual(r.hosts, (None, None))
@@ -277,6 +290,14 @@ class CommonLine(Base):                                                # R6
         r = part(Circle((0, 0), 40))
         self.assertEqual(self.shared(laid((r, 100, 100), (rect(200, 50), 10, 140))).touching, ((0, 1),))
         self.shared(laid((r, 100, 100), (r, 180, 100)))
+
+    def test_two_corners_make_no_line(self):
+        u = poly((0, 0), (120, 0), (120, 60), (110, 50), (110, 20), (10, 20), (10, 50), (0, 60))
+        free, bar, rnd = replace(LOOSE, turning=Turning(step=0)), poly((0, 0), (100, 0), (100, 40), (0, 40)), random.Random(5)
+        for _ in range(200):
+            a = rnd.uniform(0, 360); c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            r = validate(laid((u, 300, 200, a), (bar, 300 + c * 10 - s * 50, 200 + s * 10 + c * 50, a)), free)
+            self.assertEqual((r.shared, r.touching), ((), ((0, 1),)))
 
     def test_an_edge_drawn_in_pieces(self):
         b = poly((0, 0), (30, 0), (70, 0), (100, 0), (100, 50), (0, 50))

@@ -71,12 +71,13 @@ class Turning:
 class HoleRule:
     """Parts inside the holes of other parts."""
     allowed: bool = True
-    clearance: float = 0.0               # mm to the edge of the hole
+    clearance: float | None = None       # mm to the edge of the hole; None = the gap between parts
     min_size: float = 0.0                # mm: the smaller side of the smallest box around the hole
     max_depth: int = 1                   # 1 = a part in a hole holds no further part in its own holes
 
     def __post_init__(self):
-        _flag('holes allowed', self.allowed); _length('hole clearance', self.clearance); _length('smallest hole', self.min_size); _count('depth in holes', self.max_depth, 1)
+        _flag('holes allowed', self.allowed); _length('smallest hole', self.min_size); _count('depth in holes', self.max_depth, 1)
+        if self.clearance is not None: _length('hole clearance', self.clearance)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +107,9 @@ class Profile:
         _length('gap', self.gap)
         if self.lines.sheet_edge and not self.lines.allowed: raise ProfileError('the edge of the sheet cannot be shared where common lines are not allowed')
         if self.lines.sheet_edge and all(getattr(self.margins, f.name) for f in fields(Margins)): raise ProfileError('the edge of the sheet cannot be shared behind a margin')
+
+    @property
+    def hole_clearance(self) -> float: return self.gap if self.holes.clearance is None else self.holes.clearance
 
     def values(self) -> dict:
         """The values alone, as plain data."""
@@ -148,8 +152,7 @@ class Profile:
             if r is None or r['parameter'] != parameter: raise ProfileError(f'{rule} ({parameter}) is not in the rule file')
             try: return float(r['value'])
             except ValueError: raise ProfileError(f'{rule} ({parameter}) is not a number: {r["value"]!r}') from None
-        gap = value('NR01', 'part_gap')
-        given = {'margins': Margins.all(value('NR02', 'sheet_edge')), 'gap': gap, 'turning': Turning(step=value('NR03', 'rotation')), 'holes': HoleRule(clearance=gap),
+        given = {'margins': Margins.all(value('NR02', 'sheet_edge')), 'gap': value('NR01', 'part_gap'), 'turning': Turning(step=value('NR03', 'rotation')),
                  'source': 'NR01, NR02, NR03'}
         return cls(name, **(given | own))
 
