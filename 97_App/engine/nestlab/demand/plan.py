@@ -11,6 +11,7 @@ import datetime as dt
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from .link import WHY
 from .table import Row, family, read_table
 
 
@@ -61,7 +62,8 @@ def asked(read: Mapping) -> Plan:
 
 
 def needed(units: Mapping[str, Mapping[str, int]], path: str) -> tuple[list[Pieces], list[tuple[str, str]]]:
-    """The pieces of every row that is cut, and what cannot be counted: (model or id of a row, why). A model is never taken
+    """The pieces of every row that is cut, and what is open: (model or id of a row, why). It cannot be counted, or it is
+    counted and the table is not sure of it. A model is never taken
     from another revision of it; the revisions the table holds are named."""
     table = read_table(path)
     out, open_ = [], []
@@ -76,6 +78,8 @@ def needed(units: Mapping[str, Mapping[str, int]], path: str) -> tuple[list[Piec
             if not of: open_.append((model, f'the table has no parts to cut for {group}'))
             for r in of:
                 if r.count is None: open_.append((r.id, 'the table has no count'))
-                else: out.append(Pieces(model, r, n, n * r.count))
+                else:
+                    out.append(Pieces(model, r, n, n * r.count))
+                    if r.doubt: open_.append((r.id, WHY[r.doubt]))
         open_ += [(r.id, 'the table does not say its assembly') for r in cut if r.group is None]
     return out, open_

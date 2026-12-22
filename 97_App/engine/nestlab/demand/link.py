@@ -27,7 +27,7 @@ WHY = {**OPEN, 'not_shared_out': 'the count cannot be shared out among the drawn
        'similar': 'the count is that of another model', 'unsure': 'the table itself is not sure of this row', 'several_rows': 'several rows have this size and one part is drawn', 'one_each': 'one row for several drawn parts: one of each?',
        'area': 'the size is the same, the area is not', 'two_materials': 'the rows name more than one material', 'row_material': 'the table names no material that is known', 'doubt': 'another heading is nearly as close: the thickness or the material is doubtful',
        'complete_only': 'drawn only in the complete drawing, not in a drawing for its thickness', 'no_stock': 'the thickness is not said',
-       'shape': 'the library is not sure of the shape', 'cut_differs': 'the library notes that another shape was cut', 'size': 'the shape has another size than the table', 'no_size': 'the table gives no size to check the shape with'}
+       'shape': 'the library is not sure of the shape', 'other_stock': 'the library holds the shape for another thickness or material than the table', 'cut_differs': 'the library notes that another shape was cut', 'size': 'the shape has another size than the table', 'no_size': 'the table gives no size to check the shape with'}
 
 NOT_DRAWN = 'in the table, not drawn'
 

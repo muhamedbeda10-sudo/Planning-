@@ -4,7 +4,8 @@
     links = from_library(rows, 'geometry/tx_part_geometry_index.csv', 'geometry/tx_geometry.json')
 
 The library keeps every shape once and says by the id of a row which shape is its own, so nothing has to be linked by size. The
-result is that of `link`: what is open stays open until somebody accepts it, and orders are made of it the same way."""
+result is that of `link`: what is open stays open until somebody accepts it, and orders are made of it the same way. A material the
+table does not say is given with the row: replace(row, stock=Stock(5.0, 'MS'))."""
 from __future__ import annotations
 import csv
 import hashlib
@@ -14,7 +15,7 @@ from dataclasses import replace
 
 from ..geometry import Checked, Circle, Drawing, Meta, Polyline, connect, measure, recognise
 from .link import AREA, SAME, Drawn, Link, Links
-from .table import Row, TableError
+from .table import Row, TableError, material
 
 INDEX = {'part_id', 'geom_id', 'geometry_confidence', 'net_area_mm2'}
 
@@ -67,6 +68,12 @@ def _open(points: list) -> list:
     return points[:-1] if len(points) > 1 and points[0] == points[-1] else points
 
 
+def _other_stock(row: Row, said: dict) -> bool:
+    """Whether the index holds the shape for another thickness or material than the table."""
+    thick, made_of = (said.get('thk_mm') or '').strip(), material(said.get('material'))
+    return bool(thick and row.stock.thickness is not None and float(thick) != row.stock.thickness) or bool(made_of and row.stock.material and made_of != row.stock.material)
+
+
 def _link(row: Row, c: Checked, said: dict) -> Link:
     m = c.measures
     # a table gives the sides as drawn; the smallest rectangle around a part with cut corners can lie another way
@@ -78,6 +85,7 @@ def _link(row: Row, c: Checked, said: dict) -> Link:
     if row.count is None: why.append('no_count')
     if said['geometry_confidence'].strip() != 'High': why.append('shape')
     if 'differ' in (said.get('nest_check') or ''): why.append('cut_differs')
+    if _other_stock(row, said): why.append('other_stock')
     if row.length and row.width: why += ['size'] if off(boxes[0]) > SAME else []
     elif row.area is None: why.append('no_size')
     areas = [float(said['net_area_mm2'])] if said['net_area_mm2'].strip() else []

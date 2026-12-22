@@ -24,8 +24,8 @@ write_changes(compare(read_parts(table, one), read_parts(table, other)), 'change
 | D2 | Which row a drawn part is | By size, thickness and material, or by area where the row has one. The surest links are made first. A part that agrees in all but one of them is linked and stays open. The drawing per thickness is right where drawings differ (D212) |
 | D3 | The list of what does not agree | Drawn and not in the table, in the table and not drawn, another thickness, material or size, no count, drawn only in the complete drawing. What was cut can be shown beside it; it decides nothing |
 | D4 | The jobs of an order | Pieces = count for a unit x units, one job for each stock. Nothing is laid on a guess: while a part is open the order is refused and says what is open. A person accepts the link, gives the count, or leaves the part out. A row to cut that no drawing shows stops the order too, until it is left out by its id |
-| D5 | A model whose shapes are in the component library | The library says by the id of the row which shape is its own. The shape goes through the checks of stage 1. Open: the library is not sure of the shape, it notes that another shape was cut, the size or the area does not agree, no size, or anything the table is not sure of. A shape that is missing or not sound is a row without a part, with the reason |
-| D6 | The units the plan asks for | Takes the lines of the planner's own reader of the weekly plan; its rules are not repeated. Units of each assembly of each model, up to a day if wanted. `needed` gives the pieces of every row and a list of what cannot be counted. Another revision is never taken for a model that is not in the table |
+| D5 | A model whose shapes are in the component library | The library says by the id of the row which shape is its own. The shape goes through the checks of stage 1. Open: the library is not sure of the shape, it notes that another shape was cut or holds it for another thickness or material, the size or the area does not agree, no size, or anything the table is not sure of. A shape that is missing or not sound is a row without a part, with the reason |
+| D6 | The units the plan asks for | Takes the lines of the planner's own reader of the weekly plan; its rules are not repeated. Units of each assembly of each model, up to a day if wanted. `needed` gives the pieces of every row and a list of what cannot be counted or is not sure. Another revision is never taken for a model that is not in the table |
 | D7 | What two revisions have in common | Pairs the rows of the same assembly: one drawing, the same in the table (another drawing number: holes may differ), changed and in what, only in one of them |
 
 Settled is only what can be meant in one way. Several rows for one drawn part, one row for several drawn parts, an area that does not fit the size,
@@ -47,7 +47,7 @@ An outline with a defect stops the order, since it would be missing from it, unl
 
 ## Tests and results
 
-Synthetic: `tests/test_d_demand.py`, 32 tests. The library and the weekly plan of the repository: `tests/test_d_library.py`, 4 tests. Real: `tests/test_d_factory.py`, private: the drawings and cutting programs of two orders against the
+Synthetic: `tests/test_d_demand.py`, 38 tests. The library and the weekly plan of the repository: `tests/test_d_library.py`, 4 tests. Real: `tests/test_d_factory.py`, private: the drawings and cutting programs of two orders against the
 two part tables of the repository.
 
 | Criterion | Result |

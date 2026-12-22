@@ -12,10 +12,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .link import SAME
+from .link import AREA, SAME
 from .table import Row, family, read_table
 
-FIELDS = {'name': 'name', 'count': 'count for a unit', 'size': 'size', 'thickness': 'thickness', 'material': 'material', 'size not known': 'no size to compare'}
+FIELDS = {'name': 'name', 'count': 'count for a unit', 'size': 'size', 'area': 'area', 'thickness': 'thickness', 'material': 'material', 'size not known': 'no size to compare'}
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,15 +54,15 @@ def revisions(path: str) -> dict[str, list[str]]:
 
 def compare(a: Sequence[Row], b: Sequence[Row]) -> Changes:
     """Rows of the same assembly are paired, the surest first: everything the same; the same name and size; the same size; the
-    same name, the closest size first. Whatever is left is only in one of them."""
+    same name, with the fewest differences and then the closest size first. Whatever is left is only in one of them."""
     left_a, left_b = [r for r in a if r.cut], [r for r in b if r.cut]
     pairs = []
     steps = (lambda x, y, w: not w and _drawing(x, y), lambda x, y, w: not w, lambda x, y, w: 'name' not in w and _sized(w),
              lambda x, y, w: _sized(w), lambda x, y, w: 'name' not in w)
     for fits in steps:
-        found = sorted(((_off(x, y), i, j) for i, x in enumerate(left_a) for j, y in enumerate(left_b) if x.group == y.group and fits(x, y, _what(x, y))))
+        found = sorted(((len(_what(x, y)), _off(x, y), i, j) for i, x in enumerate(left_a) for j, y in enumerate(left_b) if x.group == y.group and fits(x, y, _what(x, y))))
         used_a, used_b = set(), set()
-        for _, i, j in found:
+        for *_, i, j in found:
             if i in used_a or j in used_b: continue
             used_a.add(i); used_b.add(j)
             pairs.append(Pair(left_a[i], left_b[j], _what(left_a[i], left_b[j]), _drawing(left_a[i], left_b[j])))
@@ -86,9 +86,10 @@ def _word(name: str) -> str: return re.sub(r'\W+', ' ', name).strip().lower()
 
 
 def _what(x: Row, y: Row) -> tuple[str, ...]:
-    off = _off(x, y)
+    off, bare = _off(x, y), not any((x.length, x.width, y.length, y.width))
     return tuple(k for k, differs in (('name', _word(x.name) != _word(y.name)), ('count', x.count is None or x.count != y.count),
-                                      ('size', SAME < off < float('inf')), ('size not known', off == float('inf')),
+                                      ('size', SAME < off < float('inf')), ('size not known', off == float('inf') and not (bare and _drawing(x, y))),       # one drawing: the size is on it
+                                      ('area', x.area is not None and y.area is not None and abs(x.area - y.area) > AREA * x.area),
                                       ('thickness', x.stock.thickness != y.stock.thickness), ('material', x.stock.material != y.stock.material)) if differs)
 
 
