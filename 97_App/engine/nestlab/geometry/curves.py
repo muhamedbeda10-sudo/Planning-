@@ -129,12 +129,16 @@ def _minus_sin(t: float) -> float:
 
 
 # ---------------------------------------------------------------------- pieces: lines and arcs only
-@lru_cache(maxsize=4096)
 def pieces(s: Segment, tol: float) -> tuple[Line | Arc, ...]:
     """The segment as lines and arcs: itself, a circle as a full arc, an ellipse or spline as chords that stay within
     about a tenth of tol of the curve."""
     if isinstance(s, (Line, Arc)): return (s,)
     if isinstance(s, Circle): return (Arc(s.center, s.radius, 0.0, 360.0, s.meta),)
+    return _chords(s, tol)
+
+
+@lru_cache(maxsize=4096)
+def _chords(s: Ellipse | Spline, tol: float) -> tuple[Line, ...]:
     if isinstance(s, Ellipse): cuts = [i / 16 for i in range(17)]
     else:
         _, k = _curve(s)

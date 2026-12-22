@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+import numpy as np
 import shapely
 
 from .curves import at, ends, length, polyline
@@ -175,8 +176,11 @@ class _Recognise:
         for group in _joined(f.neighbours):
             entities = {e.entity for i in group for e in f.loops[i].edges}
             for i in group: drawn_by[i] = entities
-        host = [min((n for n in touched if closed[n].loop.edges[0].entity in drawn_by[i] and closed[n].shape.contains(p.representative_point())),
-                    key=lambda n: closed[n].loop.area, default=None) for i, p in enumerate(shapes)]
+        around = [[] for _ in shapes]
+        inner = np.array([p.representative_point() for p in shapes], object)
+        for i, k in zip(*shapely.STRtree([closed[n].shape for n in touched]).query(inner, predicate='within')):
+            if closed[touched[k]].loop.edges[0].entity in drawn_by[i]: around[i].append(touched[k])
+        host = [min(sorted(ns), key=lambda n: closed[n].loop.area, default=None) for ns in around]
         for i, h in enumerate(host):
             if h is not None: self.cells[h].append(shapes[i])
         self.cells = {n: cells for n, cells in self.cells.items() if len(cells) > 1}
@@ -233,8 +237,8 @@ class _Recognise:
         for group in _joined([c.shares for c in self.contours]):
             cells = [shape for n in group for shape in self.cells.get(n, [self.contours[n].shape])]
             if len(cells) < 2 or not group & with_text or not all(_is_rectangle(s, self.tol) for s in cells): continue
-            inside = [self.contours[n].shape.representative_point() for n in deep if self.parent[n] in group]
-            if sum(any(cell.contains(p) for p in inside) for cell in cells) >= 2: framed |= group
+            inside = np.array([self.contours[n].shape.representative_point() for n in deep if self.parent[n] in group], object)
+            if len(set(shapely.STRtree(cells).query(inside, predicate='within')[1])) >= 2: framed |= group
         return framed
 
     def outer_rectangles(self, framed: set[int]) -> set[int]:
