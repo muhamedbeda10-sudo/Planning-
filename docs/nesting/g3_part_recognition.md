@@ -59,7 +59,7 @@ The snap tolerance is the one of G2 (0.01 mm, approved).
 
 ## Tests
 
-Synthetic: `tests/test_g3_parts.py`, 46 tests, in git. Every case also checks that no curve is lost, that the drawn length
+Synthetic: `tests/test_g3_parts.py`, 47 tests, in git. Every case also checks that no curve is lost, that the drawn length
 is accounted for, and that shuffling the entities and giving them other layer names changes nothing. Real:
 `tests/test_g3_factory.py`, private, skipped without `NESTLAB_FIXTURES`. Once, outside git: 12,441 random drawings of plates
 with known holes and planted defects (edges too long, split, doubled, overlapping, turned): every count and net area right.

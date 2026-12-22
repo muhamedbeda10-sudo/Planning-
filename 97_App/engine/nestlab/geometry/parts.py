@@ -9,7 +9,8 @@ is not `certain`. Layer names are never looked at. Nothing is left out: what is 
 from __future__ import annotations
 import math
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 import shapely
 
@@ -144,8 +145,7 @@ class _Recognise:
         found += self.findings({n: i for i, n in enumerate(chosen)}, chosen + small)
         codes = defaultdict(set)
         for f in found: codes[f.part].add(f.code)
-        parts = [self.part(n) for n in chosen]
-        return Recognition(self.t, tuple(replace(p, findings=tuple(sorted(codes[i]))) for i, p in enumerate(parts)),
+        return Recognition(self.t, tuple(self.part(n, codes[i]) for i, n in enumerate(chosen)),
                            tuple(self.contours[n].loop for n in sorted(framed, key=self.order)), tuple(self.part(n) for n in small),
                            tuple(sorted(self.marks, key=lambda m: (m.kind, sort_key(m.edge.segment)))),
                            tuple(sorted(found, key=lambda f: (f.code, f.point, f.size, -1 if f.part is None else f.part))))
@@ -186,7 +186,7 @@ class _Recognise:
         new = [_Contour(f.loops[i], shapes[i], {'completed'}, frozenset(place[m] for m in f.neighbours[i])) for i in fresh]
         self.contours = closed + new
         for k, c in enumerate(new, len(closed)):             # neighbours know each other both ways
-            for n in c.shares - {k}: self.contours[n].shares |= {k}
+            for n in c.shares: self.contours[n].shares |= {k}
 
         # what is left of the lines
         used = {e.entity for c in new for e in c.loop.edges}
@@ -271,8 +271,7 @@ class _Recognise:
         together = {(n, m) for n, c in enumerate(self.contours) if n not in self.aside for m in c.shares - self.aside}
         together |= {(n, m) for i in self.t.issues if i.code == 'overlap' for a in i.entities for b in i.entities for n in of[a] for m in of[b] if n != m}
         for n, m in together:
-            code = 'touching' if self.parent[n] == m or self.parent[m] == n else 'shared_edge'
-            self.contours[n].codes.add(code); self.contours[m].codes.add(code)
+            self.contours[n].codes.add('touching' if self.parent[n] == m or self.parent[m] == n else 'shared_edge')
 
     def findings(self, position: dict[int, int], tops: list[int]) -> list[Finding]:
         out, part_of = [], {}
@@ -286,15 +285,14 @@ class _Recognise:
                 todo += [(m, depth + 1) for m in self.children[n]]
             if any(self.children[h] for h in self.children[top]) and _is_rectangle(self.contours[top].shape, self.tol):
                 out.append(Finding('possible_frame', self.contours[top].corner, 0.0, part))
-        completed = defaultdict(list)
-        for n in part_of:
+        completed = defaultdict(set)
+        for n, part in part_of.items():
             if 'completed' in self.contours[n].codes:
-                for e in self.contours[n].loop.edges: completed[e.entity].append(n)
+                for e in self.contours[n].loop.edges: completed[e.entity].add(part)
         for m in self.marks:
             middle, size = at(m.edge.segment, 0.5), length(m.edge.segment)
-            if m.kind == 'tail' and completed[m.edge.entity]:
-                out += [Finding('trimmed', middle, size, p) for p in {part_of[n] for n in completed[m.edge.entity]}]
-            elif m.kind != 'repeated' and m.kind != 'tail':
+            if m.kind == 'tail': out += [Finding('trimmed', middle, size, p) for p in completed[m.edge.entity]]
+            elif m.kind != 'repeated':
                 if m.kind == 'pitch_circle': middle = m.edge.segment.center
                 out.append(Finding('open_line' if m.kind == 'line' else m.kind, middle, size, part_of.get(self.around(middle))))
         of = {e.entity: part_of[n] for n in part_of for e in self.contours[n].loop.edges}
@@ -305,10 +303,10 @@ class _Recognise:
         out += [Finding('not_cut', ends(e)[0]) for i in self.uncut for e in [self.entities[i]]]
         return out
 
-    def part(self, n: int) -> Part:
+    def part(self, n: int, codes: Iterable[str] = ()) -> Part:
         holes = self.children[n]
         return Part(self.contours[n].loop, tuple(self.contours[h].loop for h in holes),
-                    tuple(self.part(i) for h in holes for i in self.children[h]), ())
+                    tuple(self.part(i) for h in holes for i in self.children[h]), tuple(sorted(codes)))
 
 
 def _is_rectangle(shape: shapely.Polygon, tol: float) -> bool:

@@ -184,8 +184,7 @@ def place(s: Segment, p: Point) -> float:
         dx, dy = p[0] - s.center[0], p[1] - s.center[1]
         (ax, ay), (bx, by) = s.major, s.minor
         t = (math.atan2((dx * bx + dy * by) / (bx * bx + by * by), (dx * ax + dy * ay) / (ax * ax + ay * ay)) - s.start_param) % math.tau
-        if t <= s.span: return t / s.span
-        return 1.0 if t - s.span < math.tau - t else 0.0
+        return _share(t, s.span, math.tau)
     raise TypeError('a spline cannot be cut')
 
 
@@ -195,8 +194,13 @@ def param(s: Line | Arc, p: Point) -> float:
         dx, dy = s.end[0] - s.start[0], s.end[1] - s.start[1]
         return min(1.0, max(0.0, ((p[0] - s.start[0]) * dx + (p[1] - s.start[1]) * dy) / (dx * dx + dy * dy)))
     turn = (math.degrees(math.atan2(p[1] - s.center[1], p[0] - s.center[0])) - s.start_angle) % 360.0
-    if turn <= s.sweep: return turn / s.sweep
-    return 1.0 if turn - s.sweep < 360.0 - turn else 0.0
+    return _share(turn, s.sweep, 360.0)
+
+
+def _share(turn: float, span: float, full: float) -> float:
+    """How far along the span; outside it, the nearer end."""
+    if turn <= span: return turn / span
+    return 1.0 if turn - span < full - turn else 0.0
 
 
 def distance(s: Line | Arc, p: Point) -> float:

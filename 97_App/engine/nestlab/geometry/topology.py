@@ -242,7 +242,7 @@ class _Connect:
         for members in nodes:
             points, refs = [tips[m] for m in members], [tip_ref[m] for m in members]
             width = max((math.dist(p, q) for i, p in enumerate(points) for q in points[:i]), default=0.0)
-            middle = (math.fsum(p[0] for p in points) / len(points), math.fsum(p[1] for p in points) / len(points))
+            middle = centre(points)
             self.largest_snap = max(self.largest_snap, width)
             if width > self.tol: self.issue('snap_chained', middle, width, refs)
             elif width > self.report_above: self.issue('snapped', middle, width, refs)
@@ -371,6 +371,10 @@ def pairs(tree: shapely.STRtree):
     if len(tree.geometries) < 2: return []
     left, right = tree.query(tree.geometries)
     return sorted((int(i), int(j)) for i, j in zip(left, right) if i < j)
+
+
+def centre(points: list[Point]) -> Point:
+    return math.fsum(p[0] for p in points) / len(points), math.fsum(p[1] for p in points) / len(points)
 
 
 def clusters(points: list[Point], tol: float) -> list[list[int]]:

@@ -117,6 +117,12 @@ class PartsAndHoles(Parts):
         self.assertEqual((len(r.parts), len(r.small), r.finding_counts()), (1, 1, {'small': 1}))
         self.assertEqual(len(self.go(*square(), Circle((300, 0), 2), min_part_area=1).parts), 2)
 
+    def test_curves_that_touch_in_one_point(self):
+        """The areas between them are thinner than the tolerance: too small for a part, and no reason to stop."""
+        r = recognise(connect(drawing(Ellipse((140.0, 100.0), (40.0, 0.0), 0.5, 1.0, 2.0), Arc((140.0, 80.0), 40.0, 0.0, 271.0), Line((20.0, 120.0), (160.0, 120.0)))))
+        self.assertFalse(r.parts)
+        self.assertFalse(r.certain)
+
     def test_smallest_area_must_be_a_number(self):
         for bad in (math.nan, math.inf, -1.0):
             with self.subTest(bad), self.assertRaises(ValueError): recognise(connect(drawing(*square())), min_part_area=bad)

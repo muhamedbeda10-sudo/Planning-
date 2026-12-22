@@ -40,9 +40,8 @@ def parts(r) -> dict:
     return {'source': drawing.source, 'sha256': drawing.sha256, 'certain': r.certain, 'outlines_drawn': len(r.parts), 'outlines_certain': sum(p.certain for p in r.parts),
             'holes': sum(len(p.holes) for p in r.parts), 'frames': len(r.frames), 'too_small': len(r.small), 'not_a_contour': len(r.marks),
             'not_read': len(r.topology.not_read), 'finding_counts': r.finding_counts(),
-            'parts': [{'number': n, 'x': p.outline.bbox[0], 'y': p.outline.bbox[1], 'width_mm': p.outline.bbox[2] - p.outline.bbox[0],
-                       'height_mm': p.outline.bbox[3] - p.outline.bbox[1], 'holes': len(p.holes), 'islands': len(p.islands),
-                       'net_area_mm2': p.net_area, 'findings': list(p.findings)} for n, p in enumerate(r.parts, 1)],
+            'parts': [{'number': n, 'x': x1, 'y': y1, 'width_mm': x2 - x1, 'height_mm': y2 - y1, 'holes': len(p.holes), 'islands': len(p.islands),
+                       'net_area_mm2': p.net_area, 'findings': list(p.findings)} for n, p in enumerate(r.parts, 1) for x1, y1, x2, y2 in [p.outline.bbox]],
             'findings': [{'code': f.code, 'meaning': FINDINGS[f.code], 'x': f.point[0], 'y': f.point[1], 'size_mm': f.size,
                           'part': None if f.part is None else f.part + 1} for f in r.findings]}
 
