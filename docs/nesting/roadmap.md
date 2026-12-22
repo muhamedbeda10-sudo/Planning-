@@ -196,7 +196,7 @@ G1 reader + geometry model
 - **Visual verification**: groups coloured on the overlay.
 - **Regression tests**: proposal table on the synthetic sheets.
 
-### G8 Tessellation with a guaranteed error bound
+### G8 Tessellation with a guaranteed error bound (DONE: `g8_tessellation.md`)
 - **Purpose**: give solvers polygons that are safe, while exports keep exact arcs.
 - **Current implementation**: 0.2 mm chord in the pattern builder; `simplify(0.2)` in `make_part`, which removes material.
 - **Expected behaviour**: two polygon forms from the exact geometry: an outer-bound form (never inside the true part) for
@@ -319,5 +319,6 @@ G1 reader + geometry model
 | G5 Visual verification viewer | done, checked by Claude | `g5_viewer.md` |
 | G6 Identity: same part, other hand, nearly the same | done, checked by Claude | `g6_identity.md` |
 | G7 Grouping by material and thickness, confirmed list | done, checked by Claude | `g7_grouping.md` |
+| G8 Tessellation with a guaranteed error bound | done, checked by Claude | `g8_tessellation.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

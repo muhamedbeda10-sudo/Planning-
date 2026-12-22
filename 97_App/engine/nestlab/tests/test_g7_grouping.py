@@ -138,6 +138,9 @@ class TheList(Grouped):
             self.assertEqual(cli([src, '--groups', '--confirm', 'A', '--set', f'{self.open}=3mm', '--save-list', lst]), 0)
         with open(lst) as f: self.assertEqual(json.load(f)['confirmed_by'], 'A')
         self.assertGreater(os.path.getsize(png), 1000)
+        write_dxf(drawing(*plate(0, 0)), src)
+        with redirect_stdout(io.StringIO()) as out: self.assertEqual(cli([src, '--groups']), 0)
+        self.assertIn('unassigned', out.getvalue())
 
 
 if __name__ == '__main__':

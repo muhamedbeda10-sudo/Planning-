@@ -14,7 +14,7 @@ import json
 import sys
 
 from . import dwg
-from .grouping import OPEN, confirm, disagree, draft, propose, save_list, settle
+from .grouping import OPEN, Stock, confirm, disagree, draft, propose, save_list, settle
 from .identity import DIFFERENCES, MATCH_TOL, NEAR, identify
 from .measures import DEFECTS, WARNINGS, measure
 from .parts import FINDINGS, FRAMES, MIN_PART_AREA, recognise
@@ -137,7 +137,7 @@ def _groups(a, marks) -> int:
     else:
         print(f"{listed['source']}  {listed['status']}{' by ' + listed['confirmed_by'] if listed['confirmed_by'] else ''}  headings {listed['headings']}  other texts {listed['other_texts']}")
         for r in listed['parts']:
-            stock = ' '.join([f"{r['thickness_mm']:g}mm"] * (r['thickness_mm'] is not None) + [r['material']] * bool(r['material'])) or 'unassigned'
+            stock = str(Stock(r['thickness_mm'], r['material']))
             print(f"  part {r['part']:<4} {stock:12} {r['basis']:10} {', '.join(OPEN[c] for c in r['open'])}")
     if a.png:
         from .render import render_groups

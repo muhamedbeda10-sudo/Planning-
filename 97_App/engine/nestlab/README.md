@@ -14,6 +14,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G5 Page to look through a drawing | `nestlab.geometry` (`write_view`) | done (`docs/nesting/g5_viewer.md`) |
 | G6 Same part, other hand, nearly the same | `nestlab.geometry` (`identify`) | done (`docs/nesting/g6_identity.md`) |
 | G7 Material and thickness | `nestlab.geometry` (`propose`, `confirm`, `settle`) | done (`docs/nesting/g7_grouping.md`) |
+| G8 Safe polygons for solvers | `nestlab.geometry` (`outer_bound`) | done (`docs/nesting/g8_tessellation.md`) |
 
 ## Use
 
@@ -44,5 +45,5 @@ DWG files need LibreDWG's `dwg2dxf` on PATH, or its path in `NESTLAB_DWG2DXF`. D
 python -m unittest discover -s 97_App/engine/nestlab/tests
 ```
 
-The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g6_factory.py` read private drawings and are
+The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g8_factory.py` read private drawings and are
 skipped unless `NESTLAB_FIXTURES` points at a folder of them; no drawing is kept in the repository.
