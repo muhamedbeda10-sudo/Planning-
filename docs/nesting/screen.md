@@ -1,6 +1,6 @@
 # The Nesting lab screen
 
-Status: done (D221), on the branch only: not merged, not on the server. Checked by Claude in the browser: light, dark, phone.
+Status: done (D221), on the branch only: not merged, not on the server. Checked by Claude in the browser (light, dark, phone); two code reviews, 20 findings fixed.
 Code: `97_App/core/nest_lab.py` (service), `97_App/web/app/nesting-lab/`, `web/components/nestlab/`, `web/lib/nestLab*.ts`. Address: `/planning/nesting-lab/`.
 
 A trial is numbers and drawings. Nothing on this screen writes to a plan, the backlog, the library or the machines, and it gives no cutting file: no exported
@@ -35,7 +35,7 @@ On the server: `pip install anthropic` and the variable `ANTHROPIC_API_KEY`. The
 
 | Check | Result |
 |---|---|
-| `97_App/tests/test_nest_lab.py`: decisions, refusals, queue, stop, a program that breaks, pictures, comparison, copilot off and with a model that follows a script | pass (26) |
+| `97_App/tests/test_nest_lab.py`: decisions, refusals, queue, stop, a program that breaks, pictures, comparison, copilot off and with a model that follows a script | pass (29) |
 | `web/`: types, lint, tests, build | pass |
 | The whole way in the browser: decide, start, open, compare, ask, approve | pass |
 | Light, dark, phone (390 px): no sideways scrolling, nothing in the console | pass |

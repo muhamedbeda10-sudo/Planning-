@@ -238,15 +238,16 @@ class Lab:
                 render_layout(p.report, out[-1] + '.new.png'); os.replace(out[-1] + '.new.png', out[-1])             # a picture is whole or not there
         return out
 
-    def forget(self, id: str) -> None:
-        """The stored numbers go, so that it can be laid again: for one whose pictures were never made."""
+    def forget(self, id: str) -> dict:
+        """Takes the stored result away and returns it, so that it can be laid again: for one whose pictures were never made."""
         with self._alone():
             held = self._hold(id, 0)
             if held is None or id in self._running: raise LabError(f'{id} is being laid')
             with held:
-                self._experiments.pop(id, None); self._made.pop(id, None)
+                old = _copy(self._get(id)); self._experiments.pop(id, None); self._made.pop(id, None)
                 if self.folder:
                     with contextlib.suppress(FileNotFoundError): os.remove(os.path.join(self.folder, id + '.json'))
+            return old
 
     def programs(self, id: str) -> dict:
         """Every program by stock, with the name of its picture in the folder that was given to `pictures`."""

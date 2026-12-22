@@ -126,6 +126,21 @@ class Decide(Case):
         self.ok('decide_part', dict(model=A, part='A-2', decision='leave', by='x')); self.done(self.start(model=B, units=3))
         with open(os.path.join(self.root, 'decisions.json'), encoding='utf-8') as f: self.assertIn('B-2', json.load(f)['parts'][B])        # kept, not used
 
+    def test_left_out_after_its_drawing_went(self):
+        self.ok('decide_part', dict(model=B, part='B-2', decision='use', by='x'))
+        p = nest_lab._paths(app.CFG)['shapes']
+        with open(p) as f: d = json.load(f)
+        d.pop('B-2')
+        with open(p, 'w') as f: json.dump(d, f)
+        self.assertEqual(self.ok('parts?model=' + B)['waiting_for_a_person'], ['B-2'])
+        self.assertEqual(self.ok('decide_part', dict(model=B, part='B-2', decision='leave', by='x'))['waiting_for_a_person'], []); self.done(self.start(model=B))
+
+    def test_wrong_data_of_one_model(self):
+        self.ok('decide_part', dict(model=B, part='B-2', decision='leave', by='x'))
+        i = nest_lab._paths(app.CFG)['index']
+        with open(i, 'a', newline='') as f: csv.writer(f).writerow(['B-1', 'A-1', 'High', '', ''])
+        self.assertTrue(self.ok('overview')['ready']); self.done(self.start()); self.assertEqual(self.call('nest_lab/parts?model=' + B)[0], 400)
+
     def test_the_log_holds_only_what_was_kept(self):
         with mock.patch.object(nest_lab, '_write', side_effect=OSError('disk')), self.assertRaises(OSError): nest_lab._decided({}, dict(what='part'), 'x')
         self.assertFalse(os.path.exists(os.path.join(self.root, 'decisions_log.jsonl')))
@@ -207,6 +222,15 @@ class Trials(Case):
         self.assertIsNone(self.ok('experiment?id=' + a)['programs']['4mm MS'][0]['picture'])
         self.assertEqual(self.ok('again', dict(id=a)), dict(ids=[a])); self.until(lambda: not nest_lab.running())
         self.assertEqual(self.done(a)['programs']['4mm MS'][0]['picture'], name)
+
+    def test_what_was_laid_is_not_lost(self):
+        a = self.start(); e = self.done(a); self.until(lambda: not nest_lab.running()); shown = lambda: self.ok('experiment?id=' + a)
+        os.remove(os.path.join(self.root, 'pictures', a, e['programs']['4mm MS'][0]['picture']))
+        self.building = True; self.refused('plan', 'again', dict(id=a), status=409); self.assertEqual(shown()['totals'], e['totals']); self.building = False
+        self.slowly(); self.ok('again', dict(id=a)); self.until(lambda: nest_lab._PROC['id'] == a); self.assertEqual(os.path.exists(os.path.join(self.root, 'pictures', a)), False)
+        b = self.start(units=5); self.assertEqual(shown()['status'], 'queued')
+        self.ok('stop', dict(id=a)); self.until(lambda: nest_lab._PROC['id'] == b); self.assertEqual((shown()['status'], shown()['totals']), ('done', e['totals']))
+        self.ok('again', dict(id=a)); self.ok('stop', dict(id=a)); self.assertEqual((shown()['status'], shown()['totals']), ('done', e['totals']))      # stopped before its turn
 
     def test_not_stopped_while_it_is_drawn(self):
         a = self.start(); self.done(a); job = mock.Mock(done=lambda: False, cancel=lambda: False)

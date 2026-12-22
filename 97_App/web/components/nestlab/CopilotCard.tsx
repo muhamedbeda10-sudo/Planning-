@@ -40,7 +40,9 @@ export function CopilotCard({ o, model, talk, onTalk, onChange }: { o: Overview;
     setSending(true);
     try {
       const { talk: id } = await nestLab.ask(talk?.model === model ? said : `Model on the screen: ${model}.\n${said}`, talk?.id ?? null);
-      setText(""); onTalk({ id, model }); await read(id);
+      setText(""); onTalk({ id, model });
+      setT((x) => ({ busy: true, messages: [...(x?.messages ?? []), { role: "user", text: said }], usd: x?.usd ?? 0 }));      // busy: it is asked for until the answer is here
+      await read(id);
     } catch (e) { toast(errorText(e), true); }
     setSending(false);
   };

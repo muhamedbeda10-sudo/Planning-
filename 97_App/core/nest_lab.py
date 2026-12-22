@@ -6,7 +6,7 @@ decisions_log.jsonl), settings.json (made from the library and the decisions, re
 A trial is laid by a program of its own (nestlab.copilot run), one at a time and at a low priority, so the planner's pages
 stay quick and a crash of the engine does not reach them. The copilot needs the package anthropic and ANTHROPIC_API_KEY in the
 environment of the server; without them everything else works."""
-import atexit, csv, datetime as dt, importlib.util, json, os, re, signal, subprocess, sys, threading, time, uuid
+import atexit, csv, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from .common import DATA_DIR
 from . import runner
@@ -23,6 +23,7 @@ _PROC = dict(id=None, proc=None)
 _STOPPED = set()                # stopped by a person
 _SAID = {}                      # the last words of a program that ended before the experiment had a result
 _TALKS = {}
+_BEFORE = {}                    # what a trial that is laid again had
 _CLOSED = threading.Event()
 
 
@@ -95,7 +96,7 @@ def _size(text):
 
 
 def _settings(cfg, d, gone=()):
-    """gone: (model, part) of decisions about something the library does not hold any more: kept, not used"""
+    """gone: (model, part, decision) of those about something the library does not hold any more: kept, not used"""
     p = _paths(cfg); own = cfg.get('nest_lab') or {}
     sheets = _used_sheets(p['used'])
     for stock, sizes in d['sheets'].items(): sheets[stock] = list(dict.fromkeys([*sheets.get(stock, []), *sizes]))
@@ -103,7 +104,7 @@ def _settings(cfg, d, gone=()):
     for model, rows in d['parts'].items():
         x = parts[model] = dict(accept=[], given={}, leave=[], stock={})
         for part, r in rows.items():
-            if (model, part) in gone: continue
+            if (model, part, r['decision']) in gone: continue
             if r['decision'] == 'leave': x['leave'].append(part); continue
             x['accept'].append(part)
             if r.get('count'): x['given'][part] = r['count']
@@ -164,11 +165,12 @@ def lab(cfg):
 
 
 def _gone(x, d):
-    """{(model, part)}: a part that left the library, or one to be used that has no drawing any more"""
+    """{(model, part, decision)}: a part that left the library, or one to be used that has no drawing any more"""
     out, models = set(), set(x.models())
     for model, rows in d['parts'].items():
-        size = {p['part']: p['size'] for p in x.parts(model)['parts']} if model in models else {}
-        out |= {(model, part) for part, r in rows.items() if part not in size or r['decision'] == 'use' and size[part] is None}
+        try: size = {p['part']: p['size'] for p in x.parts(model)['parts']} if model in models else {}
+        except (OSError, ValueError, KeyError): continue                      # the data of this model are wrong: said where the model is asked for
+        out |= {(model, part, r['decision']) for part, r in rows.items() if part not in size or r['decision'] == 'use' and size[part] is None}
     return out
 
 
@@ -194,9 +196,19 @@ def _lay(cfg, id):
     try:
         while runner.status()['running'] and id not in _STOPPED and not _CLOSED.wait(2): pass        # a plan is built first
         _run(cfg, id)
-    finally:
-        try: os.remove(_own(id))
-        except OSError: pass
+    finally: _after(id)
+
+
+def _after(id):
+    """laid, stopped or broken: its own settings go, and one that was to be laid again keeps the result it had where there is no new one"""
+    try: os.remove(_own(id))
+    except OSError: pass
+    old, path = _BEFORE.pop(id, None), os.path.join(ROOT, 'experiments', f'{id}.json')
+    if old is None: return
+    try:
+        with open(path, encoding='utf-8') as f: done = json.load(f)['status'] == 'done'
+    except (OSError, ValueError): done = False
+    if not done: _write(path, old)
 
 
 def _run(cfg, id):
@@ -226,6 +238,8 @@ def close():
     """the app ends: what waits is not laid any more, what runs is stopped"""
     _CLOSED.set(); _QUEUE.shutdown(wait=False, cancel_futures=True)
     with _L: _kill(_PROC['proc'])
+    for id in list(_BEFORE):
+        if _PROC['id'] != id: _after(id)
 
 
 atexit.register(lambda: _kill(_PROC['proc']))
@@ -308,7 +322,8 @@ def again(cfg, id):
         new = x.configure(c)['id']
         if new == id and e['status'] == 'done':
             if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id])
-            x.forget(id); x.configure(c)
+            if runner.status()['running']: raise RuntimeError('A plan is being built now: start the trial when it is finished')
+            _BEFORE[id] = x.forget(id); shutil.rmtree(os.path.join(ROOT, 'pictures', id), ignore_errors=True); x.configure(c)      # drawings of the old layout are not those of the new one
         _start(x, new)
     return dict(ids=[new])
 
@@ -319,7 +334,8 @@ def stop(cfg, id):
         if job is None or job.done(): raise RuntimeError('It does not run any more')
         if lab(cfg).laid(id): raise RuntimeError('It is laid, its drawings are being made: a moment')
         _STOPPED.add(id)
-        if not job.cancel() and _PROC['id'] == id: _kill(_PROC['proc'])
+        if job.cancel(): _after(id)
+        elif _PROC['id'] == id: _kill(_PROC['proc'])
     return dict(ok=True)
 
 
