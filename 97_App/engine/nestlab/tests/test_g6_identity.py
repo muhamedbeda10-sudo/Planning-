@@ -91,6 +91,25 @@ class Same(Base):
                 self.assertEqual([(d.code, round(d.size, 2)) for d in f.near[0].differences], [want])
                 self.assertFalse(f.near[0].mirrored)
 
+    def test_two_sides_that_differ(self):
+        f = self.find(HAND, moved([*path((0, 0), (301, 0), (301, 80), (120, 80), (120, 201.5), (0, 201.5)), *HAND[-2:]], 66))
+        self.assertEqual(sorted(round(d.size, 2) for d in f.near[0].differences), [1.0, 1.5])
+
+    def test_triangles_in_every_direction(self):
+        """The smallest box of a triangle lies along any of its sides: it says nothing about being the same."""
+        for corners in (((0, 0), (300, 0), (0, 200)), ((0, 0), (300, 0), (100, 220))):
+            whole = path(*corners)
+            f = self.find(whole, *(moved(whole, a) for a in range(1, 90, 4)))
+            self.assertEqual(len(f.kinds), 1)
+        f = self.find(path((0, 0), (300, 0), (100, 220)), moved(path((0, 0), (301, 0), (100, 220)), 40))
+        self.assertEqual((len(f.kinds), len(f.near)), (2, 1))
+
+    def test_an_arc_as_short_lines(self):
+        end = [(300 + 100 * math.sin(math.pi * k / 50), 100 - 100 * math.cos(math.pi * k / 50)) for k in range(51)]
+        chords = path((0, 0), *end, (0, 200))
+        arc = [Line((0, 0), (300, 0)), Arc((300, 100), 100, -90, 90), Line((300, 200), (0, 200)), Line((0, 200), (0, 0))]
+        for pair in ((chords, moved(arc, 25)), (moved(arc, 25), chords)): self.assertEqual(len(self.find(*pair).kinds), 1)
+
     def test_nearly_the_other_hand(self):
         f = self.find(HAND, [flipped(e) for e in HAND[:-1]] + [Circle((-250, 41), 15)])
         self.assertEqual((f.near[0].mirrored, [d.code for d in f.near[0].differences]), (True, ['moved']))

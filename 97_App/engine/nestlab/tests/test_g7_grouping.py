@@ -11,11 +11,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 
-from nestlab.geometry import Circle, Text, confirm, connect, disagree, draft, identify, measure, propose, recognise, settle, write_dxf      # noqa: E402
+from nestlab.geometry import Circle, Line, Text, confirm, connect, disagree, draft, identify, measure, propose, recognise, settle, write_dxf      # noqa: E402
 from nestlab.geometry.__main__ import main as cli                     # noqa: E402
 from nestlab.geometry.grouping import read_stock                      # noqa: E402
 from test_g1_geometry import Base                                     # noqa: E402
-from test_g2_topology import drawing                                  # noqa: E402
+from test_g2_topology import drawing, path                                  # noqa: E402
 from test_g3_parts import box                                         # noqa: E402
 
 
@@ -35,7 +35,7 @@ class Headings(Grouped):
     def test_what_is_a_heading(self):
         for t, want in (('5M', '5mm'), ('5 mm', '5mm'), ('3.0MM', '3mm'), ('2,5mm', '2.5mm'), ('S.S', 'SS'), ('5mm S.S', '5mm SS'), ('8mm_MS', '8mm MS'), ('12mm.', '12mm')):
             self.assertEqual(str(read_stock(t)), want, t)
-        for t in ('10017E11M11 - 7U', 'PLATE', '5', '', '5M x 3', 'M5', 'ASSY'): self.assertIsNone(read_stock(t), t)
+        for t in ('10017E11M11 - 7U', 'PLATE', '5', '', '5M x 3', 'M5', 'ASSY', '0mm', '0.0 mm'): self.assertIsNone(read_stock(t), t)
 
     def test_a_text_on_a_part_is_no_heading(self):
         g = self.go(*plate(0, 0), text('5mm', 100, 60))
@@ -48,6 +48,15 @@ class Headings(Grouped):
         g = self.go(*left, *right, text('5mm', 50, 130), text('3mm', 950, -570))
         self.assertEqual(sorted(self.said(g)), ['3mm'] * 2 + ['5mm'] * 6)
         self.assertFalse(any(p.open for p in g.places))
+
+    def test_a_heading_in_the_open_corner_of_a_part(self):
+        big = [*path((0, 0), (1000, 0), (1000, 150), (150, 150), (150, 800), (0, 800))]
+        g = self.go(*big, *plate(400, 400), text('5mm', 450, 530), *plate(3000, 0, 202), text('3mm', 3050, 130))
+        self.assertEqual(sorted(self.said(g)), ['3mm', '5mm', '5mm'])
+
+    def test_doubt_is_passed_on(self):
+        g = self.go(*plate(0, 0), *plate(1000, 0, 201), *(e for k in range(3) for e in plate(495, -150 * k, 210 + k)), text('5mm', 50, 130), text('3mm', 1050, 130))
+        self.assertEqual(sum('between' in p.open for p in g.places), 3)
 
     def test_between_two_groups(self):
         g = self.go(*plate(0, 0), *plate(1000, 0, 201), *plate(500, 0, 202), text('5mm', 50, 130), text('3mm', 1050, 130))
@@ -72,6 +81,17 @@ class Tables(Grouped):
         self.assertEqual([str(by_x[x].stock) if by_x[x].stock else None for x in (300, 1300, 2300, 3300)], ['5mm', 'SS', None, None])
         self.assertEqual([by_x[x].open for x in (300, 1300, 2300, 3300)], [(), ('no_thickness',), ('two_headings',), ('no_heading',)])
         self.assertEqual(g.other_texts, ('TITLE',))
+
+    def test_a_table_drawn_as_one_rectangle_with_lines(self):
+        plates = [e for k in range(4) for e in plate(1000 * k + 300, 200, 200 + k)]
+        table = [*box(0, 0, 4000, 800), *(Line((1000 * k, 0), (1000 * k, 800)) for k in (1, 2, 3))]
+        g = self.go(*table, *plates, text('5mm', 50, 700), text('3mm', 2050, 700))
+        by_x = {round(c.part.outline.bbox[0]): str(p.stock) for c, p in zip(g.sheet.parts, g.places)}
+        self.assertEqual(by_x, {300: '5mm', 1300: 'None', 2300: '3mm', 3300: 'None'})
+
+    def test_a_border_is_no_table(self):
+        g = self.go(*box(-500, -500, 4000, 1500), *plate(0, 0), *plate(2000, 0, 201), text('5mm', 50, 130), text('3mm', 2050, 130), frames='all')
+        self.assertEqual(sorted(self.said(g)), ['3mm', '5mm'])
 
     def test_the_same_heading_twice(self):
         g = self.table(text('5mm', 50, 700), text('5 MM', 60, 100), text('3mm', 1050, 700), text('3mm', 2050, 700), text('3mm', 3050, 700))
@@ -99,6 +119,11 @@ class TheList(Grouped):
         self.assertEqual((before['status'], before['parts'][self.open - 1]['basis']), ('draft', 'near'))
         self.assertEqual(confirm(before, self.g.sheet, 'A', accept={self.open})['status'], 'confirmed')
 
+    def test_a_change_keeps_what_it_does_not_name(self):
+        g = self.go(*plate(0, 0), source='S.S.dxf')
+        row = confirm(draft(g), g.sheet, 'A', {1: '4mm'})['parts'][0]
+        self.assertEqual((row['thickness_mm'], row['material']), (4.0, 'SS'))
+
     def test_another_version_of_the_drawing(self):
         with self.assertRaisesRegex(ValueError, 'another version'): confirm(draft(self.g) | {'sha256': 'y'}, self.g.sheet, 'A', accept={self.open})
 
@@ -113,6 +138,14 @@ class TheList(Grouped):
         found = identify([g.sheet for g in (a, b, c)])
         self.assertEqual([(n, sorted(map(str, said.values()))) for n, said in disagree(found, [a, b, c])], [(0, ['3mm', '5mm'])])
         self.assertEqual(disagree(identify([a.sheet, c.sheet]), [a, c]), [])
+
+    def test_settle_loses_and_invents_nothing(self):
+        how = lambda *lists: sorted((str(x.stock), x.how) for x in settle(identify([g.sheet for g in lists]), lists))
+        two = self.go(*plate(0, 0), *plate(2000, 0), text('5mm', 50, 130), text('3mm', 2050, 130))
+        self.assertEqual(how(two, self.go(*plate(0, 0, 500), source='8mm.dxf')), [('3mm', 'only_complete'), ('5mm', 'only_complete'), ('8mm', 'only_thickness')])
+        one = self.go(*plate(0, 0), source='x.dxf')
+        self.assertEqual(how(one, self.go(*plate(0, 0), source='5mm.dxf'), self.go(*plate(0, 0), source='5mm S.S.dxf')), [('5mm SS', 'same')])
+        self.assertEqual(how(self.go(*plate(0, 0), source='S.S.dxf'), self.go(*plate(0, 0), source='5mm.dxf')), [('5mm SS', 'same')])
 
     def test_the_drawing_per_thickness_is_right(self):
         """Complete drawing: A as it is, B 1 mm shorter than its own drawing, C nowhere else, D under another thickness.

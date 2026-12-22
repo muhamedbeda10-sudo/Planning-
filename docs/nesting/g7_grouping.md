@@ -34,7 +34,7 @@ differ, the drawing per thickness is right, in shape and in thickness. Result pe
 
 ## Tests and results
 
-Synthetic: `tests/test_g7_grouping.py`, 15 tests. Real, checked against the drawings per thickness, which the proposal does not look at:
+Synthetic: `tests/test_g7_grouping.py`, 21 tests. Real, checked against the drawings per thickness, which the proposal does not look at:
 
 | Order | Outlines | Under the same thickness in both | Other |
 |---|---|---|---|

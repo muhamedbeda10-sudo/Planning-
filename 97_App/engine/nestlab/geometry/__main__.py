@@ -141,7 +141,7 @@ def _groups(a, marks) -> int:
             print(f"  part {r['part']:<4} {stock:12} {r['basis']:10} {', '.join(OPEN[c] for c in r['open'])}")
     if a.png:
         from .render import render_groups
-        try: render_groups(g, a.png)
+        try: render_groups(g, a.png, listed)
         except Exception as err:                                    # the report above stands; only the picture failed
             print(f'ERROR: picture not written: {err}', file=sys.stderr)
             return 1

@@ -119,7 +119,9 @@ class _Shape:
         self.rings = [shapely.get_coordinates(shapely.segmentize(p.exterior, 25.0)) for p in polygons]
         self.middles = np.array([(p.centroid.x, p.centroid.y) for p in polygons])
         self.lengths = [l.length for _, l in levels]
-        self.area, self.box, self.size = m.outer_area, np.array(m.box.corners), (m.box.length, m.box.width)
+        self.area, self.box = m.outer_area, np.array(m.box.corners)
+        hull = shapely.get_coordinates(polygons[0].convex_hull)
+        self.span = float(np.hypot(*(hull[:, None] - hull[None]).transpose(2, 0, 1)).max())     # the longest way across: the box is not the same for every turn
         self.corners = np.array(_corners(part.outline, self.middles[0], snap)).reshape(-1, 2)
         self.mirrored = False
 
@@ -170,10 +172,20 @@ def _heading(e: Edge, start: bool) -> float:
 def same(a: _Shape, b: _Shape, tol: float) -> Motion | None:
     """The motion that lays b on a with every contour within tol, or None."""
     if sorted(a.levels) != sorted(b.levels) or abs(a.area - b.area) > 1.1 * tol * max(a.lengths[0], b.lengths[0]) + 1e-6: return None
-    if any(abs(p - q) > 4 * tol for p, q in zip(a.size, b.size)): return None
-    for m in _by_handles(a, b, tol):
+    if abs(a.span - b.span) > 4 * tol: return None
+    for m in _motions(a, b, tol):
         if _apart(a.rings[0], m(b.rings[0])) <= tol and all(d <= tol for *_, d in _match(a, b, m, tol)): return m
     return None
+
+
+def _motions(a: _Shape, b: _Shape, tol: float) -> Iterable[Motion]:
+    """Ways to lay b on a that are worth trying, the likely ones first. A corner of one part may be no corner of the other
+    (an arc drawn as short lines), so it is tried from both sides."""
+    yield from _by_handles(a, b, tol)
+    for m in _by_handles(b, a, tol):
+        x, y = Motion(-m.angle, (0.0, 0.0))(-np.array(m.shift)[None])[0]
+        yield Motion(-m.angle, (float(x), float(y)))
+    yield from _by_boxes(a, b)
 
 
 def _by_handles(a: _Shape, b: _Shape, tol: float) -> Iterable[Motion]:
@@ -181,7 +193,6 @@ def _by_handles(a: _Shape, b: _Shape, tol: float) -> Iterable[Motion]:
     reach = float(np.hypot(*(a.rings[0] - a.middles[0]).T).max())
     groups = [(g, float(np.hypot(*(g[0] - a.middles[0])))) for g in a.handles()]
     groups = [(g, r) for g, r in groups if r > 1.0]
-    if not groups or not len(a.corners): yield from _by_boxes(a, b)              # round, or a free curve
     if not groups: return
     g, r = min(groups, key=lambda x: (x[1] < reach / 3, len(x[0]), -x[1]))
     others = b.corners if len(a.corners) else b.middles[1:]
@@ -234,11 +245,11 @@ def _match(a: _Shape, b: _Shape, m: Motion, tol: float) -> list[tuple[int | None
 
 def _nearly(a: _Shape, b: _Shape, tol: float, near: float, hands: Iterable[bool]) -> tuple[bool, Motion, tuple[Difference, ...]] | None:
     """The way of laying b on a that leaves the fewest differences, if the outlines agree within near."""
-    if any(abs(p - q) > 2 * near for p, q in zip(a.size, b.size)): return None
+    if abs(a.span - b.span) > 3 * near or abs(a.area - b.area) > 1.5 * near * max(a.lengths[0], b.lengths[0]): return None
     best = None
     for mirrored in hands:
         s = b.flipped() if mirrored else b
-        for m in _by_boxes(a, s):
+        for m in (*_by_boxes(a, s), *_by_handles(a, s, near)):
             there, back = _reach(m(s.rings[0]), a.rings[0]), _reach(a.rings[0], m(s.rings[0]))
             if max(there.max(), back.max()) > near: continue
             off = float((there > tol).mean() + (back > tol).mean())
@@ -267,11 +278,37 @@ def _by_boxes(a: _Shape, b: _Shape) -> Iterable[Motion]:
                 yield Motion(back.angle, (float(move[0]), float(move[1])))
 
 
+def _sides(ring: np.ndarray) -> list[np.ndarray]:
+    """The contour from corner to corner, each side as points that keep clear of its corners: a corner moves with either
+    of its two sides and would blame both."""
+    p = ring[:-1]
+    step = np.roll(p, -1, 0) - p
+    heading = np.arctan2(step[:, 1], step[:, 0])
+    turn = np.abs(np.remainder(heading - np.roll(heading, 1) + math.pi, math.tau) - math.pi)
+    corners = np.flatnonzero(turn > 0.3)
+    if not len(corners): return [p]
+    p = np.roll(p, -corners[0], 0)
+    cuts = [*(corners - corners[0]), len(p)]
+    out = []
+    for i, k in zip(cuts, cuts[1:]):
+        line = shapely.LineString(np.vstack([p[i:k], p[k % len(p)]]))
+        out.append(shapely.get_coordinates(shapely.line_interpolate_point(line, np.linspace(0.04, 0.96, max(12, int(line.length / 25))), normalized=True)))
+    return out
+
+
 def _differences(a: _Shape, b: _Shape, m: Motion, pairs, tol: float) -> Iterable[Difference]:
     ring = m(b.rings[0])
+    told: list[np.ndarray] = []
     for p, q in ((a.rings[0], ring), (ring, a.rings[0])):
-        d = _reach(p, q)
-        if d.max() > tol: k = int(d.argmax()); yield Difference('outline', (float(p[k][0]), float(p[k][1])), float(d[k])); break
+        for side in _sides(p):
+            d = _reach(side, q)
+            k = int(d.argmax())
+            if d[k] <= tol or any(np.hypot(*(side[:, None] - t[None]).transpose(2, 0, 1)).min() <= 2 * d[k] for t in told): continue
+            told.append(side)
+            yield Difference('outline', (float(side[k][0]), float(side[k][1])), float(d[k]))
+    if not told and (d := _reach(a.rings[0], ring)).max() > tol:                 # only a corner
+        k = int(d.argmax())
+        yield Difference('outline', (float(a.rings[0][k][0]), float(a.rings[0][k][1])), float(d[k]))
     there = m(b.middles)
     for i, k, d in pairs:
         if d <= tol: continue

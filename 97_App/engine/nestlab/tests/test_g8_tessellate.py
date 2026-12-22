@@ -90,6 +90,14 @@ class Bounds(Base):
         parts = self.parts(Line((0, -0.008), (0, 100)), Line((0, 100), (200, 100)), Line((200, 100), (200, 0)), Line((200, 0), (-0.005, 0)))
         check_bound(self, parts[0], 0.02, 0.01)
 
+    def test_a_hole_flatter_than_the_tolerance(self):
+        r = (20 ** 2 + 0.04 ** 2) / (2 * 0.04)
+        half = math.degrees(math.asin(20 / r))
+        flat = [Line((180, 150), (220, 150)), Arc((200, 150 + 0.04 - r), r, 90 - half, 90 + half)]
+        parts = recognise(connect(drawing(*box(0, 0, 400, 300), *flat))).parts
+        self.assertEqual(len(parts[0].holes), 1)
+        self.assertEqual([len(outer_bound(parts[0], tol).polygon.interiors) for tol in (0.01, 0.05)], [1, 0])
+
     def test_bad_tolerance(self):
         p = self.parts(*box(0, 0, 200, 100))[0]
         for tol in (0, -1, 2, math.nan):

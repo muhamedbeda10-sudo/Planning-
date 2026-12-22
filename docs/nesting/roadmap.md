@@ -1,6 +1,6 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+Status: order approved by Beda (D206). G1 to G8 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
 `g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`); every other capability is a
 specification.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
@@ -22,7 +22,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Geometry extraction and validation | G1 to G7 done; G8 specified below |
+| 1 | Geometry extraction and validation | done: G1 to G8 |
 | 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |

@@ -17,7 +17,7 @@ import shapely
 
 from .curves import at, ends, length, polyline
 from .faces import enclosed, polygon
-from .model import Circle, Point, Text
+from .model import BBox, Circle, Point, Text
 from .topology import CODES, Edge, Loop, Topology, sort_key
 
 PASSED_ON = ('bad_curve', 'curve_interpolated', 'snap_chained')              # G2 defects that G3 does not settle
@@ -81,6 +81,7 @@ class Recognition:
     small: tuple[Part, ...]              # outlines below the smallest part area
     marks: tuple[Mark, ...]
     findings: tuple[Finding, ...]
+    cells: tuple[BBox, ...] = ()         # of the tables among the frames; a border around the drawing is no table
 
     @property
     def certain(self) -> bool:
@@ -132,6 +133,7 @@ class _Recognise:
             if any(self.dashed(e) for e in c.loop.edges): c.codes.add('dashed')
         self.nest()
         framed = self.table_frames() if self.frames != 'off' else set()
+        table = sorted(tuple(float(v) for v in shape.bounds) for n in framed for shape in self.cells.get(n, [self.contours[n].shape]))
         if self.frames == 'all': framed |= self.outer_rectangles(framed)
         self.set_aside(framed)
         self.set_aside(self.pitch_circles())
@@ -149,7 +151,7 @@ class _Recognise:
         return Recognition(self.t, tuple(self.part(n, codes[i]) for i, n in enumerate(chosen)),
                            tuple(self.contours[n].loop for n in sorted(framed, key=self.order)), tuple(self.part(n) for n in small),
                            tuple(sorted(self.marks, key=lambda m: (m.kind, sort_key(m.edge.segment)))),
-                           tuple(sorted(found, key=lambda f: (f.code, f.point, f.size, -1 if f.part is None else f.part))))
+                           tuple(sorted(found, key=lambda f: (f.code, f.point, f.size, -1 if f.part is None else f.part))), tuple(table))
 
     def order(self, n: int): return (-self.contours[n].loop.area, [sort_key(e.segment) for e in self.contours[n].loop.edges])
 

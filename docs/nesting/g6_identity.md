@@ -26,7 +26,7 @@ rounding step. This replaces the "signature" of the roadmap.
 
 ## Tests and results
 
-- Synthetic: `tests/test_g6_identity.py`, 15 tests: turned, moved and flipped copies, symmetric parts, other ways to draw the same
+- Synthetic: `tests/test_g6_identity.py`, 18 tests: turned, moved and flipped copies, symmetric parts, other ways to draw the same
   contour, each kind of difference, both sides of the tolerance, 100 random parts.
 - Real: `tests/test_g6_factory.py`, private: area, cut length and holes, which the comparison does not use as proof, agree in every group.
 

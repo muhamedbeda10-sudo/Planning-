@@ -32,6 +32,7 @@ class Bound:
 def outer_bound(part: Part, tol: float = BOUND_TOL) -> Bound:
     if not 1e-4 <= tol <= 1.0: raise ValueError(f'tol must be between 0.0001 and 1 mm, not {tol!r}')
     outer, d = _ring(part.outline, True, tol)
+    if not _areas(outer): raise ValueError('the outline is flatter than the tolerance')
     # tangents may meet across a notch narrower than the tolerance: what they enclose is filled, which is safe
     shell, holes = shapely.Polygon(max(_areas(outer), key=lambda g: g.area).exterior), []
     if not outer.is_valid:                                   # where two ends pass each other within the snap tolerance a speck sticks out
@@ -62,8 +63,10 @@ def _ring(loop: Loop, solid: bool, tol: float) -> tuple[shapely.Polygon, float]:
     for e in loop.edges:
         line, d = _outside(e, solid, tol / 2 if chorded else tol)
         points += line; worst = max(worst, d)
-    ring = shapely.Polygon([p for p, q in zip(points, points[1:] + points[:1]) if p != q] if len(points) > 3 else points)
-    if not chorded: return ring, worst
+    points = [p for p, q in zip(points, points[1:] + points[:1]) if p != q]
+    if len(set(points)) < 3: return shapely.Polygon(), max(worst, tol)         # flatter than the tolerance: a hole that is left out
+    ring = shapely.Polygon(points)
+    if not chorded or not _areas(ring): return ring, worst
     # chords of a free curve lie on either side of it: the whole contour is moved by as much as they may be off
     off = tol / 10
     return _moved(max(_areas(ring), key=lambda g: g.area), off if solid else -off), max(worst, off) + off * _MITRE

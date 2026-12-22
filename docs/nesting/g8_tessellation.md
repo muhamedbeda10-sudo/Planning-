@@ -8,7 +8,7 @@ Status: implemented (D213), checked by Claude. Code: `nestlab/geometry/tessellat
 parts do not overlap. The engine in use does the opposite: `make_part` simplifies by 0.2 mm and takes material away.
 
 - An arc with the material on the side of its centre is replaced by tangents, an arc that cuts into the material by chords.
-- A hole is treated the other way round: it comes out never larger than it is.
+- A hole is treated the other way round: it comes out never larger than it is, and one flatter than the tolerance is left out.
 - Ellipses and splines are known by chords only: the contour is moved out by a tenth of the tolerance.
 - Where a contour was drawn with ends that pass each other (within the snap tolerance), it is moved out by as much as they stick out.
 - `deviation` says how far the polygon is off at most.
@@ -23,7 +23,7 @@ Exports do not use these polygons. The exact lines and arcs stay in the part.
 
 ## Tests and results
 
-Synthetic: `tests/test_g8_tessellate.py`, 6 tests with 60 random arcs. Real: `tests/test_g8_factory.py`, private: every valid part.
+Synthetic: `tests/test_g8_tessellate.py`, 7 tests with 60 random arcs. Real: `tests/test_g8_factory.py`, private: every valid part.
 The tests compare points of the exact curves with the polygon and use nothing of the tessellation.
 
 | Criterion | Result |
