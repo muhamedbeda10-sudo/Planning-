@@ -106,6 +106,7 @@ class Run:
     missing: dict[str, int]              # pieces that were not laid; below 0: laid too often
     degraded: str | None = None          # why this is not the engine that was asked for first
     steps: tuple[str, ...] = field(default=())       # what was done to the layout after the engine
+    apart: bool = False                  # laid so that nothing touches
 
     @property
     def layouts(self) -> tuple[Layout, ...]: return tuple(r.layout for r in self.reports)
@@ -128,11 +129,20 @@ def run(job: Job, engine: Engine, seed: int = 1, budget: float = 30.0) -> Run:
     """An engine knows no rule about short or crowded common lines and none about the depth in holes. Where its sheets break
     one, it lays the job once more in a way that cannot; the record says so."""
     r = _run(job, engine, seed, budget)
-    codes = {c for x in r.reports for c in x.counts()}
-    apart, flat = bool(codes & {'short_line', 'crowded_line'}), 'hole_depth' in codes
-    if not apart and not flat: return r
-    again = _run(replace(job, apart=apart, flat=flat), engine, seed, budget)
-    return replace(again, job=job, seconds=r.seconds + again.seconds, steps=(*(['laid again without touching'] if apart else []), *(['laid again without depth'] if flat else [])))
+    seconds, now, steps = r.seconds, job, ()
+    while True:
+        codes = {c for x in r.reports for c in x.counts()}
+        apart, flat = now.apart or bool(codes & {'short_line', 'crowded_line'}), now.flat or 'hole_depth' in codes
+        if (apart, flat) == (now.apart, now.flat): break
+        steps += (*(['laid again without touching'] if apart and not now.apart else []), *(['laid again without depth'] if flat and not now.flat else []))
+        now = replace(now, apart=apart, flat=flat)
+        start = time.perf_counter()
+        try: r = _run(now, engine, seed, budget)
+        except EngineError as e:                                               # what there is stays, with its violations
+            steps += (f'not possible: {e}',); seconds += time.perf_counter() - start
+            break
+        seconds += r.seconds
+    return replace(r, job=job, seconds=seconds, steps=steps, apart=r.job.apart)
 
 
 def _run(job: Job, engine: Engine, seed: int, budget: float) -> Run:

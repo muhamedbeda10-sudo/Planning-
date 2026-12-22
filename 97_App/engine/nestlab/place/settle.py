@@ -25,13 +25,13 @@ SUNK = TOL + 2 * BOUND_TOL             # mm: the polygons of two curved parts th
 
 def settle(run: Run, towards: tuple[str, ...] = ('bottom', 'left')) -> Run:
     if not towards or any(s not in SIDES for s in towards) or len({SIDES[s] % 2 for s in towards}) < len(towards): raise ValueError(f'towards one or two sides that meet, not {towards!r}')
-    reports = tuple(_settled(r, towards) if r.valid else r for r in run.reports)
+    reports = tuple(_settled(r, towards, run.apart) if r.valid else r for r in run.reports)
     return replace(run, reports=reports, steps=(*run.steps, f'settled {" ".join(towards)}'))
 
 
-def _settled(report: Report, towards) -> Report:
+def _settled(report: Report, towards, apart: bool) -> Report:
     layout, profile, host = report.layout, report.profile, report.hosts
-    margins, gap, clearance = distances(profile)
+    margins, gap, clearance = distances(profile, apart)
     n = len(layout.pieces)
     shift = np.zeros((n, 2))
     inside = lambda k: [i for i in range(n) if _under(host, i, k)]

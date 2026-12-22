@@ -21,9 +21,9 @@ from nestlab.place import (EngineError, ExportError, InHoles, Job, Need, Nestbol
                            settle, write_sheet)
 from nestlab.place import export                                       # noqa: E402
 from nestlab.place.job import Proposal                                 # noqa: E402
-from nestlab.place.nestbolt import opened                              # noqa: E402
+from nestlab.place.nestbolt import _tight, least_width, opened                              # noqa: E402
 from nestlab.place.paths import moved                                  # noqa: E402
-from nestlab.rules import HoleRule, LineRule, Margins, Placement, Profile, Sheet, Turning        # noqa: E402
+from nestlab.rules import HoleRule, LineRule, Margins, Placement, Profile, Sheet, Turning, validate        # noqa: E402
 from test_g2_topology import path                                      # noqa: E402
 from test_r_rules import frame, part, poly, rect                       # noqa: E402
 
@@ -117,6 +117,29 @@ class Boxes(unittest.TestCase):                                        # P2
             r = self.lay(job((rect(100, 50, 'a'), 8), (rect(70, 33, 'b'), 6), profile=Profile('x', lines=rule)))
             self.assertEqual(r.steps, ('laid again without touching',))
 
+    def test_no_way_to_keep_the_rule(self):
+        r = run(job((rect(1000, 100, 'w'), 1), (rect(100, 50, 'a'), 8), (rect(70, 33, 'b'), 6), profile=Profile('x', lines=LineRule(sheet_edge=True, min_length=60))), Rectangles())
+        self.assertFalse(r.valid); self.assertFalse(r.missing); self.assertIn('not possible', r.steps[-1])
+
+    def test_one_rule_after_the_other(self):
+        asked = []
+        class Two(Fixed):
+            def place(self, job, seed=1, budget=1.0):
+                asked.append((job.apart, job.flat))
+                a = 0.01 if job.apart else 0
+                if not job.flat: return Proposal(((('frame', Placement(200, 100)), ('small', Placement(260, 160)), ('a', Placement(285, 185))),), True)
+                return Proposal(((('frame', Placement(200, 100)), ('small', Placement(500 + a, 100)), ('a', Placement(20, 20))),), True)
+        big, small = frame(300, 300, 50, 50, 200, 200), replace(frame(150, 150, 20, 20, 110, 110), name='small')
+        r = run(job((big, 1), (small, 1), (rect(60, 60, 'a'), 1), profile=Profile('x', lines=LineRule(min_length=160))), Two([]))
+        self.assertTrue(r.ok, r.record()); self.assertEqual(asked, [(False, False), (False, True), (True, True)]); self.assertTrue(r.apart)
+
+    def test_settled_without_touching(self):
+        r = run(job((rect(100, 50, 'a'), 8), (rect(70, 33, 'b'), 6), profile=Profile('x', lines=LineRule(max_parts=2))), Rectangles())
+        apart = replace(r, reports=tuple(validate(replace(x.layout, pieces=tuple(replace(p, at=replace(p.at, x=p.at.x + 100)) for p in x.layout.pieces)), x.profile) for x in r.reports))
+        self.assertTrue(apart.valid and apart.apart)
+        s = settle(apart)
+        self.assertTrue(s.ok); self.assertLess(min(p.at.x for p in s.layouts[0].pieces), 1)
+
     def test_random_jobs(self):
         rnd = random.Random(3)
         for _ in range(15):
@@ -188,6 +211,29 @@ class TrueShapes(unittest.TestCase):                                   # P3, P4
                 r = self.lay(job((replace(rect(w, h, 'wide'), **more), 2), (small, 5), sheet=sheet, profile=replace(PLAIN if h == 1480 else LOOSE, gap=2, margins=margin)), budget=1)
                 self.assertEqual(len(r.layouts), 3 if h == 1500 else 1, (w, h, more))
         with self.assertRaises(EngineError): run(job((rect(300.1, 300.1, 'a'), 1), sheet=(300, 1200)), Nestbolt())
+
+    def test_free_turning_with_room(self):
+        usable = 0, 0, 1500, 1500
+        three = shapely.Polygon([(0, 0), (1500, 0), (750, 1182)])
+        self.assertIsNone(_tight(three, Turning(step=0), usable, 0.2))
+        self.assertIsNotNone(_tight(three, Turning(angles=(0, 180)), usable, 0.2))
+        self.assertIsNotNone(_tight(shapely.box(0, 0, 1500, 1500), Turning(step=0), usable, 0.2))
+
+    def test_least_width(self):
+        self.assertAlmostEqual(least_width(shapely.box(0, 0, 90, 40)), 40, 9)
+        self.assertLess(least_width(shapely.Polygon([(7.6, 54.4), (97, 7.2), (85.5, 194.7)])), 100)
+
+    def test_second_try_that_fails(self):
+        host = frame(300, 300, 50, 50, 200, 200)
+        j = job((host, 3), (rect(90, 90, 'c'), 12), sheet=(610, 420), sheets=1)
+        e, asked = InHoles(Nestbolt()), []
+        plain = e.engine.place_shapes
+        def once(*a):
+            asked.append(a[-1])
+            if len(asked) > 1: raise EngineError('the clock')
+            return plain(*a)
+        with mock.patch.object(e.engine, 'place_shapes', once): r = run(j, e, budget=4)
+        self.assertTrue(r.valid); self.assertEqual(r.missing.get('frame'), 1); self.assertLessEqual(asked[1], asked[0] / 2 + 1e-9)
 
     def test_depth(self):
         big, small = frame(300, 300, 50, 50, 200, 200), replace(frame(150, 150, 20, 20, 110, 110), name='small')

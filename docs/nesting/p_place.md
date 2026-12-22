@@ -17,7 +17,7 @@ No engine judges itself: every sheet of every engine goes through the validator 
 
 | | What | How |
 |---|---|---|
-| P1 | One way to call an engine, and a record of each run | Engine, version, seed, budget, time, hash of the job, violations, pieces missing. `run_first` takes the first engine that lays the job without a violation, and the run says which one did not and why (`degraded`). Where a sheet breaks a rule no engine knows (short or crowded common lines, depth in holes) the job is laid once more in a way that cannot, and the run says so |
+| P1 | One way to call an engine, and a record of each run | Engine, version, seed, budget, time, hash of the job, violations, pieces missing. `run_first` takes the first engine that lays the job without a violation, and the run says which one did not and why (`degraded`). Where a sheet breaks a rule no engine knows (short or crowded common lines, depth in holes) the job is laid again in a way that cannot, and the run says so |
 | P2 | Rectangles | MaxRects on the boxes of the parts, quarter turns. Fast, needs no other program |
 | P3 | True shapes | Nestbolt 0.2.0 by its command line. It gets the polygons of G8, which hold all of the true part, and adds nothing. Its work is counted, not timed: the same job, seed and budget give the same sheets. A run stopped by the clock is an error, not a result |
 | P4 | Holes first | One search fills all holes of all hosts; then each host goes on the sheet as a full plate and takes along what lies in it |
@@ -39,7 +39,7 @@ Two of its habits are made up for:
 
 ## Tests and results
 
-Synthetic: `tests/test_p_place.py`, 45 tests, 12 of them need the engine. Real: `tests/test_p_factory.py`, private: the 12 cutting programs
+Synthetic: `tests/test_p_place.py`, 51 tests, 15 of them need the engine. Real: `tests/test_p_factory.py`, private: the 12 cutting programs
 of two orders. The job is the pieces of the program, the margin the one it was cut with.
 
 | Criterion | Result |

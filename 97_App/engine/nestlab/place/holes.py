@@ -9,8 +9,8 @@ from dataclasses import replace
 import shapely
 
 from ..rules import Placement, Turning
-from .job import Job, Proposal, distances
-from .nestbolt import ROOM, Nestbolt, opened, smaller_side
+from .job import EngineError, Job, Proposal, distances
+from .nestbolt import ROOM, Nestbolt, opened, least_width
 
 
 class InHoles:
@@ -39,7 +39,9 @@ class InHoles:
         # a host found no sheet, and what lies in it has none either: once more with only the hosts that found one
         laid = Counter(n for x in sheets for n, _ in x)
         fewer = [replace(n, count=c) for n in job.needs if (c := laid[n.shape.name] if filled[n.shape.name] else n.count)]
-        again = self.place(replace(job, needs=fewer), seed, budget) if fewer else first
+        if not fewer: return first
+        try: again = self.place(replace(job, needs=fewer), seed, budget / 2)      # half each time: all of them together take no more than the first
+        except EngineError: return first
         area = lambda p: sum(job.shapes[n].polygon.area for x in p.sheets for n, _ in x)
         return max((first, again), key=area)
 
@@ -47,10 +49,10 @@ class InHoles:
         """host -> for each of its copies what lies in it, in the drawing of the host; and how many of each shape are left."""
         filled: dict[str, list] = defaultdict(list)
         left = dict(job.wanted)
-        size = {n: smaller_side(s.polygon) for n, s in job.shapes.items()}
+        size = {n: least_width(s.polygon) for n, s in job.shapes.items()}
         holes = {n: [shapely.Polygon(h) for h in opened(job, s).interiors] for n, s in job.shapes.items()}
         smallest = min(size.values(), default=0.0)
-        holes = {n: [h for h in hs if smaller_side(h) >= smallest - 2 * ROOM] for n, hs in holes.items()}
+        holes = {n: [h for h in hs if least_width(h) >= smallest - 2 * ROOM] for n, hs in holes.items()}
         hosts = [n for n, hs in holes.items() if hs]
         children = {n: t for n in job.shapes if n not in hosts and (t := _with_hosts(job, n, hosts))}
         if not hosts or not children: return filled, left

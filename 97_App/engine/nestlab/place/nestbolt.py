@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from functools import cached_property
 
+import numpy as np
 import shapely
 from shapely import affinity
 
@@ -102,15 +103,15 @@ def _tight(p: shapely.Polygon, turning: Turning, usable: tuple, need: float):
     narrower in that direction only, the ways it may lie, and the directions. Beside it nothing can lie in that direction;
     where something reaches into its outline all the same, the validator has the last word. None: the part is not like that."""
     room = usable[2] - usable[0], usable[3] - usable[1]
-    c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(p))
-    own = -math.degrees(math.atan2(c[1][1] - c[0][1], c[1][0] - c[0][0]))
-    angles = [a + q for a in (0.0, own) for q in (0.0, 90.0, 180.0, 270.0)] if turning.free else turning.listed()
+    if turning.free:
+        flat = _edge_angles(p)
+        angles = np.concatenate([np.arange(0.0, 360.0, 90.0), *(flat + q for q in range(0, 360, 90))]) % 360.0
+        other = np.arange(0.0, 180.0, 0.5)                                     # and what lies between them
+    else: angles = np.array(turning.listed()); other = -angles if turning.mirror else angles
+    if (_sizes(p, np.concatenate([angles, other])) <= np.array(room) - need).all(axis=1).any(): return None
     fits = []
-    for a in angles:
-        x1, y1, x2, y2 = affinity.rotate(p, a, origin=(0, 0)).bounds
-        spare = room[0] - (x2 - x1), room[1] - (y2 - y1)
+    for a, spare in zip(angles.tolist(), (np.array(room) - _sizes(p, angles)).tolist()):
         if min(spare) < -2 * ROOM: continue
-        if min(spare) >= need: return None
         fits.append((a, tuple(s < need for s in spare)))
     if not fits: return None
     first, across = min(fits, key=lambda f: sum(f[1]))
@@ -138,7 +139,7 @@ def opened(job: Job, shape) -> shapely.Polygon:
     gap (a clearance below the gap is not used: the engine knows one distance)."""
     b, rule = shape.bound, job.profile.holes
     if not b.interiors: return b
-    if job.flat and any(o is not shape and size >= smaller_side(shape.polygon) for o in job.shapes.values() for size in o.hole_sizes): return shapely.Polygon(b.exterior)
+    if job.flat and any(o is not shape and size >= least_width(shape.polygon) for o in job.shapes.values() for size in o.hole_sizes): return shapely.Polygon(b.exterior)
     inner = shapely.get_parts(shapely.multipolygons([shapely.Polygon(h) for h in b.interiors]))
     if not rule.allowed: return shapely.Polygon(b.exterior)
     # the holes of the polygon come in the order of the drawing, but one flatter than the tolerance is missing: found by place
@@ -151,10 +152,22 @@ def opened(job: Job, shape) -> shapely.Polygon:
     return shapely.Polygon(b.exterior, [h.exterior for h in keep])
 
 
-def smaller_side(p: shapely.Polygon) -> float:
-    """Of the smallest box around it."""
-    c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(p))
-    return min(math.dist(c[0], c[1]), math.dist(c[1], c[2])) if len(c) > 3 else 0.0
+def least_width(p: shapely.Polygon) -> float:
+    """Between two parallel lines, over all directions: what is narrower lets it through in no way."""
+    return float(min(_sizes(p, _edge_angles(p))[:, 1], default=0.0))
+
+
+def _edge_angles(p: shapely.Polygon) -> np.ndarray:
+    """The turns, in degrees, that lay an edge of its hull flat."""
+    d = np.diff(shapely.get_coordinates(shapely.convex_hull(p)), axis=0)
+    return -np.degrees(np.arctan2(d[:, 1], d[:, 0]))
+
+
+def _sizes(p: shapely.Polygon, angles) -> np.ndarray:
+    """The box around it at each of these angles: (n, 2)."""
+    c, a = shapely.get_coordinates(shapely.convex_hull(p)), np.radians(np.asarray(angles, dtype=float))[:, None]
+    x, y = c[:, 0] * np.cos(a) - c[:, 1] * np.sin(a), c[:, 0] * np.sin(a) + c[:, 1] * np.cos(a)
+    return np.stack([np.ptp(x, axis=1), np.ptp(y, axis=1)], axis=1)
 
 
 def _read(path: str) -> dict:
