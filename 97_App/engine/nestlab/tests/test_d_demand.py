@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 from nestlab.demand import OpenError, TableError, count, differences, drawn, jobs, link, material, read_parts, write_differences        # noqa: E402
 from nestlab.demand.link import Drawn                                  # noqa: E402
 from nestlab.demand.table import Row                                   # noqa: E402
-from nestlab.geometry import Circle, Polyline, Stock, connect, identify, measure, propose, recognise       # noqa: E402
+from nestlab.geometry import Circle, Polyline, Stock, Text, connect, identify, measure, propose, recognise       # noqa: E402
 from nestlab.place import Rectangles, run                              # noqa: E402
 from nestlab.rules import Margins, Profile, Sheet                      # noqa: E402
 from test_g2_topology import drawing                                   # noqa: E402
@@ -31,9 +31,9 @@ def part(name, w, h, stock='5mm', hole=0.0, how='same'):
     return Drawn(name, c.part, t, c.measures.box.length, c.measures.box.width, c.measures.net_area, how)
 
 
-def row(id, w, h, n=1, stock='5mm MS', area=None, cut=True, derived=False):
+def row(id, w, h, n=1, stock='5mm MS', area=None, cut=True, doubt=None):
     a, b = stock.split()
-    return Row(id, f'name of {id}', Stock(float(a.rstrip('m')), b), w and max(w, h), h and min(w, h), area, n, cut, derived, '')
+    return Row(id, f'name of {id}', Stock(float(a.rstrip('m')), None if b == '?' else b), w and max(w, h), h and min(w, h), area, n, cut, doubt, '')
 
 
 class Tables(unittest.TestCase):
@@ -52,9 +52,16 @@ class Tables(unittest.TestCase):
         self.assertEqual((b.length, b.area, b.stock.material), (None, 1234.5, 'SS'))
 
     def test_older(self):
-        path = self.table(OLDER, ['1', 'A', 'x', '3', 'MS HR', '10', '20', '2', 'النست ÷ عدد الوحدات', ''], ['1', 'A', 'y', '3', 'SS', '10', '20', '', '', ''], ['1', 'A', 'z', '3', 'SS', '10', '20', '1', 'ملصق الرسمة', ''])
-        x, y, z = read_parts(path, '1A')
-        self.assertEqual((x.id, x.derived, y.count, y.derived, z.derived), ('line 2', True, None, False, False))
+        path = self.table(OLDER, ['1', 'A', 'x', '3', 'MS HR', '10', '20', '2', 'النست ÷ عدد الوحدات', ''], ['1', 'A', 'y', '3', 'SS', '10', '20', '', '', ''], ['1', 'A', 'z', '3', 'SS', '10', '20', '1', 'ملصق الرسمة', ''], ['1', 'A', 's', '3', 'SS', '10', '20', '1', 'BOM موديل مشابه', ''])
+        x, y, z, s = read_parts(path, '1A')
+        self.assertEqual(s.doubt, 'similar')
+        self.assertEqual((x.id, x.doubt, y.count, y.doubt, z.doubt), ('line 2', 'derived', None, None, None))
+
+    def test_the_table_is_not_sure(self):
+        names, base = [*LIBRARY, 'confidence'], ['M1', 'plate', '5', '40', '100', '', 'MS', '2', 'Yes', '']
+        said = ('High', 'Medium', 'Low (size from similar model)', 'Medium (inferred)', 'Medium (qty = standard, verify)')
+        rows = read_parts(self.table(names, *([str(n), *base, c] for n, c in enumerate(said))), 'M1')
+        self.assertEqual([r.doubt for r in rows], [None, None, 'unsure', 'unsure', 'unsure'])
 
     def test_refused(self):
         good = ['1', 'M1', 'plate', '5', '40', '100', '', 'MS', '2', 'Yes', '']
@@ -66,7 +73,7 @@ class Tables(unittest.TestCase):
             with self.assertRaises(TableError, msg=v): read_parts(self.table(LIBRARY, bad), 'M1')
 
     def test_materials(self):
-        for text, m in (('M.S', 'MS'), ('MS HR', 'MS'), ('HR Sheet 4x1220', 'MS'), ('M.S (St 37-2)', 'MS'), ('S.S', 'SS'), ('SS- Sheet 5mm', 'SS'), ('G.I Sheet', 'GI'), ('C.R. sheet', 'CR'), ('Aluminium', 'AL'), ('Bakelite', None), ('', None), (None, None)):
+        for text, m in (('M.S', 'MS'), ('MS HR', 'MS'), ('HR Sheet 4x1220', 'MS'), ('M.S (St 37-2)', 'MS'), ('S.S', 'SS'), ('SS- Sheet 5mm', 'SS'), ('G.I Sheet', 'GI'), ('C.R. sheet', 'CR'), ('Aluminium', 'AL'), ('CRC', 'CR'), ('glavanized', 'GI'), ('galv.', 'GI'), ('AluZinc', 'ALUZINC'), ('ALUMINIUM', 'AL'), ('Al', 'AL'), ('Bakelite', None), ('', None), (None, None)):
             self.assertEqual(material(text), m, text)
 
 
@@ -98,11 +105,22 @@ class Linked(unittest.TestCase):
 
     def test_shared_out(self):
         a, b = part('a', 100, 40, hole=5), part('b', 100, 40)
-        for parts, rows, counts, open_ in (([a, b], [row('1', 100, 40, 2), row('2', 100, 40, 2)], (2, 2), ()), ([a, b], [row('1', 100, 40, 2)], (1, 1), ()), ([a], [row('1', 100, 40, 2), row('2', 100, 40, 3)], (5,), ()),
+        for parts, rows, counts, open_ in (([a, b], [row('1', 100, 40, 2), row('2', 100, 40, 2)], (2, 2), ()), ([a, b], [row('1', 100, 40, 2)], (1, 1), ('one_each',)), ([a], [row('1', 100, 40, 2), row('2', 100, 40, 3)], (5,), ('several_rows',)),
                                            ([a, b], [row('1', 100, 40, 4)], (None, None), ('not_shared_out',)), ([a, b], [row('1', 100, 40, 1), row('2', 100, 40, 2)], (None, None), ('not_shared_out',)),
-                                           ([a], [row('1', 100, 40, None)], (None,), ('no_count',)), ([a], [row('1', 100, 40, 1, derived=True)], (1,), ('derived',))):
+                                           ([a], [row('1', 100, 40, None)], (None,), ('no_count',)), ([a], [row('1', 100, 40, 1, doubt='derived')], (1,), ('derived',))):
             k, = link(parts, rows).links
             self.assertEqual((k.counts, k.open), (counts, open_))
+
+    def test_what_is_not_sure_stays_open(self):
+        a = part('a', 100, 40)
+        for rows, why, counts in (([row('1', 100, 40, 2), row('2', 100, 40, 3, stock='5mm SS')], 'two_materials', (None,)), ([row('1', 100, 40, 2, stock='5mm ?')], 'row_material', (2,)), ([row('1', 100, 40, 2, area=1500)], 'area', (2,))):
+            k, = link([a], rows).links
+            self.assertEqual((k.open, k.counts), ((why,), counts))
+        self.assertEqual(link([part('a', 100, 40)], [row('1', 100, 40, 2, area=4000)]).links[0].open, ())
+
+    def test_equal_numbers_are_all_shown(self):
+        x, = differences(link([part('a', 100, 40)], [row('1', 100, 40, 2), row('2', 100, 40, 2)]), {'a': 3})
+        self.assertEqual((x['row'], x['count for a unit'], x['cut for a unit']), ('1 | 2', '2 | 2', '3'))
 
     def test_order_does_not_matter(self):
         parts = [part(f'p{n}', 100 + 7 * n, 40, hole=n % 3) for n in range(8)]
@@ -127,7 +145,29 @@ class Linked(unittest.TestCase):
         parts = drawn(identify(sheets), [propose(s) for s in sheets], stocks={'x.dxf': Stock(8.0, None)})
         self.assertEqual({(p.name, str(p.stock), p.how) for p in parts}, {('5mm.dxf #1', '5mm', 'same'), ('all.dxf #1', 'None', 'only_complete'), ('x.dxf #1', '8mm', 'only_thickness')})
         with self.assertRaises(ValueError): drawn(identify(sheets), [propose(s) for s in sheets], stocks={'y.dxf': Stock(8.0, None)})
+        with self.assertRaisesRegex(ValueError, 'exactly one drawing'): drawn(identify([sheets[1], sheet('x.dxf', box(9, 9)), sheets[2]]), [propose(s) for s in (sheets[1], sheet('x.dxf', box(9, 9)), sheets[2])], None, {'x.dxf': Stock(3.0, None)})
         self.assertEqual(len(drawn(identify(sheets[1:]), [propose(s) for s in sheets[1:]], None)), 2)
+
+
+    def test_headings(self):
+        def of(*texts, stocks=None):
+            s = measure(recognise(connect(drawing(box(100, 40), *(Text(at, 5.0, 0.0, t) for t, at in texts))), min_part_area=0.0, frames='off'))
+            return drawn(identify([s]), [propose(s)], None, stocks and {s.recognition.topology.drawing.source: stocks})[0]
+        self.assertFalse(of(('5mm', (50, 60))).doubt)
+        p = of(('5mm', (50, 60)), ('8mm', (50, -21)))
+        self.assertTrue(p.doubt)
+        l = link([p], [row('1', 100, 40, 2, stock=f'{p.stock.thickness:g}mm MS')])
+        self.assertEqual(l.links[0].open, ('doubt',))
+        with self.assertRaises(OpenError): count(l, 1, given={p.name: 1})
+        self.assertEqual(count(l, 1, accept={p.name})[0][1], 2); self.assertEqual(count(l, 1, accept={p.name}, given={p.name: 7})[0][1], 7)
+        self.assertEqual(of(('S.S', (50, 60)), stocks=Stock(5.0, None)).stock, Stock(5.0, 'SS'))
+        self.assertEqual(of(('3mm', (50, 60)), stocks=Stock(5.0, 'SS')).stock, Stock(3.0, 'SS'))
+        self.assertEqual(of(('3mm Aluminium', (50, 60))).stock, Stock(3.0, 'AL'))
+
+    def test_outline_with_a_defect(self):
+        s = measure(recognise(connect(drawing(box(300, 40, 0, 400), box(300, 200), Circle((80, 100), 40), Circle((120, 100), 40))), min_part_area=0.0, frames='off'))
+        self.assertTrue(identify([s]).not_compared)
+        with self.assertRaisesRegex(ValueError, 'defect'): drawn(identify([s]), [propose(s)], None)
 
 
 class Orders(unittest.TestCase):

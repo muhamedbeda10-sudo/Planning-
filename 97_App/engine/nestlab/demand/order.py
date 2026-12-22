@@ -20,7 +20,7 @@ class OpenError(ValueError):
 
 def count(links: Links, units: int, accept: Set[str] = frozenset(), given: Mapping[str, int] | None = None, leave: Set[str] = frozenset()) -> list[tuple[Drawn, int]]:
     """Every drawn part with its pieces for the whole order. By the name of a part: accept = what is open about its link is
-    right; given = its count for a unit, set by a person; leave = it is not made for this order.
+    right; given = its count for a unit, set by a person (a doubtful thickness has to be accepted as well); leave = it is not made for this order.
     What the table wants and no drawing shows is not refused here: it is in the list of differences."""
     given = dict(given or {})
     for n, v in (('units', units), *given.items()):
@@ -36,12 +36,12 @@ def count(links: Links, units: int, accept: Set[str] = frozenset(), given: Mappi
         for p, n in zip(k.parts, k.counts):
             if p.name in leave: continue
             if p.stock and p.stock.material is None and len(told) == 1: p = replace(p, stock=Stock(p.stock.thickness, *told))        # the drawing leaves it open
-            if p.name in given: out.append((p, given[p.name] * units))
-            elif n is not None and (not k.open or p.name in accept): out.append((p, n * units))
+            if p.name in given and (not p.doubt or p.name in accept): out.append((p, given[p.name] * units))
+            elif p.name not in given and n is not None and (not k.open or p.name in accept): out.append((p, n * units))
             else: left.append(f'{p.name}: {"; ".join(WHY[w] for w in k.open)}')
     for p in links.without_row:
-        if p.name in given: out.append((p, given[p.name] * units))
-        elif p.name not in leave: left.append(f'{p.name}: not in the table')
+        if p.name in given and (not p.doubt or p.name in accept): out.append((p, given[p.name] * units))
+        elif p.name not in leave: left.append(f'{p.name}: not in the table' + (f'; {WHY["doubt"]}' if p.doubt else ''))
     if left: raise OpenError('still open: ' + ' / '.join(left))
     return out
 

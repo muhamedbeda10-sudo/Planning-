@@ -97,7 +97,7 @@ def with_room(job: Job, least: float) -> Job:
     room = np.full(len(job.needs), math.inf)
     for k, n in enumerate(job.needs):
         turning = job.turning(n.shape)
-        angles = np.concatenate([edge_angles(n.shape.polygon), np.arange(0.0, 180.0, 0.5)]) if turning.free else np.array(turning.listed())
+        angles = np.concatenate([flat := edge_angles(n.shape.polygon), flat + 90.0, np.arange(0.0, 180.0, 0.5)]) if turning.free else np.array(turning.listed())
         if turning.mirror: angles = np.concatenate([angles, -angles])
         spare = np.array([job.sheet.length, job.sheet.width]) - sizes(n.shape.polygon, angles)
         # the smaller side gives nothing until the other one has come down to it

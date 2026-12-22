@@ -3,8 +3,8 @@
     rows = read_parts('tx_cut_parts.csv', model)
 
 Two layouts of the table are known: the component library (`part_id`, `model_id`, ...) and the older list of parts found in
-drawings and nests (`model`, `rev`, ...). The table is read, never written. A count that was itself worked out from a nest is
-no evidence of its own: such a row is marked `derived` and its count has to be accepted by somebody."""
+drawings and nests (`model`, `rev`, ...). The table is read, never written. A row the table itself is not sure of says so in
+`doubt`: its count has to be accepted by somebody."""
 from __future__ import annotations
 import csv
 import math
@@ -28,12 +28,13 @@ class Row:
     area: float | None                   # mm2
     count: int | None                    # for one unit; None = the table does not say
     cut: bool                            # cut from sheet; False = saw, purchased, ...
-    derived: bool                        # the count was worked out from a nest
+    doubt: str | None                    # derived (worked out from a nest), similar (from another model), unsure (the table says so)
     source: str
 
 
 # what the tables write for a material -> the material; the first that fits
-MATERIALS = ((r'^s\.?\s?s\b|stainless', 'SS'), (r'^g\.?\s?i\b|galvani', 'GI'), (r'^al', 'AL'), (r'^c\.?\s?r\b|cold rolled', 'CR'),
+MATERIALS = ((r'^s\.?\s?s\b|stainless', 'SS'), (r'^g\.?\s?i\b|gal+v|glav', 'GI'), (r'^alu?\W?zinc', 'ALUZINC'), (r'^alu?\b|^alumin', 'AL'),
+             (r'^c\.?\s?r\.?c?\b|cold rolled', 'CR'),
              (r'^m\.?\s?s\b|^hr\b|hot rolled|^st\s?37', 'MS'))
 
 
@@ -81,10 +82,13 @@ def _sides(r: dict) -> tuple[float | None, float | None]:
 
 def _library(r: dict, line: int) -> Row:
     cut = r['in_cut_set'].strip() == 'Yes'
-    return Row(r['part_id'], r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), _number(r, 'area_mm2'), _count(r, cut), cut, False, r['source'])
+    said = (r.get('confidence') or '').lower()
+    doubt = 'unsure' if said.startswith('low') or 'inferred' in said or 'verify' in said else None
+    return Row(r['part_id'], r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), _number(r, 'area_mm2'), _count(r, cut), cut, doubt, r['source'])
 
 
 def _older(r: dict, line: int) -> Row:
     """Its rows have no id: the line in the file names them."""
-    from_nest = 'نست' in (r['qty_source'] or '')
-    return Row(f'line {line}', r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), None, _count(r, True), True, from_nest, r['qty_source'] or '')
+    said = r['qty_source'] or ''
+    doubt = 'derived' if 'نست' in said else 'similar' if 'مشابه' in said else None
+    return Row(f'line {line}', r['part_name'], Stock(_number(r, 'thk_mm'), material(r['material'])), *_sides(r), None, _count(r, True), True, doubt, said)

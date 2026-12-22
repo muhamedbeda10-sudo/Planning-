@@ -12,7 +12,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from ..geometry import Grouping, Identity, Part, Stock, settle
-from .table import Row
+from ..geometry.grouping import Place
+from .table import Row, material
 
 SAME = 1.0                               # mm: two sizes this close are the same size
 AREA = 0.002                             # part of an area: two areas this close are the same area
@@ -23,6 +24,8 @@ TURNED = 0.2                             # part of a size: how far the boxes of 
 SURE = {'size': 'size, thickness and material agree', 'area': 'area, thickness and material agree; the size was measured another way'}
 OPEN = {'thickness': 'the same part in another thickness', 'material': 'the same part in another material', 'near': 'nearly the same size'}
 WHY = {**OPEN, 'not_shared_out': 'the count cannot be shared out among the drawn parts', 'no_count': 'the table has no count', 'derived': 'the count was worked out from a nest, not read from a drawing',
+       'similar': 'the count is that of another model', 'unsure': 'the table itself is not sure of this row', 'several_rows': 'several rows have this size and one part is drawn', 'one_each': 'one row for several drawn parts: one of each?',
+       'area': 'the size is the same, the area is not', 'two_materials': 'the rows name more than one material', 'row_material': 'the table names no material that is known', 'doubt': 'another heading is nearly as close: the thickness is doubtful',
        'complete_only': 'drawn only in the complete drawing, not in a drawing for its thickness', 'no_stock': 'the drawing does not say the thickness'}
 
 
@@ -36,6 +39,7 @@ class Drawn:
     width: float
     area: float
     how: str                             # of G7: same, replaced, only_complete, only_thickness
+    doubt: bool = False                  # no drawing says the stock without a doubt
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,18 +67,31 @@ def drawn(found: Identity, groupings: Sequence[Grouping], complete: int | None =
     that does not say it; what a drawing says itself is not changed."""
     out, stocks = [], dict(stocks or {})
     source = lambda sheet: sheet.recognition.topology.drawing.source
-    unknown = sorted(set(stocks) - {source(g.sheet) for g in groupings})
-    if unknown: raise ValueError(f'no such drawing: {unknown}')
-    groupings = [replace(g, places=tuple(p if p.stock else replace(p, stock=s, basis='changed', open=()) for p in g.places)) if (s := stocks.get(source(g.sheet))) else g for g in groupings]
-    for s in settle(found, groupings, -1 if complete is None else complete):
+    named = [source(g.sheet) for g in groupings]
+    unclear = sorted(n for n in stocks if named.count(n) != 1)
+    if unclear: raise ValueError(f'not the name of exactly one drawing: {unclear}')
+    if found.not_compared: raise ValueError('outlines with a defect, which would be missing from the order: ' + ', '.join(_name(found.sheets[r.sheet], r.part) for r in found.not_compared))
+    groupings = [replace(g, places=tuple(_filled(p, stocks.get(n)) for p in g.places)) for n, g in zip(named, groupings)]
+    whole = -1 if complete is None else complete
+    kind_of = {r: k for k in found.kinds for r in k.members}
+    for s in settle(found, groupings, whole):
         sheet = found.sheets[s.use.sheet]
         c = sheet.parts[s.use.part]
-        if c.measures is None: raise ValueError(f'{_name(sheet, s.use.part)} has a defect: {c.issues}')
         name = _name(sheet, s.use.part)
         if any(d.name == name for d in out): name = f'{name} ({s.stock})'
         if any(d.name == name for d in out): raise ValueError(f'two drawings have the same file name: {name}')
-        out.append(Drawn(name, c.part, s.stock, c.measures.box.length, c.measures.box.width, c.measures.net_area, s.how))
+        places = [groupings[r.sheet].places[r.part] for r in kind_of[s.use].members if s.how == 'only_complete' or r.sheet != whole]
+        says = [p for p in places if s.stock and p.stock and p.stock.thickness == s.stock.thickness]
+        out.append(Drawn(name, c.part, s.stock, c.measures.box.length, c.measures.box.width, c.measures.net_area, s.how, bool(says) and all('between' in p.open for p in says)))
     return out
+
+
+def _filled(p: Place, given: Stock | None) -> Place:
+    """What the drawing leaves open from what the caller says; and the material in the words of the tables."""
+    s = p.stock or Stock(None, None)
+    both = Stock(s.thickness if s.thickness is not None or not given else given.thickness, (material(s.material) or s.material) or (given.material if given else None))
+    if both == s: return p
+    return replace(p, stock=both, **({'basis': 'changed', 'open': tuple(o for o in p.open if o == 'between')} if both.thickness is not None and s.thickness is None else {}))
 
 
 def _name(sheet, n: int) -> str: return f'{sheet.recognition.topology.drawing.source} #{n + 1}'
@@ -96,20 +113,23 @@ def _off(p: Drawn, r: Row) -> float | None:
     return max(abs(p.length - r.length), abs(p.width - r.width)) if r.length and r.width else None
 
 
+def _near_area(p: Drawn, r: Row) -> bool: return r.area is not None and abs(p.area - r.area) <= AREA * r.area
+
+
 def _fits(basis: str, p: Drawn, r: Row) -> bool:
     off = _off(p, r)
-    size, area = off is not None and off <= SAME, r.area is not None and abs(p.area - r.area) <= AREA * r.area
+    size, area = off is not None and off <= SAME, _near_area(p, r)
     # an area alone is a number many shapes can have: the size must not speak against it
     alike = size or area and (off is None or off <= TURNED * p.length)
     same = lambda a, b: a is None or b is None or a == b
-    thickness = p.stock is not None and p.stock.thickness is not None and p.stock.thickness == r.stock.thickness
-    material = p.stock is None or same(p.stock.material, r.stock.material)
-    if basis == 'both': return thickness and material and size and area
-    if basis == 'size': return thickness and material and size
-    if basis == 'area': return thickness and material and alike
-    if basis == 'thickness': return not thickness and material and alike
-    if basis == 'material': return thickness and not material and alike
-    return thickness and material and off is not None and off <= NEAR
+    thick = p.stock is not None and p.stock.thickness is not None and p.stock.thickness == r.stock.thickness
+    made_of = p.stock is None or same(p.stock.material, r.stock.material)
+    if basis == 'both': return thick and made_of and size and area
+    if basis == 'size': return thick and made_of and size
+    if basis == 'area': return thick and made_of and alike
+    if basis == 'thickness': return not thick and made_of and alike
+    if basis == 'material': return thick and not made_of and alike
+    return thick and made_of and off is not None and off <= NEAR
 
 
 def _closest(pairs, parts, rows):
@@ -130,19 +150,24 @@ def _together(pairs: list[tuple[int, int]]) -> list[tuple[list[int], list[int]]]
 
 
 def _linked(parts: list[Drawn], rows: list[Row], basis: str) -> Link:
-    counts, why = _shared_out(len(parts), [r.count for r in rows])
-    open_ = [*([basis] if basis in OPEN else []), *why]
-    if any(r.derived for r in rows): open_.append('derived')
+    counts, why = _shared_out(parts, rows)
+    open_ = [*([basis] if basis in OPEN else []), *why, *dict.fromkeys(r.doubt for r in rows if r.doubt)]
+    if any(r.stock.material is None for r in rows): open_.append('row_material')
+    if basis == 'size' and any(r.area is not None and not any(_near_area(p, r) for p in parts) for r in rows): open_.append('area')
+    if any(p.doubt for p in parts): open_.append('doubt')
     if any(p.stock is None or p.stock.thickness is None for p in parts): open_.append('no_stock')
     if any(p.how == 'only_complete' for p in parts): open_.append('complete_only')
     return Link(tuple(parts), tuple(rows), basis, counts, tuple(open_))
 
 
-def _shared_out(n: int, counts: list[int | None]) -> tuple[tuple[int | None, ...], list[str]]:
+def _shared_out(parts: list[Drawn], rows: list[Row]) -> tuple[tuple[int | None, ...], list[str]]:
+    """A count for each part, and why somebody has to look at it. Settled is only what can be meant in one way."""
+    n, counts = len(parts), [r.count for r in rows]
+    if len({r.stock.material for r in rows}) > 1: return (None,) * n, ['two_materials']
     if None in counts: return (None,) * n, ['no_count']
-    if n == 1: return (sum(counts),), []
-    if len(counts) == n and len(set(counts)) == 1: return tuple(counts), []                    # whichever row is which part
-    if sum(counts) == n: return (1,) * n, []                                    # each of them is drawn, so each is needed at least once
+    if n == len(counts) and len(set(counts)) == 1: return tuple(counts), []                    # whichever row is which part
+    if n == 1: return (sum(counts),), ['several_rows']
+    if sum(counts) == n: return (1,) * n, ['one_each']
     return (None,) * n, ['not_shared_out']
 
 
@@ -153,7 +178,8 @@ def differences(links: Links, cut: Mapping[str, float] | None = None) -> list[di
     """One line for everything that is not settled. cut: name of a drawn part -> how many were cut for a unit; a settled count
     that is not what was cut is then in the list too. What was cut is shown, it decides nothing."""
     cut = dict(cut or {})
-    was = lambda ps: join(f'{cut[p.name]:g}' if p.name in cut else '-' for p in ps)
+    each = lambda v: ' | '.join(map(str, v))                                   # numbers stand in the order of the names: none is dropped
+    was = lambda ps: each(f'{cut[p.name]:g}' if p.name in cut else '-' for p in ps)
     size = lambda x: f'{x.length:.1f} x {x.width:.1f}' if x.length and x.width else f'area {x.area:.0f} mm2' if x.area else 'no size'
     said = lambda v: 'not said' if v is None or v.thickness is None else str(v)
     join = lambda v: ' | '.join(dict.fromkeys(map(str, v)))
@@ -161,10 +187,10 @@ def differences(links: Links, cut: Mapping[str, float] | None = None) -> list[di
     for k in links.links:
         other = [p for p, n in zip(k.parts, k.counts) if n is not None and p.name in cut and abs(cut[p.name] - n) > 1e-9]
         if k.settled and not other: continue
-        lines.append(('; '.join([WHY[w] for w in k.open] + (['another count was cut'] if other else [])), join(p.name for p in k.parts), join(size(p) for p in k.parts), join(said(p.stock) for p in k.parts), join(r.id for r in k.rows), join(r.name for r in k.rows),
-                      join(size(r) for r in k.rows), join(said(r.stock) for r in k.rows), join('-' if r.count is None else r.count for r in k.rows), was(k.parts)))
+        lines.append(('; '.join([WHY[w] for w in k.open] + (['another count was cut'] if other else [])), each(p.name for p in k.parts), join(size(p) for p in k.parts), join(said(p.stock) for p in k.parts), each(r.id for r in k.rows), join(r.name for r in k.rows),
+                      join(size(r) for r in k.rows), join(said(r.stock) for r in k.rows), each('-' if r.count is None else r.count for r in k.rows), was(k.parts)))
     for p in links.without_row:
-        lines.append(('drawn, not in the table' + ('; ' + WHY['complete_only'] if p.how == 'only_complete' else ''), p.name, size(p), said(p.stock), '', '', '', '', '', was([p])))
+        lines.append(('drawn, not in the table' + ('; ' + WHY['doubt'] if p.doubt else '') + ('; ' + WHY['complete_only'] if p.how == 'only_complete' else ''), p.name, size(p), said(p.stock), '', '', '', '', '', was([p])))
     for r in links.without_part: lines.append(('in the table, not drawn', '', '', '', r.id, r.name, size(r), said(r.stock), '-' if r.count is None else r.count, ''))
     return [dict(zip(COLUMNS, x)) for x in lines]
 

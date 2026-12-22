@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 
 import numpy as np                                                     # noqa: E402
 import shapely                                                         # noqa: E402
+from shapely import affinity                                           # noqa: E402
 from nestlab.geometry import Arc, Circle, Ellipse, Line, Polyline, Spline, read_drawing          # noqa: E402
 from nestlab.geometry.curves import at                                 # noqa: E402
 from nestlab.place import (EngineError, ExportError, InHoles, Job, Need, Nestbolt, Objective, Rectangles, better, metrics, rank, run, run_first,     # noqa: E402
@@ -24,7 +25,7 @@ from nestlab.place.job import Proposal                                 # noqa: E
 from nestlab.place.nestbolt import _tight, opened                              # noqa: E402
 from nestlab.place.sizes import least_width                              # noqa: E402
 from nestlab.place.paths import moved                                  # noqa: E402
-from nestlab.rules import HoleRule, LineRule, Margins, Placement, Profile, Sheet, Turning, validate        # noqa: E402
+from nestlab.rules import HoleRule, LineRule, Margins, Placement, Profile, Shape, Sheet, Turning, validate        # noqa: E402
 from test_g2_topology import path                                      # noqa: E402
 from test_r_rules import frame, part, poly, rect                       # noqa: E402
 
@@ -157,6 +158,8 @@ class Boxes(unittest.TestCase):                                        # P2
         self.assertIs(with_room(k := job((replace(rect(996, 100, 'w'), turning=Turning(angles=(90,))), 1), sheet=(500, 1002), profile=three), 0.5), k)
         free = job((replace(rect(996, 10, 'w'), turning=Turning(step=0)), 1), profile=three)
         self.assertIs(with_room(free, 0.5), free)
+        long = Shape.of_polygon('h', affinity.rotate(shapely.Polygon([(0, 450), (300, 0), (1700, 0), (1994, 450), (1700, 900), (300, 900)]), 17.23), turning=Turning(step=0))
+        for sheet in ((2000.5, 906.5), (906.5, 2000.5)): self.assertIs(with_room(k := job((long, 1), sheet=sheet, profile=three), 0.5), k)
 
     def test_random_jobs(self):
         rnd = random.Random(3)
