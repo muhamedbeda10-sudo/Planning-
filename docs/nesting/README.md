@@ -1,7 +1,7 @@
 # Nesting Lab | Documentation index
 
 The Nesting Lab builds the sheet-metal nesting capabilities of ATC Planner one at a time. Each capability is specified,
-implemented in the isolated package `97_App/engine/nestlab/`, tested, shown and accepted before the next one starts.
+implemented in the isolated package `97_App/engine/nestlab/`, tested, checked against the drawings and corrected before the next one starts.
 Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 
 | Document | Content |
@@ -12,6 +12,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `g3_part_recognition.md` | Capability G3 as built: parts, holes, islands, frames and marks, and the list of guesses to look at |
 | `g4_validation_measures.md` | Capability G4 as built: which parts are sound, their areas, lengths, sizes and narrowest places |
 | `g5_viewer.md` | Capability G5 as built: one page per drawing to look through everything that was read and found |
+| `g6_identity.md` | Capability G6 as built: the same part again, its other hand, and parts that only look the same |
 
 Rules that hold for every capability:
 

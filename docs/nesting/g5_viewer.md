@@ -1,6 +1,6 @@
 # G5 | Visual verification viewer
 
-Status: implemented (D210), waiting for Beda's visual acceptance. Code: `nestlab/geometry/viewer.py` (what is shown),
+Status: implemented (D210), checked by Claude (Beda 22-12: Claude checks each stage itself). Code: `nestlab/geometry/viewer.py` (what is shown),
 `nestlab/geometry/viewer.html` (the page).
 
 ## Purpose
@@ -50,10 +50,20 @@ None that affect geometry. `CHORD_TOL` (0.05 mm) is for drawing ellipses and spl
 | Drawn where it is | pass: largest difference in the browser 0.0014 mm |
 | Large drawing (about 1,500 entities) stays usable | pass: 1,371 entities open in under 0.1 s; 24,000 synthetic ones in under 1 s, but each zoom step then takes about 0.2 s (measured without a graphics card) |
 | Light and dark mode readable | pass: text at least 4.5:1, lines at least 3:1 on every background |
-| Reviewed by Beda on two drawings | open |
+| Reviewed on two drawings | by Claude, for Beda: the 8 outlines to be looked at were compared with the programs really cut, see below |
 
 The roadmap asked for image snapshots as regression. The tests compare the drawn paths instead: pictures differ between
 machines and fonts, and a wrong path says which entity is wrong.
+
+## Review of the guesses
+
+The 8 outlines marked "to be looked at" in the two complete drawings were compared with the cutting programs (CypNest projects) of the
+same parts: outline size, number and radius of the round holes, letters.
+
+- 7 agree with what was cut: holes drawn dashed were cut, pitch circles were not, letters and the pieces inside them were cut, and
+  outlines completed from doubled lines have the right size.
+- 1 cannot be decided from the drawing: two lines 0.1 mm apart along one edge. The program was cut on the inner line, G3 takes the outer
+  one; for the part drawn the same way in the other order the outer line was cut. It stays marked.
 
 ## Use
 

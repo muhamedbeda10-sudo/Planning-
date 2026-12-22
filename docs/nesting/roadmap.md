@@ -1,13 +1,14 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G5 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`, `g5_viewer.md`); every other capability is a
-specification and waits for its own go-ahead.
+Status: order approved by Beda (D206). G1 to G6 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`); every other capability is a
+specification.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
 
 Working rules for every capability:
-- one capability is specified, implemented, shown and accepted before the next one starts;
+- one capability is specified, implemented, checked against the drawings and corrected before the next one starts (Beda 22-12: Claude
+  does the checking and goes on without waiting; Beda is told after each one);
 - new code lives in an isolated package; existing planner modules are not changed until a capability replaces a
   proven-wrong behaviour, and then only with its own approval;
 - factory files are test fixtures only: no part number, sheet size or operator value is written into code, and no
@@ -21,7 +22,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Geometry extraction and validation | G1 to G5 done; G6-G8 specified below |
+| 1 | Geometry extraction and validation | G1 to G6 done; G7-G8 specified below |
 | 2 | Fundamental nesting rules and constraints | specified below (R1-R7) |
 | 3 | Placement algorithms and optimization | outlined below (P1-P8) |
 | 4 | Production data and BOM integration | parked: titles only |
@@ -172,7 +173,7 @@ G1 reader + geometry model
 - **Visual verification**: this capability is the visual check; reviewed by Beda on two drawings.
 - **Regression tests**: the drawn path of every entity compared with the entity (instead of image snapshots, see the record).
 
-### G6 Identity: signature, duplicates, handedness
+### G6 Identity: signature, duplicates, handedness (DONE: `g6_identity.md`)
 - **Purpose**: recognise the same part again and keep left and right hand apart.
 - **Current implementation**: size and shape tolerance matching (`NR37`, `NR38`); mirrored shapes rejected.
 - **Expected behaviour**: a rotation- and translation-invariant signature including holes; mirrored twins get different
@@ -314,7 +315,8 @@ G1 reader + geometry model
 | G1 Drawing reader and canonical geometry model | done, waiting for Beda's visual acceptance | `g1_geometry_extraction.md` |
 | G2 Topology: loops, tolerance and repair report | done, waiting for Beda's visual acceptance | `g2_topology.md` |
 | G3 Part recognition: outlines, holes, islands, marks | done, accepted by Beda (D209) | `g3_part_recognition.md` |
-| G4 Geometry validation and measures | done, waiting for Beda's visual acceptance | `g4_validation_measures.md` |
-| G5 Visual verification viewer | done, waiting for Beda's visual acceptance | `g5_viewer.md` |
+| G4 Geometry validation and measures | done, checked by Claude | `g4_validation_measures.md` |
+| G5 Visual verification viewer | done, checked by Claude | `g5_viewer.md` |
+| G6 Identity: same part, other hand, nearly the same | done, checked by Claude | `g6_identity.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

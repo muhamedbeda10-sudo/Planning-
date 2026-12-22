@@ -12,6 +12,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G3 Parts, holes, islands, marks | `nestlab.geometry` (`recognise`) | done (`docs/nesting/g3_part_recognition.md`) |
 | G4 Validation and measures | `nestlab.geometry` (`measure`) | done (`docs/nesting/g4_validation_measures.md`) |
 | G5 Page to look through a drawing | `nestlab.geometry` (`write_view`) | done (`docs/nesting/g5_viewer.md`) |
+| G6 Same part, other hand, nearly the same | `nestlab.geometry` (`identify`) | done (`docs/nesting/g6_identity.md`) |
 
 ## Use
 
@@ -22,6 +23,7 @@ python -m nestlab.geometry drawing.dxf --contours --png contours.png
 python -m nestlab.geometry drawing.dxf --parts --png parts.png
 python -m nestlab.geometry drawing.dxf --measures --png measures.png
 python -m nestlab.geometry drawing.dxf --measures --html check.html      # opens in a browser, needs nothing else
+python -m nestlab.geometry complete.dxf --same 3mm.dxf 4mm.dxf           # the same parts in several drawings
 ```
 
 ```python
@@ -41,5 +43,5 @@ DWG files need LibreDWG's `dwg2dxf` on PATH, or its path in `NESTLAB_DWG2DXF`. D
 python -m unittest discover -s 97_App/engine/nestlab/tests
 ```
 
-The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g5_factory.py` read private drawings and are
+The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g6_factory.py` read private drawings and are
 skipped unless `NESTLAB_FIXTURES` points at a folder of them; no drawing is kept in the repository.

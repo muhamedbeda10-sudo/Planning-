@@ -34,7 +34,7 @@ rounding step. This replaces the "signature" of the roadmap.
 |---|---|
 | No false merge on the synthetic set | pass |
 | Every planted difference reported | pass |
-| Complete drawing against the drawings per thickness | order 1: 30 of 45 outlines found again; order 2: 33 of 36. The others are listed, see the next section |
+| Complete drawing against the drawings per thickness | order 1: 31 of 45 outlines found again; order 2: 32 of 36. The others are listed, see the next section |
 
 ## What it found in the factory drawings
 
