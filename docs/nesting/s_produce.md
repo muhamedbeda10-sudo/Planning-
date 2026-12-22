@@ -54,7 +54,7 @@ By hand, on the most complete model of the library (stage 4; not a test in the r
 | 4 mm | 30 | 4 units: 38 sheets, 8 programs | 32 sheets, 31 programs | kit | free |
 
 In 4 mm, with two later days of 20 units each of the same model (days made up for the trial), the free room takes the kit layout from 72 % to 88 % and
-the free layout from 85 % to 91 % on the same sheets. That took about 160 s for one layout.
+the free layout from 85 % to 91 % on the same sheets. That took 160 to 280 s for one layout.
 
 Two faults of stage 3 were found and corrected on the way: Nestbolt takes the hole of a zone for a part of the zone, so a zone is now cut into pieces
 without holes; and `Rectangles` gave up when one piece had no place on a given number of sheets, instead of leaving only that piece out.

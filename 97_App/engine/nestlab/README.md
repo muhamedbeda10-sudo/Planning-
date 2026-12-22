@@ -19,6 +19,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | P1 to P8 Laying, numbers, ranking, export | `nestlab.place` (`run`, `settle`, `metrics`, `better`, `write_sheet`) | done (`docs/nesting/p_place.md`) |
 | D1 to D7 Counts for a unit, differences, library shapes, plan, orders, revisions | `nestlab.demand` (`read_parts`, `link`, `from_library`, `asked`, `count`, `jobs`, `compare`) | done (`docs/nesting/d_demand.md`) |
 | S1 to S5 Programs, complete units, kits, later pieces, presets | `nestlab.produce` (`Order`, `search`, `produce`, `fill`, `compare`) | done (`docs/nesting/s_produce.md`) |
+| A1 to A4 Trials, tools, conversation, Claude API | `nestlab.copilot` (`Lab`, `TOOLS`, `Copilot`, `Claude`; `python -m nestlab.copilot`) | done, not tried with the real model (`docs/nesting/a_copilot.md`) |
 
 ## Use
 
@@ -42,6 +43,7 @@ write_view(m, 'check.html')               # everything above on one page, to be 
 ```
 
 DWG files need LibreDWG's `dwg2dxf` on PATH, or its path in `NESTLAB_DWG2DXF`. DXF files need nothing.
+The copilot needs `pip install anthropic` and a key in `ANTHROPIC_API_KEY`; trials by hand need neither.
 True shapes need the program Nestbolt 0.2.0, its path in `NESTBOLT`; `Rectangles` needs nothing (`docs/nesting/p_place.md`).
 
 ## Tests

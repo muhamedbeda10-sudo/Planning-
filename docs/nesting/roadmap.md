@@ -1,8 +1,7 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G8, R1 to R7, P1 to P8 and D1 to D7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`, `p_place.md`, `d_demand.md`);
-stages 5 and 6 are titles only.
+Status: order approved by Beda (D206). G1 to G8, R1 to R7, P1 to P8, D1 to D7, S1 to S5 and A1 to A4 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`, `p_place.md`, `d_demand.md`, `s_produce.md`, `a_copilot.md`).
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
 
@@ -26,8 +25,8 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 | 2 | Fundamental nesting rules and constraints | done: R1 to R7 |
 | 3 | Placement algorithms and optimization | done: P1 to P8 |
 | 4 | Production data and BOM integration | done: D1 to D7; gaps in the data stay open part by part |
-| 5 | Production nesting strategies | parked: titles only |
-| 6 | AI orchestration | parked: titles only |
+| 5 | Production nesting strategies | done: S1 to S5 |
+| 6 | AI orchestration | done: A1 to A4; not tried with the real model yet |
 
 ## 2. Test environment
 
@@ -300,12 +299,12 @@ G1 reader + geometry model
 | P7 | Objectives and ranking (class D) | P6 | explicit trade-offs |
 | P8 | Export with exact geometry, single-path common lines, validator on the written file | R6, P3 | replaces polygon export step by step |
 
-## 9. Parked
+## 9. Stages 4 to 6
 
 - Stage 4, done (`d_demand.md`): Qty per Unit from the part table, material names, source-of-truth between drawings and table, shapes from the
   component library, demand from the plan, model revisions.
 - Stage 5, done (`s_produce.md`): programs and complete units, kits that are repeated, the rule between a kit and a free layout, pull-ahead, presets.
-- Stage 6: AI Copilot (design note kept with the audit drafts until stage 6 opens).
+- Stage 6, done (`a_copilot.md`): one service for trials by hand and by the copilot, typed tools, the conversation with its budget, the Claude API.
 
 ## 10. Progress
 
@@ -346,5 +345,9 @@ G1 reader + geometry model
 | S3 Kit or free layout, by a written rule | done, checked by Claude | `s_produce.md` |
 | S4 Pieces of later days in the free room | done, checked by Claude | `s_produce.md` |
 | S5 Presets side by side | done, checked by Claude | `s_produce.md` |
+| A1 Experiments, one service for both ways of working | done, checked by Claude | `a_copilot.md` |
+| A2 Typed tools without any that decides | done, checked by Claude | `a_copilot.md` |
+| A3 Conversation, budget, check of the numbers | done, checked by Claude | `a_copilot.md` |
+| A4 Claude API | done, checked by Claude, not with the real model | `a_copilot.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).
