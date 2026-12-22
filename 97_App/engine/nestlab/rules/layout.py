@@ -12,6 +12,7 @@ from ..geometry.faces import polygon
 from ..geometry.identity import Motion
 from ..geometry.model import Line
 from ..geometry.parts import Part
+from ..geometry.tessellate import outer_bound
 from ..geometry.topology import Loop
 from .profile import Margins, Turning
 
@@ -28,6 +29,7 @@ class Shape:
     turning: Turning | None = None                   # None = as the profile says
     closed_holes: frozenset[int] = frozenset()       # holes, by position, that must stay empty
     stock: object = None                             # material and thickness; None = not told
+    part: Part | None = field(default=None, repr=False, compare=False)      # the exact curves; None = known by its points only
 
     def __post_init__(self):
         if not isinstance(self.polygon, shapely.Polygon) or self.polygon.is_empty or not self.polygon.is_valid: raise ValueError(f'{self.name}: not a sound outline')
@@ -39,7 +41,7 @@ class Shape:
         """A part of G3. Loose pieces inside its holes are not part of it and are left out."""
         shell, *holes = (polygon(l, 10 * CHORD) for l in (part.outline, *part.holes))
         straight = [r for l, solid in ((part.outline, True), *((h, False) for h in part.holes)) for r in _straight(l, solid)]
-        return cls(name, shapely.orient_polygons(shapely.Polygon(shell.exterior, [h.exterior for h in holes])), np.array(straight, float).reshape(-1, 4), **more)
+        return cls(name, shapely.orient_polygons(shapely.Polygon(shell.exterior, [h.exterior for h in holes])), np.array(straight, float).reshape(-1, 4), part=part, **more)
 
     @classmethod
     def of_polygon(cls, name: str, shape: shapely.Polygon, **more) -> 'Shape':
@@ -47,6 +49,11 @@ class Shape:
         shape = shapely.orient_polygons(shape)                    # outline counter-clockwise, holes clockwise: material on the left
         rows = [np.hstack([p[:-1], p[1:]]) for p in (shapely.get_coordinates(r) for r in (shape.exterior, *shape.interiors))]
         return cls(name, shape, np.vstack(rows), **more)
+
+    @cached_property
+    def bound(self) -> shapely.Polygon:
+        """For an engine: a polygon with few points that holds all of the part (G8)."""
+        return self.polygon if self.part is None else outer_bound(self.part).polygon
 
     @cached_property
     def hole_sizes(self) -> tuple[float, ...]:
