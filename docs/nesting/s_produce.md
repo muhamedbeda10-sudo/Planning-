@@ -15,7 +15,7 @@ complete_units([result_of_each_stock, ...]), limiting([...])                    
 
 | | What | How |
 |---|---|---|
-| S1 | Programs and complete units | A program is one layout and how often it is cut; equal sheets are one program. A unit is complete when every part of it is there: the smallest of pieces / count over all parts, and over all thicknesses. `missing` compares the pieces of all programs with the order, both ways: nothing is rounded up. `finished()` says how many units are complete after each sheet |
+| S1 | Programs and complete units | A program is one layout and how often it is cut; equal sheets are one program, also between a kit and the rest. A unit is complete when every part of it is there: the smallest of pieces / count over all parts, and over all thicknesses. `missing` compares the pieces of all programs with the order, both ways: nothing is rounded up. `finished()` says how many units are complete after each sheet |
 | S2 | A kit that is repeated | K units are laid together and cut floor(units / K) times; the units left over and single pieces are laid on their own. The search lays the kits with the lowest sheet bound (by area) first, the smallest kit of every bound before the second one, and skips a kit that cannot win. Fewest sheets, then fewest programs, then the smaller kit (D163, D176) |
 | S3 | Kit or free layout | A written rule: always the kit, always free, `repeat_first` (the kit, unless the free layout needs fewer sheets with no more programs: D180, D183), or `within` (the kit while it saves programs and needs at most 1 sheet or 3 % more: D072). The figures of both are in the notes of the result |
 | S4 | Pieces of later days | The free room of the sheets, holes included, is given to the engine; the pieces that lie there do not move and no sheet is added. Pieces of the same model first, then fillers of any model, of each the nearest day first (D167); with the scope `any` the day comes before the model (D045). Programs cut most often choose first. Every piece taken is taken off its own day once. `Order.less` is the later order without them: whole units, and the pieces beyond them; the units it completes are still counted over the whole order |
@@ -35,7 +35,7 @@ Every layout, also a filled one, goes through the validator of stage 2.
 
 ## Tests and results
 
-Synthetic: `tests/test_s_produce.py`, 25 tests (two need `NESTBOLT`). The engine changes: `tests/test_p_place.py`, 54 tests.
+Synthetic: `tests/test_s_produce.py`, 26 tests (two need `NESTBOLT`). The engine changes: `tests/test_p_place.py`, 54 tests.
 
 | Criterion | Result |
 |---|---|

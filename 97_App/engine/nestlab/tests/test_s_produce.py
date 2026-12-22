@@ -11,10 +11,10 @@ import shapely
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
-from nestlab.place import EngineError, Need, Nestbolt, Rectangles, run                       # noqa: E402
-from nestlab.produce import (PRESETS, Later, Order, Result, Search, Strategy, choose, compare, complete_units, fill, limiting, mixed, produce, programs, repeated,  # noqa: E402
+from nestlab.place import EngineError, InHoles, Need, Nestbolt, Rectangles, run                       # noqa: E402
+from nestlab.produce import (PRESETS, Later, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, limiting, mixed, produce, programs, repeated,  # noqa: E402
                              search)
-from nestlab.rules import LineRule, Margins, Profile, Shape, Sheet               # noqa: E402
+from nestlab.rules import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, validate               # noqa: E402
 
 FLAT = Profile('flat', lines=LineRule(sheet_edge=True))
 E = [Rectangles()]
@@ -50,6 +50,10 @@ class Programs(unittest.TestCase):
         r = Result(o := order((a, 1), units=9), tuple(programs(run(o.job(9), Rectangles()))))
         self.assertEqual((r.sheets, [p.runs for p in r.programs], r.made, r.missing, r.ok, r.complete), (3, [2, 1], {'a': 9}, {}, True, 9))
 
+    def test_the_same_sheet_in_kit_and_rest_is_one_program(self):
+        r = repeated(order((box('big', 100, 100), 1), (box('s', 100, 30), 1), units=7), E, 3)
+        self.assertEqual((r.sheets, r.numbers()['programs'], len(r.programs), r.unique), (10, 3, 4, 3))
+
     def test_complete_units(self):
         a, b = box('a', 50, 50), box('b', 100, 50)
         o = order((a, 2), (b, 1), units=3)
@@ -78,6 +82,7 @@ class Programs(unittest.TestCase):
             self.assertEqual((r.ok, r.complete, complete_units([r, repeated(o, E, 1)]), r.finished()[-1]), (True, 5, 5, 5))
         self.assertEqual(o.less({'a': 1}).less({'a': 1}).wanted, {'a': 8, 'b': 5})
         self.assertIsNone(o.less(o.wanted))
+        self.assertEqual(o.less({'b': 5}).less({'a': 1, 'b': 0}).wanted, {'a': 9})
         for bad in ({'a': 11}, {'c': 1}, {'a': -1}):
             with self.assertRaises(ValueError): o.less(bad)
 
@@ -212,7 +217,6 @@ class Pull(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('NESTBOLT'), 'NESTBOLT is not set')
     def test_a_piece_in_a_hole_holds_nothing_more(self):
-        from nestlab.rules import Layout, Piece, Placement, validate
         big, ring = box('a', 100, 100, (10, 10, 90, 90)), box('r', 70, 70, (10, 10, 60, 60))
         r = repeated(order((big, 1), (ring, 1)), [Nestbolt()], 1, Search(budget=1.0))
         p = r.programs[0]
@@ -221,12 +225,19 @@ class Pull(unittest.TestCase):
         r = replace(r, programs=(replace(p, runs=1, run=replace(p.run, reports=(whole,))),))
         got, _ = fill(r, [Later(1, 'A', box('s', 40, 40), 1)], [Nestbolt()], 'A', Search(budget=1.0))
         self.assertEqual((got.pulled, got.ok, got.notes), ({}, True, ()))
+        # a later ring in a hole of today's frame: nothing goes into the ring, but the ring is taken
+        frame, ring = box('f', 200, 200, (5, 5, 195, 195)), box('r', 170, 170, (25, 25, 145, 145))
+        r = repeated(order((frame, 1), sheet=(200, 200)), [Nestbolt()], 1, Search(budget=1.0))
+        for engine in (Nestbolt(), InHoles(Nestbolt())):
+            got, _ = fill(r, [Later(1, 'A', ring, 1), Later(1, 'A', box('s', 60, 60), 4)], [engine], 'A', Search(budget=1.0))
+            self.assertEqual((got.pulled, got.ok), ({'r of A, day 1': 1}, True))
 
 
 class Rules(unittest.TestCase):
     def fake(self, o, sheets, kinds, kit=None):
         p = repeated(o, E, 1).programs[0]
-        return Result(o, tuple(replace(p, runs=sheets - kinds + 1 if k == 0 else 1) for k in range(kinds)), kit)
+        moved = lambda k: replace(p.run, reports=(validate(Layout(p.report.layout.sheet, (Piece('a', o.each[0].shape, Placement(k, 0)),)), FLAT),))              # as many different ones as asked
+        return Result(o, tuple(Program(moved(k), sheets - kinds + 1 if k == 0 else 1, 'mixed') for k in range(kinds)), kit)
 
     def test_choose(self):
         o = order((box('a', 100, 100), 1), units=40)

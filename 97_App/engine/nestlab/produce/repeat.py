@@ -89,4 +89,4 @@ def search(order: Order, engines: Sequence[Engine], how: Search = Search()) -> t
     return best, tried
 
 
-def _worth(r: Result) -> tuple: return r.sheets, len(r.programs), r.kit
+def _worth(r: Result) -> tuple: return r.sheets, r.unique, r.kit

@@ -79,15 +79,17 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
     ask = Job(Sheet(layout.sheet.length, layout.sheet.width, (*layout.sheet.zones, *zones), layout.sheet.stock), [Need(shapes[x.name], n) for x, n in offer], profile, sheets=1)
     best, why = None, []
     for e in engines:
-        now = ask
+        now, shut = ask, False                                                 # shut: nothing lies in the new pieces, since they may lie in a hole themselves
         while True:                                                            # like `run`: a common line with a piece that lies there may break a rule
             try: got = run(now, e, how.seed, how.budget)
             except EngineError as x: why.append(f'{e.name}: {x}'); pieces = []; break
-            pieces = [p for r in got.reports for p in r.layout.pieces]
+            pieces = [replace(p, shape=shapes[p.shape.name]) for r in got.reports for p in r.layout.pieces]
             whole = validate(Layout(layout.sheet, (*layout.pieces, *(Piece(f'{p.name} +{len(layout.pieces) + i}', p.shape, p.at) for i, p in enumerate(pieces)))), profile)
-            again = replace(now, apart=now.apart or bool(whole.counts().keys() & {'short_line', 'crowded_line'}), flat=now.flat or 'hole_depth' in whole.counts())
-            if (again.apart, again.flat) == (now.apart, now.flat): break
-            now = again
+            again = replace(now, apart=now.apart or bool(whole.counts().keys() & {'short_line', 'crowded_line'}))
+            deeper = shut or 'hole_depth' in whole.counts()
+            if (again.apart, deeper) == (now.apart, shut): break
+            if deeper: again = replace(again, needs=[replace(n, shape=replace(n.shape, closed_holes=frozenset(range(len(n.shape.polygon.interiors))))) for n in again.needs])
+            now, shut = again, deeper
         if not pieces: continue
         if not whole.valid: why.append(f'{e.name}: the filled sheet breaks a rule: {", ".join(whole.counts())}'); continue
         area = sum(p.shape.polygon.area for p in pieces)

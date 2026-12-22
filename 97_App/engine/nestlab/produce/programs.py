@@ -2,7 +2,7 @@
 
     order = Order(sheet, [Need(shape, 2), ...], units=30, profile=profile)        # the counts are for one unit
     made = result(order, [programs(run)])                                          # a program is one layout and how often it is cut
-    made.sheets, len(made.programs), made.complete
+    made.sheets, made.unique, made.complete
 
 A unit is complete when every one of its parts is there. Pieces that are cut for something else (S4) complete nothing."""
 from __future__ import annotations
@@ -52,7 +52,7 @@ class Order:
     def less(self, done: Mapping[str, int]) -> Order | None:
         """The order without pieces that are already cut (by the names of its shapes): the units nothing was taken from, and the
         pieces that are left beyond them. It still counts the units of the whole order as complete. None: nothing is left."""
-        left = self.wanted
+        left = Counter(self.wanted)
         for name, n in done.items():
             if not 0 <= n <= left.get(name, 0): raise ValueError(f'{name}: {n} pieces cannot be taken off {left.get(name, 0)}')
             left[name] -= n
@@ -77,12 +77,16 @@ class Program:
     def pieces(self) -> Counter: return Counter(p.shape.name for p in self.report.layout.pieces)
 
 
+def _key(report: Report) -> tuple:
+    """The same for two sheets that are cut in the same way."""
+    return tuple(sorted((p.shape.name, round(p.at.x, 3), round(p.at.y, 3), round(p.at.angle % 360.0, 4), p.at.mirrored) for p in report.layout.pieces))
+
+
 def programs(run: Run, times: int = 1, part: str = 'mixed') -> list[Program]:
     """The sheets of a run, equal ones as one program, the most often cut first. times: the whole run is cut so often."""
     found: dict[tuple, list] = {}
     for r in run.reports:
-        key = tuple(sorted((p.shape.name, round(p.at.x, 3), round(p.at.y, 3), round(p.at.angle % 360.0, 4), p.at.mirrored) for p in r.layout.pieces))
-        found.setdefault(key, []).append(r)
+        found.setdefault(_key(r), []).append(r)
     return [Program(replace(run, reports=(rs[0],), missing={}), len(rs) * times, part) for rs in sorted(found.values(), key=len, reverse=True)]
 
 
@@ -97,6 +101,11 @@ class Result:
 
     @property
     def sheets(self) -> int: return sum(p.runs for p in self.programs)
+
+    @property
+    def unique(self) -> int:
+        """Programs to write: a sheet of the rest that is the same as one of the kit is no other program."""
+        return len({_key(p.report) for p in self.programs})
 
     @property
     def made(self) -> Counter:
@@ -138,7 +147,7 @@ class Result:
         ms = [(metrics(p.run), p.runs) for p in self.programs]
         total = lambda name: sum(getattr(m, name) * n for m, n in ms)
         area = total('sheet_area')
-        return {'sheets': self.sheets, 'programs': len(self.programs), 'kit': self.kit, 'rest': self.rest, 'complete': self.complete, 'utilisation': total('part_area') / area if area else 0.0,
+        return {'sheets': self.sheets, 'programs': self.unique, 'kit': self.kit, 'rest': self.rest, 'complete': self.complete, 'utilisation': total('part_area') / area if area else 0.0,
                 'offcut': total('offcut'), 'cut_length': total('cut_length'), 'pierces': total('pierces'), 'pulled': sum(self.pulled.values()), 'ok': self.ok}
 
 

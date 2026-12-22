@@ -45,10 +45,10 @@ PRESETS = (OPERATOR, REPEAT_FILL, HYBRID, AUTO)
 
 def choose(kit: Result, free: Result, strategy: Strategy) -> Result:
     """The one the rule takes, with the reason in its notes."""
-    if strategy.rule == 'repeat_first': take = not (free.sheets < kit.sheets and len(free.programs) <= len(kit.programs))
-    elif strategy.rule == 'within': take = kit.sheets <= free.sheets + max(strategy.extra_sheets, strategy.extra_share * free.sheets) and (kit.sheets < free.sheets or len(kit.programs) < len(free.programs))
+    if strategy.rule == 'repeat_first': take = not (free.sheets < kit.sheets and free.unique <= kit.unique)
+    elif strategy.rule == 'within': take = kit.sheets <= free.sheets + max(strategy.extra_sheets, strategy.extra_share * free.sheets) and (kit.sheets < free.sheets or kit.unique < free.unique)
     else: take = strategy.rule == 'repeat'
-    said = f'kit of {kit.kit}: {kit.sheets} sheets, {len(kit.programs)} programs; laid freely: {free.sheets} sheets, {len(free.programs)} programs'
+    said = f'kit of {kit.kit}: {kit.sheets} sheets, {kit.unique} programs; laid freely: {free.sheets} sheets, {free.unique} programs'
     r = kit if take else free
     return replace(r, notes=(*r.notes, f'{said}; taken: {"the kit" if take else "laid freely"} ({strategy.rule})'))
 
