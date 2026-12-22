@@ -1,9 +1,10 @@
 # Tests of the 03-12 audit fixes in the scheduler (exit code 0 = pass):
 #   rates       sheets per unit = block sheets / units of the order lines (not the largest single order)
+#   one line    an MO the weekly sheet dates on several days is one rates line, its pieces read once (#510)
 #   what-if     scenario capacity rows in units per assembly are used (0 = no cutting that day)
 #   sets        complete units counted per MO line, CB own set included (one unit = one complete set)
 #   weekly plan the newest WEEK sheet by its dates (WEEK-01 after WEEK-52); a balance from week 52 into week 1
-import datetime as dt, os, sys, tempfile, unittest
+import datetime as dt, json, os, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import pandas as pd
 import scheduler as S, weekly_plan as WP
@@ -19,13 +20,23 @@ class Audit(unittest.TestCase):
                           dict(day='d', model='M', so='S2', mo='B', assy='TN', blk='MS|5.0|1220x2440', units=10, sheets=2.5)])
         self.assertAlmostEqual(S.rates_of(L)[('M', 'TN')]['MS|5.0|1220x2440'], 0.25)
 
+    def test_an_mo_dated_on_several_days_is_one_rates_line(self):
+        # #510: the weekly sheet dates MO A on two days (6 + 7 units): one rates entry of 13, so its pieces are read once
+        orders = [dict(model='M1', so='S1', mo='A', open=dict(CF=6, TC=6)), dict(model='M1', so='S1', mo='A', open=dict(CF=7)),
+                  dict(model='M2', so='S2', mo=None, open=dict(CB=2))]
+        with tempfile.TemporaryDirectory() as d:
+            S.write_rates(orders, d, lambda m, so: 'looked up')
+            with open(os.path.join(d, 'sched.json'), encoding='utf-8') as f: got = json.load(f)['RATES']
+        self.assertEqual(got, [dict(model='M1', so='S1', mo='A', assy='CF', units=13), dict(model='M1', so='S1', mo='A', assy='TC', units=6),
+                               dict(model='M2', so='S2', mo='looked up', assy='CB', units=2)])
+
     def test_whatif_units_zero(self):
         P = dict(scenario=dict(capacity=[dict(date='2026-12-03', units=dict(CF=0, TC=0, TN=0, CB=0))]))
         cap, _ = S.scenario_args(P)
         self.assertEqual(cap[D0], dict(CF=0, TC=0, TN=0, CB=0))
         orders = [dict(model='M1', so='S1', mo='A', open=dict(CF=5, TC=5, TN=5, CB=5), due_given=D0, kind='day', src='t', row=1)]
         sets = S.make_sets(orders, {}, ())
-        Pb = S.Problem(sets, [{} for _ in sets], D0, (1, 1, 1), cap)
+        Pb = S.Problem(sets, [{} for _ in sets], D0, cap, method=S.DEFAULT_METHOD)
         days = Pb.fill(list(range(len(sets))))
         self.assertEqual(days[0], [])                        # nothing on the 0-capacity day
         self.assertEqual(sum(len(d) for d in days), len(sets))
@@ -45,7 +56,7 @@ class Audit(unittest.TestCase):
 
     def test_report_counts_units(self):
         orders = [dict(model='M1', so='S1', mo='A', open=dict(CF=2, TC=2, TN=2, CB=2), due_given=D0, kind='day', src='t', row=1)]
-        rep = S.solve(orders, {}, {}, D0, (1, 1, 1), workers=1, cb_own=True)
+        rep = S.solve(orders, {}, {}, D0, cb_own=True)
         self.assertEqual(rep['per_day'][0]['complete_sets'], 2)
         self.assertEqual(sum(x['sets'] for x in rep['sets_plan']), 2)
 

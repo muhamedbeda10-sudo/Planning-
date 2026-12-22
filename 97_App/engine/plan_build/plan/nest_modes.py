@@ -1,45 +1,39 @@
-# D072 nest settings = user options per run (Beda 02-12 16:14 / 16:23 / 16:25, via coordinator). One module for the plan
-# build (nesting.py) and the bench, so both choose the same way.
-#   nest_mode        hybrid | hybrid_repeat | repeat_first | unit_repeat_best | unit_repeat_1 | unit_repeat_2   (default hybrid_repeat)
-#                    hybrid        = D060 hybrid per block (true shapes vs rectangles, fewer sheets wins)
-#                    unit_repeat_K = the parts of K units of each unit type (same model + same parts per unit, any MO)
-#                                    nested once and that nest repeated units // K times (one cutting program); the units left
-#                                    over and the loose rows (pull-ahead rows, rows that are not whole units) in one mixed nest
-#                    unit_repeat_best = D163 (Beda 03-12): the kit size K (units per repeat kit) is searched per block, the one
-#                                    with the fewest sheets wins (then fewest programs, then the smaller K), as the operator
-#                                    cuts 3 units per 3 mm sheet or 3 units on two 5 mm sheets (kit_sizes / best_kit)
-#                    hybrid_repeat = hybrid, plus the best unit-repeat layout (D163 kit size search; was K = 1 and 2); taken when its
-#                                    sheets <= hybrid sheets + repeat_extra_max and it has fewer unique programs (or fewer
-#                                    sheets); otherwise hybrid
-#                    repeat_first = D180 (Beda 04-12; methods repeat_fill and, D183, operator): the unit_repeat_best layout, unless the hybrid needs FEWER sheets with
-#                                    NOT MORE unique programs: then the hybrid (a repeat kit that wastes sheets and saves
-#                                    no program is not worth it). Same sheets, or a hybrid with more programs: the repeat
-#   repeat_extra_max sheets a repeat layout may add per block (machine / material / thk / sheet size / day) over the hybrid:
-#                    '0' | '<n>' sheets | '<p>%' of the hybrid sheets | 'max(<a>,<b>)' of those     (default max(1,3%))
-#   cut_path         off | short. short = tie-breaker only: among layouts with the same sheets (and programs) the one with the
-#                    longest shared common-line edge (gap 0, D061) = shortest net cut length; inside the hybrid it also
-#                    compares the S1 run when it does not add a sheet. Never adds sheets.                  (default short)
-#   sheet_limit      none | zero_extra | pct:<n>: cap on any non-hybrid layout vs the block's hybrid sheets      (default none)
+# The nest settings of a build and the one way a block is nested (ADR 0073, Beda's card 12-12: Repeat + fill only). One
+# module for the plan build (nesting.py), the rough nesting (nest_preview.py), Free nesting and the bench, so all choose the
+# same way.
+#   The mode is fixed (MODE = repeat_first, D163 + D180 + D209): the parts of K units of each unit type (same model + same
+#   parts per unit, any MO) are nested once and that nest is repeated units // K times (one cutting program); the kit size K
+#   is searched per block, the one with the fewest sheets wins (then fewest programs, then the smaller K), as the operator
+#   cuts 3 units per 3 mm sheet or 3 units on two 5 mm sheets (kit_sizes / best_kit); the units left over and the loose rows
+#   (pull-ahead rows, rows that are not whole units) go into one mixed nest. A block whose mixed hybrid nest (D060) dominates
+#   the repeat (not more sheets, not more programs, fewer of one, `dominates`) takes the hybrid. The modes hybrid,
+#   hybrid_repeat and unit_repeat_* and the allowance repeat_extra_max are gone with the methods that used them; a
+#   nest_mode / repeat_extra_max left in an old settings file or in the rules table is not read.
+#   cut_path         off | short. short = inside the hybrid nest (D060) the S1 run is taken when it gives the longer shared
+#                    common-line edge (gap 0, D061) = shorter net cut length and does not add a sheet. Never adds
+#                    sheets.                                                                              (default short)
+#   sheet_limit      none | zero_extra | pct:<n>: cap on the repeat layout vs the block's hybrid sheets          (default none)
 #                    zero_extra is also a HARD cap on the sheets issued (Beda 03-12, audit): a block is never raised over its
 #                    plan figure (ceil of its net sheets); a layout that fits the figure is preferred; a block whose drawing
 #                    still needs more is flagged and fails the release check
-# Values: built-in default < tx_nest_rules.csv (NR27-NR30 'value') < nest_settings.json (or the file in env NEST_SETTINGS) <
-# env NEST_MODE / REPEAT_EXTRA_MAX / CUT_PATH / SHEET_LIMIT < command line --nest-mode= --repeat-extra-max= --cut-path=
-# --sheet-limit=. gap / edge / edge_min / nestbolt_seconds / seed (the keys the app writes into nest_settings.json) are the
-# library rules NR01 / NR02 / NR23 / NR22 / NR24 of tx_nest_rules.csv (the release check reads them there): settings() reports
-# them; a value in the settings file that differs from the rule stops the build (a per-run override of these is not built yet,
-# change the rule with a decision row instead) - never a plan that silently ignores a setting.
-import os, sys, re, json, copy, math
+# Values: built-in default < tx_nest_rules.csv (NR29, NR30 'value') < nest_settings.json (or the file in env NEST_SETTINGS) <
+# env CUT_PATH / SHEET_LIMIT < command line --cut-path= --sheet-limit=. gap / edge / edge_min / nestbolt_seconds / seed (the
+# keys the app writes into nest_settings.json) are the library rules NR01 / NR02 / NR23 / NR22 / NR24 of tx_nest_rules.csv
+# (the release check reads them there): settings() reports them; a value in the settings file that differs from the rule
+# stops the build (a per-run override of these is not built yet, change the rule with an ADR instead) - never a plan that
+# silently ignores a setting.
+import functools, os, sys, re, json, copy, math
 import clroot as _CLR
 
 NEST = _CLR.CL + '/10_TX_Library/nesting'
-KEYS = ('nest_mode', 'repeat_extra_max', 'cut_path', 'sheet_limit')
-DEFAULTS = dict(nest_mode='hybrid_repeat', repeat_extra_max='max(1,3%)', cut_path='short', sheet_limit='none')
-BEST = 'best'          # REPEAT_KS value: the kit size is searched per block (D163)
-REPEAT_KS = {'hybrid': (), 'hybrid_repeat': (BEST,), 'repeat_first': (BEST,), 'unit_repeat_best': (BEST,), 'unit_repeat_1': (1,),
-             'unit_repeat_2': (2,)}             # nest_mode -> units per repeat kit of its repeat layouts (the list of the modes)
-OPTIONS = dict(nest_mode=tuple(REPEAT_KS), cut_path=('off', 'short'))
-ENV = dict(nest_mode='NEST_MODE', repeat_extra_max='REPEAT_EXTRA_MAX', cut_path='CUT_PATH', sheet_limit='SHEET_LIMIT')
+MODE = 'repeat_first'  # the one way a block is nested (ADR 0073); written with every block's choice
+METHOD = 'repeat_fill' # its name in the app (Repeat + fill): the plan folder's name, the run's parameters, a Free nesting job
+KEYS = ('cut_path', 'sheet_limit')
+DEFAULTS = dict(cut_path='short', sheet_limit='none')
+BEST = 'best'          # the kit size is searched per block (D163)
+REPEAT_KS = (BEST,)    # units per repeat kit of the repeat layouts (a fixed K: the bench only)
+OPTIONS = dict(cut_path=('off', 'short'))
+ENV = dict(cut_path='CUT_PATH', sheet_limit='SHEET_LIMIT')
 RULE_KEYS = dict(gap='NR01', edge='NR02', edge_min='NR23', nestbolt_seconds='NR22', seed='NR24')
 
 
@@ -63,13 +57,13 @@ def settings(argv=None):
     for k, e in ENV.items():
         if os.environ.get(e, '').strip(): s[k] = os.environ[e].strip(); src[k] = f'env {e}'
     for a in (sys.argv if argv is None else argv):
-        m = re.fullmatch(r'--(nest-mode|repeat-extra-max|cut-path|sheet-limit)=(.+)', a)
+        m = re.fullmatch('--(' + '|'.join(k.replace('_', '-') for k in KEYS) + ')=(.+)', a)
         if m:
             k = m.group(1).replace('-', '_'); s[k] = m.group(2).strip(); src[k] = 'command line'
-            os.environ[ENV[k]] = s[k]                  # child steps of the build (nest_pre, build_xlsx3, workers) get the same value
+            os.environ[ENV[k]] = s[k]                  # child steps of the build (build_xlsx3, workers) get the same value
     for k, opts in OPTIONS.items():
         if s[k] not in opts: raise ValueError(f'{k} = {s[k]!r}: not one of {opts}')
-    allowance(s['repeat_extra_max'], 10); limit_ok(1, 1, s['sheet_limit'])          # validate the expressions
+    limit_ok(1, 1, s['sheet_limit'])                                                # validate the expression
     Rv = R.set_index('rule_id').value
     rules = {k: str(Rv[r]) for k, r in RULE_KEYS.items() if r in Rv.index}
     for k, v in rules.items():
@@ -77,22 +71,8 @@ def settings(argv=None):
             try: same = abs(float(J[k]) - float(v)) < 1e-9
             except ValueError: same = str(J[k]).strip() == v
             if not same: raise ValueError(f'{os.path.basename(f)}: {k} = {J[k]} but the library rule {RULE_KEYS[k]} = {v}; '
-                                          f'{k} is a library rule (tx_nest_rules.csv, changed with a decision row), not a per-run setting yet')
+                                          f'{k} is a library rule (tx_nest_rules.csv, changed with an ADR), not a per-run setting yet')
     return s, src, rules
-
-
-def allowance(expr, base):
-    """Extra sheets allowed over `base` hybrid sheets: '0', '1', '2%', 'max(1,3%)' (spaces / 'sheet(s)' ignored)."""
-    e = re.sub(r'\s+|sheets?', '', str(expr).lower())
-    if e in ('', 'none'): return 0.0
-    m = re.fullmatch(r'max\((.+)\)', e)
-    terms = m.group(1).split(',') if m else [e]
-    out = []
-    for t in terms:
-        if re.fullmatch(r'\d+(\.\d+)?%', t): out.append(float(t[:-1]) / 100.0 * base)
-        elif re.fullmatch(r'\d+(\.\d+)?', t): out.append(float(t))
-        else: raise ValueError(f'repeat_extra_max {expr!r}: use 0, <n>, <p>% or max(<a>,<b>)')
-    return max(out)
 
 
 def limit_ok(n, base, lim):
@@ -103,46 +83,6 @@ def limit_ok(n, base, lim):
     m = re.fullmatch(r'pct:(\d+(\.\d+)?)', lim)
     if not m: raise ValueError(f'sheet_limit {lim!r}: use none, zero_extra or pct:<n>')
     return n <= base * (1 + float(m.group(1)) / 100.0) + 1e-9
-
-
-# D080 nesting METHODS (Beda 03-12): one fixed choice per plan, each = explicit engine switches (env of the build, applied by
-# the app runner; env beats nest_settings.json, nest_modes.settings order). edge = the plate margin of every block (mm): None =
-# library rule NR02 (3 mm, NR23 1.5 mm only for a block that needs it); 'NR23' = the operator's 1.5 mm on every block.
-#   operator    = unit-repeat like CypNest: the parts of K units (D163: K searched, fewest sheets) nested once per thickness and repeated, gap 0 (NR01),
-#                 edge NR02 3 mm like the operator (D166; was NR23 1.5 mm), no pull-ahead; a block whose mixed hybrid needs fewer
-#                 sheets with not more programs takes the hybrid (D183, Beda 04-12: the D180 rule, as repeat_fill; was the pure repeat)
-#   repeat_fill = unit-repeat (D163 kit size) + the free space of every sheet filled with same material + thk + sheet size parts pulled from
-#                 the nearest later days of the same week (D045 / D049); the source day keeps only what was not pulled, so
-#                 the last batch of a model gets a reduced nest (its pulled pieces are loose rows, not whole units)  [default]
-#                 D180 (Beda 04-12): a block whose mixed hybrid needs fewer sheets with not more programs takes the hybrid
-#                 (nest_mode repeat_first)
-#   hybrid      = full mixed D060 hybrid per block (fewest sheets), pull-ahead on
-#   auto        = per block: the repeat layout when it adds <= max(1 sheet, 3%) over the hybrid and has fewer programs,
-#                 else the hybrid (D072 hybrid_repeat), pull-ahead on
-NEST_METHODS = {
-    'operator':    dict(nest_mode='repeat_first', pull=False, edge=None, repeat_extra_max=None),
-    'repeat_fill': dict(nest_mode='repeat_first', pull=True, edge=None, repeat_extra_max=None),
-    'hybrid':      dict(nest_mode='hybrid', pull=True, edge=None, repeat_extra_max=None),
-    'auto':        dict(nest_mode='hybrid_repeat', pull=True, edge=None, repeat_extra_max='max(1,3%)'),
-}
-DEFAULT_NEST_METHOD = 'repeat_fill'
-
-
-def method_env(method, rules=None):
-    """D080: env switches of a nesting method for the build: NEST_MODE, PULL_AHEAD, NEST_EDGE, REPEAT_EXTRA_MAX."""
-    if method not in NEST_METHODS: raise ValueError(f'nest method {method!r}: not one of {tuple(NEST_METHODS)}')
-    m = NEST_METHODS[method]; env = dict(NEST_MODE=m['nest_mode'], PULL_AHEAD='1' if m['pull'] else '0', NEST_METHOD=method)
-    if m['edge'] == 'NR23':
-        if rules is None:
-            import pandas as pd
-            rules = pd.read_csv(os.path.join(NEST, 'tx_nest_rules.csv')).set_index('rule_id').value
-        env['NEST_EDGE'] = str(float(rules['NR23']))
-    if m['repeat_extra_max']: env['REPEAT_EXTRA_MAX'] = m['repeat_extra_max']
-    return env
-
-
-def repeat_ks(mode):
-    return REPEAT_KS[mode]
 
 
 def rule(param, default):
@@ -224,57 +164,71 @@ def _types(rows, area=None):
     return sorted(T, key=lambda t: (-t['units'] * t['ua'], t['model'])), total(P['rest'])
 
 
-def kit_plan(rows, sheet_area, ks=(BEST,), area=None, tries=KIT_TRIES, always=(), spares=True):
+@functools.lru_cache(maxsize=8)
+def _batch_json(v):
+    return {str(m): int(k) for m, k in json.loads(v).items() if int(k) >= 1} if v.strip() else {}
+
+
+def batch_k(env=None):
+    """D211 batch per model: {model: K} the build applies (env NEST_BATCH_K, JSON, written by the build from batch_study:
+    Beda's pick, else the best K). A model in it is cut in kits of exactly K units where a block holds a whole batch."""
+    return dict(_batch_json((env if env is not None else os.environ).get('NEST_BATCH_K') or ''))
+
+
+def batch_of(t, batch):
+    """D211: the batch size K of a unit type (dict model, units) when its model has one and the block holds at least one
+    whole batch of it, else None (fewer units than K = the model's last part batch: today's kit size)."""
+    k = batch.get(t['model'])
+    return k if k and t['units'] >= k else None
+
+
+def kit_plan(rows, sheet_area, ks=REPEAT_KS, area=None, tries=KIT_TRIES, spares=True):
     """D163: the repeat layouts to nest for a block, in order -> (main unit type or None, [(k for plan_repeat, K main)]).
-    ks = repeat_ks of the mode: fixed K (unit_repeat_1 / _2) -> those K for every unit type; (BEST,) -> the main unit
-    type (most units x unit area) takes the K of kit_sizes and every other unit type its own first K of kit_sizes (lowest
-    sheet bound), as {model: K}; then each K in `always` for every unit type (K = 1: one program each). spares (D176):
-    every K of the main type, for search_kit, which keeps to `tries` and `always` itself; without (the prefetch): the
+    ks = REPEAT_KS: the main unit type (most units x unit area) takes the K of kit_sizes and every other unit type its
+    own first K of kit_sizes (lowest sheet bound), as {model: K}; a fixed K (the bench) -> that K for every unit type.
+    spares (D176): every K of the main type, for search_kit, which keeps to `tries` itself; without (the prefetch): the
     first `tries` K, one per bound, as D163 nested them (also main['first']). main['rest'] = area of the block's other
     pieces (None: a part without a known area)."""
     if tuple(ks) != (BEST,): return None, [(k, k) for k in ks]
     T, loose = _types(rows, area)
     if not T: return None, []
-    kmap = {t['model']: kit_sizes(t['ua'], t['units'], sheet_area)[0][1] for t in reversed(T)}
+    batch = batch_k()
+    kmap = {t['model']: batch_of(t, batch) or kit_sizes(t['ua'], t['units'], sheet_area)[0][1] for t in reversed(T)}
     known = loose is not None and all(t['ua'] > 0 for t in T[1:])
-    first = [k for _, k in kit_sizes(T[0]['ua'], T[0]['units'], sheet_area)][:tries]
-    main = dict(T[0], rest=loose + sum(t['units'] * t['ua'] for t in T[1:]) if known else None, first=first)
+    kb = batch_of(T[0], batch)                                     # D211: the model's batch size, no search
+    first = [kb] if kb else [k for _, k in kit_sizes(T[0]['ua'], T[0]['units'], sheet_area)][:tries]
+    # D211: every unit type of the block has its whole batch -> choose keeps that layout (the models' own choice)
+    main = dict(T[0], rest=loose + sum(t['units'] * t['ua'] for t in T[1:]) if known else None, first=first,
+                batch=kb if kb and all(batch_of(t, batch) for t in T) else 0)
+    if kb: return main, [(kmap, kb)]
     mk = [k for _, k in kit_sizes(main['ua'], main['units'], sheet_area, spares=True)] if spares else first
-    return main, [(dict(kmap, **{main['model']: k}), k) for k in mk] + [(k, k) for k in always if spares or k not in mk]
+    return main, [(dict(kmap, **{main['model']: k}), k) for k in mk]
 
 
-def search_opts(s, base_sheets):
-    """D163: kit search options of the nest settings `s` for a block whose hybrid needs base_sheets: hybrid_repeat weighs
-    every layout up to the hybrid + repeat_extra_max (the same allowance as choose) and always K = 1 (one program)."""
-    if s['nest_mode'] != 'hybrid_repeat': return {}
-    return dict(cap=base_sheets + allowance(s['repeat_extra_max'], base_sheets), always=(1,))
-
-
-def search_kit(rows, sheet_area, layout, ks=(BEST,), area=None, cap=None, always=(), tries=KIT_TRIES):
+def search_kit(rows, sheet_area, layout, ks=REPEAT_KS, area=None, tries=KIT_TRIES):
     """D163 kit size search of one block: the layouts of kit_plan in order, the first `tries` kit sizes of the main unit
-    type, one per sheet bound; a searched K whose kit_floor is above `cap` (default: the best layout found so far) is
-    skipped (not nested), the next K is still tried. D176: a K whose sheet bound a smaller K already had is nested too,
+    type, one per sheet bound; a searched K whose kit_floor is above the best layout found so far is skipped (not
+    nested), the next K is still tried. D176: a K whose sheet bound a smaller K already had is nested too,
     in a place of `tries` the D163 kit sizes do not need, while it can beat the best layout so far (best sheets > its
     kit copies + one nest of everything else at NR32 fill): a kit that fills its sheets is not searched further, one
-    that does not (a unit just under one sheet that needs two) is. An `always` K is nested unless the search had it.
+    that does not (a unit just under one sheet that needs two) is.
     layout(k, k_main) -> dict(k, sheets, programs, ...) or None (that layout cannot be nested).
     -> (best_kit or None, [every layout nested, best first])."""
-    main, plan = kit_plan(rows, sheet_area, ks, area, tries, always)
+    main, plan = kit_plan(rows, sheet_area, ks, area, tries)
     best, tried, bounds, had = None, [], set(), set()         # had = the main K that took one of the `tries`
     for k, km in plan:
         if main and isinstance(k, dict):
             ua, units = main['ua'], main['units']; b = _kit_bound(km, ua, units, sheet_area)
-            lim = cap if cap is not None else (best['sheets'] if best else None)
-            over = lim is not None and kit_floor(ua, units, km, sheet_area) > lim
+            over = best is not None and kit_floor(ua, units, km, sheet_area) > best['sheets']
             if b in bounds:                                    # D176: a bigger kit of a bound a smaller kit had
                 if over or len(had | set(main['first'])) >= tries: continue
                 if best and (main['rest'] is None or best['sheets'] <= _kit_bound(km, ua, units, sheet_area, rest=main['rest'])): continue
             elif km not in main['first']: continue
             bounds.add(b); had.add(km)
             if over: continue
-        elif main and km in had: continue
         c = layout(k, km)
         if c is None: continue
+        if main and main['batch'] and km == main['batch']: c['batch'] = km      # D211: the block's batch layout
         tried.append(c); best = best_kit([x for x in (best, c) if x])
     return best, ([best] + [x for x in tried if x is not best]) if best else []
 
@@ -363,31 +317,27 @@ def cut_metrics(sheets, touch=0.1):
     return dict(pierces=int(P), gross_mm=round(G, 1), shared_mm=round(S, 1), net_mm=round(G - S, 1))
 
 
+def dominates(a, b):
+    """D209 (Beda 09-12): layout a is at least as good as b on sheets AND programs and better on one of them."""
+    return a['sheets'] <= b['sheets'] and a['programs'] <= b['programs'] and (a['sheets'] < b['sheets'] or a['programs'] < b['programs'])
+
+
 def choose(base, cands, s):
-    """base / cands: dict(name, sheets, programs, net_mm or None). -> (chosen dict, reason). Rules: see the header."""
-    mode, short = s['nest_mode'], s['cut_path'] == 'short'
+    """base / cands: dict(name, sheets, programs). -> (chosen dict, reason). Rules: see the header."""
     cap = s.get('issue_cap')
     if cap is not None and base['sheets'] > cap:          # zero_extra hard cap: a layout inside the plan's issue wins
         fit = [c for c in cands if c['sheets'] <= cap]
         if fit:
             c = min(fit, key=lambda c: (c['sheets'], c['programs'], c['name']))
             return c, f"zero_extra: {c['name']} keeps the issue {cap} ({c['sheets']} sheets; hybrid needs {base['sheets']})"
-    if mode == 'hybrid' or not cands: return base, ''
+    if not cands: return base, ''
+    c = next((c for c in cands if c.get('batch')), None)   # D211: the models' batch sizes, chosen on all their thicknesses
+    if c and limit_ok(c['sheets'], base['sheets'], s['sheet_limit']):     # within the user's sheet_limit (D072), else as before
+        return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
     ok = [c for c in cands if limit_ok(c['sheets'], base['sheets'], s['sheet_limit'])]
-    if mode != 'hybrid_repeat':                  # unit_repeat_*, repeat_first: the repeat layout first
-        if not ok: return base, f"{mode}: over sheet_limit {s['sheet_limit']} ({cands[0]['sheets']} vs hybrid {base['sheets']}), hybrid kept"
-        c = ok[0]
-        if mode == 'repeat_first' and base['sheets'] < c['sheets'] and base['programs'] <= c['programs']:        # D180
-            return base, (f"repeat_first: hybrid {base['sheets']} sheets / {base['programs']} programs vs {c['name']} "
-                          f"{c['sheets']} / {c['programs']} (fewer sheets, not more programs, D180)")
-        return c, f"{mode}: {c['name']}"
-    al = allowance(s['repeat_extra_max'], base['sheets'])
-    ok = [c for c in ok if c['sheets'] <= base['sheets'] + al + 1e-9]
-    key = lambda c: (c['sheets'], c['programs'], c['net_mm'] if short and c.get('net_mm') is not None else 0, c.get('k', 0), c['name'])
-    better = [c for c in ok if c['sheets'] < base['sheets'] or c['programs'] < base['programs'] or
-              (short and c['sheets'] == base['sheets'] and c['programs'] == base['programs'] and c.get('net_mm') is not None
-               and base.get('net_mm') is not None and c['net_mm'] < base['net_mm'] - 1e-6)]
-    if not better: return base, ''
-    c = min(better, key=key)                       # fewest sheets, then fewest programs, then (short) shortest net cut
-    return c, (f"hybrid_repeat: {c['name']} {c['sheets']} sheets / {c['programs']} programs vs hybrid {base['sheets']} / "
-               f"{base['programs']} (allowance {s['repeat_extra_max']} = {al:g})")
+    if not ok: return base, f"{MODE}: over sheet_limit {s['sheet_limit']} ({cands[0]['sheets']} vs hybrid {base['sheets']}), hybrid kept"
+    c = ok[0]                                              # the repeat layout first
+    if dominates(base, c):                                 # D180 + D209
+        return base, (f"{MODE}: hybrid {base['sheets']} sheets / {base['programs']} programs vs {c['name']} "
+                      f"{c['sheets']} / {c['programs']} (not more sheets, not more programs, one of them fewer: D180, D209)")
+    return c, f"{MODE}: {c['name']}"

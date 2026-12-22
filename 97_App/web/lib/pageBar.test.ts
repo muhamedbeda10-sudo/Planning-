@@ -137,3 +137,17 @@ test("a press clicks the real button; an id the bar no longer has, or a control 
   pressBar(targets, "0:Refresh");
   assert.equal(clicks, 1);
 });
+
+test("only opted-in search inputs travel and accept typing and clearing from the host", () => {
+  const root = bar('<input type="search" data-bar-search placeholder="Plan or folder…" value="a">');
+  const { items, targets, whole } = readBar(root);
+  assert.equal(whole, true);
+  assert.equal(items[0].kind, "search");
+  const input = root.querySelector("input")!;
+  const received: string[] = [];
+  root.addEventListener("input", () => received.push(input.value));
+  for (const v of ["Week 50", "x".repeat(257), ""]) pressBar(targets, items[0].id, v);
+  assert.deepEqual(received, ["Week 50", ""]);
+  assert.equal(readBar(bar('<input type="search">')).whole, false);
+  assert.equal(readBar(bar('<input type="password" data-bar-search>')).whole, false);
+});

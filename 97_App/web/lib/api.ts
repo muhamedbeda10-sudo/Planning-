@@ -27,16 +27,23 @@ export interface BodorRow {
   Day: string; Machine: string; Material: string; "Thk (mm)": number; "Sheet size": string; "Model (BOM)": string;
   MO: string | null; Assy: string; Part: string; "Part size (mm)": string; Units: number | null; "Qty (pcs)": number | null;
   Sheets: number | null; Note: string | null;
+  /** ADR 0071: pieces of this row cut already (the papers, an older plan's nesting): Qty is what is left to cut. */
+  "Cut already (pcs)"?: number;
 }
 export interface ProfileRow {
   Day: string; Machine: string; "Model (BOM)": string; MO: string | null; Assy: string; Part: string; Size: string;
   Units: number | null; "Qty (pcs)": number | null; Note: string | null;
+  "Cut already (pcs)"?: number;
 }
+/** ADR 0071 one row of a build's cut_already.csv: pieces a day's row does not cut because they are cut already
+ *  (kind sheet = a Bodor row, profile = a Hegstar / saw line; a row cut already in full is only here). */
+export interface CutAlreadyRow { day: string; model: string; so: string; mo: string; assy: string; part_id: string; qty: string; kind: string; source_plan: string }
 export interface FinRow {
   Day: string; Machine: string; "Model (BOM)": string; MO: string | null; Assy: string; Part: string; Size: string;
   Units: number | null; Panels: number | null;
 }
 export interface Plan {
+  app_run: boolean;
   path: string;
   name: string;
   title: string | null;
@@ -47,6 +54,8 @@ export interface Plan {
   bodor: BodorRow[];
   profiles: ProfileRow[];
   fins: FinRow[];
+  /** none on a plan read by an older server */
+  cut_already?: CutAlreadyRow[];
   check: PlanCheck;
   check_path: string | null;
   flags_path: string | null;
@@ -72,12 +81,27 @@ export interface NestPull {
   from_day: string; machine: string; material: string; thk_mm: number; sheet: string; model: string; mo: string;
   assy: string; part: string; pieces: number; sheets: number;
 }
+/** #465 the nesting's use per material, thickness and sheet size beside the operator's average for the same sheet (the last
+ *  row: material "all", thk_mm null). operator_pct / diff_pts null = he never nested it; on the "all" row they cover the
+ *  compared_sheets he has a figure for. weak_sheets = drawn sheets under the low-use limit (NR42). */
+export interface NestKpi {
+  material: string; thk_mm: number | null; sheet: string; blocks: number; sheets: number; use_pct: number;
+  operator_pct: number | null; diff_pts: number | null; compared_sheets: number;
+  /** the use over the compared sheets only (the operator nested that sheet): the figure set against his */
+  compared_use_pct: number | null; weak_sheets: number; programs: number; operator_source: string;
+  /** the 'all' row: what a weak sheet is */
+  note: string;
+}
 export interface NestDay { day: string; nest_day: string; summary: NestSummary; pulls_in: NestPull[]; images_overwritten: boolean; blocks: NestBlock[]; dxf_zip?: string | null }
 export type Nesting =
   | { available: false; reason: string; plan?: string; engine?: string | null }
   | {
       available: true; plan: string; source: string; files: Record<string, string>; engine: string | null; mode: string | null;
       true_shapes: boolean; days: NestDay[]; total: NestSummary & { pull_pieces: number; pull_sheets: number }; warnings: string[];
+      /** #465: empty for a nesting made before the use figures */
+      kpis: NestKpi[];
+      /** #376 Make DXF files is making this nesting's DXF now (a failure is nest_dxf/ERROR.txt, in warnings) */
+      dxf_running?: boolean;
     };
 
 // ---------------------------------------------------------------- demand / trackers / runs
@@ -90,6 +114,8 @@ export interface DemandRow {
 export interface DemandPreview {
   ok: boolean; errors: string[]; warnings?: string[]; columns?: string[];
   rows?: DemandRow[]; total_sets?: number; totals?: Record<Assy, number>; default_first?: string[];
+  /** ADR 0069 the order lines of the demand (a demand file: one per row, no MO) */
+  lines?: OrderLine[];
   /** 'weekly_plan' = Beda's weekly plan workbook (D068): demand + due dates in one file */
   kind?: "weekly_plan" | string;
   /** sheets = every WEEK-nn sheet of the workbook, newest first */
@@ -97,29 +123,78 @@ export interface DemandPreview {
     undated: { model: string; mo: string; row: number }[]; not_in_library: { model: string; mo: string; row: number }[] };
 }
 export interface RunRow {
+  /** mode / per_day: every build is "auto" (ADR 0073); "sets" / "sheets" are rows of the fixed split per day, removed */
   run_id: string; created_at: string; demand_file: string; mode: "auto" | "sets" | "sheets" | string; per_day: string;
   start_date: string; priority_first: string; nesting: "yes" | "no" | string; folder: string;
   status: "running" | "done" | "release_failed" | "failed" | string; exit_code: string; seconds: string; excel: string; release: string;
   /** why the build is not done (stopped, or the release check failed / gave no verdict) */
   error?: string;
 }
-export interface RunStatus { running: boolean; run_id: string | null; started: string | null; log: string; runs: RunRow[] }
+export interface RunStatus {
+  running: boolean; run_id: string | null; started: string | null; log: string; runs: RunRow[];
+  /** #377 while running: the build's last step or nesting line ("day 1 of 2, Thu 03-Dec: 17 blocks") and its seconds so far */
+  progress?: string; elapsed_s?: number | null;
+}
 
-export type Preset = "balanced" | "delivery" | "sets" | "sheets";
-export type Weights = Preset | [number, number, number];
 export interface UrgentOrder { model: string; so: string; TN?: number; CB?: number; TC?: number; CF?: number; due: string }
 /** complete units of each assembly cut per day (engine contract 03-12; a missing assembly uses default) */
 export type DayUnits = Partial<Record<"default" | Assy, number>>;
 /** one day's own limit (holiday = 0, short day = 15) */
 export interface CapacityChange { date: string; units: Partial<Record<Assy, number>> }
 export interface Shortage { material: string; thk: number; size: string; until: string }
-export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[]; shortage?: Shortage[] }
+/** ADR 0056: a laser (plan code BOD1 / BOD2) down from a day to a day, both included */
+export interface LaserDown { machine: string; from: string; to: string }
+export interface Scenario { urgent?: UrgentOrder[]; capacity?: CapacityChange[]; shortage?: Shortage[]; laser_down?: LaserDown[] }
 
-// ---------------------------------------------------------------- D079-D082 plan / nesting methods, build days
-export type AutoPlanMethod = "as_file" | "by_model" | "complete_sets" | "least_scrap";
+// ---------------------------------------------------------------- plan / nesting methods (ADR 0073, D080), build days (D082)
+/** ADR 0073: Batch by model, the one automatic way to plan */
+export type AutoPlanMethod = "by_model";
+/** ADR 0067: by_model's plan, each day held to the sheets a day and filled with whole later BoMs (its settings: FitSettings) */
+export type FitPlanMethod = "fit_nesting";
+/** the plan methods a comparison plans side by side */
+export type ComparePlanMethod = AutoPlanMethod | FitPlanMethod;
 /** D190: manual = Beda's own layout (manual_days), checked by the engine like a method's plan */
-export type PlanMethod = AutoPlanMethod | "manual";
-export type NestMethod = "operator" | "repeat_fill" | "hybrid" | "auto";
+export type PlanMethod = ComparePlanMethod | "manual";
+/** ADR 0069 an order line: one model + SO + MO of the demand ("" = none) */
+export interface LineRef { model: string; so: string; mo: string }
+/** ADR 0069 an oven loading day typed for an order line, for one plan (ISO date) */
+export interface OvenDay extends LineRef { day: string }
+/** ADR 0069 an order line of the demand as New plan offers it: its open units, the oven days the weekly sheet gives it,
+ *  and whether it carries a balance of an earlier week */
+export interface OrderLine extends LineRef { units: Record<Assy, number>; oven_days: string[]; balance: boolean }
+/** ADR 0067 the settings of Fit the nesting: net sheets a day (whole, 1-500) and minutes to change a program (0-120);
+ *  ADR 0069 the plan's own inputs on its order lines: the orders cut first (in this order) and oven days typed for this plan */
+export interface FitSettings { sheets_per_day: number; change_min: number; orders_first?: LineRef[]; oven_days?: OvenDay[] }
+
+// #378 Free nesting: a free list of Bodor parts nested with the plan's own engine, no plan (ADR 0039)
+/** A model's Bodor part of one unit, as a plan makes it (material, thickness and sheet size per ERP). */
+export interface FreePart { model: string; assy: string; part: string; thk: number; mat: string; size: string; per_unit: number; L: number | null; W: number | null }
+/** A line to nest: a part (its key) and its pieces; units = the whole units it is part of (a quick add), 0 = loose pieces. */
+export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number }
+/** #392 a TR plan order still to cut (one plan row of an MO, `key` the row's; a pick is by MO): its components at Cutting, whole units planned / cut / left. */
+/** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
+ *  adds, its state (added; cut in full; none added) and, when none, why. */
+export interface FreeJob {
+  id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "failed";
+  progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
+}
+export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number }
+/** #398 where the free space of the job's sheets is filled from: this week's plan (nearest due date first) or nowhere */
+export type FreeFill = "week" | "none";
+export interface FreeBlock {
+  block: string; i: number; material: string; thk: number; size: string; sheets: number; util_pct: number;
+  pieces: number; placed: number; note: string;
+  /** as a plan's Nesting tab has them: sheets = times the layout is cut, image and dxf paths from the library root */
+  layouts: NestLayout[];
+  /** mo + due (#398): a filler part of that MO of this week's plan, due that oven day; both empty = the job's own part */
+  parts: { no: number; model: string; assy: string; part: string; L: number | null; W: number | null; qty: number; placed: number; shape: string; mo?: string; due?: string }[];
+}
+export interface FreeResult {
+  id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
+  blocks: FreeBlock[]; lines: FreeLine[]; missing: (FreeLine & { reason: string })[];
+  /** #398 the filler: its horizon, the plan week, the lines offered and what came of it (a job before #398 has none) */
+  fill?: { horizon: FreeFill; week: number | null; note: string; offered: number };
+}
 /** the days a build makes: the plan week (default), the first N days, chosen dates, or the whole quantity */
 export type BuildDays = { mode: "week" } | { mode: "all" } | { mode: "first"; n: number } | { mode: "dates"; dates: string[] };
 export interface NestTotals {
@@ -136,24 +211,89 @@ export interface PreviewBlock { day: string; machine: string; mat: string; thk: 
 /** D081 rough nesting preview of a plan (rectangles, no drawing) + D082 the days the plan built */
 export interface NestPreview {
   available: boolean; days: { day: string; date: string }[];
-  method?: NestMethod; totals?: NestTotals; sheets?: PreviewSheet[]; blocks?: PreviewBlock[]; seconds?: number;
+  method?: string; totals?: NestTotals; sheets?: PreviewSheet[]; blocks?: PreviewBlock[]; seconds?: number;
   /** the sheets carry their piece rectangles (pictures); can_draw = an older preview whose pictures can still be drawn */
   pictures?: boolean; can_draw?: boolean;
 }
 
+/** ADR 0067 one day of a Fit-the-nesting plan as the operator will meet it. sheets = the rule's net sheets; expected =
+ *  the rough nesting's own figures for a day the build made (null = a day it did not make, or no rough nesting yet). */
+export interface PlanFitDay {
+  day: string; date: string; sheets: number;
+  /** units cut on this day earlier than Batch by model had them, and units over the day limit (on purpose) */
+  ahead: Partial<Record<Assy, number>>; over: Partial<Record<Assy, number>>;
+  expected: { sheets: number; use_pct: number | null; programs: number; change_h: number } | null;
+  flags: ("low_use" | "over_limit")[];
+}
+/** a set the sheets limit moved later than Batch by model had it */
+export interface PlanFitLater { model: string; so: string; mo: string; assy: string; units: number; was: string; now: string }
+/** ADR 0067 /api/plan/fit: available false = a plan of another method */
+export interface PlanFit {
+  available: boolean; sheets_per_day?: number; change_min?: number;
+  ahead_units?: Partial<Record<Assy, number>>; later_sets?: number; later?: PlanFitLater[]; days_before?: number; days_after?: number;
+  days?: PlanFitDay[]; warnings?: string[];
+  /** ADR 0069 the plan's own inputs and their price; null = the plan has none */
+  picks?: PlanPicks | null;
+}
+export interface ReplanCut { date: string; day: string; units: number }
+/** a line whose days or units the re-plan changed: more = units the accepted plan had not cut, fewer = units cut ahead,
+ *  sooner / later = the day the line ends, days = other days with the same end; ends = the day the line ends against
+ *  the accepted plan, whatever its units (the totals' sooner / later count it) */
+export interface ReplanLine extends LineRef {
+  assy: Assy; units_before: number; units_after: number; change: "more" | "fewer" | "sooner" | "later" | "days";
+  ends: "sooner" | "later" | "same";
+  before: ReplanCut[]; after: ReplanCut[];
+}
+/** units per assembly of the accepted plan's day (before) and the re-plan's (after); date "" = past the week */
+export interface ReplanDay { date: string; day: string; before: Record<Assy, number>; after: Record<Assy, number> }
+export interface ReplanMoved {
+  days: ReplanDay[]; lines: ReplanLine[];
+  totals: { lines: number; sooner: number; later: number; more_units: number; fewer_units: number };
+}
+/** the plan a re-plan plans again: it keeps frozen_day and the days before it, the re-plan starts on first_day.
+ *  moved = null while that plan's folder is gone. */
+export interface ReplanOf { plan: string; path: string | null; frozen_day: string; first_day: string; moved: ReplanMoved | null }
+/** ADR 0072 /api/plan/replan, a plan's re-plan side: `offer` = it is an accepted plan of the method Fit the nesting,
+ *  `ok` = it can be planned again now (else `reason`), with the day it keeps (frozen_day), the re-plan's first day and
+ *  the units the re-plan would take; replaced_by = the accepted re-plan that took its later days over; of = the plan
+ *  this one plans again (it is a re-plan), else null. */
+export interface PlanReplan {
+  offer: boolean; ok: boolean; reason: string | null; plan?: string;
+  frozen_day?: string | null; first_day?: string | null; units?: Partial<Record<Assy, number>> | null;
+  replaced_by?: string; replaced_by_path?: string | null; kept_until?: string;
+  of: ReplanOf | null;
+}
+/** a line of the plan's own inputs as the plan cut it: its units per assembly, its first and last cutting day, and its
+ *  units cut after their cutting due (a typed oven day: after that day's cutting due) */
+export interface PickedLine extends LineRef { units: Partial<Record<Assy, number>>; first_day: string; last_day: string; late: number }
+export interface PlanPicks {
+  orders_first: PickedLine[];
+  /** day = the oven day typed, cut_due = its cutting due, sheet_due = the cutting dues the sheet gave the line */
+  oven_days: (PickedLine & { day: string; cut_due: string; sheet_due: string[] })[];
+  /** picked lines the plan has nothing to cut for (cut already, left out by the build): the plan is made without them */
+  left_out: LineRef[];
+  /** units cut after their cutting due: in this plan (a line with a typed oven day: after that day's cutting due), and in
+   *  the same plan without these inputs */
+  late_units: number; late_units_without: number;
+  /** the order lines with more late units than without these inputs */
+  later: (LineRef & { late: number; late_without: number })[];
+}
+
 export interface RunStartBody {
-  demand_id: string; mode: "auto" | "sets"; per_day?: number; start_date: string; first: string[];
+  demand_id: string; start_date: string; first: string[];
   per_day_units?: DayUnits | null;
-  nesting: boolean; weights: Weights; tracker_id?: string | null; scenario?: Scenario | null;
+  nesting: boolean; tracker_id?: string | null; scenario?: Scenario | null;
   /** nesting choices of this run, written to nest_settings.json before the build starts */
   nest_settings?: NestValues | null;
   /** D067: cutting due = weekly plan date minus this many days */
   lead_days?: number;
   /** D068: the WEEK-nn sheet of a weekly plan workbook (null = the newest) */
   sheet?: string | null;
-  plan_method?: PlanMethod; nest_method?: NestMethod; build_days?: BuildDays;
+  plan_method?: PlanMethod; build_days?: BuildDays;
   /** D190 plan_method manual: Beda's layout */
   manual_days?: Layout | null;
+  /** ADR 0067 plan_method fit_nesting only (the server refuses it with another method) */
+  fit?: FitSettings | null;
 }
 
 // ---------------------------------------------------------------- D190 manual plan
@@ -166,7 +306,7 @@ export interface ManualIssue {
   level: "error" | "warning"; rule: string; text: string; date: string | null; model: string | null; so: string | null; mo: string | null;
   assy: string | null; units: number | null;
 }
-export interface ManualCompareRow { measure: keyof ManualSummary; manual: number; best: number; delta: number; better: "higher" | "lower"; methods: Record<AutoPlanMethod, number> }
+export interface ManualCompareRow { measure: keyof ManualSummary; manual: number; best: number; delta: number; better: "higher" | "lower" }
 export interface ManualCheck {
   ok: boolean; errors: number; warnings: number; issues: ManualIssue[]; summary: ManualSummary; per_day: SimDay[];
   compare: { best: AutoPlanMethod; rows: ManualCompareRow[] };
@@ -186,44 +326,65 @@ export interface SimKpis {
   days: number; sets: number; issued: number; net: number; waste: number; blocks: number; late_units: number;
   late_unit_days: number; max_late_days: number; units_with_due: number; units_without_due: number; avg_set_day: number;
   obj_delivery: number; obj_sets: number; obj_sheets: number;
+  /** ADR 0056: the What-if's lasers down and the plate thicknesses no laser up cuts per date */
+  laser_down?: { windows: { machine: string; start: string; end: string }[]; closed: Record<string, number[]> } | null;
 }
-export interface SimDay { day: string; date: string; sets: number; issued: number; net: number; blocks: number; waste: number; late_units: number; capacity: number }
+export interface SimDay {
+  day: string; date: string; sets: number; issued: number; net: number; blocks: number; waste: number; late_units: number; capacity: number;
+  /** ADR 0067 (Fit the nesting): the units of later days this day cuts over its day limit, per assembly */
+  ahead?: Partial<Record<Assy, number>>;
+}
 export interface SimLate { day: string; model: string; so: string; assy: string; set_k: number; due: string; late_days: number }
 export interface SimPlan { kpis: SimKpis; per_day: SimDay[]; sets_plan: { model: string; day: string; sets: number }[]; late: SimLate[]; seed: string; score: number; weights?: number[] }
 export interface SimMoved { model: string; so: string; assy: string; day: string; base: number; scenario: number }
-export interface SimResult { base: SimPlan; scenario: SimPlan; moved: SimMoved[]; seconds: number; need_rows?: number }
+/** ADR 0056: one laser's work on one day (minutes by the laser parameters, provisional) */
+export interface SimLaserDay { day: string; laser: string; name: string; sheets: number; pieces: number; minutes: number; down?: boolean }
+export interface SimNotCut { day: string; model: string; thk: number; sheets: number; pieces: number; why: string }
+export interface SimLaserPlan {
+  lasers: SimLaserDay[]; not_cut: SimNotCut[];
+  /** only when the What-if was asked to nest (Repeat + fill, rectangles) */
+  nest?: { totals: { sheets: number; util_pct: number; scrap_pct: number } | null; by_day: { day: string; laser: string; sheets: number }[] };
+}
+/** what the hours rest on (engine cut_time.Timer.notes); params false = no laser parameters, no hours */
+/** handling_min: each laser's minutes a sheet from Plant setup (#526, ADR 0068; 0 = none; absent on a build made before it) */
+export interface SimLaserNotes { source: string; speed_pct: Record<string, number>; handling_min?: Record<string, number>; estimated: string[]; params: boolean }
+export type SimLasers = { base: SimLaserPlan; scenario?: SimLaserPlan; notes?: SimLaserNotes | null; error?: undefined } | { error: string };
+export interface SimResult { base: SimPlan; scenario: SimPlan; moved: SimMoved[]; seconds: number; need_rows?: number; lasers?: SimLasers }
 export interface SimParams {
-  demand_file: string; tracker_file: string | null; start_date: string; weights: Weights; priority_first: string[];
+  demand_file: string; tracker_file: string | null; start_date: string; priority_first: string[];
   scenario: Scenario; demand_id?: string; tracker_id?: string | null;
 }
 export interface SimStatus { sim_id: string | null; running: boolean; result?: SimResult; params?: SimParams; error?: string }
-export interface SimStartBody { demand_id: string; start_date: string; first: string[]; weights: Weights; tracker_id?: string | null; scenario?: Scenario | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null }
+export interface SimStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; scenario?: Scenario | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; nest?: boolean; fit?: FitSettings | null }
 
 export interface CompareKpis extends SimKpis { complete_sets_total?: number; complete_sets_per_day?: number; due_infeasible_sets?: number }
 export interface CompareRow {
-  objective: AutoPlanMethod; plan_method: AutoPlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
-  /** D081 rough nesting preview of the four nesting methods on this plan */
-  nest?: Record<NestMethod, NestTotals> | null; seconds?: number; nest_seconds?: number;
+  objective: ComparePlanMethod; plan_method: ComparePlanMethod; running: boolean; kpis?: CompareKpis; per_day?: SimDay[]; score?: number; seed?: string; error?: string;
+  /** D081 the totals of this plan's rough nesting (Repeat + fill, ADR 0073) */
+  nest?: NestTotals | null; seconds?: number; nest_seconds?: number;
 }
 export interface CompareStatus { compare_id: string | null; running: boolean; rows: CompareRow[]; params?: SimParams | null }
-export interface CompareStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; nest_method?: NestMethod }
+export interface CompareStartBody { demand_id: string; start_date: string; first: string[]; tracker_id?: string | null; lead_days?: number; sheet?: string | null; per_day_units?: DayUnits | null; fit?: FitSettings | null }
 
 // ---------------------------------------------------------------- backlog (Beda 03-12: rolling carry-over)
 /** open units of released plans that the next plan takes first */
 export interface BacklogPlan { plan_id: string; source_plan: string; units: Record<Assy, number>; oldest_due: string | null }
-export interface BacklogRow { plan_id: string; model: string; so: string; mo: string; assy: Assy | string; open_units: number; due: string | null; [k: string]: unknown }
+/** cut_pcs (ADR 0071): the pieces of the row's open units cut already (the papers, an older nesting): the next plan leaves them out */
+export interface BacklogRow { plan_id: string; model: string; so: string; mo: string; assy: Assy | string; open_units: number; due: string | null; cut_pcs?: number; [k: string]: unknown }
 /** an accepted plan whose actual cut units are not entered yet (the next plan waits for them) */
 export interface PendingActuals { plan_id: string; source_plan: string; rows: number; units: number; excel?: string | null }
-/** live_error: why the machines' records in Production Control could not be read just now (the cuts shown are the last read) */
-export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; pending?: PendingActuals[]; live_error?: string | null }
+/** live_error: why the plans still running could not be read (their days to come show as open) */
+export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; cut_pcs?: number; pending?: PendingActuals[]; live_error?: string | null }
 
 // ---------------------------------------------------------------- actual cuts of an accepted plan (Beda 03-12)
 export interface ActualRow {
   plan_id: string; model: string; so: string; mo: string; assy: Assy; planned_units: number; cut_units: number; open_units: number;
   in_workshop: number; overflow: number; status: "open" | "carried" | "closed"; cut_source: string; entered: boolean; editable: boolean;
   carried_to_plan: string | null; actual_at: string | null;
+  /** Units later plans took from the row while it stays open (ADR 0032): a cut is 0..planned − carried. */
+  carried_units?: number;
 }
-export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }>; live_error?: string | null }
+export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }> }
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -232,6 +393,16 @@ export interface CapResource {
   load: number; capacity: number; util: number | null; peak_day: string | null; peak_util: number | null; over_days: number; no_capacity?: boolean;
 }
 export interface CapCell { day: string; resource: string; load: number; capacity: number | null; util: number | null; no_capacity?: boolean }
+/** D211 batch per model: one model's options of K (units cut together on every thickness) */
+export interface BatchOption { k: number; sheets: number; sheet_area_m2: number; util_pct: number; scrap_pct: number; programs: number }
+export interface BatchModel {
+  model: string; units: number; best_k: number | null; picked: number | null; used_k: number | null; options: BatchOption[];
+  /** each thickness its own kit size (the rule before D211), for comparison */
+  today: { sheets: number; util_pct: number; scrap_pct: number; programs: number };
+}
+export interface BatchSplit { model: string; assy: string; units: number; days: string[] }
+export type PlanBatch = { available: false } | { available: true; models: BatchModel[]; split: BatchSplit[]; nested: boolean };
+
 export interface PlanCapacity {
   days: string[]; dates: Record<string, string | null>; resources: CapResource[]; cells: CapCell[]; notes: string[];
   bottleneck: { resource: string; name: string; day: string; util: number | null } | null;
@@ -244,34 +415,6 @@ export interface BacklogConflict { plan_id: string; model: string; so: string; m
  *  the workbook was issued); the build used the smaller. Information only. */
 export interface BalanceTrimmed { plan_id: string; model: string; so: string; mo: string; assy: string; file_balance: string; app_open: string; used: string; note: string }
 export interface BacklogResolveBody { plan_id: string; model: string; so: string; mo: string; assy: string; keep: "workbook" | "backlog" }
-
-// ---------------------------------------------------------------- library
-export interface TableInfo { id: string; title: string; group: string; path: string }
-export interface LibTable {
-  id: string; title: string; path: string; key: string | null; columns: string[]; rows: Record<string, string>[];
-  /** D085 machines: where the list comes from, what to know, and the columns Production Control owns (read-only) */
-  source?: string; notes?: string[]; readonly_columns?: string[];
-}
-
-// ---------------------------------------------------------------- database
-/** D171 core/db.py table_state: the database and its CSV meet by themselves; only a conflict (both changed) waits for a choice */
-export type DbState = "unchanged" | "csv_changed" | "db_changed" | "conflict" | "csv_missing" | "missing";
-export interface DbTableState {
-  table: string; csv_path: string; csv_sha256: string | null; synced_sha256: string | null; db_changes: number; first: boolean;
-  state: DbState; rows: number; last_import_ts: string | null; last_export_ts: string | null;
-  /** db_changed: the file went back to a content the database already replaced, so it is written again */
-  csv_older?: boolean;
-}
-export interface DbSyncInfo extends Partial<DbTableState> { table: string; inserted?: number; updated?: number; deleted?: number }
-export interface DbSyncResult {
-  imported: DbSyncInfo[]; exported: DbSyncInfo[]; unchanged: string[]; missing: string[]; conflicts: DbSyncInfo[];
-  errors: { table: string; error: string }[];
-}
-export interface DbStatus { status: DbTableState[]; last_sync: DbSyncResult | null; path: string }
-export interface AuditRow {
-  id: number; ts: string; actor: string; table_name: string; row_key: string; op: string;
-  before_json: string | null; after_json: string | null; source: string; note: string | null;
-}
 
 // ---------------------------------------------------------------- the calls
 export class ApiError extends Error {
@@ -312,23 +455,27 @@ export interface NestOption {
   default: string | number | boolean | null; choices: NestChoice[]; unit?: string; min?: number; max?: number; step?: number;
   help?: string; in_file: boolean;
   /** library rule id (tx_nest_rules.csv): shown, never changed from the app */
-  readonly?: string; pattern?: string;
+  readonly?: string;
 }
 export type NestValues = Record<string, string | number | boolean>;
 export interface NestSettings { file: string; exists: boolean; modified: string | null; values: NestValues; schema: NestOption[]; changed?: boolean }
 
 export const api = {
-  /** main_app: served inside Production Control (D084); connected: machines, actual cuts and the weekly plan come from it (D085-D087) */
-  ping: () => call<{ app: string; version: string; main_app?: boolean; connected?: boolean }>("/api/ping"),
+  /** main_app: served inside Production Control (D084) */
+  ping: () => call<{ app: string; version: string; main_app?: boolean; open_folder?: boolean }>("/api/ping"),
   mainApp: () => call<{ configured: boolean; url: string | null; ok: boolean | null; error: string | null; checked: string | null }>("/api/main-app"),
   plans: () => call<PlanListItem[]>("/api/plans"),
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
+  freeModels: () => call<string[]>("/api/free_nest/models"),
+  freeParts: (model: string) => call<{ model: string; parts: FreePart[] }>(`/api/free_nest/parts?model=${q(model)}`),
+  freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
+  freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
+  freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", { lines }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),
   uploadDemand: (f: File) => upload<{ id: string }>("/api/demand/upload", f),
-  demandFromMainApp: () => post<{ id: string; name: string; new: boolean; rows?: number }>("/api/demand/main-app", {}),
   trackers: () => call<TrackerFile[]>("/api/trackers"),
   uploadTracker: (f: File) => upload<{ id: string }>("/api/tracker/upload", f),
   runStart: (b: RunStartBody) => post<{ run_id: string; folder: string }>("/api/run/start", b),
@@ -341,12 +488,21 @@ export const api = {
   deleteRun: (run_id: string) => post<{ runs: string[] }>("/api/run/delete", { run_id }),
   deleteUpload: (kind: "demand" | "tracker", id: string) => post<{ moved_to: string[] }>("/api/upload/delete", { kind, id }),
   /** Beda 03-12 two-step flow: the plan first (scheduler only), then nesting on it. 400 + message when not possible. */
-  nestPlan: (path: string, nest_settings?: NestValues | null, nest_method?: NestMethod, days?: string[] | null) =>
-    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, nest_method, days: days ?? null }),
+  nestPlan: (path: string, nest_settings?: NestValues | null, days?: string[] | null) =>
+    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, days: days ?? null }),
+  /** #376 the DXF files of a plan nested before the DXF export (or whose export failed), from its own nesting files */
+  makeDxf: (path: string) => post<{ started: boolean }>("/api/plan/dxf", { path }),
   planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
+  planFit: (path: string) => call<PlanFit>(`/api/plan/fit?path=${q(path)}`),
+  planReplan: (path: string) => call<PlanReplan>(`/api/plan/replan?path=${q(path)}`),
+  /** ADR 0072 "Re-plan from recorded production": a new plan of the accepted plan's own inputs. 400 + message when not possible. */
+  replanPlan: (path: string) => post<{ run_id: string; folder: string }>("/api/plan/replan", { path }),
   drawNestPreview: (path: string) => post<{ redrawn: boolean; sheets?: number }>("/api/plan/nest_preview/draw", { path }),
+  planBatch: (path: string) => call<PlanBatch>(`/api/plan/batch?path=${q(path)}`),
+  /** D211 Beda's batch sizes {model: K} (0 = back to the best): the same plan is built again with them */
+  rebatch: (path: string, picks: Record<string, number>) => post<{ run_id: string; folder: string }>("/api/plan/batch", { path, picks }),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
-  planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}&live=1`),
+  planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
   saveActuals: (path: string, cuts: ActualCut[]) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts }),
   /** Beda accepts a nested RELEASE OK plan: its open units become backlog for the next plan. 400 = not acceptable
    *  (preview, not built by the app, release not OK), 409 = already accepted; both carry a message. */
@@ -364,12 +520,6 @@ export const api = {
   manualSave: (id: string, layout: Layout, note?: string) => post<{ saved: boolean }>("/api/manual/save", { session_id: id, layout, note }),
   compareStart: (b: CompareStartBody) => post<{ compare_id: string }>("/api/compare/start", b),
   compareStatus: (id?: string) => call<CompareStatus>(`/api/compare/status${id ? `?id=${q(id)}` : ""}`),
-  tables: () => call<TableInfo[]>("/api/tables"),
-  table: (id: string) => call<LibTable>(`/api/table?id=${q(id)}`),
-  dbStatus: () => call<DbStatus>("/api/db/status"),
-  dbAudit: (table?: string, limit = 200) => call<AuditRow[]>(`/api/db/audit?limit=${limit}${table ? `&table=${q(table)}` : ""}`),
-  dbSync: () => post<DbSyncResult>("/api/db/sync", {}),
-  dbResolve: (table: string, keep: "csv" | "db") => post<Record<string, unknown>>("/api/db/resolve", { table, keep }),
   nestSettings: () => call<NestSettings>("/api/nest_settings"),
   saveNestSettings: (values: NestValues) => post<NestSettings>("/api/nest_settings", { values }),
 };

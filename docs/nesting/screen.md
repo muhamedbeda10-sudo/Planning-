@@ -1,6 +1,6 @@
 # The Nesting lab screen
 
-Status: done (D221), on the branch only: not merged, not on the server. Checked by Claude in the browser (light, dark, phone); two code reviews, 20 findings fixed.
+Status: done (D221), joined with the live planner's code (D222), on the branch only: not merged, not on the server. Checked by Claude in the browser (light, dark, phone); two code reviews, 20 findings fixed.
 Code: `97_App/core/nest_lab.py` (service), `97_App/web/app/nesting-lab/`, `web/components/nestlab/`, `web/lib/nestLab*.ts`. Address: `/planning/nesting-lab/`.
 
 A trial is numbers and drawings. Nothing on this screen writes to a plan, the backlog, the library or the machines, and it gives no cutting file: no exported
@@ -40,12 +40,12 @@ On the server: `pip install anthropic` and the variable `ANTHROPIC_API_KEY`. The
 | The whole way in the browser: decide, start, open, compare, ask, approve | pass |
 | Light, dark, phone (390 px): no sideways scrolling, nothing in the console | pass |
 | The most complete model, 30 units in 4 mm: 38 / 32 sheets and 8 / 31 programs as in stage 5 | pass |
-| The same web files in the newer planner of `Production-Control` | types, lint, build and the look: pass; not pushed there |
+| Joined with the live planner's code (D222) | built, tested and tried in the browser again |
 | A question to the real model; Windows | not run |
 
 ## Remaining limitations
 
-- The live planner is the newer copy in `Production-Control`. There the screen still has to be put in: these files, the routes in its `app.py`, the entry in its `AppNav`.
+- The server is still built from Production-Control's `planner/`, which has no Nesting lab. It gets there with the switch in `docs/deploy.md`.
 - The drawings are made after the numbers. If the server ends in between, they are missing; the screen says so and can lay the trial again.
 - A trial that was stopped is shown as not started after a restart of the server; it can be started again.
 - A conversation is kept until the server restarts.

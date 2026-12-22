@@ -1,11 +1,40 @@
 """D168: a Nestbolt run that hits the wall-clock safety limit is never retried with another budget (the layout would
-depend on the PC's load). Usage: python tests/test_nest_determinism.py   (exit code 0 = pass)"""
-import os, sys, unittest
+depend on the PC's load); ADR 0011: the same block nested in two fresh processes gives the same placements.
+Usage: python tests/test_nest_determinism.py   (exit code 0 = pass)"""
+import json, os, subprocess, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
 import nest_hybrid as NH
 
 
+# a block of mixed plate sizes and quantities, two of them pulled from a later day (rectangles, no Nestbolt)
+_PARTS = [(1200, 1500, 2, ''), (1200, 900, 2, 'D2'), (800, 600, 7, ''), (450, 300, 13, ''), (1000, 250, 9, 'D3'), (600, 600, 5, '')]
+BLOCK = [dict(rid=i, model='M', so='S', mo=f'MO{i}', assy='TC', grp='TC', part=f'plate ({L}x{W})', units=n, qty=n, sheets=n * L * W / (1220 * 2440),
+              filler=False, pull_from=pf, L=float(L), W=float(W), area=float(L * W), outline=None, conf='High', src='test')
+         for i, (L, W, n, pf) in enumerate(_PARTS)]
+
+
+def emit():          # child process: the block's placements as canonical JSON on stdout
+    from test_kit_size import nest_block
+    bk = nest_block(BLOCK)
+    print(json.dumps(dict(choice=bk['nest_choice'], sheets=[[(int(p.key), round(p.x, 6), round(p.y, 6), round(p.w, 6), round(p.h, 6), bool(p.rot))
+                                                              for p in b.placed] for b in bk['bins']]), sort_keys=True, default=str))
+
+
 class Determinism(unittest.TestCase):
+    def test_same_block_same_placements(self):
+        """ADR 0011: the same inputs give the same nesting: one block nested in two fresh processes, PYTHONHASHSEED
+        varied, gives byte-identical placements (no random step, no time limit)."""
+        outs = []
+        for seed in ('0', '4242'):
+            p = subprocess.run([sys.executable, os.path.abspath(__file__), 'emit'], capture_output=True, text=True,
+                               env=dict(os.environ, PYTHONHASHSEED=seed))
+            self.assertEqual(p.returncode, 0, p.stderr[-1500:])
+            outs.append(p.stdout)
+        self.assertEqual(outs[0], outs[1])
+        placed = json.loads(outs[0])['sheets']
+        self.assertGreater(len(placed), 1)
+        self.assertEqual(sum(len(s) for s in placed), sum(n for _, _, n, _ in _PARTS))    # every piece placed once
+
     def test_timeout_is_not_retried(self):
         # every retry / fallback in nest_hybrid catches RuntimeError only: NestTimeout must pass through them
         self.assertFalse(issubclass(NH.NestTimeout, RuntimeError))
@@ -33,8 +62,7 @@ class Determinism(unittest.TestCase):
         keep = (nesting._row, nesting._solve, nesting.TRUE_SHAPES, nesting.NM_KS, nesting.NSET)
         def boom(*a, **k): raise NH.NestTimeout('test')
         nesting._row = lambda lib, r, t: rows[int(r.rid)]; nesting._solve = boom
-        nesting.TRUE_SHAPES, nesting.NM_KS = False, NM.repeat_ks('unit_repeat_best')
-        nesting.NSET = dict(nesting.NSET, nest_mode='unit_repeat_best')
+        nesting.TRUE_SHAPES, nesting.NM_KS = False, NM.REPEAT_KS
         try:
             bk = nesting._nest(nesting.Library(), 'D1', 'Bodor', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': [0]}))
         finally:
@@ -49,4 +77,4 @@ class Determinism(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    emit() if sys.argv[1:] == ['emit'] else unittest.main()

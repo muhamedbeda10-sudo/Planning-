@@ -6,14 +6,13 @@ import { api, BASE } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { setTheme } from "@/components/ThemeToggle";
 import { Badge } from "@/components/Badge";
-import { Ltr, PageTitle, SectionCard, Seg } from "@/components/primitives";
+import { Ltr, PageTitle, SectionCard, Segmented } from "@/components/primitives";
 
 const WEB_VERSION = "2.0.0";
 type Theme = "light" | "dark" | "system";
 
 export default function Settings() {
   const ping = useApi("ping", api.ping);
-  const db = useApi("db", api.dbStatus);
   const [theme, setT] = useState<Theme>("system");
   const [origin, setOrigin] = useState("");
   useEffect(() => {
@@ -30,23 +29,24 @@ export default function Settings() {
     ["Web UI", <Ltr key="w">web v{WEB_VERSION} · Next.js 16 · React 19</Ltr>],
     ["Page address", <Ltr key="o">{origin}</Ltr>],
     ["API", <Ltr key="a">{origin}/api</Ltr>],
-    ["Database", db.data ? <Ltr>{db.data.path}</Ltr> : db.error ? <span className="text-muted">{db.error}</span> : "…"],
   ];
 
   return (
     <div className="page space-y-3 sm:space-y-4 max-w-4xl">
       <PageTitle title="Settings" sub="Appearance and app information" />
-      <SectionCard icon={Palette} tone={4} title="Appearance" description="Light, dark or same as Windows">
-        <Seg<Theme> value={theme} onChange={pick} label="Mode" options={[
-          { value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }, { value: "system", label: "System", icon: Monitor },
+      <SectionCard icon={Palette} title="Appearance" description="Light, dark or same as Windows">
+        <Segmented<Theme> value={theme} onChange={pick} label="Mode" options={[
+          { value: "light", label: "Light", icon: <Sun size={14} aria-hidden />, word: "Light" },
+          { value: "dark", label: "Dark", icon: <Moon size={14} aria-hidden />, word: "Dark" },
+          { value: "system", label: "System", icon: <Monitor size={14} aria-hidden />, word: "System" },
         ]} />
       </SectionCard>
-      <SectionCard icon={Server} tone={2} title="App">
+      <SectionCard icon={Server} title="App">
         <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2.5 text-sm">
           {rows.map(([k, v]) => (<Fragment key={k}><dt className="text-muted font-semibold">{k}</dt><dd className="min-w-0 break-all">{v}</dd></Fragment>))}
         </dl>
       </SectionCard>
-      <SectionCard icon={Info} tone={1} title="About">
+      <SectionCard icon={Info} title="About">
         <ul className="text-sm space-y-1.5 list-disc ps-5 leading-relaxed">
           <li>Plans are built only from the library and the rules; nothing is typed into a plan by hand.</li>
           <li>The CSVs are the data; Excel files are only views of them.</li>

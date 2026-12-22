@@ -26,7 +26,7 @@ export function PlanPreview({ state }: { state: PreviewState }) {
   if (state.kind === "idle") return null;
   const run = state.kind === "done" ? state.run : null;
   return (
-    <SectionCard icon={Eye} tone={2}
+    <SectionCard icon={Eye}
       title={<span className="inline-flex items-center gap-2">Plan preview <Badge tone="info">PREVIEW</Badge></span>}
       description="Built at once from the file: scheduler only, no nesting. Sheets are the plan's own count before nesting."
       end={run?.excel ? <Link href={planHref(run.excel)} className="btn btn-secondary btn-sm">Open plan<ArrowRight size={13} aria-hidden /></Link> : undefined}>

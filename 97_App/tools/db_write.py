@@ -6,7 +6,7 @@ e.g. 'D071 W49 models'). Every row change goes to audit_log; the table's CSV is 
   python tools/db_write.py backup --topic <topic>                 copy atc.db to 98_Backup/<date>_<topic>/97_App/data/
   python tools/db_write.py tables                                 table ids, CSV they generate, key columns
   python tools/db_write.py upsert <table> --key col=val [...] --set col=val [...] --actor A --note N
-  python tools/db_write.py insert <table> --set col=val [...] --actor A --note N      (append; e.g. gaps, decisions)
+  python tools/db_write.py insert <table> --set col=val [...] --actor A --note N      (append; e.g. gaps)
   python tools/db_write.py delete <table> --key col=val [...] --actor A --note N
   python tools/db_write.py batch  <table> --file rows.json --actor A --note N
         rows.json = [{"key": {...}, "set": {...}}  -> upsert,  {"insert": {...}} -> append,  {"delete": {...}}]

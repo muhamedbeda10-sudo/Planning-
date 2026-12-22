@@ -1,5 +1,5 @@
 """D190 manual plan API (core/manual_plan.py): a stored session gives the editor's data without the units / rates; a
-layout is checked by the engine in its own process and compared with the four methods; the draft is kept."""
+layout is checked by the engine in its own process and compared with the automatic plan; the draft is kept."""
 import json, os, shutil, sys, tempfile, unittest
 from unittest import mock
 
@@ -44,15 +44,42 @@ class ManualPlanApiTest(unittest.TestCase):
         r = MP.check(self.cfg, self.sid, bad)
         self.assertFalse(r['ok']); self.assertIn('missing', {i['rule'] for i in r['issues']})
 
+    def test_a_session_from_before_the_removal_is_read(self):
+        # ADR 0073: a stored session that also holds the removed methods gives the editor and the check the kept ones
+        p = os.path.join(self.f, MP.SESSION); was = open(p, encoding='utf-8').read()
+        self.addCleanup(lambda: open(p, 'w', encoding='utf-8').write(was))
+        J = json.loads(was); J['methods']['least_scrap'] = J['methods']['by_model']; J['best'] = 'least_scrap'
+        json.dump(J, open(p, 'w', encoding='utf-8'))
+        S = MP.session(self.sid)
+        self.assertEqual((list(S['methods']), S['best']), (list(MS.AUTO_METHODS), 'by_model'))
+        r = MP.check(self.cfg, self.sid, S['methods']['by_model']['layout'])
+        self.assertTrue(r['ok']); self.assertEqual(r['compare']['best'], 'by_model')
+        self.assertEqual(list(r['compare']['rows'][0]['methods']), list(MS.AUTO_METHODS))
+
     def test_draft_kept(self):
-        lay = MP.session(self.sid)['methods']['as_file']['layout']
+        lay = MP.session(self.sid)['methods']['by_model']['layout']
         MP.save(self.sid, lay, 'try 1'); self.addCleanup(os.remove, os.path.join(self.f, MP.DRAFT))
         d = MP.session(self.sid)['draft']
         self.assertEqual(d['note'], 'try 1'); self.assertEqual(sorted(d['layout']), sorted(lay))
 
+    def test_save_never_writes_over_a_newer_draft(self):
+        # ADR 0058: the assistant saves on the stamp it read; a save made since (the editor) wins, never lost
+        self.addCleanup(lambda: os.path.exists(os.path.join(self.f, MP.DRAFT)) and os.remove(os.path.join(self.f, MP.DRAFT)))
+        first = MP.save(self.sid, {}, 'mine', if_saved=None)['stamp']
+        with self.assertRaises(RuntimeError): MP.save(self.sid, {}, 'late', if_saved=None)
+        second = MP.save(self.sid, {}, 'editor')['stamp']
+        self.assertNotEqual(first, second)
+        with self.assertRaises(RuntimeError): MP.save(self.sid, {}, 'stale', if_saved=first)
+        MP.save(self.sid, {}, 'fresh', if_saved=second)
+        self.assertEqual(MP.session(self.sid)['draft']['note'], 'fresh')
+
     def test_bad_input(self):
         with self.assertRaises(FileNotFoundError): MP.session('../etc')
         with self.assertRaises(ValueError): MP.save(self.sid, {'not a date': []})
+        for bad in [None, "row", {"TN": -1}, {"CB": True}, {"TC": 2.5}, {"CF": "invalid"}]:
+            with self.assertRaises(ValueError):
+                MP.layout_value({"2026-12-05": [bad]}, allow_empty=True)
+        with self.assertRaises(ValueError): MP.layout_value({"2026-12-05": []})
         with self.assertRaises(ValueError): MP.layout_value({})             # a build needs a layout
         with self.assertRaises(ValueError): MP.layout_value({'2026-12-05': [], '20261205': []})
 
@@ -84,10 +111,10 @@ class ManualBuildTest(unittest.TestCase):
         self.assertNotIn('manual', R.OBJECTIVES)
         lay = {'2026-12-05': [dict(model='M1', so='S1', mo='MO1', CF=2, TC=1, TN=1)]}
         cfg = dict(so_fix={})
-        P = R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'manual', None, lay)
+        P = R.sched_params(cfg, '2026-12-05', [], None, None, 4, None, None, 'manual', None, lay)
         self.assertEqual(P['plan_method'], 'manual'); self.assertEqual(P['manual_days']['2026-12-05'][0]['CB'], 0)
-        self.assertNotIn('manual_days', R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'by_model'))
-        with self.assertRaises(ValueError): R.sched_params(cfg, '2026-12-05', [], 'balanced', None, None, 4, None, None, 'manual')
+        self.assertNotIn('manual_days', R.sched_params(cfg, '2026-12-05', [], None, None, 4, None, None, 'by_model'))
+        with self.assertRaises(ValueError): R.sched_params(cfg, '2026-12-05', [], None, None, 4, None, None, 'manual')
 
     def test_generate_nesting_keeps_the_layout(self):
         from core import runner as R

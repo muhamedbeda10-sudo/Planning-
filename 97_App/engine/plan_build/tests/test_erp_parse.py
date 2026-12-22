@@ -26,7 +26,7 @@ def codes(fn):
     return collections.Counter(n['code'] for n in parse(fn))
 
 
-def main():
+def test_erp_parse():
     with tempfile.TemporaryDirectory() as d:
         f = os.path.join(d, 'txt_11111E11M11.txt'); open(f, 'w').write(TXT)
         c = codes(f); out = parse(f)
@@ -44,4 +44,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    test_erp_parse()

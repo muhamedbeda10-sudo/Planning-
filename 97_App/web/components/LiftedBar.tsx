@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from "react-dom";
 import { isEmbedded, parentOrigin } from "@/lib/embed";
 import { BAR_ASK, BAR_HEARD, BAR_MESSAGE, BAR_PRESS, pressBar, readBar, type BarItem } from "@/lib/pageBar";
-import { MODAL_EVENT, modalOpen } from "@/components/Modal";
+import { POPUP_EVENT, popupOpen } from "@/components/Modal";
 
 // A page's one bar of filters and actions moves up into the top bar
 // (#top-slot, components/AppNav) from a laptop up, whenever it fits there on
@@ -76,7 +76,7 @@ function FramedBar({ className, children }: { className: string; children: React
       if (ours) return;
       const read = readBar(el);
       if (!read.whole) return keepHere();
-      const locked = modalOpen();
+      const locked = popupOpen();
       const now = JSON.stringify([read.items, locked]);
       targets = read.targets;
       if (now === told) return;
@@ -102,14 +102,14 @@ function FramedBar({ className, children }: { className: string; children: React
         window.clearTimeout(unheard);
         if (typeof d.drawn === "number" && d.drawn !== targets.size) keepHere();
         else setAlone(false);
-      } else if (d.type === BAR_PRESS && typeof d.id === "string" && !modalOpen()) {   // a dialog open here holds the bar
+      } else if (d.type === BAR_PRESS && typeof d.id === "string" && !popupOpen()) {   // a dialog open here holds the bar
         pressBar(targets, d.id, typeof d.value === "string" ? d.value : undefined);
         // told again whatever came of it: the framing page shows the pick at once, and a press may change nothing
         soon(tellAgain);
       }
     };
     window.addEventListener("message", hear);
-    window.addEventListener(MODAL_EVENT, tell);
+    window.addEventListener(POPUP_EVENT, tell);
     const gone = () => post([]);   // a full load leaves no effect to clean up after it
     window.addEventListener("pagehide", gone);
     retell.current = tell;
@@ -118,7 +118,7 @@ function FramedBar({ className, children }: { className: string; children: React
       retell.current = null;
       changes.disconnect(); window.clearTimeout(redraw); window.clearTimeout(unheard);
       el.removeEventListener("change", onChange); el.removeEventListener("click", onChange);
-      window.removeEventListener("message", hear); window.removeEventListener(MODAL_EVENT, tell); window.removeEventListener("pagehide", gone);
+      window.removeEventListener("message", hear); window.removeEventListener(POPUP_EVENT, tell); window.removeEventListener("pagehide", gone);
       post([]);
     };
   }, []);

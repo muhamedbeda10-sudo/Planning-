@@ -28,13 +28,14 @@ export function BacklogCard() {
     { key: "mo", label: "MO", className: "code" },
     { key: "assy", label: "Assy", className: "font-bold" },
     { key: "open_units", label: "Open units", num: true },
+    { key: "cut_pcs", label: "Cut already (pcs)", num: true, title: "Pieces of these units cut already (the cutting papers, an older plan's nesting): the next plan leaves them out", value: (r) => r.cut_pcs ?? 0 },
     { key: "due", label: "Due", className: "tabnum", value: (r) => r.due ?? "—" },
     { key: "plan_id", label: "From plan", className: "code" },
   ];
 
   return (
-    <SectionCard icon={Undo2} tone={5} title="Backlog" description="Open units of accepted plans (planned − actually cut). The next plan takes them first."
-      end={d && sum > 0 ? <span className="text-xs text-muted tabnum">{sum} units</span> : undefined}>
+    <SectionCard icon={Undo2} title="Backlog" description="Open units of accepted plans (planned − actually cut). The next plan takes them first."
+      end={d && sum > 0 ? <span className="text-xs text-muted tabnum">{sum} units{d.cut_pcs ? ` · ${d.cut_pcs} pcs cut already` : ""}</span> : undefined}>
       {b.error ? <ErrorState detail={b.error} onRetry={b.reload} />
         : !d ? <TableSkeleton rows={2} cols={6} />
         : d.plans.length === 0 && sum === 0 ? <EmptyState compact icon={Inbox} title="No backlog" hint="Every accepted plan was cut in full (by its actual cuts), so nothing is carried into the next plan." />

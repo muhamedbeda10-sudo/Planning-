@@ -11,6 +11,7 @@ class Piece:
     key: str      # part type key inside the block
     w: float
     h: float
+    pair: object = None   # #431: a nest_pairs.Pair = TWO pieces of the part (one turned 180 deg) in one w x h box
 
 
 @dataclass
@@ -50,7 +51,7 @@ class Bin:
                         best = (sc, fx, fy, pw, ph, rot)
         return best
 
-    def put(self, key, x, y, w, h, rot):
+    def put(self, key, x, y, w, h, rot, pair=None):
         """Take the piece's rectangle out of the free rectangles (MaxRects split) and drop every free rectangle that lies
         inside another one (of two equal ones the first stays). D181: only pairs with a NEW rectangle are compared. The free
         list has no such pair when it comes in (it starts as one rectangle and only this method changes it) and the
@@ -80,10 +81,16 @@ class Bin:
                     if b0 >= a0 and b1 >= a1 and b2 <= a2 and b3 <= a3 and (j > i or new[j] != a): dead[j] = True
             new = [a for a, d in zip(new, dead) if not d]
         self.free = new
-        self.placed.append(Placed(key, x + self.m, y + self.m, w - GAP, h - GAP, rot))
+        if pair is None:
+            self.placed.append(Placed(key, x + self.m, y + self.m, w - GAP, h - GAP, rot)); return
+        tag = [pair]                                                # #431: a pair = its two pieces, each with its true shape;
+        for g in pair.placed(x + self.m, y + self.m, rot):          # both carry the same tag (unplace puts them back as one)
+            gx0, gy0, gx1, gy1 = g.bounds
+            q = Placed(key, gx0, gy0, gx1 - gx0, gy1 - gy0, rot); q.geom = g; q.area = g.area; q.pair = tag
+            self.placed.append(q)
 
     def used(self):
-        return sum(p.w * p.h for p in self.placed)
+        return sum(getattr(p, 'area', None) or (p.geom.area if getattr(p, 'geom', None) is not None else p.w * p.h) for p in self.placed)
 
     def util(self):
         return self.used() / (self.W * self.H)
@@ -126,12 +133,12 @@ def first_fit(pieces, W, H, bins=None, mode='bssf'):
         for b in bins:
             f = b.find(w, h, mode)
             if f:
-                b.put(p.key, *f[1:]); break
+                b.put(p.key, *f[1:], pair=p.pair); break
         else:
             b = Bin(W, H); f = b.find(w, h, mode)
             if f is None:
                 raise ValueError(f'part {p.key} {p.w}x{p.h} does not fit the sheet {W}x{H}')
-            b.put(p.key, *f[1:]); bins.append(b)
+            b.put(p.key, *f[1:], pair=p.pair); bins.append(b)
     return bins
 
 
@@ -160,7 +167,7 @@ def pack_by_group(groups, W, H, tail_util=0.5):
         for b in pack(g, W, H):
             (tail if b.util() < tail_util else keep).append(b)
     if tail:
-        loose = [Piece(p.key, p.h if p.rot else p.w, p.w if p.rot else p.h) for b in tail for p in b.placed]
+        loose = unplace([p for b in tail for p in b.placed])
         best = None
         for key in SORTS.values():
             import copy
@@ -169,6 +176,29 @@ def pack_by_group(groups, W, H, tail_util=0.5):
                 best = bins
         keep = best
     return keep
+
+
+def unplace(placed):
+    """placed pieces -> the pieces to place again (own size, unturned); the two pieces of a pair (#431) -> one pair piece"""
+    out, seen = [], set()
+    for p in placed:
+        pr = getattr(p, 'pair', None)
+        if pr is None:
+            out.append(Piece(p.key, p.h if p.rot else p.w, p.w if p.rot else p.h))
+        elif id(pr) not in seen:
+            seen.add(id(pr)); out.append(Piece(p.key, pr[0].w, pr[0].h, pr[0]))
+    return out
+
+
+def box_of(w, h, pair):
+    """the box one placement takes: the pair's (two pieces) or the part's own (one piece) -> (w, h, pieces)"""
+    return (pair.w, pair.h, 2) if pair is not None else (w, h, 1)
+
+
+def pieces(key, w, h, n, pair=None):
+    """n pieces of a part: as pairs (#431) when it has one, an odd piece alone"""
+    if pair is None: return [Piece(key, w, h) for _ in range(n)]
+    return [Piece(key, pair.w, pair.h, pair) for _ in range(n // 2)] + [Piece(key, w, h) for _ in range(n % 2)]
 
 
 def check(bins, need):
@@ -190,10 +220,10 @@ def check(bins, need):
 
 def pack_kit(rows, units, W, H, kmax=12):
     """Repeat layout for one kit (parts of one model cut for the same number of units).
-    rows = [(key, w, h, qty_per_unit)]. Tries a pattern of k units (k = 1..kmax), repeats it, nests the remainder units
+    rows = [(key, w, h, qty_per_unit, pair or None)] (#431: pieces of a part with a pair are cut in pairs). Tries a pattern of k units (k = 1..kmax), repeats it, nests the remainder units
     apart; keeps the k with the fewest sheets (then the fewest different layouts)."""
     import copy
-    def pcs(n): return [Piece(k, w, h) for (k, w, h, q) in rows for _ in range(int(q) * n)]
+    def pcs(n): return [x for k, w, h, q, pr in rows for x in pieces(k, w, h, int(q) * n, pr)]
     best = None
     for k in range(1, min(units, kmax) + 1):
         pat = pack(pcs(k), W, H); reps, rem = divmod(units, k)
@@ -216,7 +246,7 @@ def nest_block(kits, W, H, tails=(0.5, 0.65, 0.8)):
         keep = [b for b in base if b.util() >= tu]; tail = [b for b in base if b.util() < tu]
         res = keep
         if tail:
-            loose = [Piece(p.key, p.h if p.rot else p.w, p.w if p.rot else p.h) for b in tail for p in b.placed]
+            loose = unplace([p for b in tail for p in b.placed])
             res = None
             for key in SORTS.values():
                 srt = sorted(loose, key=key)

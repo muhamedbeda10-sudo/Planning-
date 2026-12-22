@@ -22,7 +22,7 @@ def item7_pattern(path):
     return re.compile(m.group(1))
 
 
-def main():
+def test_plan_status():
     status_text = func(os.path.join(PLAN, 'build_xlsx3.py'), 'status_text'); pat = item7_pattern(os.path.join(PLAN, 'release_check2.py'))
     for st, n, want in [('COMPLETE', 0, 'Complete'), ('PARTIAL - 4 item(s) estimated/to confirm', 5, 'Partial - 5 parts estimated'),
                         ('PARTIAL - part list missing for some assemblies', 2, 'Partial - part list missing for some assemblies - 2 gaps'),
@@ -40,4 +40,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    test_plan_status()

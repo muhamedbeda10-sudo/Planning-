@@ -1,4 +1,10 @@
 .git
+.github
+.claude
+docs
+03_Products
+04_Codes
+85_Production_Tracking_Sheet
 .venv
 **/__pycache__
 97_App/web/node_modules
@@ -11,6 +17,7 @@
 97_App/data/demand_inbox
 97_App/data/tracker_inbox
 97_App/data/nest_cache
+97_App/data/nest_lab
 97_App/data/app_runs.csv
 97_App/engine/nestbolt/nestbolt
 97_App/engine/nestbolt/nestbolt-mcp

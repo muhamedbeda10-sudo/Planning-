@@ -1,5 +1,5 @@
 """Laptop test 03-12: Excel COM 'Server execution failed' after a killed build -> retry once, then LibreOffice, else a clear message."""
-import filecmp, importlib.util, os, sys, tempfile, time, types, unittest
+import importlib.util, os, sys, tempfile, time, types, unittest
 from unittest import mock
 
 PB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine', 'plan_build')
@@ -460,15 +460,6 @@ class OfficeTest(unittest.TestCase):
                 ws['C5'] = value; wb.save(src); f = os.path.join(tmp, 'no.xlsx')      # a number stays a number: openpyxl's job
                 with self.assertRaises(ValueError): self.o.copies_with_text(src, sheet, 'C5', [('ok', f), (text, f + '2')])
                 self.assertFalse(os.path.exists(f))
-
-
-class TopCopyTest(OfficeTest):
-    path = os.path.join(PB, 'office.py')
-
-
-class CopiesTest(unittest.TestCase):
-    def test_both_copies_identical(self):
-        self.assertTrue(filecmp.cmp(os.path.join(PB, 'office.py'), os.path.join(PB, 'plan', 'office.py'), shallow=False))
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@ environment of the server; without them everything else works."""
 import atexit, csv, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from .common import DATA_DIR
-from . import runner
+from . import free_nest, runner
 
 ROOT = os.path.join(DATA_DIR, 'nest_lab')
 MAX_TRIALS = 6                  # started by one click
@@ -174,11 +174,18 @@ def _gone(x, d):
     return out
 
 
+def _nesting_now():
+    """what the planner nests for real now, as words for the screen; '' = nothing. A trial waits for it: the server has 2 cores"""
+    if runner.status()['running']: return 'A plan is being built now: start the trial when it is finished'
+    if free_nest.running(): return 'A free nesting is running now: start the trial when it is finished'
+    return ''
+
+
 def _start(lab_, id):
     """in the queue, once; nothing happens where it is done or runs already"""
     with _L:
         if lab_.results(id)['status'] in ('done', 'running', 'queued'): return
-        if runner.status()['running']: raise lab_error('A plan is being built now: start the trial when it is finished')
+        if w := _nesting_now(): raise lab_error(w)
         _STOPPED.discard(id); _SAID.pop(id, None)
         _write(_own(id), lab_.own)                          # a decision made while it waits does not reach it
         _JOBS[id] = _QUEUE.submit(_lay, _LAB['cfg'], id)
@@ -194,7 +201,7 @@ def lab_error(text):
 
 def _lay(cfg, id):
     try:
-        while runner.status()['running'] and id not in _STOPPED and not _CLOSED.wait(2): pass        # a plan is built first
+        while _nesting_now() and id not in _STOPPED and not _CLOSED.wait(2): pass        # real work of the planner first
         _run(cfg, id)
     finally: _after(id)
 
@@ -305,7 +312,7 @@ def start(cfg, configs):
     x = lab(cfg); cs = [_config(cfg, c) for c in configs]
     for c in cs:
         if wrong := x.check(c): raise ValueError('; '.join(wrong))
-    if runner.status()['running']: raise RuntimeError('A plan is being built now: start the trial when it is finished')
+    if w := _nesting_now(): raise RuntimeError(w)
     ids = [x.configure(c)['id'] for c in cs]
     for i in ids: _start(x, i)
     return dict(ids=ids)
@@ -322,7 +329,7 @@ def again(cfg, id):
         new = x.configure(c)['id']
         if new == id and e['status'] == 'done':
             if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id])
-            if runner.status()['running']: raise RuntimeError('A plan is being built now: start the trial when it is finished')
+            if w := _nesting_now(): raise RuntimeError(w)
             _BEFORE[id] = x.forget(id); shutil.rmtree(os.path.join(ROOT, 'pictures', id), ignore_errors=True); x.configure(c)      # drawings of the old layout are not those of the new one
         _start(x, new)
     return dict(ids=[new])

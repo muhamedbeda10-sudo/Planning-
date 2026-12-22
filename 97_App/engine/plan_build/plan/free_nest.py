@@ -1,0 +1,182 @@
+# Free nesting (#378, ADR 0039): a free list of Bodor parts and quantities nested and drawn, with its DXF files, without a
+# weekly plan. Nothing here is a second planner: a part's rows are the plan's own (plan.py on ONE unit of its model: material,
+# thickness and sheet size per ERP, drawing size, D073 names), and the nest is the plan's own (nesting.nest_groups with the
+# build's nest settings, the drawings of nesting.draw, the DXF of nest_dxf.write_all). What a plan adds is left out: no
+# pull-ahead, no D039 raise to the plan figure, no backlog, no machines' load; every block goes on one 'Bodor' (the operator
+# picks the laser), so the same material + thickness + sheet size of every model is nested together.
+#   python free_nest.py parts <work folder> <model> [model ...]  -> <work>/parts.json: each model's Bodor parts per unit
+#   python free_nest.py nest <job folder>                         -> nests <job>/job.json ({method, lines}) into <job>/out/
+# A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
+# whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
+# #398 (ADR 0039 amendment): job.json's fill = {lines, note, week, horizon}: filler lines of the rest of the plan (a line + its
+# so, mo and due date) put into the free space of the job's own sheets by nesting.fill_free (its due date in `due`), nearest due date first; never a
+# new sheet. The result marks each filler part with its MO and due date, so the cutting papers record it on that MO.
+import json, os, runpy, shutil, sys, time
+import parts_source
+from contextlib import redirect_stdout
+
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE)
+DAY = 'Free'                                     # the one 'day' of a free nesting (its blocks, drawings and file names)
+ASSYS = parts_source.PLAN_GROUPS                 # plan.py's plan groups
+KEY = ('model', 'assy', 'part', 'thk', 'mat', 'size')
+MACHINE = 'Bodor'
+
+
+def unit_rows(models, work):
+    """the plan's own Bodor rows of ONE unit of each model, every plan group (plan.py run in `work`) -> DataFrame"""
+    import pandas as pd
+    os.makedirs(work, exist_ok=True)
+    for f in ('A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), os.path.dirname(os.path.abspath(work)))
+    with open(os.path.join(work, 'sched.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({DAY: [dict(model=m, assy=a, units=1, so='FREE', mo='FREE') for m in models for a in ASSYS]}, f)
+    cwd = os.getcwd(); os.chdir(work)
+    try:
+        with open(os.devnull, 'w') as quiet, redirect_stdout(quiet):
+            runpy.run_path(os.path.join(HERE, 'plan.py'), run_name='plan')
+        L = pd.read_pickle('L.pkl')
+    finally:
+        os.chdir(cwd)
+    return L[L.qty > 0].reset_index(drop=True) if len(L) else L
+
+
+def parts(models, work):
+    """{model: [part]} of the models: the key fields, pieces per unit and drawing size (mm), in the plan's order"""
+    L = unit_rows(models, work)
+    out = {m: [] for m in models}
+    for r in L.itertuples():
+        out[r.model].append(dict(model=r.model, assy=r.assy, part=r.part, thk=float(r.thk), mat=r.mat, size=r.size, per_unit=int(r.qty),
+                                 L=_mm(r.L), W=_mm(r.W)))
+    return out
+
+
+def _mm(v):
+    return None if v != v else round(float(v), 1)
+
+
+def _key(r):
+    return tuple(round(float(r[k]), 3) if k == 'thk' else str(r[k]) for k in KEY)
+
+
+def rows_of(lines, U):
+    """the nesting rows of the lines (each from its part's unit row, the pieces and sheets scaled) and the lines that are not
+    a Bodor part of their model in today's library"""
+    import pandas as pd
+    rows, missing, unit = [], [], {}
+    for r in U.to_dict('records'): unit.setdefault(_key(r), r)
+    for ln in lines:
+        r = unit.get(_key(ln))
+        if r is None:
+            missing.append(dict(ln, reason='not a Bodor part of this model in the library today')); continue
+        q = int(ln['qty']); per = float(r['sheets']) / max(int(r['qty']), 1)
+        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q,
+                         units=int(ln.get('units') or 0), sheets=max(0.01, round(per * q, 2)), pull_from='', due=ln.get('due') or ''))
+    W = pd.DataFrame(rows)
+    if len(W): W['rid'] = range(len(W))
+    return W, missing
+
+
+def _filler(fill, work):
+    """the filler lines' rows (rows_of; a line the library no longer has is simply not offered). Best effort: when their
+    models cannot be read the job is nested without filler and fill['note'] says why."""
+    import pandas as pd
+    if not fill.get('lines'): return pd.DataFrame()
+    try:
+        return rows_of(fill['lines'], unit_rows(sorted({str(x['model']) for x in fill['lines']}), work))[0]
+    except Exception as e:
+        fill['week'] = None; fill['note'] = f'No filling: the parts of the plan could not be read ({type(e).__name__}: {str(e)[:200]})'
+        return pd.DataFrame()
+
+
+def nesting_order(mat):
+    import nesting
+    return nesting.ORDER_M.get(mat, 9)                             # the build's material order (build_xlsx3, nest_preview)
+
+
+def _png(bk, k):
+    return f'nest_img/N{bk["i"]:02d}_L{k:02d}.png'
+
+
+def nest(job):
+    """job/job.json -> job/out/: nest_blocks.csv, nest_placements.csv, nest_img/*.png, nest_dxf/ and result.json"""
+    t0 = time.time()
+    J = json.load(open(os.path.join(job, 'job.json'), encoding='utf-8'))
+    os.environ.setdefault('NEST_CACHE', os.path.join(job, 'work', 'nest_cache'))   # the app passes its shared cache (D082)
+    import pandas as pd
+    import nesting, nest_dxf
+    nesting.PROGRESS = True
+    nesting.progress('reading the parts')
+    lines = J['lines']; fill = dict(J.get('fill') or {})
+    U = unit_rows(sorted({str(x['model']) for x in lines}), os.path.join(job, 'work'))
+    W, missing = rows_of(lines, U)
+    F = _filler(fill, os.path.join(job, 'work_fill')) if len(W) else pd.DataFrame()
+    out = os.path.join(job, 'out'); img = os.path.join(out, 'nest_img'); os.makedirs(img, exist_ok=True)
+    blocks = []
+    if len(W):
+        groups = list(W.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True))
+        nesting.progress(f'{len(groups)} blocks')
+        blocks = nesting.nest_groups(nesting.library(), DAY, groups)
+        if len(F):
+            nesting.progress('filling the free space')
+            F['rid'] = range(len(W), len(W) + len(F))
+            got = nesting.fill_free(nesting.library(), blocks, F)
+            F = F[F.rid.isin(got.rid)].assign(qty=F.rid.map(dict(zip(got.rid, got.qty))), size=F.rid.map(dict(zip(got.rid, got['size'])))) if len(got) else F.iloc[0:0]
+        nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
+        Lf = pd.concat([W, F], ignore_index=True) if len(F) else W
+        blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'due', 'model', 'assy', 'part']).reset_index(drop=True))
+        nesting.progress('drawings and DXF files')
+        nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
+        nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
+        nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
+    O = nesting.library().O if blocks else {}
+    for bk in blocks:
+        for k, (b, n) in enumerate(bk['lay'], 1):
+            nesting.draw(bk, k, b, n, os.path.join(out, _png(bk, k)), O, DAY)
+    dxf = {}
+    try:
+        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks else []:
+            dxf[(r['block'], int(r['layout']))] = r
+    except Exception as e:                                         # the drawings and figures stand without the DXF files
+        nest_dxf.write_error(os.path.join(out, 'nest_dxf'), nest_dxf.failed(e))
+    res = dict(method=J['method'], seconds=round(time.time() - t0, 1), missing=missing, blocks=[result_block(bk, dxf) for bk in blocks],
+               dxf_error=_read(os.path.join(out, 'nest_dxf', 'ERROR.txt')),
+               fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
+    res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
+                         placed=sum(b['placed'] for b in res['blocks']), layouts=sum(len(b['layouts']) for b in res['blocks']),
+                         filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['mo']))
+    tmp = os.path.join(out, 'result.json.tmp')
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
+    os.replace(tmp, os.path.join(out, 'result.json'))
+    return res
+
+
+def _read(p):
+    return open(p, encoding='utf-8').read().strip() if os.path.exists(p) else ''
+
+
+def result_block(bk, dxf):
+    """one block as the Free nesting screen shows it: figures, its parts and each layout as a plan's Nesting tab has it
+    (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
+    import collections
+    got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
+    R = bk['rows']
+    lay = []
+    for k, (b, n) in enumerate(bk['lay'], 1):
+        x = dxf.get((bk['tab'], k)) or {}
+        lay.append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k), dxf=f"nest_dxf/{x['file']}" if x.get('file') else None,
+                        dxf_check=int(x.get('check_pieces') or 0), dxf_check_text=x.get('check', '')))
+    return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
+                util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
+                layouts=lay,
+                parts=[dict(no=int(r.no), model=r.model, assy=r.assy, part=r.part, L=_mm(r.L), W=_mm(r.W), qty=int(r.qty), placed=got[int(r.no)],
+                            shape=r.src, mo='' if r.mo == 'FREE' else r.mo, due=r.due if isinstance(getattr(r, 'due', None), str) else '') for r in R.itertuples()])
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'parts' and len(sys.argv) > 3:
+        res = parts(sys.argv[3:], sys.argv[2])
+        with open(os.path.join(sys.argv[2], 'parts.json'), 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f)
+    elif cmd == 'nest' and len(sys.argv) == 3:
+        nest(os.path.abspath(sys.argv[2]))
+    else:
+        sys.exit('usage: free_nest.py parts <work folder> <model>... | nest <job folder>')

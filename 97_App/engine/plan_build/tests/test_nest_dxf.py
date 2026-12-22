@@ -111,13 +111,35 @@ class Check(unittest.TestCase):
         pcs = X.layout(bk, bk['lay'][0][0], O)
         self.assertEqual([x['reason'] for _, x in pcs], ['drawing outline overlaps another piece'] * 2)
 
-    def test_kerf_thin_sliver_is_not_an_overlap(self):
-        # a drawing 0.1 mm over its plan size beside a gap-0 neighbour: centred in its rectangle, a 0.05 mm sliver, not an overlap
+    def test_thin_sliver_is_an_overlap(self):
+        # #430 (W50 17-12 N05: a base channel drawing 1132.16 x 348.32 nested at its plan size 1132 x 348): a drawing 0.1 mm over
+        # the rectangle the nest gave it, beside a gap-0 neighbour, overlaps it by a 0.05 mm sliver. Only that piece goes to
+        # CHECK, drawn as nested, and the file holds no overlap at all.
         O2 = dict(O, **{'geo:GBIG': dict(PLATE, bbox=[320.0, 120.1], outer=[[0, 0], [320, 0], [320, 120.1], [0, 120.1], [0, 0]], circles=[])})
         bk = block([P(1, 3, 3, 320, 120), P(2, 3, 123, 320, 120)], [dict(no=1, outline='geo:GBIG'), dict(no=2)])
         pcs = X.layout(bk, bk['lay'][0][0], O2)
-        self.assertTrue(all(x['exact'] for _, x in pcs), [x['reason'] for _, x in pcs])
-        self.assertAlmostEqual(pcs[0][1]['poly'].bounds[1], 2.95, places=6)
+        self.assertEqual([x['reason'] for _, x in pcs], ['drawing outline overlaps another piece', ''])
+        self.assertEqual(X.overlaps([x for _, x in pcs]), [])
+
+    def test_operator_program_sheet_keeps_its_hairline(self):
+        # D175: on an operator program sheet (NR40) pieces may enter each other by the hairline; elsewhere never
+        bk = block([P(1, 3, 3, 320, 120), P(2, 322.96, 3, 320, 120)], [dict(no=1), dict(no=2)])
+        b = bk['lay'][0][0]
+        self.assertEqual([x['exact'] for _, x in X.layout(bk, b, O)], [False, False])
+        b.hairline = 0.05
+        self.assertEqual([x['exact'] for _, x in X.layout(bk, b, O)], [True, True])
+
+    def test_a_nest_that_overlaps_writes_no_file(self):
+        # two CHECK pieces (no outline: drawn as nested) on top of each other: the nest itself is wrong -> that layout gets no
+        # file and its index row says why; the other layouts are written as usual
+        bad = block([P(1, 3, 3, 320, 120), P(2, 103, 3, 320, 120)], [dict(no=1, outline=None), dict(no=2, outline=None)])
+        good = block([P(1, 3, 3, 320, 120)], [{}])
+        with tempfile.TemporaryDirectory() as d:
+            rs = X.write_all([bad, good], d, O)
+            self.assertEqual(rs[0]['file'], ''); self.assertIn('NOT WRITTEN: overlaps #2', rs[0]['check'])
+            self.assertTrue(os.path.exists(os.path.join(d, rs[1]['file'])))
+            self.assertEqual(sorted(f for f in os.listdir(d) if f.endswith('.dxf')), [rs[1]['file']])
+            with zipfile.ZipFile(os.path.join(d, 'ALL_DXF.zip')) as z: self.assertEqual(sorted(z.namelist()), sorted([rs[1]['file'], 'index.csv']))
 
     def test_exact_piece_over_a_check_piece_goes_to_check(self):
         # piece 2 has no outline (CHECK, drawn as its rectangle); piece 1's drawing runs 100 mm into it
@@ -163,6 +185,57 @@ class Files(unittest.TestCase):
                 X.write_all([block([P(1, 3, 3, 320, 120)], [{}])], d, O)
                 out.append({f: open(os.path.join(d, f), 'rb').read() for f in sorted(os.listdir(d))})
         self.assertEqual(out[0], out[1])
+
+
+class FromOutputs(unittest.TestCase):
+    """#376: the DXF of a nesting already made (before the export, or after a failed one), from the build's own files."""
+    def outputs(self, d, bk):
+        import nesting as N
+        keep = N.TRUE_SHAPES; N.TRUE_SHAPES = True              # the true-shape engines write geom_wkt (the server's)
+        try: PL = N.placements([bk])
+        finally: N.TRUE_SHAPES = keep
+        PL.to_csv(os.path.join(d, 'nest_placements.csv'), index=False, lineterminator='\n')
+        pd.DataFrame([dict(day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'], sheet=bk['size'],
+                           remnant_layouts=';'.join(str(k) for k in bk.get('low_use', {})))]).to_csv(
+            os.path.join(d, 'nest_blocks.csv'), index=False, lineterminator='\n')
+        with open(os.path.join(d, 'geo.csv'), 'w') as f:
+            f.write('model_id,geom_id,geometry_confidence\nM,GPLATE,High (cut size)\nM,GMED,Medium\n')
+
+    def test_same_files_as_the_build(self):
+        O2 = dict(O, **{'geo:GMED': dict(PLATE)})
+        rows = [dict(no=1, geo_conf='High'), dict(no=2, outline=None), dict(no=3, outline='geo:GMED', geo_conf='Medium'), dict(no=4, geo_conf='High')]
+        bk = block([P(1, 3, 3, 320, 120), P(2, 3, 130, 320, 120), P(3, 3, 260, 320, 120),
+                    P(4, 0, 0, 1, 1, geom=plate_at(90, 900, 600))], [dict(r, grp='TC', filler=False) for r in rows], n=2)
+        b2 = ne.Bin(1220, 2440, m=3.0); b2.placed = [P(1, 3, 3, 120, 320)]; bk['lay'].append((b2, 5))
+        bk['low_use'] = [2]                                                       # #432: layout 2 is cut from a remnant
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            want = X.write_all([bk], os.path.join(a, 'nest_dxf'), O2, {bk['day']: X.day_label(bk['day'])})
+            self.outputs(b, bk)
+            got = X.write_from_outputs(b, O2, os.path.join(b, 'geo.csv'))
+            self.assertEqual(got, want)
+            self.assertEqual([r['check_pieces'] for r in got], [2, 0])                       # no outline + Medium: CHECK
+            self.assertEqual([r['remnant'] for r in got], ['', 'cut from a remnant'])        # the build's flag, read back
+            for f in os.listdir(os.path.join(a, 'nest_dxf')):
+                self.assertEqual(open(os.path.join(b, 'nest_dxf', f), 'rb').read(), open(os.path.join(a, 'nest_dxf', f), 'rb').read(), f)
+            self.assertEqual(got[0]['file'], 'Thu_10-Dec-2026_Bodor_1_MS_3mm_1220x2440_N02_L01_x2_CHECK.dxf')     # the build's day label
+
+    def test_a_failure_leaves_the_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            pd.DataFrame(columns=['day', 'block', 'machine', 'material', 'thk_mm', 'sheet']).to_csv(os.path.join(d, 'nest_blocks.csv'), index=False)
+            pd.DataFrame(columns=['block', 'plan_row', 'layout']).to_csv(os.path.join(d, 'nest_placements.csv'), index=False)
+            with self.assertRaises(ValueError): X.write_from_outputs(d, O, os.path.join(d, 'none.csv'))
+            self.assertEqual(os.listdir(os.path.join(d, 'nest_dxf')), ['ERROR.txt'])
+
+    def test_day_label_is_the_builds(self):
+        self.assertEqual(X.day_label('03-Dec Thu'), 'Thu 03-Dec-2026')
+        self.assertEqual(X.day_label('Tue 01-Dec'), 'Tue 01-Dec-2026')         # build_xlsx3.py's own DL (W48 build)
+        self.assertEqual(X.day_label('D1'), 'D1')
+
+    def test_an_older_nesting_is_refused_plainly(self):
+        with tempfile.TemporaryDirectory() as d:
+            pd.DataFrame([dict(day='10-Dec Thu', block='b', machine='B1', material='MS', thk_mm=3, sheet='1220x2440')]).to_csv(os.path.join(d, 'nest_blocks.csv'), index=False)
+            pd.DataFrame([dict(block='b', layout=1, repeat=1, plan_row=1)]).to_csv(os.path.join(d, 'nest_placements.csv'), index=False)
+            with self.assertRaisesRegex(ValueError, 'too old for a DXF'): X.write_from_outputs(d, O, os.path.join(d, 'none.csv'))
 
 
 if __name__ == '__main__':

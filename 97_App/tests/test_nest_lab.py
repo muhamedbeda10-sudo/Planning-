@@ -184,6 +184,14 @@ class Trials(Case):
         self.building = True
         self.refused('plan is being built', 'start', dict(configs=[dict(model=A, units=4, strategy='operator', stocks=['4mm MS'])]), status=409)
 
+    def test_not_while_a_free_nesting_runs(self):
+        go = self.slowly(); a, b = self.start(), self.start(units=5); self.until(lambda: nest_lab._PROC['id'] == a)
+        with mock.patch.object(nest_lab.free_nest, 'running', lambda: True):
+            self.refused('free nesting is running', 'start', dict(configs=[dict(model=A, units=6, strategy='operator', stocks=['4mm MS'])]), status=409)
+            go(); self.until(lambda: self.ok('experiment?id=' + a)['status'] == 'done'); time.sleep(0.5)
+            self.assertIsNone(nest_lab._PROC['id']); self.assertEqual(self.ok('experiment?id=' + b)['status'], 'queued')
+        self.done(b)
+
     def test_queue_and_stop(self):
         real, slow = nest_lab.subprocess.Popen, [sys.executable, '-c', 'import time; time.sleep(60)']
         with mock.patch.object(nest_lab.subprocess, 'Popen', lambda cmd, **k: real(slow, **k)):
