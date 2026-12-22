@@ -27,7 +27,7 @@ test("a typed number is a whole one in its range or nothing", () => {
 });
 
 test("figures and distances", () => {
-  assert.equal(figure("utilisation", 0.7169), "71.7 %");
+  assert.equal(figure("utilisation", 0.7169), "71.7\u00a0%");
   assert.equal(figure("pierces", 2749), "2,749");
   assert.equal(figure("sheets", null), "–");
   assert.equal(distance("sheets", -6), "−6");

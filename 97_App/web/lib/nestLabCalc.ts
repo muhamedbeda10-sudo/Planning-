@@ -32,7 +32,7 @@ const SHOW: Record<Goal, number> = { complete: 0, sheets: 0, programs: 0, utilis
 /** a figure of a goal as people read it: utilisation is a share on the server */
 export function figure(goal: Goal, v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
-  return goal === "utilisation" ? `${(v * 100).toFixed(1)} %` : v.toLocaleString("en-US", { maximumFractionDigits: SHOW[goal] });
+  return goal === "utilisation" ? `${(v * 100).toFixed(1)}\u00a0%` : v.toLocaleString("en-US", { maximumFractionDigits: SHOW[goal] });
 }
 
 /** the distance from another trial: "+23", "−6", "+13.4 pts"; "same" for none */
