@@ -45,6 +45,7 @@ Findings (`findings`: code, position, size in mm, part):
 | `small`, `frame` | listed in that group, not made a part |
 | `open_line` | lines that enclose nothing |
 | `not_cut` | a spline that another line meets on its side cannot be cut there |
+| `bad_curve`, `curve_interpolated`, `snap_chained` | defects of G2 that are not settled here, passed on to the part concerned |
 
 ## Configurable parameters
 
@@ -52,13 +53,13 @@ Findings (`findings`: code, position, size in mm, part):
 |---|---|---|
 | Smallest part area | `min_part_area`, `--min-area` | 100 mm2 (proposed, to be approved); no outline of the source DWG is below it |
 | Linetypes that suggest a mark | `mark_linetypes`, `--mark-linetypes` | every linetype but CONTINUOUS (proposed) |
-| Frames | `frames`, `--frames` | `auto` = labelled tables only; `off`; `all` = also every outermost rectangle around other contours (for sheet outlines) |
+| Frames | `frames`, `--frames` | `auto` = labelled tables only; `off`; `all` = also every outermost rectangle around other contours: for files with a sheet outline only, loose plates would be taken as frames too |
 
 The snap tolerance is the one of G2 (0.01 mm, approved).
 
 ## Tests
 
-Synthetic: `tests/test_g3_parts.py`, 40 tests, in git. Every case also checks that no curve is lost, that the drawn length
+Synthetic: `tests/test_g3_parts.py`, 46 tests, in git. Every case also checks that no curve is lost, that the drawn length
 is accounted for, and that shuffling the entities and giving them other layer names changes nothing. Real:
 `tests/test_g3_factory.py`, private, skipped without `NESTLAB_FIXTURES`. Once, outside git: 12,441 random drawings of plates
 with known holes and planted defects (edges too long, split, doubled, overlapping, turned): every count and net area right.

@@ -117,6 +117,10 @@ class PartsAndHoles(Parts):
         self.assertEqual((len(r.parts), len(r.small), r.finding_counts()), (1, 1, {'small': 1}))
         self.assertEqual(len(self.go(*square(), Circle((300, 0), 2), min_part_area=1).parts), 2)
 
+    def test_smallest_area_must_be_a_number(self):
+        for bad in (math.nan, math.inf, -1.0):
+            with self.subTest(bad), self.assertRaises(ValueError): recognise(connect(drawing(*square())), min_part_area=bad)
+
     def test_hole_that_touches_the_outline_from_inside(self):
         r = self.go(*square(), Circle((50, 5), 5))
         self.assertEqual(self.holes(r), [1])
@@ -178,8 +182,27 @@ class CompletedOutlines(Parts):
         r = self.one(*square(), Line((0, 30), (100, 30)), codes=['divided', 'open_line'])
         self.assertEqual([m.kind for m in r.marks], ['line'])
 
+    def test_lines_across_that_meet_are_listed_once(self):
+        r = self.one(*square(), Line((0, 50), (100, 50)), Line((40, 0), (40, 50)), codes=['divided', 'open_line'])
+        self.assertEqual([(m.kind, length(m.edge.segment)) for m in r.marks], [('line', 100), ('line', 50)])
+
     def test_line_that_ends_inside(self):
         self.one(*square(), Line((0, 30), (50, 30)), codes=['open_line'])
+
+    def test_speck_at_a_corner(self):
+        plate = path((0, 0), (100, 0), (100, 100.01), (100.01, 100), (0, 100))
+        self.assertEqual(self.holes(self.go(*plate, Circle((50, 50), 5))), [1])
+        self.assertIn('crossing', self.go(*plate, Circle((100, 100), 10)).finding_counts())
+
+    def test_long_open_chain(self):
+        r = recognise(connect(drawing(*(Line((i, i % 7), (i + 1, (i + 1) % 7)) for i in range(5000)))))
+        self.assertEqual((len(r.parts), len(r.marks)), (0, 5000))
+
+    def test_curve_that_could_not_be_read_makes_the_part_uncertain(self):
+        broken = Spline(3, ((40, 40), (60, 40), (60, 60), (40, 60)), (0, 0, 0, 0, 0, 0, 0, 0), (), (), False)
+        r = self.go(*square(), broken)
+        self.assertEqual(r.topology.issue_counts(), {'bad_curve': 1})
+        self.assertEqual(r.parts[0].findings, ('bad_curve',))
 
     def test_line_drawn_over_a_closed_outline(self):
         r = self.one(*square(), Line((20, 0), (60, 0)), codes=[])
@@ -220,6 +243,12 @@ class SharedEdges(Parts):
     def test_overlapping_outlines_cross(self):
         r = self.go(Circle((0, 0), 50), Circle((60, 0), 40))
         self.assertEqual((len(r.parts), r.finding_counts()), (2, {'crossing': 2}))
+        r = self.go(Circle((0, 0), 50), Circle((60, 0), 50))          # the same size: neither can be the outer one
+        self.assertEqual((len(r.parts), r.finding_counts()), (2, {'crossing': 2}))
+
+    def test_the_same_outline_drawn_in_two_ways_is_not_certain(self):
+        r = self.go(Circle((0, 0), 50), Arc((0, 0), 50, 30, 200), Arc((0, 0), 50, 200, 390))
+        self.assertFalse(any(p.certain for p in r.parts))
 
 
 class Frames(Parts):
@@ -281,7 +310,7 @@ class Marks(Parts):
 
     def test_linetypes_are_a_setting(self):
         self.assertTrue(self.go(*square(), Circle((50, 50), 5), dashed=(4,), mark_linetypes=frozenset({'CENTER'})).certain)
-        self.assertFalse(self.go(*square(), Circle((50, 50), 5), dashed=(4,), mark_linetypes=frozenset({'DASHED'})).certain)
+        self.assertFalse(self.go(*square(), Circle((50, 50), 5), dashed=(4,), mark_linetypes=frozenset({'Dashed'})).certain)
 
     def test_dashed_line_across_does_not_divide(self):
         r = self.go(*square(), Line((-10, 50), (110, 50)), dashed=(4,))

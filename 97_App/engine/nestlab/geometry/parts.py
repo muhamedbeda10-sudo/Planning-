@@ -16,8 +16,9 @@ import shapely
 from .curves import at, ends, length, polyline
 from .faces import enclosed, polygon
 from .model import Circle, Point, Text
-from .topology import Edge, Loop, Topology, sort_key
+from .topology import CODES, Edge, Loop, Topology, sort_key
 
+PASSED_ON = ('bad_curve', 'curve_interpolated', 'snap_chained')              # G2 defects that G3 does not settle
 MIN_PART_AREA = 100.0                    # mm2: a smaller outline standing alone is listed, not made a part
 FRAMES = ('auto', 'off', 'all')
 
@@ -34,7 +35,7 @@ FINDINGS = {'completed': 'the outline was put together from lines that branch or
             'small': 'an outline standing alone below the smallest part area: not made a part',
             'open_line': 'lines that enclose nothing',
             'not_cut': 'a spline that another line meets on its side: it cannot be cut there',
-            'frame': 'taken as a frame, not as a part'}
+            'frame': 'taken as a frame, not as a part'} | {code: CODES[code] for code in PASSED_ON}
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,9 +101,11 @@ class _Contour:
 
 def recognise(topology: Topology, min_part_area: float = MIN_PART_AREA, mark_linetypes: frozenset[str] | None = None,
               frames: str = 'auto') -> Recognition:
-    """mark_linetypes: linetypes (upper case) that suggest a mark; None = every one but CONTINUOUS.
+    """mark_linetypes: linetypes that suggest a mark; None = every one but CONTINUOUS.
     frames: 'auto' = only a table of rectangles with a text in it; 'off' = never; 'all' = also every outermost rectangle
-    around other contours (a sheet outline, a drawing border)."""
+    around other contours (a sheet outline, a drawing border): not for loose plates, they would be taken as frames too."""
+    if mark_linetypes is not None: mark_linetypes = frozenset(name.upper() for name in mark_linetypes)
+    if not 0 <= min_part_area < math.inf: raise ValueError(f'min_part_area must be a number of 0 or more, not {min_part_area!r}')
     if frames not in FRAMES: raise ValueError(f'frames must be one of {FRAMES}, not {frames!r}')
     return _Recognise(topology, min_part_area, mark_linetypes, frames).run()
 
@@ -188,11 +191,10 @@ class _Recognise:
         # what is left of the lines
         used = {e.entity for c in new for e in c.loop.edges}
         known = {e.entity for n in touched for e in closed[n].loop.edges}
-        across = {sort_key(e.segment): e for i, h in enumerate(host) if h is not None for e in f.loops[i].edges}
-        kept = {sort_key(e.segment) for c in new for e in c.loop.edges}
-        self.marks += [Mark('tail' if e.entity in used else 'line', e) for e in f.unused if e.entity not in known]
-        self.marks += [Mark('repeated', e) for e in f.repeated if e.entity not in known]
-        self.marks += [Mark('line', e) for k, e in across.items() if e.entity not in known and k not in kept]
+        across = frozenset().union(*(f.borders[i] for i, h in enumerate(host) if h is not None)).difference(*(f.borders[i] for i in fresh))
+        left = [('line', e) for e in f.stretches(across)] + [('repeated', e) for e in f.stretches(f.repeated)]
+        left += [('tail' if e.entity in used else 'line', e) for e in f.stretches(f.unused)]
+        self.marks += [Mark(kind, e) for kind, e in left if e.entity not in known]
 
     # ------------------------------------------------------------------ what lies inside what
     def nest(self):
@@ -202,7 +204,7 @@ class _Recognise:
         area = [c.loop.area for c in self.contours]
         self.parent: list[int | None] = []
         for n, s in enumerate(shapes):
-            around = [int(m) for m in self.tree.query(s) if area[m] > area[n] and self.inside(n, int(m))]
+            around = [int(m) for m in self.tree.query(s) if (area[m], m) > (area[n], n) and self.inside(n, int(m))]
             self.parent.append(min(around, key=lambda m: area[m], default=None))
 
     def inside(self, n: int, m: int) -> bool:
@@ -295,6 +297,11 @@ class _Recognise:
             elif m.kind != 'repeated' and m.kind != 'tail':
                 if m.kind == 'pitch_circle': middle = m.edge.segment.center
                 out.append(Finding('open_line' if m.kind == 'line' else m.kind, middle, size, part_of.get(self.around(middle))))
+        of = {e.entity: part_of[n] for n in part_of for e in self.contours[n].loop.edges}
+        for i in self.t.issues:
+            if i.code in PASSED_ON:
+                parts = {of[k] for k in i.entities if k in of} or {part_of.get(self.around(i.point))}
+                out += [Finding(i.code, i.point, i.size, p) for p in parts]
         out += [Finding('not_cut', ends(e)[0]) for i in self.uncut for e in [self.entities[i]]]
         return out
 

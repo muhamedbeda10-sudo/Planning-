@@ -57,7 +57,7 @@ def main(argv=None) -> int:
     what = ap.add_mutually_exclusive_group()
     what.add_argument('--contours', action='store_true', help='connect the entities into contours and report what does not close')
     what.add_argument('--parts', action='store_true', help='find parts, holes, islands and marks, and report every guess')
-    ap.add_argument('--frames', choices=FRAMES, default='auto', help='with --parts: auto = labelled tables, all = also a rectangle around everything')
+    ap.add_argument('--frames', choices=FRAMES, default='auto', help='with --parts: auto = labelled tables, all = also every outer rectangle, for files with a sheet outline')
     ap.add_argument('--min-area', type=float, default=MIN_PART_AREA, help='with --parts: a smaller outline standing alone (mm2) is not a part')
     ap.add_argument('--mark-linetypes', help='with --parts: linetypes that suggest a mark, separated by commas (default: all but CONTINUOUS)')
     ap.add_argument('--snap', type=float, default=SNAP_TOL, help='with --contours or --parts: ends this close (mm) are the same point')
@@ -66,7 +66,7 @@ def main(argv=None) -> int:
     try:
         d = read_drawing(a.file, a.unit, a.dwg2dxf)
         t = connect(d, a.snap) if a.contours or a.parts else None
-        marks = frozenset(n.strip().upper() for n in a.mark_linetypes.split(',') if n.strip()) if a.mark_linetypes is not None else None
+        marks = frozenset(n.strip() for n in a.mark_linetypes.split(',') if n.strip()) if a.mark_linetypes is not None else None
         r = recognise(t, a.min_area, marks, a.frames) if a.parts else None
     except (DrawingError, dwg.ConverterMissing, dwg.ConversionFailed, OSError, ValueError) as err:
         print(f'ERROR: {err}', file=sys.stderr)

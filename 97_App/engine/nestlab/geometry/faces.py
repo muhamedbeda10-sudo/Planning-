@@ -6,7 +6,8 @@ every smallest enclosed area becomes a Loop. shapely finds the areas on a chord 
 exact curves."""
 from __future__ import annotations
 import math
-from collections import Counter, defaultdict
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 import shapely
@@ -14,15 +15,6 @@ import shapely
 from .curves import at, crossings, ends, length, pieces, place, polyline, same_curve, stretch
 from .model import Point, Spline
 from .topology import Edge, Loop, boxes, clusters, pairs, signed_area, sort_key
-
-
-@dataclass(frozen=True, slots=True)
-class Faces:
-    loops: tuple[Loop, ...]
-    neighbours: tuple[frozenset[int], ...]   # for each loop: the loops it shares an edge with
-    unused: tuple[Edge, ...]                 # stretches that enclose nothing: tails, open lines
-    repeated: tuple[Edge, ...]               # stretches that lie on another one
-    uncut: tuple[int, ...]                   # entities (splines) another curve meets on its side: they could not be cut
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +26,27 @@ class _Cut:
     nodes: tuple[int, int]
 
 
+@dataclass(frozen=True, slots=True)
+class Faces:
+    """Stretches are given by number; `stretches` turns them into edges."""
+    loops: tuple[Loop, ...]
+    borders: tuple[frozenset[int], ...]      # for each loop: the stretches around it
+    neighbours: tuple[frozenset[int], ...]   # for each loop: the loops it shares a stretch with
+    unused: frozenset[int]                   # stretches that enclose nothing: tails, open lines
+    repeated: frozenset[int]                 # stretches that lie on another one
+    uncut: tuple[int, ...]                   # entities (splines) another curve meets on its side: they could not be cut
+    cuts: tuple[_Cut, ...]
+    edges: tuple[Edge, ...]
+
+    def stretches(self, numbers: Iterable[int]) -> list[Edge]:
+        """As edges, neighbours on the same curve joined."""
+        out: list[list] = []
+        for c in sorted((self.cuts[k] for k in numbers), key=lambda c: (c.ref, c.u0)):
+            if out and out[-1][0] == c.ref and out[-1][2] == c.u0: out[-1][2] = c.u1
+            else: out.append([c.ref, c.u0, c.u1])
+        return [Edge(stretch(self.edges[r].segment, u0, u1), False, self.edges[r].entity) for r, u0, u1 in out]
+
+
 def loop_from(edges: list[Edge]) -> Loop:
     """A simple closed contour from its edges in order: counter-clockwise, starting at its smallest edge."""
     area = signed_area(edges)
@@ -43,12 +56,15 @@ def loop_from(edges: list[Edge]) -> Loop:
 
 
 def polygon(loop: Loop, tol: float) -> shapely.Polygon:
-    """The contour as a polygon that stays within about a tenth of tol of it."""
+    """The contour as a polygon that stays within about a tenth of tol of it. G2 lets a contour cross itself within a few
+    tolerances of a corner; shapely does not, so such a speck is taken off."""
     pts: list[Point] = []
     for e in loop.edges:
         line = polyline(e.segment, tol)
         pts += line[:0:-1] if e.backwards else line[:-1]
-    return shapely.Polygon(pts)
+    shape = shapely.Polygon(pts)
+    if shape.is_valid: return shape
+    return max((g for g in shapely.get_parts(shapely.make_valid(shape)) if isinstance(g, shapely.Polygon)), key=lambda g: g.area, default=shape)
 
 
 def enclosed(edges: list[Edge], tol: float, closed: list[Edge] = ()) -> Faces:
@@ -75,9 +91,10 @@ def enclosed(edges: list[Edge], tol: float, closed: list[Edge] = ()) -> Faces:
     on = defaultdict(set)
     for n, path in enumerate(found):
         for k, _ in path: on[k].add(n)
-    neighbours = [frozenset(m for k, _ in path for m in on[k]) - {n} for n, path in enumerate(found)]
-    return Faces(tuple(loop_from(_joined(path, cuts, edges)) for path in found), tuple(neighbours),
-                 tuple(_stretches([k for k in keep if k not in on] + tails, cuts, edges)), tuple(_stretches(repeated, cuts, edges)), uncut)
+    borders = tuple(frozenset(k for k, _ in path) for path in found)
+    neighbours = tuple(frozenset(m for k in border for m in on[k]) - {n} for n, border in enumerate(borders))
+    return Faces(tuple(loop_from(_joined(path, cuts, edges)) for path in found), borders, neighbours,
+                 frozenset(tails).union(k for k in keep if k not in on), frozenset(repeated), uncut, tuple(cuts), tuple(edges))
 
 
 def _cut(edges: list[Edge], tol: float):
@@ -122,12 +139,20 @@ def _without_copies(cuts, segment, tol):
 
 def _without_tails(cuts, keep):
     """Take out, again and again, stretches with an end where nothing else arrives."""
-    tails, keep = [], list(keep)
-    while True:
-        degree = Counter(n for k in keep for n in cuts[k].nodes)
-        loose = {k for k in keep if min(degree[n] for n in cuts[k].nodes) == 1}
-        if not loose: return keep, tails
-        tails += sorted(loose); keep = [k for k in keep if k not in loose]
+    at_node = defaultdict(set)
+    for k in keep:
+        for n in cuts[k].nodes: at_node[n].add(k)
+    closed = {k for k in keep if cuts[k].nodes[0] == cuts[k].nodes[1]}            # a ring of its own is no tail
+    todo, tails = [n for n, ks in at_node.items() if len(ks) == 1 and not ks & closed], set()
+    while todo:
+        n = todo.pop()
+        if len(at_node[n]) != 1 or at_node[n] & closed: continue
+        k = at_node[n].pop()
+        tails.add(k)
+        other = next(m for m in cuts[k].nodes if m != n)
+        at_node[other].discard(k)
+        todo.append(other)
+    return [k for k in keep if k not in tails], sorted(tails)
 
 
 def _joined(path, cuts, edges) -> list[Edge]:
@@ -143,12 +168,3 @@ def _joined(path, cuts, edges) -> list[Edge]:
         if last[1 if back else 2] == first[2 if back else 1]:
             first[2 if back else 1] = last[2 if back else 1]; out.pop()
     return [Edge(stretch(edges[r].segment, u0, u1), back, edges[r].entity) for r, u0, u1, back in out]
-
-
-def _stretches(ks, cuts, edges) -> list[Edge]:
-    """Loose stretches as edges, neighbours on the same curve joined."""
-    out: list[list] = []
-    for c in sorted((cuts[k] for k in ks), key=lambda c: (c.ref, c.u0)):
-        if out and out[-1][0] == c.ref and out[-1][2] == c.u0: out[-1][2] = c.u1
-        else: out.append([c.ref, c.u0, c.u1])
-    return [Edge(stretch(edges[r].segment, u0, u1), False, edges[r].entity) for r, u0, u1 in out]
