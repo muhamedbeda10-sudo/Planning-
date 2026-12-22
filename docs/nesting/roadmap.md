@@ -1,8 +1,8 @@
 # Nesting Lab | Engineering roadmap: one capability at a time
 
-Status: order approved by Beda (D206). G1 to G8 and R1 to R7 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
-`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`); every other capability is a
-specification.
+Status: order approved by Beda (D206). G1 to G8, R1 to R7 and P1 to P8 are implemented (`g1_geometry_extraction.md`, `g2_topology.md`, `g3_part_recognition.md`,
+`g4_validation_measures.md`, `g5_viewer.md`, `g6_identity.md`, `g7_grouping.md`, `g8_tessellation.md`, `r_rules.md`, `p_place.md`); stages 4 to 6
+are titles only.
 Source: Beda's roadmap clarification: geometry first, then rules, then placement; production data, production
 strategies and the AI Copilot are parked until stages 4 to 6.
 
@@ -24,7 +24,7 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 |---|---|---|
 | 1 | Geometry extraction and validation | done: G1 to G8 |
 | 2 | Fundamental nesting rules and constraints | done: R1 to R7 |
-| 3 | Placement algorithms and optimization | outlined below (P1-P8) |
+| 3 | Placement algorithms and optimization | done: P1 to P8 |
 | 4 | Production data and BOM integration | parked: titles only |
 | 5 | Production nesting strategies | parked: titles only |
 | 6 | AI orchestration | parked: titles only |
@@ -37,12 +37,10 @@ Tags: RUN = executed during the audit on a scratch copy of the repository, READ 
 | DWG reading: LibreDWG 0.13.3 `dwg2dxf` built locally; `ezdwg` as second reader | ready (RUN) |
 | Existing test suites | 87 + 9 + 131 pass (RUN) |
 | Synthetic capability probe of the existing engine (audit script, not in the repository) | results in section 4 (RUN) |
-| **Nestbolt 0.2.0 binary** | **not run in the development session**: the binary could not be fetched there. The production image builds it and CI prints its version; a real nest with the real engine is still U. A smoke test (26 synthetic pieces of 4 shapes) is written and waits for a machine that has the binary |
+| Nestbolt 0.2.0 binary | built from its public source at tag `v0.2.0` and run (RUN); see `p_place.md` |
 
-The smoke test passes when the binary reports the pinned version, places 26 synthetic pieces of 4 shapes (rectangle,
-L, triangle, frame with a window), the engine's own check and an independent check find no overlap or edge violation,
-and two runs with the same seed give the same layout. Real engine behaviour stays U until it runs. Stage 1 and stage 2
-do not need it.
+The engine lays the synthetic and the private jobs without a violation, and two runs with the same seed give the same sheets
+(`tests/test_p_place.py`, `tests/test_p_factory.py`).
 
 ## 3. Classification
 
@@ -289,7 +287,7 @@ G1 reader + geometry model
 - **Visual verification**: profile shown beside every validated layout.
 - **Regression tests**: profile round trip.
 
-## 8. Stage 3: placement and optimization (outline; detailed when stage 2 is accepted)
+## 8. Stage 3: placement and optimization (DONE: `p_place.md`)
 
 | ID | Capability | Depends on | Note |
 |---|---|---|---|
@@ -327,5 +325,13 @@ G1 reader + geometry model
 | R5 Part in hole | done, checked by Claude | `r_rules.md` |
 | R6 Common line | done, checked by Claude | `r_rules.md` |
 | R7 Rule profile | done, checked by Claude | `r_rules.md` |
+| P1 Engine interface and run record | done, checked by Claude | `p_place.md` |
+| P2 Rectangles | done, checked by Claude | `p_place.md` |
+| P3 True shapes (Nestbolt) | done, checked by Claude | `p_place.md` |
+| P4 Holes first | done, checked by Claude | `p_place.md` |
+| P5 Pushed together | done, checked by Claude | `p_place.md` |
+| P6 Metrics | done, checked by Claude | `p_place.md` |
+| P7 Objectives and ranking | done, checked by Claude | `p_place.md` |
+| P8 Exact export | done, checked by Claude | `p_place.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

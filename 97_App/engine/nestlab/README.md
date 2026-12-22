@@ -16,6 +16,7 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G7 Material and thickness | `nestlab.geometry` (`propose`, `confirm`, `settle`) | done (`docs/nesting/g7_grouping.md`) |
 | G8 Safe polygons for solvers | `nestlab.geometry` (`outer_bound`) | done (`docs/nesting/g8_tessellation.md`) |
 | R1 to R7 Rules of a layout, and one validator | `nestlab.rules` (`validate`, `Profile`) | done (`docs/nesting/r_rules.md`) |
+| P1 to P8 Laying, numbers, ranking, export | `nestlab.place` (`run`, `settle`, `metrics`, `better`, `write_sheet`) | done (`docs/nesting/p_place.md`) |
 
 ## Use
 
@@ -39,6 +40,7 @@ write_view(m, 'check.html')               # everything above on one page, to be 
 ```
 
 DWG files need LibreDWG's `dwg2dxf` on PATH, or its path in `NESTLAB_DWG2DXF`. DXF files need nothing.
+True shapes need the program Nestbolt 0.2.0, its path in `NESTBOLT`; `Rectangles` needs nothing (`docs/nesting/p_place.md`).
 
 ## Tests
 
@@ -48,3 +50,4 @@ python -m unittest discover -s 97_App/engine/nestlab/tests
 
 The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g8_factory.py` read private drawings and are
 skipped unless `NESTLAB_FIXTURES` points at a folder of them; no drawing is kept in the repository.
+`test_r_factory.py` and `test_p_factory.py` do the same with private cutting programs. The tests of the true-shape engine are skipped unless `NESTBOLT` is set.
