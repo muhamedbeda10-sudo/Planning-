@@ -304,7 +304,7 @@ G1 reader + geometry model
 
 - Stage 4, done (`d_demand.md`): Qty per Unit from the part table, material names, source-of-truth between drawings and table, shapes from the
   component library, demand from the plan, model revisions.
-- Stage 5: unit-based repeat, kits and programs, completion requirement, pull-ahead, presets.
+- Stage 5, done (`s_produce.md`): programs and complete units, kits that are repeated, the rule between a kit and a free layout, pull-ahead, presets.
 - Stage 6: AI Copilot (design note kept with the audit drafts until stage 6 opens).
 
 ## 10. Progress
@@ -341,5 +341,10 @@ G1 reader + geometry model
 | D5 Shapes from the component library | done, checked by Claude | `d_demand.md` |
 | D6 Units from the plan | done, checked by Claude | `d_demand.md` |
 | D7 Revisions of a model | done, checked by Claude | `d_demand.md` |
+| S1 Programs and complete units | done, checked by Claude | `s_produce.md` |
+| S2 Kits that are repeated | done, checked by Claude | `s_produce.md` |
+| S3 Kit or free layout, by a written rule | done, checked by Claude | `s_produce.md` |
+| S4 Pieces of later days in the free room | done, checked by Claude | `s_produce.md` |
+| S5 Presets side by side | done, checked by Claude | `s_produce.md` |
 
 The snap tolerance of G2 (0.01 mm) is approved (D208).

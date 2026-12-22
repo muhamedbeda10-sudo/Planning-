@@ -79,7 +79,9 @@ class Rectangles:
                         else:
                             if job.sheets is not None and len(bins) == job.sheets: break                 # the piece is missing
                             b = _Bin(room, zones); bins.append(b); f = b.best(ways[name], gap, score)
-                            if f is None: raise EngineError(f'{name} does not fit on the sheet')
+                            if f is None:
+                                if job.sheets is None: raise EngineError(f'{name} does not fit on the sheet')
+                                bins.pop(); break                                                            # so is this one: as many as possible are asked for
                         _, _, r, w = f
                         b.laid.append((name, Placement(r[0] - w.x, r[1] - w.y, w.angle, w.mirrored)))
                         b.used += w.w * w.h; b.take((r[0], r[1], r[0] + w.w + gap, r[1] + w.h + gap))

@@ -90,6 +90,12 @@ class Boxes(unittest.TestCase):                                        # P2
         if sheets is not None: self.assertEqual(len(r.reports), sheets)
         return r
 
+    def test_a_given_number_of_sheets_takes_what_fits(self):
+        """A piece with no place on the sheet is missing; it does not keep the others away."""
+        r = run(job((rect(1200, 50, 'w'), 1), (rect(100, 50, 'a'), 3), sheets=1), Rectangles())
+        self.assertEqual((r.valid, r.missing, len(r.reports)), (True, {'w': 1}, 1))
+        self.assertEqual(run(job((rect(1200, 50, 'w'), 2), sheets=2), Rectangles()).missing, {'w': 2})
+
     def test_a_full_sheet(self):
         self.lay(job((rect(100, 50, 'a'), 100)), 1); self.lay(job((rect(100, 50, 'a'), 101)), 2)
         m = replace(PLAIN, margins=Margins(10, 20, 30, 40), gap=5)
@@ -174,6 +180,12 @@ class TrueShapes(unittest.TestCase):                                   # P3, P4
         r = run(j, engine or Nestbolt(), budget=budget)
         self.assertTrue(r.ok, (r.record(), [v for x in r.reports for v in x.violations][:5]))
         return r
+
+    def test_zone_with_a_hole(self):
+        """The program takes a hole of a zone for a part of the zone: it is given pieces without one."""
+        ring = shapely.box(0, 0, 200, 200) - shapely.box(20, 20, 90, 90) - shapely.box(110, 60, 180, 130)
+        r = self.lay(job((rect(60, 60, 'a'), 2), sheet=(200, 200), zones=(ring,)))
+        self.assertEqual(len(r.reports[0].layout.pieces), 2)
 
     def test_turned_mirrored_and_free(self):
         shapes = [replace(L, turning=Turning(step=0, mirror=True)), replace(L, name='M', turning=Turning(angles=(30, 210), mirror=True)), part(Circle((40, 7), 25), name='disc')]

@@ -18,6 +18,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `r_rules.md` | R1 to R7: the rules of a layout and the one validator that judges it |
 | `p_place.md` | P1 to P8: engines that lay the parts, the numbers of a run, which run is better, and the file for the cutting software |
 | `d_demand.md` | D1 to D7: counts for a unit from the part table, what does not agree with the drawings, shapes from the component library, units from the plan, the jobs of an order, and what differs between revisions |
+| `s_produce.md` | S1 to S5: how an order is made: programs and complete units, a kit that is repeated, pieces of later days, presets side by side |
 
 Rules that hold for every capability:
 
@@ -25,5 +26,4 @@ Rules that hold for every capability:
   import them, until a capability is approved to replace a planner behaviour.
 - Factory drawings are private fixtures. They are never committed; their tests are skipped when the fixture folder is
   absent; no part number, sheet size or operator value is written into code or into an acceptance criterion.
-- Counts come from the part table and from people, never from a nest. Kits, repeat strategies and the AI Copilot are out of scope until stages 5
-  and 6.
+- Counts come from the part table and from people, never from a nest. The AI Copilot is out of scope until stage 6.

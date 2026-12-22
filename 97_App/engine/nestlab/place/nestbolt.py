@@ -46,7 +46,7 @@ class Nestbolt:
         rim = gap + ROOM
         sheet = {'id': 's', 'width_mm': job.sheet.length + 2 * rim, 'height_mm': job.sheet.width + 2 * rim,
                  'margins_mm': {k: float(getattr(margins, k)) for k in ('left', 'right', 'bottom', 'top')},
-                 'defects_mm': [_rings(shapely.transform(z, lambda xy: xy + rim)) for z in job.sheet.zones]}
+                 'defects_mm': [_rings(shapely.transform(z, lambda xy: xy + rim)) for whole in job.sheet.zones for z in _cut(whole)]}
         if job.sheets is not None: sheet['count'] = job.sheets
         turnings = {n: job.turning(job.shapes[n]) for n in shapes}
         x1, y1 = margins.left, margins.bottom
@@ -160,6 +160,14 @@ def _read(path: str) -> dict:
 def _rings(p: shapely.Polygon) -> dict:
     ring = lambda r: [[float(x), float(y)] for x, y in r.coords[:-1]]
     return {'outer': ring(p.exterior), 'holes': [ring(h) for h in p.interiors]}
+
+
+def _cut(p: shapely.Polygon) -> list[shapely.Polygon]:
+    """The polygon in pieces without a hole. The program takes the hole of a defect for a part of the defect."""
+    if not p.interiors: return [p]
+    (x1, y1, x2, y2), x = p.bounds, shapely.Polygon(p.interiors[0]).centroid.x
+    halves = (shapely.intersection(p, shapely.box(a, y1 - 1, b, y2 + 1)) for a, b in ((x1 - 1, x), (x, x2 + 1)))
+    return [q for h in halves for g in shapely.get_parts(h) if g.geom_type == 'Polygon' and g.area > 0 for q in _cut(g)]
 
 
 def _part(name: str, p: shapely.Polygon) -> dict:
