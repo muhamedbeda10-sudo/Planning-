@@ -1,5 +1,6 @@
-"""Visual verification for G1: the source drawing as an independent renderer draws it, next to the parsed entities
-coloured by type. Curves are sampled here for display only; the model itself keeps them exact."""
+"""Visual verification. G1 (`render`): the source drawing as an independent renderer draws it, next to the parsed
+entities coloured by type. G2 (`render_topology`): contours, open chains and every reported defect at its place.
+Curves are sampled here for display only; the model itself keeps them exact."""
 from __future__ import annotations
 import math
 
@@ -8,36 +9,24 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 
-from .model import Arc, Circle, Drawing, Ellipse, Line, Polyline, Spline, Text
+from .curves import BadCurve, at, directed_segments_of
+from .model import Arc, Drawing, Line, Text
 from .reader import open_source
+from .topology import Topology
 
 COLORS = {'LINE': '#1f77b4', 'ARC': '#d62728', 'CIRCLE': '#2ca02c', 'POLYLINE': '#9467bd', 'ELLIPSE': '#ff7f0e',
           'SPLINE': '#8c564b', 'TEXT': '#7f7f7f'}
-ARC_STEP_DEG = 2.0
 MAX_LABELS = 300                         # above this the text is marked but not written: it would not be readable
-_UNIT_CIRCLE = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in range(0, 361, 2)]
-
-
-def _arc_points(a: Arc):
-    n = max(2, math.ceil(a.sweep / ARC_STEP_DEG) + 1)
-    return [a.point(a.start_angle + a.sweep * i / (n - 1)) for i in range(n)]
 
 
 def _paths(e):
-    """Display polylines of one entity."""
-    if isinstance(e, Line): return [[e.start, e.end]]
-    if isinstance(e, Circle): return [[(e.center[0] + e.radius * c, e.center[1] + e.radius * s) for c, s in _UNIT_CIRCLE]]
-    if isinstance(e, Arc): return [_arc_points(e)]
-    if isinstance(e, Polyline): return [p for s in e.segments() for p in _paths(s)]
-    if isinstance(e, Ellipse):
-        return [[e.point(e.start_param + e.span * i / 180) for i in range(181)]]
-    if isinstance(e, Spline):
-        if e.control_points:
-            from ezdxf.math import BSpline
-            curve = BSpline(e.control_points, order=e.degree + 1, knots=e.knots or None, weights=e.weights or None)
-            return [[(p.x, p.y) for p in curve.approximate(200)]]
-        return [list(e.fit_points)]
-    return []
+    """Display polylines of one entity or segment."""
+    out = []
+    for s, _ in directed_segments_of(e):
+        n = 1 if isinstance(s, Line) else max(2, math.ceil(s.sweep / 2)) if isinstance(s, Arc) else 180
+        try: out.append([at(s, i / n) for i in range(n + 1)])
+        except BadCurve: out.append(list(s.control_points or s.fit_points))      # it defines no curve: show its points
+    return out
 
 
 def _draw_parsed(ax, drawing: Drawing):
@@ -79,9 +68,43 @@ def render(drawing: Drawing, png: str, source_path: str | None = None, dwg_conve
         if source_path: _draw_source(axes[0][0], source_path, dwg_converter)
         _draw_parsed(axes[0][-1], drawing)
         for ax in axes[0]: ax.tick_params(labelsize=6)
-        fig.suptitle(f'{drawing.source}   sha256 {drawing.sha256[:12]}', fontsize=9)
+        fig.suptitle(f'{drawing.source}   sha256 {drawing.sha256[:12]}', fontsize=9, parse_math=False)
         fig.set_size_inches(*size)                                  # the ezdxf backend resizes the figure
         fig.subplots_adjust(left=0.04, right=0.99, top=0.92, bottom=0.08, wspace=0.08)
+        fig.savefig(png, dpi=150)
+    finally:
+        plt.close(fig)
+    return png
+
+
+GROUP_COLORS = {'closed contour': '#1f77b4', 'crosses itself': '#9467bd', 'open chain': '#d62728', 'branching': '#ff7f0e',
+                'set aside': '#bbbbbb'}
+MARKERS = {'open_end': ('o', '#d62728'), 't_junction': ('^', '#ff7f0e'), 'branch': ('s', '#e377c2'), 'self_intersection': ('x', '#9467bd'),
+           'duplicate': ('D', '#2ca02c'), 'overlap': ('d', '#17becf'), 'zero_length': ('.', '#8c564b'), 'snap_chained': ('*', '#d62728'),
+           'bad_curve': ('X', '#d62728'), 'curve_interpolated': ('p', '#8c564b'), 'snapped': ('+', '#2ca02c')}
+
+
+def render_topology(topology: Topology, png: str) -> str:
+    groups = {'closed contour': [l for l in topology.loops if l.simple], 'crosses itself': [l for l in topology.loops if not l.simple],
+              'open chain': topology.chains, 'branching': topology.networks}
+    fig, ax = plt.subplots(figsize=(14, 9))
+    try:
+        ax.add_collection(LineCollection([p for e in topology.set_aside for p in _paths(e.segment)], colors=GROUP_COLORS['set aside'],
+                                         linewidths=2.5, label=f'set aside {len(topology.set_aside)}'))
+        for name, items in groups.items():
+            paths = [p for item in items for e in item.edges for p in _paths(e.segment)]
+            ax.add_collection(LineCollection(paths, colors=GROUP_COLORS[name], linewidths=0.7, label=f'{name} {len(items)}'))
+        for code, n in topology.issue_counts().items():
+            at = [i.point for i in topology.issues if i.code == code]
+            shape, color = MARKERS[code]
+            face = {} if shape in 'x+' else {'facecolors': 'none'}
+            ax.scatter([p[0] for p in at], [p[1] for p in at], marker=shape, s=45, color=color, linewidths=1.0, label=f'{code} {n}', zorder=3, **face)
+        ax.autoscale(); ax.set_aspect('equal', adjustable='datalim'); ax.tick_params(labelsize=6)
+        ax.legend(fontsize=7, loc='upper center', bbox_to_anchor=(0.5, -0.04), ncol=8, frameon=False)
+        ax.set_title(f'{topology.drawing.source}   {"clean" if topology.clean else "needs attention"}   snap {topology.snap_tol:g} mm, '
+                     f'widest join {topology.largest_snap:.2g} mm' + (f', {len(topology.not_read)} entities not read' if topology.not_read else ''),
+                     fontsize=9, parse_math=False)
+        fig.subplots_adjust(left=0.05, right=0.99, top=0.95, bottom=0.1)
         fig.savefig(png, dpi=150)
     finally:
         plt.close(fig)
