@@ -563,7 +563,11 @@ def futures(cfg, conn, as_of=None, replan=None):
 
 
 def _folder_of_run(cfg, run_id):
-    """the plan folder of an app run, None when it is gone"""
+    """the plan folder of an app run, None when it is gone. By its own row first: a folder whose Excel was moved away still
+    has the days its plan holds"""
+    own = next((r['folder'] for r in read_csv(RUNS_CSV)[1] if r.get('run_id') == run_id and r.get('folder')), None)
+    if own and os.path.isdir(os.path.join(cfg['library_root'], own)):
+        return os.path.join(cfg['library_root'], own)
     rel = excel_of_run(cfg, run_id)
     return os.path.dirname(os.path.join(cfg['library_root'], rel)) if rel else None
 
@@ -921,7 +925,8 @@ CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an up
 def close_cut_builds(cfg):
     """The app starts: a build an earlier run of the app left 'running' has no process any more -> its row becomes 'failed'
     with the reason, so it can be deleted or built again (D223). Before the first request, so no build of this run is
-    there yet. In a rolling update the old container may still end its build after this: its own result then stands.
+    there yet. In a rolling update the old container may still end its build after this: its own result then stands. Outside
+    a container (a PC) the build of a killed app can run on by itself; nobody takes its result, so its row is closed too.
     -> the run ids closed"""
     import glob
     out = []
