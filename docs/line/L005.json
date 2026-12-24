@@ -1,0 +1,14 @@
+{
+  "piece": "L005",
+  "name": "Changes only from the planner's own pages, and a limit on the size of an upload",
+  "way": "short",
+  "fault": "L001",
+  "opened": "2026-12-24T15:17:53.728Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:17:53.972Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}

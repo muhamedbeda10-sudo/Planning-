@@ -137,7 +137,13 @@ class H(BaseHTTPRequestHandler):
             raise FileNotFoundError(rel)
         return p
 
-    MAX_BODY = 200 * 1024 * 1024        # the largest upload (an Excel workbook) is far below this
+    MAX_BODY = 30 * 1024 * 1024         # L005: a weekly workbook is about 0.3 MB; the same limit in web/lib/upload.ts, which says so before it sends
+    MAX_READ_BODY = 64 * 1024           # a GET carries no body; /api/busy is asked without a login, so nothing large is read for it
+
+    def _limit(self, size):
+        most = self.MAX_BODY if self.command == 'POST' else self.MAX_READ_BODY
+        if size > most:
+            raise BodyTooLarge(f'Too large: the planner takes files up to {most // (1024 * 1024)} MB' if self.command == 'POST' else 'Request body too large')
 
     def _body(self):
         """the request body: Content-Length, or Transfer-Encoding: chunked (a proxy may stream it, 03-12: the PC proxy
@@ -151,19 +157,19 @@ class H(BaseHTTPRequestHandler):
                 if not line:
                     raise ValueError('Request body ended inside a chunk')
                 n = int(line.split(b';', 1)[0].strip() or b'0', 16)
+                if n < 0:                       # read(-1) would read without an end
+                    raise ValueError('Request body with a wrong chunk size')
                 if n == 0:
                     while self.rfile.readline(1024) not in (b'\r\n', b'\n', b''):   # trailer headers, if any
                         pass
                     break
                 size += n
-                if size > self.MAX_BODY:
-                    raise BodyTooLarge('Request body too large')
+                self._limit(size)
                 parts.append(self.rfile.read(n)); self.rfile.readline(1024)          # the CRLF after the chunk
             body = b''.join(parts)
         else:
             n = int(self.headers.get('Content-Length') or 0)
-            if n > self.MAX_BODY:
-                raise BodyTooLarge('Request body too large')
+            self._limit(n)
             body = self.rfile.read(n) if n > 0 else b''
         self._body_cache = body
         return body
@@ -215,6 +221,23 @@ class H(BaseHTTPRequestHandler):
         if u.path in self.OPEN_PATHS or access_key.key_ok(self.headers.get('X-Planning-Key')):
             return False
         self._send(401, dict(error='The planner is locked: PLANNING_SHARED_KEY is set'))
+        return True
+
+    def _foreign(self):
+        """L005: a change (POST) is taken only from the planner's own pages. The login in front lets a browser through whatever
+        page sends the call, so a page of another application on the same domain could change or delete with the planner's
+        login. The browser says itself where a call comes from and a page cannot alter it: Sec-Fetch-Site (https, localhost),
+        else Origin against Host (http). Neither one: no browser page (a script on the machine). -> True when the 403 is
+        sent; the body is not read, so the connection closes."""
+        site, origin = self.headers.get('Sec-Fetch-Site'), self.headers.get('Origin')
+        if site is not None:
+            own = site in ('same-origin', 'none')
+        else:
+            own = origin is None or urllib.parse.urlparse(origin).netloc.lower() == (self.headers.get('Host') or 'no host').lower()
+        if own:
+            return False
+        self.close_connection = True
+        self._send(403, dict(error="Refused: this change did not come from the planner's own page. Open the planner and do it there"), extra={'Connection': 'close'})
         return True
 
     def do_GET(self):
@@ -330,7 +353,7 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
-        if not self._read_or_close(): return
+        if self._foreign() or not self._read_or_close(): return
         self._unprefix()
         if self._locked(): return
         u = urllib.parse.urlparse(self.path)
