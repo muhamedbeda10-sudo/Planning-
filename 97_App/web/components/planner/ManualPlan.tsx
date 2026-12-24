@@ -153,7 +153,7 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
     try {
       const now = (await api.manualSession(s.session_id)).draft;
       draft.current.stamp = now?.saved ?? null; setKept(now?.layout ?? null);
-      if (theirs && now) { set(now.layout); setEdited(false); }      // it is what the server has: saved again only after a change
+      if (theirs && now) { set(now.layout); setFrom("draft"); setEdited(false); }      // it is what the server has: saved again only after a change
       setTaken(false);
     } catch (e) { toast((e as Error).message, true); }
   };

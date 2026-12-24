@@ -43,4 +43,6 @@ test("a second refusal in a row never offers the figure of the first", () => {
   assert.deepEqual(twice(3), { was: "1", now: "3", typed: "0", taken: false });
   assert.deepEqual(twice(2), { was: "1", now: "2", typed: "0", taken: false });                    // another row was the reason
   assert.deepEqual(twice(2, "2"), { was: "1", now: "2", typed: null, taken: false });              // the other figure was chosen
+  const took = mergeActuals([row("A", 2)], { [k]: "2" }, [row("A", 2, true, 1)]);
+  assert.equal(mergeActuals([row("A", 2, true, 1)], { [k]: "2" }, [row("A", 1, true, 1)], took.changed).changed[k].taken, true);
 });

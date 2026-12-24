@@ -124,10 +124,15 @@ class Backlog(unittest.TestCase):
 
     def test_no_choice_on_a_row_a_later_plan_took(self):
         backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(CF=1))
-        self.c.execute("UPDATE open_demand SET status='carried', carried_to_plan='P2' WHERE assy='CF'")
-        for keep in ('backlog', 'workbook'):        # an old page: opened again, its 2 units would be cut a second time
-            with self.assertRaisesRegex(RuntimeError, 'P2 already took'): backlog.resolve(self.c, 'P1', 'M2', 'S2', 'MO2', 'CF', keep)
-        self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE assy='CF'").fetchone()[0], 'carried')
+        pk = ('P1', 'M2', 'S2', 'MO2', 'CF'); state = lambda: self.c.execute("SELECT status FROM open_demand WHERE assy='CF'").fetchone()[0]
+        backlog.resolve(self.c, *pk, 'workbook'); backlog.resolve(self.c, *pk, 'backlog'); self.assertEqual(state(), 'open')     # one can choose again
+        # opened again its 2 units would be cut a second time, whether P2 took them as backlog or its workbook lists them itself
+        for took, was in ((dict(carried=[pk]), 'carried'), (dict(carried=[], listed=[pk]), 'closed')):
+            self.c.execute("UPDATE open_demand SET status='open', cut_source='actual', carried_to_plan=NULL WHERE assy='CF'")
+            backlog.carry(self.c, 'P2', **took)
+            for keep in ('backlog', 'workbook'):
+                with self.assertRaisesRegex(RuntimeError, 'P2 already took'): backlog.resolve(self.c, *pk, keep)
+            self.assertEqual(state(), was)
 
     def test_balance_and_new_days_counted_once(self):
         # D185 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week

@@ -215,6 +215,9 @@ class NestAfterAccept(unittest.TestCase):
         saved = runner.save_actuals(self.cfg, rel, [dict(model='M1', so='S1', mo='MO1', assy='CF', cut=2)], self.c, a['seen'])
         self.assertEqual(self.c.execute("SELECT plan_id, cut_units FROM open_demand").fetchall()[0][:], ('R_PV', 2))
         self.assertEqual((saved['updated'], saved['now']['rows'][0]['cut_units'], saved['now']['seen'] != a['seen']), (1, 2, True))
+        with self.assertRaisesRegex(RuntimeError, 'another screen'):       # a second screen that read them before this save
+            runner.save_actuals(self.cfg, rel, [dict(model='M1', so='S1', mo='MO1', assy='CF', cut=0)], self.c, a['seen'])
+        self.assertEqual(self.c.execute("SELECT cut_units FROM open_demand").fetchone()[0], 2)
 
     def test_a_nesting_is_never_accepted_itself(self):
         # the plan is accepted, not its nesting, also while the plan is not accepted yet (later nestings link to the plan)

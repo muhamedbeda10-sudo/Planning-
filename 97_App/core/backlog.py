@@ -687,6 +687,9 @@ def after_release(conn, plan_id, folder, source_plan='', check=False, week=None,
     return dict(recorded=n, carried=len(carried), workbook=len(listed), conflicts=len(held), pieces=pcs)
 
 
+WORKBOOK_RIGHT = 'Beda: the workbook value is right'
+
+
 def resolve(conn, plan_id, model, so, mo, assy, keep):
     """Beda's choice on a conflict: 'workbook' = the workbook value is right (close the backlog row);
     'backlog' = keep the backlog units open (the next plan takes them again)."""
@@ -701,9 +704,11 @@ def _resolve(conn, k, keep):
     r = conn.execute('SELECT * FROM open_demand WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?', k).fetchone()
     if r is None:
         raise FileNotFoundError('|'.join(k))
-    if r['status'] == 'carried':        # opened again it would be cut a second time
+    # taken as backlog, or closed because the later plan's workbook lists it: opened again it would be cut a second time. A row
+    # closed by the choice itself can still be chosen the other way
+    if r['status'] == 'carried' or (r['status'] == 'closed' and r['carried_to_plan'] and r['note'] != WORKBOOK_RIGHT):
         raise RuntimeError(f'Plan {r["carried_to_plan"]} already took these units, so there is nothing left to choose')
-    after = dict(status='closed', cut_source='workbook', note='Beda: the workbook value is right') if keep == 'workbook' \
+    after = dict(status='closed', cut_source='workbook', note=WORKBOOK_RIGHT) if keep == 'workbook' \
         else dict(status='open', cut_source=r['cut_source'], note='Beda: keep the backlog units')
     conn.execute('UPDATE open_demand SET status=?, cut_source=?, note=?, updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
                  (after['status'], after['cut_source'], after['note'], _now()) + k)
