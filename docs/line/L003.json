@@ -91,6 +91,14 @@
       "at": "2026-12-24T12:11:31.560Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T12:11:43.091Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A002: two readers who did not build it, each with several browser windows on a temporary copy: the later save was refused and wrote nothing, the rows said what changed, what was typed stayed; 12 saves at the same moment, one went through. Their findings are repaired: a refused save that looked finished, an old figure offered after a second refusal, units a later plan has opened again by a backlog choice, Reset in the Manual plan. The last small repairs were read once more by a separate review: nothing found",
+      "sheet": 3,
+      "mark": "a71cea109de6"
     }
   ]
 }
