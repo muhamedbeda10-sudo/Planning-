@@ -39,6 +39,29 @@
       "do": "start",
       "station": 6,
       "why": "The review found that a refused save can look finished when no row is marked, that a second refusal keeps an old figure to press, and that a backlog choice reopens a row a later plan took"
+    },
+    {
+      "at": "2026-12-24T11:55:31.926Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The notice stands until a save goes through, marks are worked out again at each refusal, the answer of a save carries the records, a lost draft answer is no clash, a backlog choice is refused once a later plan took the units"
+    },
+    {
+      "at": "2026-12-24T11:55:32.224Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:57:06.556Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: tried again in the app: the same correction on both screens beside another one, a row corrected a second time, a row a later plan took, new figures that could not be read, a draft whose answer was lost, Reset after opening the other draft: each says what is not saved and nothing was written over. App tests 240 of 240, screens 43 of 43",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:57:07.061Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
