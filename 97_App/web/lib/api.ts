@@ -323,6 +323,8 @@ export interface ManualStartBody { demand_id: string; start_date: string; first:
 
 // ---------------------------------------------------------------- simulation
 export interface SimKpis {
+  /** sets: the pieces of work the scheduler places (TN + TC + CF of a unit is one, its CB another), NOT complete units:
+   *  a screen shows completeSets() of lib/plan */
   days: number; sets: number; issued: number; net: number; waste: number; blocks: number; late_units: number;
   late_unit_days: number; max_late_days: number; units_with_due: number; units_without_due: number; avg_set_day: number;
   obj_delivery: number; obj_sets: number; obj_sheets: number;
@@ -330,7 +332,8 @@ export interface SimKpis {
   laser_down?: { windows: { machine: string; start: string; end: string }[]; closed: Record<string, number[]> } | null;
 }
 export interface SimDay {
-  day: string; date: string; sets: number; issued: number; net: number; blocks: number; waste: number; late_units: number; capacity: number;
+  /** complete_sets: the units whose last assembly is cut this day; sets: as in SimKpis */
+  day: string; date: string; sets: number; complete_sets?: number; issued: number; net: number; blocks: number; waste: number; late_units: number; capacity: number;
   /** ADR 0067 (Fit the nesting): the units of later days this day cuts over its day limit, per assembly */
   ahead?: Partial<Record<Assy, number>>;
 }
@@ -372,7 +375,9 @@ export interface BacklogPlan { plan_id: string; source_plan: string; units: Reco
 /** cut_pcs (ADR 0071): the pieces of the row's open units cut already (the papers, an older nesting): the next plan leaves them out */
 export interface BacklogRow { plan_id: string; model: string; so: string; mo: string; assy: Assy | string; open_units: number; due: string | null; cut_pcs?: number; [k: string]: unknown }
 /** an accepted plan whose actual cut units are not entered yet (the next plan waits for them) */
-export interface PendingActuals { plan_id: string; source_plan: string; rows: number; units: number; excel?: string | null }
+export interface PendingActuals { plan_id: string; source_plan: string; rows: number; units: number; excel?: string | null;
+  /** its folder was deleted (before D223 refused it): where it went, null when not known */
+  deleted_to?: string | null }
 /** live_error: why the plans still running could not be read (their days to come show as open) */
 export interface Backlog { plans: BacklogPlan[]; rows: BacklogRow[]; total: Record<Assy, number>; cut_pcs?: number; pending?: PendingActuals[]; live_error?: string | null }
 
@@ -415,6 +420,9 @@ export interface BacklogConflict { plan_id: string; model: string; so: string; m
  *  the workbook was issued); the build used the smaller. Information only. */
 export interface BalanceTrimmed { plan_id: string; model: string; so: string; mo: string; assy: string; file_balance: string; app_open: string; used: string; note: string }
 export interface BacklogResolveBody { plan_id: string; model: string; so: string; mo: string; assy: string; keep: "workbook" | "backlog" }
+
+/** would a delete go through; actuals = the accepted plan's Excel, whose Actual cuts tab is the way on */
+export interface DeleteCheck { ok: boolean; reason: string | null; actuals: string | null }
 
 // ---------------------------------------------------------------- the calls
 export class ApiError extends Error {
@@ -485,6 +493,9 @@ export const api = {
   sims: () => call<string[]>("/api/sims"),
   /** Beda 03-12: nothing is erased, the file / folder is moved to 98_Backup/<date>_deleted (audit row) */
   deletePlan: (path: string) => post<{ moved_to: string[]; whole_folder: boolean; runs: string[] }>("/api/plan/delete", { path }),
+  /** D223: an accepted plan is not deleted; asked when the dialog opens, and the delete itself refuses too */
+  deletePlanCheck: (path: string) => call<DeleteCheck>(`/api/plan/delete_check?path=${q(path)}`),
+  deleteRunCheck: (run_id: string) => call<DeleteCheck>(`/api/run/delete_check?run_id=${q(run_id)}`),
   deleteRun: (run_id: string) => post<{ runs: string[] }>("/api/run/delete", { run_id }),
   deleteUpload: (kind: "demand" | "tracker", id: string) => post<{ moved_to: string[] }>("/api/upload/delete", { kind, id }),
   /** Beda 03-12 two-step flow: the plan first (scheduler only), then nesting on it. 400 + message when not possible. */

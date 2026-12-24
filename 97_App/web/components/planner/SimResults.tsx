@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowLeftRight, Clock, Hourglass } from "lucide-react";
-import type { SimKpis, SimLate, SimMoved, SimResult } from "@/lib/api";
+import type { SimKpis, SimLate, SimMoved, SimPlan, SimResult } from "@/lib/api";
+import { completeSets } from "@/lib/simFigures";
 import { num, signed } from "@/lib/format";
 import { ChartCard, DeltaChip, Legend, rechartsTip } from "@/components/charts/kit";
 import { DataGrid, type Col } from "@/components/DataTable";
@@ -13,9 +14,9 @@ import { LaserLoad } from "@/components/planner/LaserLoad";
 const BASE = "var(--viz-other)";
 const SCEN = "var(--viz-1)";
 
-const KPIS: { key: Exclude<keyof SimKpis, "laser_down">; label: string; up: "good" | "bad"; digits?: number; hint?: string }[] = [
+const KPIS: { key: Exclude<keyof SimKpis, "laser_down" | "sets"> | "complete_sets"; label: string; up: "good" | "bad"; digits?: number; hint?: string }[] = [
   { key: "days", label: "Days", up: "bad" },
-  { key: "sets", label: "Complete sets", up: "good" },
+  { key: "complete_sets", label: "Complete sets", up: "good", hint: "Units with every assembly cut (TN + TC + CF + CB of one unit)" },
   { key: "issued", label: "Sheets to issue", up: "bad" },
   { key: "waste", label: "Scrap (sheets)", up: "bad" },
   { key: "late_units", label: "Late units", up: "bad" },
@@ -30,7 +31,7 @@ export function SimResults({ result, simId }: { result: SimResult; simId: string
     .sort((a, b) => (dateOf(result, a) < dateOf(result, b) ? -1 : 1));
   const series = days.map((day) => {
     const b = base.per_day.find((d) => d.day === day), s = scenario.per_day.find((d) => d.day === day);
-    return { day, b_issued: b?.issued ?? 0, s_issued: s?.issued ?? 0, b_sets: b?.sets ?? 0, s_sets: s?.sets ?? 0, b_late: b?.late_units ?? 0, s_late: s?.late_units ?? 0, cap: s?.capacity ?? b?.capacity ?? 0 };
+    return { day, b_issued: b?.issued ?? 0, s_issued: s?.issued ?? 0, b_sets: completeSets(b ? [b] : []), s_sets: completeSets(s ? [s] : []), b_late: b?.late_units ?? 0, s_late: s?.late_units ?? 0, cap: s?.capacity ?? b?.capacity ?? 0 };
   });
   const [lateOf, setLateOf] = useState<"scenario" | "base">("scenario");
 
@@ -68,13 +69,14 @@ export function SimResults({ result, simId }: { result: SimResult; simId: string
       )}
       <div className="kpi-strip grid-cols-2! md:grid-cols-4!" role="group" aria-label="Base vs. scenario">
         {KPIS.map((k) => {
-          const b = base.kpis[k.key], s = scenario.kpis[k.key];
+          const of = (x: SimPlan) => (k.key === "complete_sets" ? completeSets(x.per_day) : x.kpis[k.key]);
+          const b = of(base), s = of(scenario);
           return (
             <div key={k.key} className="kpi" title={k.hint}>
               <div className="kpi-label">{k.label}</div>
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="kpi-value tabnum">{num(s)}</span>
-                <DeltaChip value={s - b} up={k.up} digits={k.key === "avg_set_day" ? 2 : 1} />
+                {s !== null && b !== null && <DeltaChip value={s - b} up={k.up} digits={k.key === "avg_set_day" ? 2 : 1} />}
               </div>
               <div className="kpi-sub">Base <span className="tabnum ltr">{num(b)}</span></div>
             </div>

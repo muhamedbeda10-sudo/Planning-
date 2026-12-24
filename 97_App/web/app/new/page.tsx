@@ -152,7 +152,7 @@ export default function NewPlan() {
       <span className="inline-flex items-center gap-1">
         {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
         {r.status !== "running" && <DeleteButton iconOnly what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
-          onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
+          check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
       </span>
     ) },
   ];
@@ -171,6 +171,11 @@ export default function NewPlan() {
           The next plan waits for the <b>actual cuts</b> of {pending.map((w, i) => (
             <span key={w.plan_id}>{i ? ", " : ""}{w.excel ? <Link className="underline font-semibold" href={planHref(w.excel, "&tab=actuals")}><Ltr>{w.plan_id}</Ltr></Link> : <Ltr>{w.plan_id}</Ltr>}</span>
           ))}: its open units are this plan&apos;s backlog.
+          {pending.filter((w) => !w.excel).map((w) => (
+            <p key={w.plan_id} className="mt-1">The folder of <Ltr>{w.plan_id}</Ltr> was deleted. {w.deleted_to
+              ? <>On the server, move <b className="break-all"><Ltr>{w.deleted_to}</Ltr></b> back into <b>90_Plans</b>; its actual cuts can be entered then.</>
+              : "Put it back into 90_Plans on the server; its actual cuts can be entered then."}</p>
+          ))}
         </Alert>
       )}
       {backlog.data?.live_error && <Alert tone="warn">{backlog.data.live_error}</Alert>}

@@ -202,7 +202,7 @@ def main():
     print('week (D075):', k.get('week_end'), '| working days', k.get('week_working_days'), '| capacity', k.get('week_capacity'),
           '| last day', k.get('last_day'), '| fits' if k.get('fits_in_week') else f"| OVERFLOW units {k.get('overflow_units')} -> overflow.csv")
     print('inputs fingerprint:', INP['fingerprint'], '| schedule:', _h(os.path.join(RUNPLAN, 'sched.json')))
-    print('units per assembly per day:', '; '.join(f"{x['day']} " + '/'.join(f"{a}{x['units'][a]}" for a in S.ASSY) + f" sets {x['sets']}" for x in rep['per_day']))
+    print('units per assembly per day:', '; '.join(f"{x['day']} " + '/'.join(f"{a}{x['units'][a]}" for a in S.ASSY) + f" complete sets {x['complete_sets']}" for x in rep['per_day']))
     print(pd.DataFrame(rep['sets_plan']).pivot_table(index='model', columns='day', values='sets', aggfunc='sum', sort=False).fillna(0).astype(int).to_string())
 
 

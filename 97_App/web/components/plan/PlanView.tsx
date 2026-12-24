@@ -84,7 +84,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
           {/* only where the planner runs on this computer: the server has no screen to open a folder on (open_folder_here) */}
           {ping.data?.open_folder && <button type="button" className="btn btn-secondary" onClick={openFolder} aria-label="Open folder" title="Open the plan folder in Windows"><FolderOpen size={15} aria-hidden /></button>}
           <DeleteButton iconOnly what={p.name} detail="This plan file, with its release check and flags (the whole folder when it holds no other plan)." className="!h-[34px]"
-            onDelete={() => api.deletePlan(p.path)} onDone={() => router.push("/")} />
+            check={() => api.deletePlanCheck(p.path)} onActuals={() => setTab("actuals")} onDelete={() => api.deletePlan(p.path)} onDone={() => router.push("/")} />
         </>}
       >
         <Tabs label="Plan sections" value={tab} onChange={(id) => setTab(id as TabId)} items={tabs} />

@@ -21,6 +21,11 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
+    inputs:
+      skip_wait:
+        description: "Do not wait: redeploy although a plan is being built, or the planner is down"
+        type: boolean
+        default: false
 
 concurrency:
   group: planner-image-${{ github.ref }}
@@ -148,7 +153,7 @@ jobs:
     needs: image
     if: needs.image.outputs.pushed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 110      # the wait below (90 at most) + the redeploy
     permissions:
       contents: read
       packages: write
@@ -166,6 +171,14 @@ jobs:
           min-versions-to-keep: 20
           # the layer cache (Production-Control ADR 0091) is rewritten by every build; never deleted by age
           ignore-versions: "^buildcache$"
+
+      # a redeploy ends the app, and a plan that is being built then is lost (D223). No answer = no redeploy.
+      # PLANNER_URL is a secret only so that the public log does not show the address
+      - name: Wait until no plan is being built
+        if: ${{ !inputs.skip_wait }}
+        env:
+          PLANNER_URL: ${{ secrets.PLANNER_URL }}
+        run: python3 scripts/wait_idle.py
 
       # Coolify -> atc-planner pulls :latest (its port is inside the server's network only, so no version check from here)
       - name: Redeploy atc-planner
