@@ -151,6 +151,14 @@
       "at": "2026-12-24T11:49:46.394Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T11:52:21.571Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A001: a reader who did not build it tried it on a copy of their own: a change without a piece, one with open stations and one with a library table changed after its review were refused, the complete one went in. merge wanted the two jobs green on the head itself, an older commit did not count. The names are those GitHub shows. One finding, repaired: the run by hand names its branch, since on main it would release after the switch. Not seen: a run on GitHub with the check on main",
+      "sheet": 3,
+      "mark": "24b40e63eff3"
     }
   ]
 }
