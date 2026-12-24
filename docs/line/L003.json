@@ -99,6 +99,20 @@
       "note": "A002: two readers who did not build it, each with several browser windows on a temporary copy: the later save was refused and wrote nothing, the rows said what changed, what was typed stayed; 12 saves at the same moment, one went through. Their findings are repaired: a refused save that looked finished, an old figure offered after a second refusal, units a later plan has opened again by a backlog choice, Reset in the Manual plan. The last small repairs were read once more by a separate review: nothing found",
       "sheet": 3,
       "mark": "a71cea109de6"
+    },
+    {
+      "at": "2026-12-24T12:12:43.211Z",
+      "do": "start",
+      "station": 8,
+      "why": "main was brought in: the check itself is on main now, so the list of files the review answers for became shorter; no line of the code differs from what was reviewed"
+    },
+    {
+      "at": "2026-12-24T12:12:43.261Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A002: compared with the reviewed version, not one line differs, so the review stands: two readers who did not build it, with several browser windows on a temporary copy, saw the later save refused with nothing written, the changed rows named and what was typed kept; their findings are repaired and the last small repairs were read by a separate review with nothing found. The whole change was read once more for reuse and simplicity: nothing to change",
+      "sheet": 3,
+      "mark": "669ed033f637"
     }
   ]
 }
