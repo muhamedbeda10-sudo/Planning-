@@ -4,7 +4,7 @@ import http.server, importlib.util, json, os, sys, tempfile, threading, unittest
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
-from core import runner, trash
+from core import db, runner, trash
 from core.common import append_row, read_csv, update_row
 
 _s = importlib.util.spec_from_file_location('wait_idle', os.path.join(os.path.dirname(APP), 'scripts', 'wait_idle.py'))
@@ -79,7 +79,10 @@ class CutBuild(unittest.TestCase):
         self.assertIn('build it again', r['R2']['error']); self.assertEqual(r['R1']['error'], '')
         self.assertEqual(r['R2']['excel'], ''); self.assertTrue(r['R3']['excel'].endswith('Cutting_Plan_TX_R3_v1.xlsx'))   # stopped in its release check
         self.assertEqual(runner.close_cut_builds(self.cfg), [])
-        trash.delete_run(self.cfg, 'R2'); trash.delete_run(self.cfg, 'R3')
+        c = db.connect(':memory:'); self.addCleanup(c.close); db.migrate(c)
+        trash.delete_run(self.cfg, 'R2', c); trash.delete_run(self.cfg, 'R3', c)
+        # the builds file is written by the app itself: a delete is no database edit against it (a conflict at every start)
+        self.assertEqual([r[0] for r in c.execute("SELECT table_name FROM audit_log WHERE op='delete' ORDER BY id")], ['builds', 'plans'])
         self.assertEqual([self.rows()[k]['status'] for k in ('R2', 'R3')], ['deleted', 'deleted'])
         self.assertFalse(os.path.exists(os.path.join(self.root, '90_Plans', 'R3')))
 

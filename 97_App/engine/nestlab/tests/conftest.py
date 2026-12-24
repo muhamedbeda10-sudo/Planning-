@@ -1,5 +1,5 @@
-"""The true-shape engine for the tests: the Nestbolt shipped with the app where NESTBOLT does not name another. The image has
-it and sets no NESTBOLT, so its tests were skipped there without a word (D223)."""
+"""The true-shape engine for the tests: the Nestbolt shipped with the app where NESTBOLT does not name another.
+Without it a run that does not set NESTBOLT skips them without a word (D223)."""
 import os
 from pathlib import Path
 
