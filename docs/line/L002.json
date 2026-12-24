@@ -91,6 +91,17 @@
       "do": "start",
       "station": 6,
       "why": "Hadi 0.17.0: the decision log no longer counts as code, a cancelled run no longer holds a merge, and the guard of the first pull request looks through the whole history"
+    },
+    {
+      "at": "2026-12-24T10:42:33.681Z",
+      "do": "pass",
+      "station": 6,
+      "note": "init of 0.17.0 with the same options and the decision log as a paper; the papers brought to it"
+    },
+    {
+      "at": "2026-12-24T10:42:33.920Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
