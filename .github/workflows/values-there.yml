@@ -1,0 +1,19 @@
+name: Is the app id right?
+# Temporary (removed in the next commit): yes / no and a status code only; one plain read, no deploy, nothing pushed.
+on:
+  push:
+    branches: [claude/modest-archimedes-4giflu]
+    paths: [.github/workflows/values-there.yml]
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { U: "${{ vars.COOLIFY_PLANNER_UUID }}", T: "${{ secrets.COOLIFY_TOKEN }}", P: "${{ vars.COOLIFY_URL }}", W: "${{ secrets.PLANNER_URL != '' && 'set' || 'empty' }}" }
+        run: |
+          [ "$(printf %s "$U" | sha256sum | cut -d' ' -f1)" = df3c33aaf99cc27ab5c305d27ea184baf47acfa3d70be8190f99bffd15206f12 ] && echo "ANS id equal: yes" || { echo "ANS id equal: no"; exit 0; }
+          for i in 1 2 3; do
+            c=$(curl -s --connect-timeout 20 --max-time 40 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" -H "Accept: application/json" "${P%/}/api/v1/applications/$U") || true
+            echo "ANS read status: $c"; [ "$c" != 000 ] && break; sleep 5; done
+          echo "ANS PLANNER_URL $W"
