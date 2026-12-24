@@ -49,9 +49,9 @@ True shapes need the program Nestbolt 0.2.0, its path in `NESTBOLT`; `Rectangles
 ## Tests
 
 ```bash
-python -m unittest discover -s 97_App/engine/nestlab/tests
+python -m pytest -q 97_App/engine/nestlab
 ```
 
 The synthetic tests write their own drawings. `test_g1_factory.py` to `test_g8_factory.py` read private drawings and are
 skipped unless `NESTLAB_FIXTURES` points at a folder of them; no drawing is kept in the repository.
-`test_r_factory.py` and `test_p_factory.py` do the same with private cutting programs. The tests of the true-shape engine are skipped unless `NESTBOLT` is set.
+`test_r_factory.py` and `test_p_factory.py` do the same with private cutting programs. The tests of the true-shape engine take the Nestbolt shipped in `97_App/engine/nestbolt` (`tests/conftest.py`), or the one `NESTBOLT` names; with neither they are skipped.

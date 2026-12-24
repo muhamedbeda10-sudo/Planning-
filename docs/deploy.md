@@ -10,12 +10,15 @@ Nothing at run time (ADR 0110): separate images, Coolify applications, addresses
 
 It pushes `atc-planner:latest` and redeploys only on `main` **and** when the repository variable `PLANNER_LIVE_HERE` is `true`. Until then a merge to `main` changes nothing on the server.
 
+**A redeploy waits for the build that runs** (D223): it asks the planner's `/api/busy` until nothing runs, 90 minutes at most (`scripts/wait_idle.py`). When it cannot ask, or the time is over, it does not redeploy and the run fails and says why; run it again later. The planner is down, or it has to go out now: Actions > Planner image > Run workflow > "Do not wait" (cancel a run of `main` that is waiting first: a new run starts only after it ends). A build started in the 2 to 3 minutes between the last question and the new version is still cut: the new version closes it when it starts ("Failed, build it again").
+
 ## The switch
 One pass, on Beda's word:
 
 1. Production-Control: check that `planner/` has not changed since `56e54d7b` (`git diff 56e54d7b HEAD -- planner`). If it has, bring the change here first.
 2. Back up the planner's data on the server (volumes `/app/97_App/data`, `/app/90_Plans`, `/app/98_Backup`).
 3. This repo, Settings > Secrets and variables > Actions. Variables: `COOLIFY_URL` and `COOLIFY_PLANNER_UUID` (same values as in Production-Control). Secret: `COOLIFY_TOKEN` (a token with the deploy permission only). A secret cannot be read back from the other repo: make a new token in Coolify.
+   Secret: `PLANNER_URL`, the planner's address with its prefix (`https://<host>/planning`); a secret only because the logs here are public. The login in front of the planner has to let this one path through without signing in: `/planning/api/busy`. It answers yes / no for each kind of work, no names and no figures. Without this no redeploy goes out by itself.
 4. GitHub > Packages > `atc-planner` > Package settings > Manage Actions access: this repo has Write.
 5. Production-Control: disable the workflow `planner-image.yml`. Two repos must never push one `:latest`.
 6. This repo: set `PLANNER_LIVE_HERE` to `true`, then merge to `main` or run the workflow on `main` by hand.
