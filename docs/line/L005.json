@@ -20,6 +20,26 @@
       "at": "2026-12-24T15:21:09.267Z",
       "do": "start",
       "station": 7
+    },
+    {
+      "at": "2026-12-24T15:42:41.873Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A004: on temporary copies behind an https login a page of another host of the same domain sent a delete with the person's login: the version before deleted the plan (200), this one refused it (403) and the plan stayed; upload, build, accept, actual cuts and a comparison went through from the planner's own screens. A005: a 31 MB file was refused on the screen before it was sent, light and dark, computer and phone; the made-up week went in. App tests 250 of 250, web 45 of 45; four of the new tests fail on the version before",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T15:42:42.394Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:42:42.455Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A004: a reader who did not build it tried 30 ways from other pages in Chrome, all refused, and every way the own screens and the scripts call: none lost. A005: 30 MB exactly goes in, one byte more is refused; nothing else sent is large. Three small findings repaired after it: many small chunks cost no more than their size, an Origin that is no address is refused, a test holds that the refusal comes before the body is read. Read once more for faults and for simplicity: nothing to change. There before and left: the planner can be shown in a frame of another page; a huge workbook under the limit is heavy to preview",
+      "sheet": 3,
+      "mark": "ac5cce840cc9"
     }
   ]
 }
