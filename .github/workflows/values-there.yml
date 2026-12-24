@@ -1,0 +1,18 @@
+name: Are the deploy values there?
+# Temporary (removed in the next commit): says "set" or "empty" for each name. No value is printed, nothing is pushed or called.
+on:
+  push:
+    branches: [claude/modest-archimedes-4giflu]
+    paths: [.github/workflows/values-there.yml]
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "COOLIFY_URL ${{ vars.COOLIFY_URL != '' && 'set' || 'empty' }}"
+          echo "COOLIFY_PLANNER_UUID ${{ vars.COOLIFY_PLANNER_UUID != '' && 'set' || 'empty' }}"
+          echo "COOLIFY_TOKEN ${{ secrets.COOLIFY_TOKEN != '' && 'set' || 'empty' }}"
+          echo "PLANNER_LIVE_HERE ${{ vars.PLANNER_LIVE_HERE != '' && 'set' || 'empty' }}"
+          echo "in the wrong place: url as secret ${{ secrets.COOLIFY_URL != '' && 'yes' || 'no' }}, uuid as secret ${{ secrets.COOLIFY_PLANNER_UUID != '' && 'yes' || 'no' }}, token as variable ${{ vars.COOLIFY_TOKEN != '' && 'YES' || 'no' }}"
