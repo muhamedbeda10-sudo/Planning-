@@ -18,8 +18,9 @@ What was planned and built before this check has no times and no yeses in `docs/
 ## When the check goes on `main`
 Only on the owner's word, in this order:
 1. **After the branch of the nesting lab** (`claude/modest-archimedes-4giflu`, D222). The `image.yml` that is on `main` now builds the old planner and pushes it as `atc-planner:latest` with every merge that touches a file other than `.md`; the one on that branch pushes nothing until the switch. If the check went first, that branch would be refused as it stands: it has no piece, and its database files delete tables and columns (40 findings), which wait for the owner's own comment.
-2. The row in `01_Decisions_Log.csv`, with the next free number of `main`, then the review of L002 once more.
-3. Afterwards, when one pull request has shown the result `hadi-gate`: Settings > Rules > Rulesets, a rule on `main` that requires a pull request and the status check `hadi-gate` with GitHub Actions as its source. Before that it would block every pull request, since nothing writes that result yet. Until it is there the check refuses only who merges with its own `merge` command.
+2. The row in `01_Decisions_Log.csv`, with the next free number of `main`, then the review of L002 once more (`start 8 --why "…"`, `pass 8`). `report` must show L002 with 6, 7 and 8 passed: the check does not judge the change that brings it in, and an open L002 on `main` would let code without a piece pass on a push. Put right here what is no longer so by then.
+3. This one pull request is a draft until then and is merged with GitHub's button (squash): the `merge` command reads its settings from `main`, where they are not yet. From the next one on the command is used.
+4. Afterwards, when one pull request has shown the result `hadi-gate`: Settings > Rules > Rulesets, a rule on `main` that requires a pull request and the status check `hadi-gate` with GitHub Actions as its source. Before that it would block every pull request, since nothing writes that result yet. Until it is there the check refuses only who merges with its own `merge` command.
 
 ## Go back
 Take out `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`. Nothing of the planner reads them.
