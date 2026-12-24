@@ -37,6 +37,19 @@
       "station": 8,
       "note": "Read by a separate reader who did not build it, with their own trial: 9 findings, none in the check's code. 7 put right in the papers and the pull request, the text that goes stale is a step of the merge, one goes to Hadi",
       "mark": "237b680731bd"
+    },
+    {
+      "at": "2026-12-24T08:57:29.740Z",
+      "do": "start",
+      "station": 8,
+      "why": "The note of station 7 counts wrong: of the 14 cases 8 were refused or held and 6 let through, not 9"
+    },
+    {
+      "at": "2026-12-24T08:57:29.796Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Only the count was wrong; the cases were run again with the same results and the code is unchanged since the separate reader read it",
+      "mark": "237b680731bd"
     }
   ]
 }
