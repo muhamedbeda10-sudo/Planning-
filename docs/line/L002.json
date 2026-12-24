@@ -56,6 +56,17 @@
       "do": "start",
       "station": 6,
       "why": "Hadi 0.16.0: its workflow no longer fails on the pull request that brings the check in, and check no longer ends well while a yes is missing"
+    },
+    {
+      "at": "2026-12-24T09:23:20.985Z",
+      "do": "pass",
+      "station": 6,
+      "note": "init of 0.16.0 with the same options; the version and two sentences in the papers"
+    },
+    {
+      "at": "2026-12-24T09:23:21.155Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
