@@ -1,4 +1,4 @@
-# D190 manual session (manual_session.py): start = the four methods + the editor's lines and days, stored units and rates;
+# D190 manual session (manual_session.py): start = the automatic plan + the editor's lines and days, stored units and rates;
 # check = a layout on the stored session, compared with the methods. The rates pass is replaced by the test case.
 #        python tests/test_manual_session.py   (exit 0 = pass)
 import copy, json, os, shutil, sys, tempfile
@@ -16,7 +16,7 @@ def session():
     return W, json.load(open(os.path.join(W, MS.SESSION), encoding='utf-8'))
 
 
-def main():
+def test_start_check_compare():
     W, J = session()
     try:
         assert set(J['methods']) == set(MS.AUTO_METHODS) and J['best'] in J['methods']
@@ -44,4 +44,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    test_start_check_compare()

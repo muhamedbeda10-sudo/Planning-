@@ -146,15 +146,28 @@ def test_build_asks_for_no_nest_the_look_ahead_left_out():
         p = nsa.cache_path(R, SW, SH, O, cfg); asked.add(p)
         if not os.path.exists(p): late.append((int(R.qty.sum()), len(R))); open(p, 'w').close()         # solved by the build itself
         return nesting._nrect(R, SW, SH, cfg.edge)
-    pre = nesting._prefetch; rounds = []
+    pre = nesting._prefetch; rounds = []; said = []
     def prefetch(lib, d, groups): pre(lib, d, groups); rounds.append((len(os.listdir(tmp)), len(late)))
-    with mock.patch.multiple(nesting, ENGINE='sparrow', TRUE_SHAPES=True, _NSCFG=NS.Cfg(gap=nesting.ne.GAP, edge=nesting.ne.MARGIN),
-                             nsa=nsa, NEST_WORKERS=4, _worker=lambda q, w: _Thread(q, w, mark), _prefetch=prefetch, _LIB=[], create=True), \
+    with mock.patch.multiple(nesting, ENGINE='hybrid', TRUE_SHAPES=True, _NSCFG=NS.Cfg(gap=nesting.ne.GAP, edge=nesting.ne.MARGIN),
+                             nsa=nsa, NEST_WORKERS=4, _worker=lambda q, w: _Thread(q, w, mark), _prefetch=prefetch, _LIB=[], progress=said.append, create=True), \
             mock.patch.object(nsa, 'CACHE', tmp), mock.patch.object(nsa, 'nest_rows', nest_rows), mock.patch.object(tempfile, 'tempdir', tmp):
         nesting._RECTS.clear(); nesting.build(L, pull=False)
     assert rounds and rounds[0][0] >= 2, rounds                 # the workers did solve nests on the first day
     assert not late, late                                       # and the build solved none itself
     assert asked <= {os.path.join(tmp, f) for f in os.listdir(tmp)}
+    # #377 the build says where it is: each day with its blocks, the nests solved ahead, each block nested
+    days = [m for m in said if m.startswith('day ')]
+    assert len(days) == 2 and days[0].startswith('day 1 of 2, ') and days[1].startswith('day 2 of 2, '), said
+    assert any(' nests solved' in m for m in said) and any(m.endswith(' nested') and ': block 1 of ' in m for m in said), said
+
+
+def test_progress_goes_to_the_build_log():
+    import contextlib, io
+    err, out = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out), mock.patch.object(nesting, 'PROGRESS', True):
+        nesting.progress('day 1 of 2, Thu 03-Dec: 4 blocks')
+    with contextlib.redirect_stderr(err): nesting.progress('the release check says nothing')
+    assert err.getvalue() == 'nesting: day 1 of 2, Thu 03-Dec: 4 blocks\n' and out.getvalue() == '', (err.getvalue(), out.getvalue())
 
 
 def test_job_folder_error_is_left_to_the_build():

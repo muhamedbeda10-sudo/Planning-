@@ -1,6 +1,11 @@
-import { ASSY, type Plan } from "@/lib/api";
+import { ASSY, type Assy, type Plan } from "@/lib/api";
 
 export const ASSY_NAME: Record<string, string> = { TN: "Tank", CB: "Cable box", TC: "Top cover", CF: "Core frame" };
+
+/** Units per assembly as one text ("TN 5 · TC 5"), the assemblies with none left out. */
+export const unitsText = (u: Partial<Record<Assy, number>> | undefined) => ASSY.filter((a) => u?.[a]).map((a) => `${a} ${u![a]}`).join(" · ");
+/** The units of every assembly together. */
+export const unitsTotal = (u: Partial<Record<Assy, number>> | null | undefined) => ASSY.reduce((s, a) => s + (u?.[a] ?? 0), 0);
 
 /** The day's Bodor total as the day sheet states it (its Total row). */
 export const dayIssue = (p: Plan, d: string) => {
@@ -13,7 +18,7 @@ export interface DayStat { day: string; sets: number; issue: number; net: number
 export function dayStats(p: Plan, model = ""): DayStat[] {
   return p.days.map((d) => {
     const fin = p.finished.filter((r) => r.day === d && (!model || r.model === model));
-    const s: DayStat = { day: d, sets: 0, models: fin.filter((r) => r.sets > 0).length, TN: 0, CB: 0, TC: 0, CF: 0, ...dayIssue(p, d) };
+    const s: DayStat = { day: d, sets: 0, models: new Set(fin.filter((r) => r.sets > 0).map(r=>r.model)).size, TN: 0, CB: 0, TC: 0, CF: 0, ...dayIssue(p, d) };
     for (const r of fin) { s.sets += r.sets; for (const a of ASSY) s[a] += r[a]; }
     return s;
   });
@@ -24,7 +29,7 @@ export function planKpis(p: Plan) {
   const sets = days.reduce((a, d) => a + d.sets, 0);
   const issue = days.reduce((a, d) => a + (d.issue ?? 0), 0);
   const net = days.reduce((a, d) => a + (d.net ?? 0), 0);
-  return { days: p.days.length, sets, issue, net, use: issue ? (100 * net) / issue : null, models: p.models.length, lines: p.bodor.length };
+  return { days: p.days.length, sets, issue, net, use: issue ? (100 * net) / issue : null, models: new Set(p.models).size, lines: p.bodor.length };
 }
 
 /** "03-Dec Thu" -> "Thu" / "03-Dec" */

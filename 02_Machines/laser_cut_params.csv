@@ -1,0 +1,10 @@
+machine_id,material,thk_mm,cut_speed_mm_s,pierce_s,source,confidence
+BOD1,Carbon,4,33,0.2,6000W Layer Setting screen (Beda 12-12),High
+BOD1,Carbon,5,40,1,6000W Layer Setting screen (Beda 12-12); pierce 0.6 + 0.4 s,High
+BOD1,Carbon,8,25,,6000W: same as 10 mm (Beda 12-12); piercing not read,Medium
+BOD1,Carbon,10,25,,6000W Layer Setting screen (Beda 12-12); piercing not read,High
+BOD1,Carbon,16,18,4,6000W Layer Setting screen (Beda 12-12); pierce 3 segments + blow,High
+BOD1,Carbon,20,17,4,6000W Layer Setting screen (Beda 12-12); pierce 3 segments + blow,High
+BOD1,Stainless,5,75,1,6000W Layer Setting screen (Beda 12-12); N2; pierce 0.8 s + 0.2 s blow,High
+BOD2,Carbon,3,35,0.6,3000W Layer Setting screen (Beda 12-12),High
+BOD2,Carbon,5,26,0.33,3000W Layer Setting screen (Beda 12-12),High

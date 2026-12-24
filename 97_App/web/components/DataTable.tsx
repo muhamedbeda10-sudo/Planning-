@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useImperativeHandle, type Ref, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Download, FilterX, Inbox, ListFilter, RotateCw, Search, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/primitives";
 import { downloadCsv } from "@/lib/format";
@@ -15,20 +15,8 @@ export function TableEmpty({ title, hint, action, filtered = false }: { title: R
   return <EmptyState compact icon={filtered ? SearchX : Inbox} title={title} hint={hint} action={action} />;
 }
 
-export function TableSkeleton({ rows = 8, cols = 6 }: { rows?: number; cols?: number }) {
-  return (
-    <div className="rounded-[10px] border overflow-hidden bg-surface" aria-busy="true" aria-label="Loading">
-      <div className="h-9 bg-surface-2 border-b" />
-      {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="flex gap-4 px-3 h-9 items-center border-b last:border-b-0">
-          {Array.from({ length: cols }, (_, c) => (
-            <span key={c} className="skel h-3" style={{ flex: c === 0 ? 1.4 : 1, opacity: 1 - r * 0.07 }} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
+// a sheet still loading: the app's (kit/components/TableSkeleton, copied: ADR 0038)
+export { TableSkeleton } from "@kit/components/TableSkeleton";
 
 export function ErrorState({ title = "Could not load the data", detail, onRetry }: { title?: string; detail?: ReactNode; onRetry?: () => void }) {
   return (
@@ -72,6 +60,7 @@ export interface Col<T> {
   style?: CSSProperties;
   /** no search box under this head */
   noFilter?: boolean;
+  noSort?: boolean;
   title?: string;
   /** stays in view while the sheet scrolls sideways (the first column: what the row is) */
   pin?: boolean;
@@ -85,13 +74,15 @@ const text = (v: unknown) => (v === null || v === undefined ? "" : String(v)).to
 export function DataGrid<T>({
   rows, columns, rowKey, exportName, maxHeight = "calc(100dvh - 260px)", filters = true, search = true, dense = false,
   onRowClick, rowClass, toolbarStart, toolbarEnd, emptyTitle = "No data", emptyHint, foot, limit = 300, label, cards = false,
-  fill = false, dataColumns,
+  fill = false, dataColumns, exportRef,
 }: {
   rows: T[];
   columns: Col<T>[];
   rowKey: (r: T, i: number) => string;
   /** a file name: shows the CSV button */
   exportName?: string;
+  /** A page-level CSV action can reuse the grid's sorted, filtered rows. */
+  exportRef?: Ref<() => void>;
   maxHeight?: string;
   filters?: boolean;
   search?: boolean;
@@ -133,7 +124,7 @@ export function DataGrid<T>({
         const val = raw(c, r);
         if (m) {
           const x = Number(val), y = Number(m[2]);
-          if (Number.isNaN(x)) return false;
+          if (val == null || String(val).trim() === "" || !Number.isFinite(x)) return false;
           return m[1] === ">" ? x > y : m[1] === ">=" ? x >= y : m[1] === "<" ? x < y : m[1] === "<=" ? x <= y : x === y;
         }
         return text(val).includes(s);
@@ -164,11 +155,12 @@ export function DataGrid<T>({
     downloadCsv(out, data.map((c) => c.key), exportName!.endsWith(".csv") ? exportName! : `${exportName}.csv`);
   };
 
-  const hasToolbar = search || exportName || toolbarStart || toolbarEnd || filters;
+  useImperativeHandle(exportRef, () => exportCsv);
+  const hasToolbar = search || (exportName && !exportRef) || toolbarStart || toolbarEnd || filters;
   return (
     <div className={fill ? "min-w-0 min-h-0 flex-1 flex flex-col" : "min-w-0"}>
       {hasToolbar && (
-        <div className="flex flex-wrap items-center gap-2 mb-2">
+        <div className="grid-tools flex flex-wrap items-center gap-2 mb-2">
           {toolbarStart}
           {search && (
             <label className="search-box">
@@ -178,7 +170,7 @@ export function DataGrid<T>({
           )}
           {filters && (
             <button type="button" className={`btn btn-sm ${showFilters ? "btn-secondary" : "btn-ghost"}`} aria-pressed={showFilters} onClick={() => setShowFilters((v) => !v)} title="Search each column">
-              <ListFilter size={14} aria-hidden />Column filters
+              <ListFilter size={14} aria-hidden />Filters{active.length > 0 && ` (${active.length})`}
             </button>
           )}
           {anyFilter && (
@@ -188,14 +180,14 @@ export function DataGrid<T>({
             <bdi dir="ltr">{filtered.length.toLocaleString("en-US")}{filtered.length !== rows.length ? ` / ${rows.length.toLocaleString("en-US")}` : ""}</bdi> rows
           </span>
           {toolbarEnd}
-          {exportName && (
+          {exportName && !exportRef && (
             <button type="button" className="btn btn-sm btn-secondary" onClick={exportCsv} disabled={filtered.length === 0} title="Download the visible rows as CSV">
               <Download size={14} aria-hidden />CSV
             </button>
           )}
         </div>
       )}
-      <TableFrame maxHeight={fill ? undefined : maxHeight} dense={dense}>
+      <TableFrame maxHeight={fill ? undefined : maxHeight} dense={dense} label={label}>
         <table aria-label={label} className={cards ? "dt-cards" : undefined}>
           <thead>
             <tr>
@@ -203,10 +195,10 @@ export function DataGrid<T>({
                 const on = sort?.key === c.key;
                 return (
                   <th key={c.key} scope="col" className={`${c.start ? "start" : ""} ${c.pin ? "pin" : ""}`} style={c.style} title={c.title} aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}>
-                    <button type="button" className="dt-th-btn" data-on={on || undefined} onClick={() => cycle(c.key)}>
+                    {!c.noSort ? <button type="button" className="dt-th-btn" data-on={on || undefined} onClick={() => cycle(c.key)} aria-label={c.label ? undefined : `Sort by ${c.title ?? c.key}`}>
                       {c.label}
                       {on ? (sort!.dir === 1 ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />) : <ArrowUpDown size={11} className="opacity-35" aria-hidden />}
-                    </button>
+                    </button> : null}
                   </th>
                 );
               })}

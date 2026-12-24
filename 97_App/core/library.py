@@ -6,19 +6,9 @@ from .common import read_csv
 TABLES = [
     ('models', 'Models (BOM)', 'TX', '10_TX_Library/tx_models.csv', 'model_id'),
     ('parts', 'Cut parts', 'TX', '10_TX_Library/tx_cut_parts.csv', 'part_id'),
-    ('assemblies', 'Assemblies', 'TX', '10_TX_Library/tx_assemblies.csv', 'model_id'),
-    ('sheets', 'Sheets per unit', 'TX', '10_TX_Library/tx_sheet_standards.csv', 'std_id'),
-    ('materials', 'ERP materials', 'TX', '10_TX_Library/tx_materials_erp.csv', 'model_id'),
-    ('shared', 'Shared designs', 'TX', '10_TX_Library/tx_shared_components.csv', 'design_code'),
-    ('fin_coils', 'Fin coils', 'TX', '10_TX_Library/tx_fin_coils.csv', 'model_id'),
     ('gaps', 'Gaps', 'TX', '10_TX_Library/tx_gaps.csv', None),
     ('machines', 'Machines', 'Machines', '02_Machines/machines.csv', 'machine_id'),
-    ('cut_times', 'Sheet cut times', 'Machines', '02_Machines/sheet_cut_times.csv', 'thk_mm'),
     ('fin_capacity', 'Fin machine capacity', 'Machines', '02_Machines/fin_capacity.csv', 'band_id'),
-    ('products', 'Products', 'General', '03_Products/products.csv', 'product_id'),
-    ('assy_codes', 'Assembly codes', 'General', '04_Codes/tx_assembly_codes.csv', 'assy_code'),
-    ('decisions', 'Decisions log', 'General', '01_Decisions_Log.csv', 'decision_id'),
-    ('sources', 'Data sources log', 'General', '80_Data_Log/data_sources_log.csv', 'source_id'),
 ]
 
 
@@ -42,16 +32,44 @@ def get_table(cfg, tid):
     raise KeyError(tid)
 
 
+def _mm(cell):
+    """a figure of the machines file: a number, or None for a blank cell"""
+    cell = (cell or '').strip()
+    return float(cell) if cell else None
+
+
+def _thk_range(cell):
+    """the thickness range a machine cuts, as the machines file writes it ('1-5', '>=1', '<=5', blank) -> [thinnest,
+    thickest], None = that end is open"""
+    cell = (cell or '').replace(' ', '')
+    if cell.startswith('>='):
+        return [_mm(cell[2:]), None]
+    if cell.startswith('<='):
+        return [None, _mm(cell[2:])]
+    lo, _, hi = cell.partition('-')
+    return [_mm(lo), _mm(hi)] if hi else [None, None]
+
+
+def plan_machines(root=None):
+    """ADR 0110: the planner is a separate application with its own data; a build reads each machine from its own
+    02_Machines/machines.csv as it once read Production Control's Plant setup (#256, #492, #493, #526): {machine_id:
+    {active, thk: [thinnest, thickest] mm, None = open, speed: its cutting speed setting in % (None = 100), handling: its
+    minutes a 1220 x 2440 sheet (None = none)}}; None when the file names no machine (every machine, no limits)"""
+    from . import db
+    _, rows = read_csv(os.path.join(root or db.library_root(), '02_Machines', 'machines.csv'))
+    out = {(r.get('machine_id') or '').strip(): dict(active=(r.get('active') or 'yes').strip().lower() != 'no',
+                                                     thk=_thk_range(r.get('thickness_range_mm')), speed=_mm(r.get('speed_pct')),
+                                                     handling=_mm(r.get('handling_min_sheet'))) for r in rows}
+    out.pop('', None)
+    return out or None
+
+
 def model_ids(cfg):
     _, rows = read_csv(os.path.join(cfg['library_root'], '10_TX_Library/tx_models.csv'))
     return {r['model_id']: r for r in rows}
 
 
 def _machines(cols, rows):
-    """D085: the machine list, name, section, thickness and active come from Production Control Plant setup (read-only
-    here); machines.csv keeps the capacity (hours, rates) by machine_id = Plant setup planning code"""
-    from . import main_app
-    merged, src, notes = main_app.merge_machines(rows)
+    """the machine list = the planner's own 02_Machines/machines.csv (ADR 0110: a separate application, its own data)"""
     cols = list(cols) + [c for c in ('lines', 'active', 'source') if c not in cols]
-    ro = list(main_app.IDENTITY) if src != 'library' else []
-    return dict(columns=cols, rows=merged, source=src, notes=notes, readonly_columns=ro)
+    return dict(columns=cols, rows=[dict(r, source='library') for r in rows], source='library', notes=[], readonly_columns=[])

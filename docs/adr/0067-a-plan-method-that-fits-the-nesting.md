@@ -1,0 +1,31 @@
+# A plan method that fits the nesting
+
+Beda 12-12 (#516; the report on the operator's nesting and the W50 measurements behind it). Builds on ADR 0012 (the scheduler and its plan methods; D074: 30 units of each assembly a day is the only day limit, sheets and hours are information), ADR 0046 (the plan first, its nesting after) and ADR 0057 (laser time stays information). The current methods and the nesting are not changed: this is one more plan method, chosen on purpose.
+
+Beda: "the problem from the start is whether the plan I send down suits the nesting he will make; I can send a plan that ruins his nesting, so I make the plan to set his nesting right". The plan decides which quantities the operator nests on a day; the app's own nesting stays an optional step after it. On W50 the plan of Batch by model asks 131 sheets on its first day and 52 on its fifth (about 90 a day are really cut), and a BoM's units are spread over more days than its sheets need.
+
+## Decision
+
+1. **A plan method `fit_nesting` ("Fit the nesting")**, opt-in on New plan beside the others. It is Batch by model's plan, with every rule of it (backlog first, due days, TN + TC on one day, shortages, a laser down), and then one step, one rule in `engine/scheduler/fit_nesting.py`.
+2. **Sheets a day.** The days are filled again in that plan's order: a day takes a set while each of its assemblies is under the day's units and the day's net sheets (the rates the scheduler already counts) stay within `sheets_per_day` (default 90, Beda's figure for the two lasers; a whole number, typed on New plan). A set that does not fit waits and the sets behind it fill the day; on every day the sets Batch by model had put by then whose latest day has come go first, so the limit moves the ones that have days to spare. A unit bigger than a day is still cut, alone.
+3. **Whole later units brought forward** (Beda's card 12-12, "sheets + units brought forward"). A day still under its sheets takes more, **over the day's 30 units on purpose**: first the sets due that day which the units left out, then later units cut ahead, a BoM (a model's assemblies) at a time: the rest of the BoMs the day already cuts, then whole BoMs that fit, the one that fills the day's open sheets best first, then one part of the next BoM in the plan's order. Two figures per day and assembly, not the same thing: the **units cut ahead** (earlier than Batch by model had them: what the departments after cutting get early) and the **units over the day limit** (what the release check, the capacity view and the workbook read as part of that day's limit). D074's limit stays the rule of every other method.
+4. **Delivery first.** Nothing is later than Batch by model put it except what the sheets a day moved, and those sets are counted and listed (model, order, from day, to day). A unit brought forward only gets earlier. A day whose units were typed for its date (a holiday, a What-if capacity) takes nothing forward. A set never goes on a day it is not allowed on (shortage, laser down).
+5. **The days are checked for the operator, not nested for him.** The plan's rough nesting (rectangles, seconds; already made by every plan build) gives each day's expected whole sheets, their use, the programs and the time to change them (`change_min` per program, default 15, Beda's figure; information). A day whose expected sheets are used under 60 % or pass the sheets a day by more than a tenth is named on the plan and again before Accept (the planning screen's dialog and the assistant's card). The plan can still be accepted; nesting and DXF stay optional after it, and a plan built with its nesting gets the same rough check of its days.
+6. **No batch step.** The batch size per model (D211) plays no part in this method: a BoM moves whole, and a preview (which has no batch study) and the build give the same plan. Kit sizes per BoM are a nesting-side option of their own (#467).
+7. **One of the methods compared.** The comparison plans it beside the four with the sheets a day typed on the page. The manual plan session and the plan verifier keep comparing the four.
+
+## Considered options
+
+- **A sheets cap alone, units staying within 30 a day.** Measured on W50: the heaviest day drops (131 to 96 sheets) but the light days stay light and the plan is as long. Beda chose the cap with units brought forward.
+- **Single later units to fill the day** (not whole BoMs). Measured: the same days and sets, but 13 % more programs a week (a BoM cut on more days). Rejected: fewer programs is one of the goals.
+- **An hours cap per laser.** Not now: the hours rest on one timed sheet (ADR 0057). Sheets a day is the figure Beda trusts today; the hours are shown.
+- **Changing Batch by model itself.** Rejected: Beda, "do not change what exists, make these extra methods".
+
+## Consequences
+
+- W50 built through the app's runner (90 sheets a day, both plans released 13 of 13): 14 plan days become 11; complete sets inside the week 182 to 229 (606 to 747 units); every day holds about 90 net sheets instead of 47 to 123; the rough nesting expects 65 to 96 whole sheets a day instead of 40 to 130; late unit-days 11,568 to 10,347; 56 sets on 13 order lines are a day later. Steel and programs per unit are the same (0.62 sheets and 0.37 programs a unit in both): the gain is delivery and an even day, not sheets.
+- A day of this method can hold more than 30 units of an assembly. Departments after cutting get more units early; nothing is later than before except the listed sets. On W50 the capacity view (hours provisional, information) shows the fin machine over on 4 days instead of 2 and the Bodors over on more days.
+- Known gap, its own issue: a whole BoM on one day is one large (model, thickness) group, and the Bodor share never splits a group, so a day can sit almost wholly on one laser (W50, 16-Dec: 78.7 sheets on Bodor 1, 11.1 on Bodor 2).
+- The settings travel with the plan (`sched_params.fit`, the plan's run parameters), so Generate nesting builds the same days.
+- Orders that go first and delivery dates typed for one plan (#517), and freezing the first day while the rest is planned again on recorded production (#518), come after, on this method.
+- Transformers only (ADR 0026): LV and MB have no cutting planner.

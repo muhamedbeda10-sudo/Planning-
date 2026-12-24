@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftToLine, Database, FolderKanban, Library, Menu, PlusCircle, Settings, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftToLine, FlaskConical, FolderKanban, Menu, PlusCircle, Settings, Shapes, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { trapTab } from "@/components/Modal";
+import { Drawer } from "@/components/Modal";
 import { api, BASE } from "@/lib/api";
 import { useApi, usePoll } from "@/lib/useApi";
 
@@ -23,13 +23,8 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/", label: "Plans", icon: FolderKanban, hint: "The latest plan in figures and every plan", also: "/plans/" },
       { href: "/new/", label: "New plan", icon: PlusCircle, hint: "Build a plan from the week's plan" },
-    ],
-  },
-  {
-    label: "Data",
-    items: [
-      { href: "/library/", label: "Library", icon: Library, hint: "Library tables (CSV)" },
-      { href: "/database/", label: "Database", icon: Database, hint: "Sync and change history" },
+      { href: "/free-nest/", label: "Free nesting", icon: Shapes, hint: "Nest any parts and quantities, get the DXF files, no plan" },
+      { href: "/nesting-lab/", label: "Nesting lab", icon: FlaskConical, hint: "Try sheet layouts for a model and compare them" },
     ],
   },
   { label: "System", items: [{ href: "/settings/", label: "Settings", icon: Settings, hint: "Version, paths and appearance" }] },
@@ -97,7 +92,7 @@ function BuildState() {
   }, s.running ? 5000 : 15000, true);
   if (s.server === null) return null;
   if (!s.server) return <span className="top-status bad" role="status"><span className="dot" />Server not running</span>;
-  if (s.running) return <Link href="/new/" className="top-status on" role="status"><span className="dot" />Building a plan now</Link>;
+  if (s.running) return <span role="status" className="contents"><Link href="/new/" className="top-status on"><span className="dot" />Building a plan now</Link></span>;
   return <span className="top-status ok" role="status" title="Local server is running (127.0.0.1:8765)"><span className="dot" />Connected</span>;
 }
 
@@ -109,22 +104,12 @@ export function AppNav() {
   const [peek, setPeek] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const timer = useRef<number | null>(null);
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const peekSoon = (open: boolean, ms: number) => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setPeek(open), ms);
   };
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
-
-  // the drawer is a dialog: Esc closes it, Tab stays in it
-  useEffect(() => {
-    if (!drawer) return;
-    const before = document.activeElement as HTMLElement | null;
-    drawerRef.current?.querySelector<HTMLElement>("button")?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); trapTab(e, drawerRef.current); };
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); before?.focus?.(); };
-  }, [drawer]);
 
   return (
     <>
@@ -176,17 +161,15 @@ export function AppNav() {
       </header>
 
       {drawer && (
-        <div className="drawer lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="drawer-scrim" aria-label="Close" tabIndex={-1} onClick={() => setDrawer(false)} />
-          <div ref={drawerRef} className="drawer-panel">
-            <div className="flex items-center justify-between h-12 px-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC" className="h-5 w-auto" />
-              <button type="button" className="top-icon !text-[var(--nav-fg)]" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={18} aria-hidden /></button>
-            </div>
-            <nav className="overflow-y-auto" aria-label="Pages"><NavList onPick={() => setDrawer(false)} /></nav>
+        // the app's Drawer (a dialog on the popups' stack: Esc closes it, Tab stays in it, focus goes back)
+        <Drawer label="Menu" onClose={() => setDrawer(false)} initialFocus={drawerCloseRef} className="drawer lg:hidden" panelClassName="drawer-panel">
+          <div className="flex items-center justify-between h-12 px-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${BASE}/brand/atc-logo-horizontal-white.svg`} alt="ATC" className="h-5 w-auto" />
+            <button ref={drawerCloseRef} type="button" className="top-icon !text-[var(--nav-fg)]" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={18} aria-hidden /></button>
           </div>
-        </div>
+          <nav className="overflow-y-auto" aria-label="Pages"><NavList onPick={() => setDrawer(false)} /></nav>
+        </Drawer>
       )}
     </>
   );

@@ -4,8 +4,6 @@
     "runner_dir": "engine/runner",
     "runner_files": [
         "run_thu.py",
-        "make_demand.py",
-        "nonest.py",
         "make_day.py"
     ],
     "default_priority_first": [
@@ -24,5 +22,10 @@
             "to": "S01360-2"
         }
     },
-    "engine_dir": "engine"
+    "engine_dir": "engine",
+    "nest_lab": {
+        "least_margin_mm": 0.5,
+        "usd_per_conversation": 1.0,
+        "usd_per_day": 5.0
+    }
 }

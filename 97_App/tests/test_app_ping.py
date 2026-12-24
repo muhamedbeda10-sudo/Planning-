@@ -1,5 +1,5 @@
 """Audit 03-12: Start_App must not open an OTHER copy of the app that holds the port (an old E:\\CL copy did)."""
-import contextlib, io, json, os, sys, threading, unittest
+import contextlib, io, json, os, sys, threading, unittest, unittest.mock
 from http.server import BaseHTTPRequestHandler, HTTPServer
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
@@ -21,7 +21,9 @@ class PingTest(unittest.TestCase):
         app.CFG['port'] = s.server_address[1]; wb = app.webbrowser.open; app.webbrowser.open = opened.append
         try:
             out = io.StringIO()
-            with contextlib.redirect_stdout(out):
+            # ATC_PORT / ATC_HOST win over CFG['port'] in main(); the server image sets them (8765), so drop them here
+            env = {k: v for k, v in os.environ.items() if k not in ('ATC_PORT', 'ATC_HOST')}
+            with contextlib.redirect_stdout(out), unittest.mock.patch.dict(os.environ, env, clear=True):
                 app.main()
             return out.getvalue(), opened
         finally:

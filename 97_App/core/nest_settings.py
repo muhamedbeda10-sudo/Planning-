@@ -9,25 +9,17 @@ import datetime as dt, json, os, shutil
 
 REL = os.path.join('10_TX_Library', 'nesting', 'nest_settings.json')
 
+# ADR 0073: the way a block is nested is fixed (Repeat + fill), so these two are settings no more: a value left in the
+# file is neither shown nor read, and the next save takes it out of the file
+GONE = ('nest_mode', 'repeat_extra_max')
+
 # key -> UI description. 'choices' = (value, label); value None in a text field = engine default.
 KNOWN = {
-    'nest_mode': dict(label='Nesting method', type='choice', default='hybrid_repeat', group='Method',   # Beda 02-12 13:23
-                      choices=[('hybrid_repeat', 'Hybrid, prefer repeated unit layouts (only if no extra sheets)'),
-                               ('hybrid', 'Hybrid only (best utilization, D060)'),
-                               ('repeat_first', 'Repeat kit, hybrid when it needs fewer sheets and not more programs (D180)'),
-                               ('unit_repeat_best', 'Repeat kit, kit size chosen (fewest sheets, like the operator)'),
-                               ('unit_repeat_1', 'Repeat 1 unit (same unit layout repeated)'),
-                               ('unit_repeat_2', 'Repeat 2 units together')],
-                      help='Repeated layouts are easier for the shop (one drawing cut several times); the default uses them only when they need no more sheets than the hybrid.'),
     'sheet_limit': dict(label='Sheet limit', type='sheet_limit', default='none', group='Method',
                         choices=[('none', 'No limit'), ('zero_extra', 'Zero extra sheets (hard cap on the issue)'), ('pct', 'Up to ...% extra')],
                         help='Zero extra = a hard cap: a block never gets more sheets than the plan calculated; a block whose drawing needs more is flagged and the release check fails.'),
     'cut_path': dict(label='Cut path', type='choice', default='short', group='Method',      # Beda 02-12 13:23: on by default
                      choices=[('off', 'Normal'), ('short', 'Shortest cut path')]),
-    'repeat_extra_max': dict(label='Repeat allowance', type='text', default='max(1,3%)', group='Method',
-                             pattern=r'^(\d+(\.\d+)?%?|max\(\d+(\.\d+)?%?,\d+(\.\d+)?%?\))$',
-                             help='Repeated layouts are used if they need at most this many extra sheets per block: 0, a number '
-                                  'of sheets, a % of the hybrid sheets, or max(a,b). Default max(1,3%).'),
     # library rules (tx_nest_rules.csv; TX plan thread 02-12: the build stops if the file differs): shown, never changed here
     'gap': dict(label='Part gap', type='number', unit='mm', default=0, min=0, max=20, step=0.5, group='Spacing',
                 help='0 = common-line cutting (D061).', readonly='NR01'),
@@ -50,7 +42,7 @@ def read(cfg):
     file_vals = {}
     if os.path.exists(p):
         with open(p, encoding='utf-8-sig') as f:
-            file_vals = json.load(f)
+            file_vals = {k: v for k, v in json.load(f).items() if k not in GONE}
     vals = {k: d['default'] for k, d in KNOWN.items()}
     vals.update(file_vals)
     schema = []
@@ -75,11 +67,6 @@ def _check(k, v, old):
         if isinstance(old, bool): return bool(v)
         if isinstance(old, (int, float)): return type(old)(float(v)) if isinstance(old, float) else int(float(v))
         return str(v)
-    if d['type'] == 'text' and d.get('pattern'):
-        import re
-        v = str(v).replace(' ', '')
-        if not re.match(d['pattern'], v): raise ValueError(f'{d["label"]}: value not allowed {v!r}')
-        return v
     if d['type'] == 'choice':
         if v not in [a for a, _ in d['choices']]: raise ValueError(f'{d["label"]}: value not allowed {v!r}')
         return v
@@ -107,9 +94,9 @@ def save(cfg, new_vals, actor='Beda (app)', busy=False, conn=None):
     if os.path.exists(p):
         with open(p, encoding='utf-8-sig') as f:
             old_file = json.load(f)
-    out = dict(old_file)
+    out = {k: v for k, v in old_file.items() if k not in GONE}
     for k, v in (new_vals or {}).items():
-        if k.startswith('_') or KNOWN.get(k, {}).get('readonly'):
+        if k.startswith('_') or k in GONE or KNOWN.get(k, {}).get('readonly'):
             continue                # library rules (tx_nest_rules.csv) are never changed from the app
         out[k] = _check(k, v, cur['values'].get(k))
     for k, d in KNOWN.items():      # every editable known key written explicitly so the build sees the full set

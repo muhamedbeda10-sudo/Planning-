@@ -6,6 +6,7 @@ import { useApi } from "@/lib/useApi";
 import { num } from "@/lib/format";
 import { ErrorState, TableFrame, TableSkeleton } from "@/components/DataTable";
 import { Alert, Ltr, SectionCard } from "@/components/primitives";
+import { Badge } from "@/components/Badge";
 
 // Capacity of the plan (Beda 03-12, one app + the same plan): the library's machines (02_Machines) against this
 // plan's own load, day by day — Bodor hours of the engine (same as the release check), fin machine day share, Hegstar frame sets, and the
@@ -68,7 +69,7 @@ function CapacityBody({ cap }: { cap: Cap }) {
         </Alert>
       )}
 
-      <SectionCard icon={Gauge} tone={2} title="Load against capacity" description="Highest day of each resource; the bar is the load, the tick is 100 %">
+      <SectionCard icon={Gauge} title="Load against capacity" description="Highest day of each resource; the bar is the load, the tick is 100 %">
         <TableFrame dense label="Capacity per resource">
           <table className="dt-cards" aria-label="Capacity per resource">
             <thead>
@@ -77,7 +78,7 @@ function CapacityBody({ cap }: { cap: Cap }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className={r.id === cap.bottleneck?.resource ? (r.over_days ? "cap-bn cap-hot" : "cap-bn") : ""}>
-                  <td className="start"><b>{r.name}</b>{r.id === cap.bottleneck?.resource && <span className={`pill ms-2 ${r.over_days ? "pill-bad" : "pill-warn"}`}>Bottleneck</span>}</td>
+                  <td className="start"><b>{r.name}</b>{r.id === cap.bottleneck?.resource && <Badge tone={r.over_days ? "danger" : "warning"} className="ms-2">Bottleneck</Badge>}</td>
                   <td data-label="Week load" className="tabnum">{loadTxt(r, r.load)} <span className="text-muted text-xs">{r.unit === "day share" ? "of a day" : r.unit}</span></td>
                   <td data-label="Week capacity" className="tabnum">{r.unit === "day share" ? `${num(r.capacity, 0)} days` : `${num(r.capacity, 0)} ${r.unit}`}</td>
                   <td className="start" data-label="Peak day"><Ltr>{r.peak_day ?? "—"}</Ltr></td>

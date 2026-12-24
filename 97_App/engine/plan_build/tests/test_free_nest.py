@@ -1,0 +1,69 @@
+# Free nesting (#378, ADR 0039): a part's rows are the plan's own rows of one unit of its model (plan.py), scaled to the
+# pieces asked; the nest is the plan's own (nesting.nest_groups); drawings, DXF files and result.json come out of one job.
+# Run in their own processes: nesting reads its method settings once, at import.
+import json, os, subprocess, sys, tempfile, unittest
+PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
+SCRIPT = os.path.join(PLAN, 'free_nest.py')
+sys.path.insert(0, PLAN)
+import free_nest as F
+MODEL = '14002E13M13'        # a model of the fixture plan (L_base_app_pLAN1_06_07Dec.pkl)
+
+
+def run(*args, cwd):
+    r = subprocess.run([sys.executable, SCRIPT, *args], cwd=cwd, capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    return r
+
+
+class FreeNest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.mkdtemp(prefix='free_nest_')
+        run('parts', os.path.join(cls.d, 'w'), MODEL, cwd=cls.d)
+        cls.parts = json.load(open(os.path.join(cls.d, 'w', 'parts.json'), encoding='utf-8'))[MODEL]
+
+    def test_parts_are_the_plans_rows_of_one_unit(self):
+        P = self.parts
+        self.assertGreater(len(P), 10)
+        self.assertTrue(all(set(p) == {'model', 'assy', 'part', 'thk', 'mat', 'size', 'per_unit', 'L', 'W'} for p in P))
+        self.assertTrue(all(p['assy'] in F.ASSYS and p['per_unit'] >= 1 and 'x' in p['size'] for p in P))
+        self.assertIn(('CB', 'Front Cover (1580×666)', 3.0, 'MS HR', '1500x3000'), {(p['assy'], p['part'], p['thk'], p['mat'], p['size']) for p in P})
+
+    def test_rows_scale_the_unit_row_and_name_what_is_missing(self):
+        import pandas as pd
+        U = pd.DataFrame([dict(model=MODEL, assy='CB', part='Plate', thk=3.0, mat='MS HR', size='1500x3000', qty=2, sheets=0.10, L=100.0, W=50.0, units=1)])
+        line = dict(model=MODEL, assy='CB', part='Plate', thk=3, mat='MS HR', size='1500x3000', qty=7, units=0)
+        W, missing = F.rows_of([line, dict(line, part='Nope')], U)
+        self.assertEqual((len(W), W.qty[0], W.sheets[0], W.units[0], W.machine[0], W.day[0]), (1, 7, 0.35, 0, 'Bodor', 'Free'))
+        self.assertEqual([m['part'] for m in missing], ['Nope'])
+        self.assertIn('not a Bodor part', missing[0]['reason'])
+
+    def test_a_job_nests_draws_and_exports(self):
+        job = os.path.join(self.d, 'job'); os.makedirs(job, exist_ok=True)
+        lines = [dict(p, qty=p['per_unit'] * 2, units=2) for p in self.parts if p['size'] == '1500x3000' and p['thk'] == 3.0]
+        lines = [{k: v for k, v in x.items() if k not in ('per_unit', 'L', 'W')} for x in lines]
+        lines.append(dict(lines[0], part='Not a part', units=0))
+        with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as f: json.dump(dict(method='repeat_fill', lines=lines), f)
+        r = run('nest', job, cwd=job)
+        self.assertIn('nesting: drawings and DXF files', r.stderr)
+        R = json.load(open(os.path.join(job, 'out', 'result.json'), encoding='utf-8'))
+        want = sum(x['qty'] for x in lines[:-1])
+        self.assertEqual((R['totals']['pieces'], R['totals']['placed']), (want, want))
+        self.assertEqual(len(R['blocks']), 1)
+        self.assertEqual([m['part'] for m in R['missing']], ['Not a part'])
+        for b in R['blocks']:
+            for l in b['layouts']:
+                self.assertTrue(os.path.exists(os.path.join(job, 'out', l['image'])), l)
+                self.assertTrue(l['dxf'].endswith('.dxf') and os.path.exists(os.path.join(job, 'out', l['dxf'])), l)
+        self.assertTrue(os.path.exists(os.path.join(job, 'out', 'nest_dxf', 'ALL_DXF.zip')))
+        self.assertEqual(R['dxf_error'], '')
+        import pandas as pd                       # #465 the use per thickness beside the operator's, one row + 'all'
+        K = pd.read_csv(os.path.join(job, 'out', 'nest_kpis.csv'))
+        NB = pd.read_csv(os.path.join(job, 'out', 'nest_blocks.csv'))
+        self.assertEqual(list(K.material), ['MS HR', 'all'])
+        self.assertEqual(int(K.sheets.iloc[-1]), int(NB.drawing_sheets.sum()))
+        self.assertTrue(0 < K.use_pct.iloc[0] <= 100 and 0 < K.operator_pct.iloc[0] <= 100)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Loader2, Trash2 } from "lucide-react";
-import { Modal } from "@/components/Modal";
+import { Trash2 } from "lucide-react";
+import { Modal, ModalActions } from "@/components/Modal";
+import { Button } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
 
 /** Delete with a confirm (Beda 03-12). Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes
@@ -26,21 +27,21 @@ export function DeleteButton({ what, detail, onDelete, onDone, label = "Delete",
         onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
         <Trash2 size={14} aria-hidden />{!iconOnly && label}
       </button>
-      {open && (
-        <Modal title="Delete?" icon={Trash2} width="max-w-md" onClose={() => !busy && setOpen(false)}
-          footer={<>
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
-            <button type="button" className="btn btn-primary !bg-[var(--bad-fg)]" onClick={go} disabled={busy}>
-              {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Trash2 size={15} aria-hidden />}Delete
-            </button>
-          </>}>
-          <div className="space-y-2 text-sm" onClick={(e) => e.stopPropagation()}>
+      {/* The dialog is a portal, so its clicks still bubble to the React parents: in a plan row of the Plans list, Delete
+          also opened the plan being deleted (Beda 14-12: its cards failed, its file gone). None of them leaves this span. */}
+      {open && <span className="contents" onClick={(e) => e.stopPropagation()}>
+        <Modal title="Delete?" icon={Trash2} tone="danger" width="max-w-md" busy={busy} onClose={() => setOpen(false)}>
+          <div className="space-y-2 text-sm">
             <p className="font-semibold break-all">{what}</p>
             {detail && <div className="text-muted">{detail}</div>}
             <p className="text-muted">It is moved to <b>98_Backup/&lt;date&gt;_deleted</b> and recorded in the change history, so it can be put back by hand.</p>
           </div>
+          <ModalActions>
+            <Button onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="danger-solid" icon={<Trash2 size={15} aria-hidden />} busy={busy} onClick={go}>Delete</Button>
+          </ModalActions>
         </Modal>
-      )}
+      </span>}
     </>
   );
 }

@@ -50,3 +50,11 @@ test("order inside a day, units taken off and put back", () => {
   const back = place(off, left[0], "2026-12-07", left[0].left);
   assert.equal(localCheck(back, days, lines).missing, 0);
 });
+
+test("split demand for the same order has a single remaining balance", () => {
+  const demand = [line("A", U(3)), line("A", U(5))];
+  const c = localCheck({ [days[0].date]: [row("A", U(6))] }, days, demand);
+  assert.equal(c.extra, 0);
+  assert.equal(c.missing, 2);
+  assert.deepEqual(unplaced(demand, c).map(l => l.left), [U(2)]);
+});

@@ -18,7 +18,7 @@ def P(rows):
     return pd.DataFrame([dict(model=m, set_group=g, fb=fb, part=p) for m, g, fb, p in rows])
 
 
-def unit():
+def test_part_ids_unit():
     base = P([('11111E11M11', 'TN', 'FB-022-11111E11M11', 'Tank base'), ('11111E11M11', 'TN', 'FB-022-11111E11M11', 'Tank wall'),
               ('11111E11M11', 'TN', 'FB-022-11111E11M11', 'Tank wall'), ('11111E11M11', 'CF', 'FB-058-11111E11M11', 'Base foot')])
     ids0, old0 = assign(base, None)
@@ -56,4 +56,4 @@ if __name__ == '__main__':
     rm = [x.split('=', 1)[1] for x in sys.argv[1:] if x.startswith('--removed=')]; args = [x for x in sys.argv[1:] if not x.startswith('--removed=')]
     ids = [l.strip() for f in rm for l in open(f, encoding='utf-8') if l.strip() and not l.startswith('#')]
     if len(args) >= 2: library(args[0], args[1], args[2:], ids)
-    else: unit()
+    else: test_part_ids_unit()

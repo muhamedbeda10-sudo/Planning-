@@ -74,7 +74,7 @@ function FinishedToday({ plan, day, model }: { plan: Plan; day: string; model: s
   const tot = { sets: 0, TN: 0, CB: 0, TC: 0, CF: 0 };
   for (const r of fin) { tot.sets += r.sets; for (const a of ASSY) tot[a] += r[a]; }
   return (
-    <SectionCard icon={CheckCheck} tone={1} title="Finished today" description="Complete sets + units of each assembly" padded={false}>
+    <SectionCard icon={CheckCheck} title="Finished today" description="Complete sets + units of each assembly" padded={false}>
       <TableFrame maxHeight="420px" className="!rounded-none !border-x-0 !border-b-0 !shadow-none">
         <table aria-label="Finished today">
           <thead>
@@ -108,7 +108,7 @@ function IssueTable({ plan, day }: { plan: Plan; day: string }) {
   const body = rows.filter((r) => r.machine !== "Total");
   const tot = rows.find((r) => r.machine === "Total");
   return (
-    <SectionCard icon={Layers} tone={2} title="Sheets to issue" description="Bodor, from the All view of the day sheet" padded={false}>
+    <SectionCard icon={Layers} title="Sheets to issue" description="Bodor, from the All view of the day sheet" padded={false}>
       <TableFrame maxHeight="420px" className="!rounded-none !border-x-0 !border-b-0 !shadow-none">
         <table aria-label="Sheets to issue">
           <thead><tr><th className="start">Machine</th><th>Material</th><th>Thk mm</th><th>Sheet size</th><th>Issue</th><th>Net</th></tr></thead>
@@ -148,7 +148,7 @@ function BodorParts({ rows, day }: { rows: BodorRow[]; day: string }) {
   const shownCount = groups.reduce((a, [, g]) => a + g.length, 0);
   return (
     <SectionCard
-      icon={Flame} tone={3} title={<>Bodor parts <span className="text-muted font-medium">· <Ltr>{day}</Ltr></span></>}
+      icon={Flame} title={<>Bodor parts <span className="text-muted font-medium">· <Ltr>{day}</Ltr></span></>}
       description="Grouped by machine, material, thickness and sheet size"
       end={<>
         <Badge tone="neutral"><span className="ltr tabnum">{shownCount}{shownCount !== rows.length ? ` / ${rows.length}` : ""}</span>&nbsp;lines</Badge>
@@ -165,18 +165,18 @@ function BodorParts({ rows, day }: { rows: BodorRow[]; day: string }) {
             const sub = g.reduce((a, r) => a + (r.Sheets ?? 0), 0);
             return (
               <tbody key={k}>
-                <tr className="band"><td colSpan={9}><span className="inline-flex items-center gap-2"><Layers size={13} aria-hidden />{k}<span className="pill pill-brand">{g.length}</span></span></td></tr>
+                <tr className="band"><td colSpan={9}><span className="inline-flex items-center gap-2"><Layers size={13} aria-hidden />{k}<Badge tone="info">{g.length}</Badge></span></td></tr>
                 {g.map((r, i) => (
                   <tr key={i}>
                     <td className="start code">{r["Model (BOM)"]}</td>
                     <td className="code text-xs">{shortMo(r.MO)}</td>
-                    <td><span className={`pill assy-${r.Assy} !text-foreground`}>{r.Assy}</span></td>
+                    <td><Badge className={`assy-${r.Assy} !text-foreground`}>{r.Assy}</Badge></td>
                     <td className="start max-w-[28rem]">{r.Part}</td>
                     <td className="code">{r["Part size (mm)"]}</td>
                     <td className="tabnum">{r.Units ?? ""}</td>
                     <td className="tabnum font-semibold">{r["Qty (pcs)"] ?? ""}</td>
                     <td className="tabnum">{num(r.Sheets)}</td>
-                    <td className="start text-xs text-muted max-w-[22rem]">{r.Note}</td>
+                    <td className="start text-xs text-muted max-w-[22rem]">{rowNote(r)}</td>
                   </tr>
                 ))}
                 <tr className="subtotal"><td colSpan={7} className="start">Subtotal sheets</td><td className="tabnum">{num(sub)}</td><td /></tr>
@@ -190,6 +190,10 @@ function BodorParts({ rows, day }: { rows: BodorRow[]; day: string }) {
   );
 }
 
+/** A row's note, led by its pieces cut already (ADR 0071: the row's Qty is what is left to cut). */
+const rowNote = (r: { Note: string | null; "Cut already (pcs)"?: number }): string =>
+  [r["Cut already (pcs)"] ? `${r["Cut already (pcs)"]} pcs cut already` : "", r.Note ?? ""].filter(Boolean).join(" · ");
+
 function ProfilesTable({ rows, day }: { rows: ProfileRow[]; day: string }) {
   const cols: Col<ProfileRow>[] = [
     { key: "Machine", label: "Machine" },
@@ -200,11 +204,11 @@ function ProfilesTable({ rows, day }: { rows: ProfileRow[]; day: string }) {
     { key: "Size", label: "Size", className: "code" },
     { key: "Units", label: "Units", num: true },
     { key: "Qty (pcs)", label: "Qty", num: true },
-    { key: "Note", label: "Note", start: true, className: "text-xs text-muted max-w-[26rem]" },
+    { key: "Note", label: "Note", value: rowNote, start: true, className: "text-xs text-muted max-w-[26rem]" },
   ];
   if (!rows.length) return null;
   return (
-    <SectionCard icon={Ruler} tone={4} title={<>Hegstar / saw <span className="text-muted font-medium">· {rows.length}</span></>} description="Profiles (angles, flat bars)">
+    <SectionCard icon={Ruler} title={<>Hegstar / saw <span className="text-muted font-medium">· {rows.length}</span></>} description="Profiles (angles, flat bars)">
       <DataGrid rows={rows} columns={cols} rowKey={(_, i) => String(i)} exportName={`hegstar_${day.replace(" ", "_")}`} maxHeight="420px" dense label="Hegstar" />
     </SectionCard>
   );
@@ -223,7 +227,7 @@ function FinsTable({ rows, day }: { rows: FinRow[]; day: string }) {
   if (!rows.length) return null;
   const s = splitDay(day);
   return (
-    <SectionCard icon={Wind} tone={7} title={<>Fin machine <span className="text-muted font-medium">· {rows.length}</span></>} description={`Fin machine — ${s.wd} ${s.date}`}>
+    <SectionCard icon={Wind} title={<>Fin machine <span className="text-muted font-medium">· {rows.length}</span></>} description={`Fin machine — ${s.wd} ${s.date}`}>
       <DataGrid rows={rows} columns={cols} rowKey={(_, i) => String(i)} exportName={`fins_${day.replace(" ", "_")}`} maxHeight="360px" dense search={false} filters={false} label="Fins" />
     </SectionCard>
   );

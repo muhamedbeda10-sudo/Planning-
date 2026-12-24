@@ -15,6 +15,7 @@ __pycache__/
 97_App/data/sims/
 97_App/data/compares/
 97_App/data/manual/
+97_App/data/free_nest/
 97_App/data/day_exports/
 97_App/data/*.log
 97_App/data/*.err
@@ -32,3 +33,4 @@ __pycache__/
 .DS_Store
 97_App/engine/plan_build/plan/nest_cache/
 97_App/data/nest_cache/
+97_App/data/nest_lab/

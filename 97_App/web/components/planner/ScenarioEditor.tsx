@@ -1,21 +1,26 @@
 "use client";
 
-import { Factory, PackageX, Plus, Siren, Trash2 } from "lucide-react";
-import type { Assy, CapacityChange, Scenario, Shortage, UrgentOrder } from "@/lib/api";
+import { Factory, PackageX, Plus, PowerOff, Siren, Trash2 } from "lucide-react";
+import type { Assy, CapacityChange, LaserDown, Scenario, Shortage, UrgentOrder } from "@/lib/api";
 import { ASSY } from "@/lib/api";
 import { isFriday } from "@/lib/format";
 import { ASSY_NAME } from "@/lib/plan";
 import { TableFrame } from "@/components/DataTable";
+import { Badge } from "@/components/Badge";
 
 // The what-if: urgent orders added to the demand, days with less (or more)
-// cutting capacity (complete units of each assembly that day: holiday = 0), and sheets not in stock until a date.
+// cutting capacity (complete units of each assembly that day: holiday = 0), sheets not in stock until a date, and a laser
+// down for some days (ADR 0056: the engine moves its work; plates no laser left cuts wait for another day).
 
 export const MATERIALS = ["MS HR", "GI", "SS", "Aluzinc"];
 export const SIZES = ["1500x3000", "1220x2440"];
+/** the lasers' plan codes (engine machines.py CODE; which asset is which is set in Plant setup) */
+export const LASERS = [{ code: "BOD1", name: "Bodor 1" }, { code: "BOD2", name: "Bodor 2" }];
 
 export interface CapRow { date: string; units: Record<Assy, number> }
-export interface ScenarioDraft { urgent: UrgentOrder[]; capacity: CapRow[]; shortage: Shortage[] }
-export const emptyScenario = (): ScenarioDraft => ({ urgent: [], capacity: [], shortage: [] });
+export interface ScenarioDraft { urgent: UrgentOrder[]; capacity: CapRow[]; shortage: Shortage[]; laser_down: LaserDown[] }
+export const emptyScenario = (): ScenarioDraft => ({ urgent: [], capacity: [], shortage: [], laser_down: [] });
+export const scenarioSize = (d: ScenarioDraft) => d.urgent.length + d.capacity.length + d.shortage.length + d.laser_down.length;
 
 /** The draft as the server reads it. */
 export function toScenario(d: ScenarioDraft): Scenario {
@@ -23,6 +28,7 @@ export function toScenario(d: ScenarioDraft): Scenario {
     urgent: d.urgent.map((u) => ({ ...u, so: u.so || "URGENT" })),
     capacity: d.capacity.map((c): CapacityChange => ({ date: c.date, units: { ...c.units } })),
     shortage: d.shortage.map((s) => ({ ...s, thk: Number(s.thk) })),
+    laser_down: d.laser_down.map((l) => ({ ...l })),
   };
 }
 
@@ -43,6 +49,10 @@ export function scenarioProblems(d: ScenarioDraft): string[] {
     if (!s.material || !(Number(s.thk) > 0) || !s.size) p.push(`Shortage ${i + 1}: material, thickness and size`);
     if (!s.until) p.push(`Shortage ${i + 1}: until when`);
   });
+  d.laser_down.forEach((l, i) => {
+    if (!l.machine || !l.from || !l.to) p.push(`Laser down ${i + 1}: laser and both days`);
+    else if (l.to < l.from) p.push(`Laser down ${i + 1}: the last day is before the first`);
+  });
   return p;
 }
 
@@ -58,7 +68,7 @@ function Block({ icon: I, title, hint, onAdd, addLabel, count, children }: {
       <div className="flex flex-wrap items-center gap-2 py-2">
         <I size={16} className="text-brand-ink" aria-hidden />
         <h4 className="font-bold text-sm">{title}</h4>
-        {count > 0 && <span className="pill pill-brand">{count}</span>}
+        {count > 0 && <Badge tone="info">{count}</Badge>}
         <span className="text-xs text-muted">{hint}</span>
         <button type="button" className="btn btn-secondary btn-sm ms-auto" onClick={onAdd}><Plus size={14} aria-hidden />{addLabel}</button>
       </div>
@@ -123,6 +133,27 @@ export function ScenarioEditor({ value, onChange, models, start, dayUnits }: { v
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </TableFrame>
+      </Block>
+
+      <Block icon={PowerOff} title="Laser down" hint="Its work moves to the other laser; plates only it cuts wait for a day a laser can cut them"
+        count={value.laser_down.length} addLabel="Add laser"
+        onAdd={() => set("laser_down", [...value.laser_down, { machine: LASERS[0].code, from: start, to: start }])}>
+        <TableFrame dense>
+          <table>
+            <thead><tr><th>Laser</th><th>From</th><th>To (included)</th><th /></tr></thead>
+            <tbody>
+              {value.laser_down.map((l, i) => (
+                <tr key={i}>
+                  <td><select className="ctl ctl-sm" value={l.machine} aria-label={`Laser ${i + 1}`} onChange={(e) => upd("laser_down", i, { machine: e.target.value })}>
+                    {LASERS.map((m) => <option key={m.code} value={m.code}>{m.name} ({m.code})</option>)}</select></td>
+                  <td><input type="date" className="ctl ctl-sm" value={l.from} aria-label={`Laser ${i + 1} down from`} onChange={(e) => upd("laser_down", i, { from: e.target.value })} /></td>
+                  <td><input type="date" className="ctl ctl-sm" value={l.to} min={l.from} aria-label={`Laser ${i + 1} down until`} onChange={(e) => upd("laser_down", i, { to: e.target.value })} /></td>
+                  <td>{del(`Remove laser ${i + 1}`, () => rm("laser_down", i))}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </TableFrame>

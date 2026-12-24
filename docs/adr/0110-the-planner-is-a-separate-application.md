@@ -1,0 +1,15 @@
+# The cutting planner is a separate application with its own data
+
+Beda 15-12 (#818, thread "Split the planner into its own app", after the one-order trial): "افصل التطبيق خالص وبجداوله كلها ... وانا هعمل امبورت للحاجات جواه اكسيل". Supersedes ADR 0014 (the planner reads machines and orders from the app), ADR 0038 (the planner's web takes the app's kit by copy), ADR 0052 (the planner plans the backlog the engine adds), ADR 0058 (the assistant plans through the Manual plan session) and ADR 0068 (a laser's handling learned from the papers); changes ADR 0043 (the planner no longer reads the library back) and ADR 0004 (the two do not talk at all). Carries over ADR 0014's "Formerly D084, D085, D087 and D162".
+
+## Decision
+
+1. **Production Control has no planner in it.** No Plans / New plan / Manual / Free nesting pages, no `/planning` proxy, no `/api/planning/*` routes, no `PLANNING_SHARED_KEY`, no forward sign-in for the planner, no Machine plan (`CutPlan`, `CutPlanLine` dropped), no laser times, plate need or week plans compared, no planner tools or cards on the API, no Laser cut parameters (`LibLaserCutParam` dropped) and no planner-only machine fields in Plant setup (plan code, thickness range, cutting speed, handling, the library's kind / products / rate). The Thursday alert keeps the week so far without the lasers' use and plate; the BoM check keeps its map and cut-parts findings, not the laser ones.
+2. **The app keeps** Orders, the monthly and weekly plans, the Plan Tracker, Capacity (its fin machines are Plant setup's "Fins" work, its rates the library's fin rates), line targets, parts maps, routing, MTR items, Gaps and the factory settings, and the BoM tables (Models, Cut parts, Gaps, Fin rates): the parts maps link and seed from the cut parts, Capacity reads the fin rates. Admin › Planning library shows them as **BoM tables** beside **Factory settings**.
+3. **The planner runs alone** (its standalone mode, `planner/97_App`, no key): its own library files (`10_TX_Library`, `02_Machines/machines.csv` now with the lines, active, cutting speed and handling a build used to take from Plant setup; its SQLite migration 0012), an uploaded weekly plan and typed actual cuts. It got a one-time copy of the app's gaps and machines on 15-12 (its cut parts stay the file it last built with: 461 of the app's 4,411 cut parts had no design code then, which its build cannot read); from then on Beda brings data into it by Excel. Two sources on purpose: a change in one is not seen by the other.
+4. **Opened on its own address**, behind Authelia like the Coolify panel and n8n; no link or frame in the app. The code stays in `planner/` with its own image for now; its web keeps its copy of the kit as its own code.
+
+## Considered Options
+
+- Keep the planner inside the app (one login, one menu, the app's data over HTTP; ADR 0014): rejected by Beda, the planner's work and the app's tracking are separate jobs and the coupling cost every change on both sides.
+- Separate the screens but keep reading the app's data: rejected ("افصله خالص"), the planner reads nothing from the app.

@@ -1,37 +1,75 @@
 name: Planner image
 
-# Builds the planner (Dockerfile at the root: Python + LibreOffice Calc +
-# Nestbolt built from source) on GitHub and pushes it to GHCR, so the server only pulls it
-# (Production-Control does the same for the app: its deploy.yml).
+# Builds the planner (Dockerfile at the root: Python + LibreOffice Calc + Nestbolt built from source), tests it
+# and, once this repo is the planner's live home, pushes it to GHCR and redeploys it (docs/deploy.md).
+#
+# THE SWITCH: nothing is pushed or redeployed until the repository variable PLANNER_LIVE_HERE is 'true'.
+# Production-Control's planner-image.yml pushes the same image name from its planner/ folder; two repos
+# pushing one :latest would put an older planner on the server. Set the variable only when that one is stopped.
+# Without it, a push to main, a pull request and a run by hand build and test only.
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:latest  newest build of main (the only branch, D197)
 #   ghcr.io/muhamedbeda10-sudo/atc-planner:<sha>   one per commit (roll back)
-# The repo is private, so the package is too: the server pulls it after
-# `docker login ghcr.io` with a token that has read:packages.
-# On the server it runs beside atc-app, port 8765 inside the network only,
-# with PLANNING_SHARED_KEY (same on both) and ATC_APP_URL=http://<atc-app>:3000;
-# volumes /app/97_App/data, /app/90_Plans, /app/98_Backup.
+#   ghcr.io/muhamedbeda10-sudo/atc-planner:buildcache  the build's layers (Production-Control ADR 0091)
+# On the server it is a separate application (ADR 0110): its own address behind Authelia, nothing read from
+# Production Control; volumes /app/97_App/data, /app/90_Plans, /app/98_Backup.
 on:
   push:
     branches: [main]
     paths-ignore: ["**/*.md"]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
 concurrency:
-  group: planner-image
-  cancel-in-progress: true
+  group: planner-image-${{ github.ref }}
+  # never on main: a run that has pushed :latest has to get to its redeploy
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
-  packages: write
 
 env:
   IMAGE: ghcr.io/muhamedbeda10-sudo/atc-planner
 
 jobs:
-  image:
-    name: Build and push the planner image
+  # the planning screens (97_App/web): lint, types, tests, and the committed build (out/) made from this source
+  web:
+    name: Planner web (lint, types, tests, out/ up to date)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: 97_App/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 97_App/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/source-hash.mjs --check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  image:
+    name: Build and test the planner image
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # /api/ping reports it (build): the commit the image was built from, the PR's head on a pull request
+      BUILD: ${{ github.event.pull_request.head.sha || github.sha }}
+      LIVE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PLANNER_LIVE_HERE == 'true' }}
+    outputs:
+      pushed: ${{ steps.push.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +83,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
+        if: env.LIVE == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -57,33 +96,80 @@ jobs:
           context: .
           load: true
           provenance: false
+          build-args: |
+            ATC_BUILD=${{ env.BUILD }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: ${{ env.LIVE == 'true' && format('type=registry,ref={0}:buildcache,mode=max,ignore-error=true', env.IMAGE) || '' }}
 
       - name: Check Nestbolt runs and the planner answers its health check
         run: |
           docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c 'n=/app/97_App/engine/nestbolt/nestbolt; $n --version || $n --help > /dev/null'
           docker run -d --name planner "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 60); do
-            if docker exec planner python /app/healthcheck.py; then echo "planner answers"; exit 0; fi
+            if docker exec planner python /app/healthcheck.py; then
+              docker exec planner python -c "import json,urllib.request as u; p=json.load(u.urlopen('http://127.0.0.1:8765/planning/api/ping')); print(p); assert p['build']=='${BUILD}', 'the image does not carry its commit'"
+              docker rm -f planner > /dev/null
+              echo "planner answers"; exit 0
+            fi
             sleep 2
           done
           docker logs planner; exit 1
 
+      - name: Planner tests (app, plan build, scheduler, nesting lab) inside the image
+        # a hung test fails here, with its log, instead of at the job's limit; the long suites on every core
+        timeout-minutes: 25
+        run: |
+          docker run --rm -e NESTBOLT=/app/97_App/engine/nestbolt/nestbolt --entrypoint sh "$IMAGE:${{ github.sha }}" -c '
+            pip install -q pytest pytest-xdist && cd /app/97_App &&
+            python -m pytest -q tests && python -m pytest -q -n auto engine/plan_build/tests &&
+            python -m pytest -q engine/scheduler/tests && python -m pytest -q -n auto engine/nestlab'
+
       - name: Push
-        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+        id: push
+        if: env.LIVE == 'true'
         run: |
           docker push "$IMAGE:${{ github.sha }}"
           docker push "$IMAGE:latest"
 
+      - name: Say that nothing was pushed
+        if: env.LIVE != 'true'
+        run: echo "Built and tested only. Nothing was pushed or redeployed (main with PLANNER_LIVE_HERE = true does that, docs/deploy.md; now it is '$SWITCH')." | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SWITCH: ${{ vars.PLANNER_LIVE_HERE }}
+
+  # once :latest is the new image: clean up and redeploy
+  release:
+    name: Redeploy atc-planner
+    needs: image
+    if: needs.image.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
       - name: Remove old images
-        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
         uses: actions/delete-package-versions@v5
         continue-on-error: true
         with:
           package-name: atc-planner
           package-type: container
-          min-versions-to-keep: 10
+          min-versions-to-keep: 20
+          # the layer cache (Production-Control ADR 0091) is rewritten by every build; never deleted by age
+          ignore-versions: "^buildcache$"
+
+      # Coolify -> atc-planner pulls :latest (its port is inside the server's network only, so no version check from here)
+      - name: Redeploy atc-planner
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: scripts/coolify-deploy.sh "${{ vars.COOLIFY_PLANNER_UUID }}"

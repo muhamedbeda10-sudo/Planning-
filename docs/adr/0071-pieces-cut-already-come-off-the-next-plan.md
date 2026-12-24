@@ -1,0 +1,38 @@
+# Pieces cut already come off the next plan
+
+Beda 12-12 (#463, part of the planner audit #461): "I record production by part under each item of each BoM: does the planner see it and re-schedule, when something was not made or changed?" Builds on ADR 0030 and ADR 0032 (the plans' backlog: complete units from the cutting papers, a running plan keeps its days to come), ADR 0046 (a plan is accepted before it is nested) and the rolling carry-over of the engine thread (D076: pieces a nesting pulled ahead for units a later plan cuts come off that plan).
+
+Until now Planning read only **complete units** of an order's item from the papers: a unit counts when every part of it is cut. A unit short of one part went back to the next plan whole, so the parts already cut were planned, nested and drawn again. The Machine plan showed those pieces as carried, the plan itself did not know them. The engine did take pieces off, but only a nesting's own pieces pulled ahead, only for backlog rows the weekly workbook did not list, and never on a profile line.
+
+## Decision
+
+1. **The papers' pieces beyond the complete units reach Planning, part by part.** The app's answer to the planner (`/api/planning/actuals`) gains `pieces`: for each order's item, each part's pieces cut less those its complete units take, from the same plan lines, papers and windows as the complete units (`leftoverParts` beside `completeUnits`, `lib/domain/cutPlan.ts`). The units count the fins; a fin line sends no pieces (it counts panels or kilograms). A nested plan's pieces pulled ahead (a row of their own on an earlier day, with no units) count with their part, so a unit takes the part's whole count.
+2. **Planning keeps them with the open demand**, in a table of their own (`open_demand_paper_pieces`), replaced at every read of the papers (it is the papers' state, not a ledger): pieces the answer no longer names, and an answer that names none, leave nothing behind. Each order's item's pieces sit on the open row whose next units they belong to: the oldest plan's, earliest due first, as the complete units are shared out. Pieces of an order with no open row are left out: no plan cuts it.
+3. **A build takes, per part, the larger of the two sources**: the papers' pieces and a nesting's pieces pulled ahead (a piece pulled ahead counts as cut until the papers say more). A running plan's pulled pieces stay with the days it keeps (ADR 0032); the papers' pieces are cut whatever the day.
+4. **They come off every line this plan cuts**, whether the backlog brought the line or the weekly workbook lists it (a balance or the week's own units): first day first, on the laser rows (pieces, sheets and net area in proportion, a row that keeps pieces rounded as any row: never 0.00 sheets, never under its net area; a row cut already in full is dropped) and on the profile lines (Hegstar, saw). An order's pieces come off the lines of its own SO first, then its other lines: Production Control keys an order by its MO, or by its BoM when it has none. Units stay whole numbers of the line: a row keeps its units and asks fewer pieces.
+5. **Nothing is guessed.** Pieces of a line this plan does not cut, pieces beyond what the plan asks of a part, and pieces of a profile part the line cuts in more than one size (the papers name the part, not the size) are not taken off: the plan's flags name each of them. The flags also name, day by day, each order's item with the pieces taken off its rows.
+6. **The plan says what it left out**: `cut_already.csv` in the plan folder (day, order line, part, pieces, laser or profile, the plan they were recorded on, and the row's units, machine and sheet), listed on the plan page ("Cut already") and noted on the day's rows; the release check counts them in its piece balances (items 4, 9 and 12: cut + cut already = demand) and counts a line whose rows of a day are all cut already on that day (item 6: the units stay the schedule's).
+7. **The Machine plan keeps the unit's whole count.** A line brought onto the machines asks its pieces to cut plus those cut already, and the pieces cut already are on it from the start as carried pieces (they come off what the replaced plans carry over, so no piece is counted twice). A unit's pieces stay whole numbers there, and the complete units keep their meaning. A row cut already in full is in no sheet of the plan; the plan answers it apart (`cut_in_full`, shaped as a row with nothing left to cut) and it is a line of the Machine plan too, done from the start: without it the part would be planned for fewer units than its item, and a replaced plan's leftover would be spread on the part's other lines.
+
+## Considered options
+
+- **Sending whole pieces cut per part and letting Planning subtract its own units.** Rejected: the complete units and the pieces must come from one count (the same papers, lines and windows), or a piece is taken off twice or never.
+- **Adding the papers' pieces to the nesting's table** (`open_demand_pieces`). Rejected: that table is a ledger written at Accept and at each nesting; the papers' pieces are a state that changes with every paper and is replaced whole.
+- **Only for backlog rows the workbook does not list** (the rule until now). Rejected: the pieces are cut whichever file names the unit; Beda's weekly sheet lists the balances itself, so the rule would almost never apply.
+- **Reducing the Machine plan line to the pieces left.** Rejected: pieces per unit would stop being whole numbers and the complete units of a part-cut line would read wrong.
+- **Taking profile pieces off by part and size.** Not now: the papers and the parts map name a part, not a size; one part in two sizes is rare (1 of 254 profile lines in W50) and is named instead.
+
+## Consequences
+
+- A plan built after papers were recorded cuts only what is missing; the sheets, the nest pieces and the laser hours of that order shrink with it. A plan with no pieces cut already is unchanged, to the byte.
+- Accepting a plan is refused when the pieces changed since it was built (as when actual cuts came in, ADR 0030): build again, so no part is planned twice. Any paper that moves a piece of an open line does it, more often than a complete unit did.
+- The plan's rough nesting, and with it the sheets a day of Fit the nesting (ADR 0067) and its day check, count whole units: the pieces come off after the days are set, so a day with pieces cut already cuts a little under its figure.
+- A plan that splits a heavy BoM between the lasers by units (ADR 0070) keeps whole a group with a row that lost pieces, as it did for the pieces pulled ahead.
+- The Machine plan words these pieces as it words every carried piece ("from the plan it replaced").
+- A plan whose profile lines are all cut already has an empty profile list: the workbook and the release check read it as an empty table (not run end to end, no such week).
+- The pieces reach Planning when it reads the papers for all its open plans (a build, the backlog panel), not when one plan alone is read.
+- Counted only where the papers tick a plan line: pieces recorded for an order that was never on a cutting plan are not known to Planning.
+- A cloud session cannot read production: the rule was checked on W50 through the app's runner with pieces typed for the test (laser rows, a profile line, a line not planned, a part in two sizes), not against the factory's papers.
+- Planner migration `0009_paper_pieces` (a new table). The app and the planner can be deployed in either order: an older planner ignores `pieces`, an older app sends none.
+- Re-planning the rest of an accepted plan with its first day frozen (#518) reads the same pieces.
+- Transformers only (ADR 0026): LV and MB have no cutting planner.
