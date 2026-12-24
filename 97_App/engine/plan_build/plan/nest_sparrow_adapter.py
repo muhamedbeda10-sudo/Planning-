@@ -1,9 +1,9 @@
-# Adapter: Sparrow true-shape nesting -> the bins nesting.py already uses (nest_engine.Bin), so _finish / pull-ahead /
-# placements / draw keep working. Drop next to nesting.py + nest_engine.py + nest_sparrow.py (99_Scripts/tx).
-# - Each Sparrow piece is registered in a nest_engine.Bin by its bounding box (free space for the D036 pull-ahead stays
+# Adapter: the hybrid true-shape nesting (nest_hybrid.py, D060) -> the bins nesting.py already uses (nest_engine.Bin), so
+# _finish / pull-ahead / placements / draw keep working. (The Sparrow solver it once also fed went with ADR 0073, #644.)
+# - Each true-shape piece is registered in a nest_engine.Bin by its bounding box (free space for the D036 pull-ahead stays
 #   CONSERVATIVE: a pulled piece never touches a placed shape) and keeps its true placed polygon in p.geom for the drawing.
-# - Deterministic (D035): fixed seed + evaluation budget + 1 worker; result cached by a content hash (same block -> same
-#   file -> same placements, and the nest_pre.py loop does not pay the solve twice).
+# - Deterministic (D035): Nestbolt --repeatable with a fixed seed; result cached by a content hash (same block -> same
+#   file -> same placements, and a block solved before is not solved again).
 import clroot as _CLR  # D059 portable paths
 import os, json, hashlib, pickle
 import shapely
@@ -46,13 +46,13 @@ def _shape_sig(pt):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _key(R, SW, SH, outlines, cfg, engine_ver=None):
+def _key(R, SW, SH, outlines, cfg, engine_ver):
     types, qty = {}, {}
     for x in R.itertuples():
         k = str(int(x.rid)); o = outlines.get(x.outline) if isinstance(x.outline, str) else None
         types[k] = _part(o, x.L, x.W, k); qty[k] = qty.get(k, 0) + int(x.qty)
     sig = json.dumps([sorted((k, v, _shape_sig(types[k])) for k, v in qty.items()),
-                      SW, SH, cfg.__dict__, engine_ver or getattr(NS.spyrrow, '__version__', '?')], default=str)
+                      SW, SH, cfg.__dict__, engine_ver], default=str)
     return types, qty, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl')
 
 
@@ -64,8 +64,7 @@ def _hyb_ver():
 
 def cache_path(R, SW, SH, outlines, cfg, engine_ver=None):
     """the cache file nest_rows reads / writes for these rows (it exists = the nest is solved)."""
-    if getattr(cfg, 'engine', '') == 'hybrid': engine_ver = engine_ver or _hyb_ver()
-    return _key(R, SW, SH, outlines, cfg, engine_ver)[2]
+    return _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())[2]
 
 
 _NBVER = {}
@@ -82,7 +81,7 @@ def nestbolt_version():
 
 def _hybrid_solve(qty, types, SW, SH, cfg):
     """D060 hybrid nesting (nest_hybrid.hybrid, Nestbolt --repeatable, fixed seed) -> expanded rows [[(rid, polygon)]] in the
-    long-side-x frame (like Sparrow). Composite hosts 'rid##PIPn' -> rid; their hole parts are separate pieces. Any geometry
+    long-side-x frame. Composite hosts 'rid##PIPn' -> rid; their hole parts are separate pieces. Any geometry
     problem raises, so nesting.py draws that block with rectangles and says so in Review."""
     import copy, tempfile, shutil, nest_hybrid as HY
     c = copy.copy(cfg); c.work = tempfile.mkdtemp(prefix='hyb_')
@@ -94,23 +93,20 @@ def _hybrid_solve(qty, types, SW, SH, cfg):
     return [[(k.split('##')[0], g) for k, g in s] for s in res['sheets']]
 
 
-def nest_rows(R, SW, SH, outlines, cfg=None, engine_ver=None):
+def nest_rows(R, SW, SH, outlines, cfg, engine_ver=None):
     """R = block rows (nesting._row dicts as DataFrame: rid, L, W, qty, outline, filler). SW x SH as in nesting.py
-    (SW = short side = sheet x, SH = long side = sheet y). Returns [SBin] in nesting.py's frame.
-    cfg.engine == 'hybrid' (D060): the hybrid pipeline instead of Sparrow; cache key = rows + sheet + cfg (gap, edge, seed,
-    seconds, S1 settings) + 'hybrid ' + Nestbolt version."""
-    cfg = cfg or NS.Cfg(gap=ne.GAP, edge=ne.MARGIN)
-    hyb = getattr(cfg, 'engine', '') == 'hybrid'
-    types, qty, path = _key(R, SW, SH, outlines, cfg, engine_ver or (_hyb_ver() if hyb else None))
+    (SW = short side = sheet x, SH = long side = sheet y). Returns [SBin] in nesting.py's frame. cfg = the hybrid
+    config (nest_hybrid.Cfg, D060); cache key = rows + sheet + cfg (gap, edge, seed, seconds, S1 settings) + 'hybrid ' +
+    Nestbolt version."""
+    types, qty, path = _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())
     if os.path.exists(path):
-        sheets, T = pickle.load(open(path, 'rb'))
+        sheets, _ = pickle.load(open(path, 'rb'))
     else:
-        if hyb: sheets, T = _hybrid_solve(qty, types, SW, SH, cfg), None
-        else: sheets, T = NS.nest_block(qty, types, SH, SW, cfg)          # Sparrow frame: x along the long side
+        sheets = _hybrid_solve(qty, types, SW, SH, cfg)
         os.makedirs(CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
-        pickle.dump((sheets, T), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
+        pickle.dump((sheets, None), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
     bins = [to_bin([(int(k), affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
-            for row in (sheets if hyb else NS.expand(sheets, T))]           # long side -> sheet y (no mirror)
+            for row in sheets]                                             # long side -> sheet y (no mirror)
     # S4 again on the layout exactly as it leaves here (plan frame, true outlines incl. holes, cached or new; D068):
     # any overlap > OVERLAP_TOL, piece outside the sheet or missing piece raises -> nesting.py draws the block with
     # rectangles and flags it in Review. A layout with an overlap is never returned.

@@ -7,12 +7,13 @@ import type { SimKpis, SimLate, SimMoved, SimResult } from "@/lib/api";
 import { num, signed } from "@/lib/format";
 import { ChartCard, DeltaChip, Legend, rechartsTip } from "@/components/charts/kit";
 import { DataGrid, type Col } from "@/components/DataTable";
-import { Ltr, SectionCard, Seg } from "@/components/primitives";
+import { Alert, Ltr, SectionCard, Segmented } from "@/components/primitives";
+import { LaserLoad } from "@/components/planner/LaserLoad";
 
 const BASE = "var(--viz-other)";
 const SCEN = "var(--viz-1)";
 
-const KPIS: { key: keyof SimKpis; label: string; up: "good" | "bad"; digits?: number; hint?: string }[] = [
+const KPIS: { key: Exclude<keyof SimKpis, "laser_down">; label: string; up: "good" | "bad"; digits?: number; hint?: string }[] = [
   { key: "days", label: "Days", up: "bad" },
   { key: "sets", label: "Complete sets", up: "good" },
   { key: "issued", label: "Sheets to issue", up: "bad" },
@@ -52,8 +53,19 @@ export function SimResults({ result, simId }: { result: SimResult; simId: string
     { key: "delta", label: "Δ", num: true, value: (r) => r.scenario - r.base, render: (r) => <DeltaChip value={r.scenario - r.base} digits={0} /> },
   ];
 
+  const ld = scenario.kpis.laser_down;
+  const closed = Object.entries(ld?.closed ?? {});
+
   return (
     <div className="space-y-4">
+      {ld && (
+        <Alert tone={closed.length ? "warn" : "info"}>
+          Laser down: {ld.windows.map((w) => `${w.machine} ${w.start}${w.end !== w.start ? ` to ${w.end}` : ""}`).join(" · ")}.{" "}
+          {closed.length
+            ? <>No laser left cuts {closed.flatMap(([d, t], i) => [i ? " · " : "", <span key={d} className="whitespace-nowrap"><Ltr>{d}</Ltr>: <span className="tabnum">{t.join(", ")}</span> mm</span>])}; the sets with these plates wait for another day (see Moved).</>
+            : "The other laser cuts every plate of those days, so no unit moves."}
+        </Alert>
+      )}
       <div className="kpi-strip grid-cols-2! md:grid-cols-4!" role="group" aria-label="Base vs. scenario">
         {KPIS.map((k) => {
           const b = base.kpis[k.key], s = scenario.kpis[k.key];
@@ -115,13 +127,15 @@ export function SimResults({ result, simId }: { result: SimResult; simId: string
         </ChartCard>
       </div>
 
+      {result.lasers && <LaserLoad lasers={result.lasers} order={(d) => dateOf(result, d)} simId={simId} />}
+
       <div className="grid gap-4 2xl:grid-cols-2">
-        <SectionCard icon={Hourglass} tone={8} title="Late units" description={`Base ${base.late.length} · Scenario ${scenario.late.length} (${signed(scenario.late.length - base.late.length, 0)})`}
-          end={<Seg value={lateOf} onChange={setLateOf} label="Which plan" options={[{ value: "scenario", label: "Scenario" }, { value: "base", label: "Base" }]} />}>
+        <SectionCard icon={Hourglass} title="Late units" description={`Base ${base.late.length} · Scenario ${scenario.late.length} (${signed(scenario.late.length - base.late.length, 0)})`}
+          end={<Segmented value={lateOf} onChange={setLateOf} label="Which plan" options={[{ value: "scenario", label: "Scenario" }, { value: "base", label: "Base" }]} />}>
           <DataGrid rows={result[lateOf].late} columns={lateCols} rowKey={(r, i) => `${r.model}|${r.so}|${r.assy}|${r.set_k}|${i}`} exportName={`${simId}_late_${lateOf}`} maxHeight="420px" dense
             emptyTitle="No late units" label="Late units" />
         </SectionCard>
-        <SectionCard icon={ArrowLeftRight} tone={3} title="Moved" description="Units cut on a different day in the scenario">
+        <SectionCard icon={ArrowLeftRight} title="Moved" description="Units cut on a different day in the scenario">
           <DataGrid rows={result.moved} columns={movedCols} rowKey={(r, i) => `${r.model}|${r.so}|${r.assy}|${r.day}|${i}`} exportName={`${simId}_moved`} maxHeight="420px" dense
             emptyTitle="Nothing moved" emptyHint="The scenario did not change the cutting order." label="Moved" />
         </SectionCard>

@@ -65,7 +65,17 @@ export function modeText(r: { mode: string; per_day: string | number }) {
 }
 
 export const releaseTone = (verdict: string | null | undefined): "success" | "danger" | "neutral" =>
-  !verdict ? "neutral" : /OK/.test(verdict) ? "success" : "danger";
+  !verdict ? "neutral" : releaseOK(verdict) ? "success" : "danger";
+
+function releaseOK(verdict: string) {
+  const m = /^RELEASE OK(?: \((\d+)\/(\d+)\))?$/.exec(verdict.trim());
+  return !!m && (!m[1] || (Number(m[1]) > 0 && Number(m[1]) === Number(m[2])));
+}
+
+export function releaseState(check: { verdict?: string | null; passed?: number; total?: number }) {
+  if (!check.verdict && !check.total) return "none";
+  return releaseTone(check.verdict) === "success" && (!check.total || check.passed === check.total) ? "ok" : "blocked";
+}
 
 /** Rows to a CSV file the browser saves (UTF-8 with BOM so Excel reads non-ASCII text). */
 export function downloadCsv(rows: Record<string, unknown>[], columns: string[], filename: string) {

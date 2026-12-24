@@ -2,26 +2,20 @@
 # day, machine, material + thk + sheet size, contents (model, assembly, part, pieces), approx utilization, and the totals the
 # compare table needs (sheets, scrap %, programs). Rectangles (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses) + the operator's own programs where the build would reuse them (D174: nesting._patterns_first, the
-# rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The four nesting methods (nest_modes.NEST_METHODS,
-# D080) are applied the same way the build applies them:
-#   operator    = unit-repeat kits (kit size K searched per block, D163; the mixed layout instead when it needs fewer sheets
-#                 with not more programs, D183), edge NR02 3 mm (D166), no pull-ahead
-#   repeat_fill = unit-repeat kits (the mixed layout instead when it needs fewer sheets with not more programs, D180), then
-#                 the free space of each sheet takes same material + thk + size pieces of the later days of the week: a model
-#                 already on that sheet first, then fillers (D167 / NR31); pulled pieces leave their own day (that day's
-#                 nest is reduced)
-#   hybrid      = mixed rectangles per block (kits by model, loose, fillers; all-mixed if fewer sheets), pull-ahead
-#   auto        = per block the repeat layout if sheets <= hybrid + max(1, 3%) and fewer programs, else hybrid; pull-ahead
+# rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The one way to nest
+# (Repeat + fill, nest_modes.MODE, ADR 0073) is applied the way the build applies it: unit-repeat kits (kit size K searched
+# per block, D163; the mixed layout instead when it dominates the repeat, D180 + D209), then the free space of each sheet
+# takes same material + thk + size pieces of the later days of the week: a model already on that sheet first, then fillers
+# (D167 / NR31); pulled pieces leave their own day (that day's nest is reduced).
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
 # preview sheets; the final true-shape nest falls between the two (median sheet gap of rectangles vs true shapes ~5.5%).
 # Deterministic: fixed row order, no clock, no randomness.
-import copy, math, os
+import math, os
 import pandas as pd
 import nesting as N
 import nest_engine as ne
 import nest_modes as NM
 
-METHODS = tuple(NM.NEST_METHODS)
 TYPICAL_GAP_PCT = 5.5          # median sheet gap rectangles -> true shapes (D058 bench, coordinator 03-12)
 
 
@@ -46,6 +40,8 @@ def day_rows(L, sched):
                 if q <= 0: continue
                 d = r._asdict(); d.update(day=day, so=u['so'], mo=u['mo'], units=int(u['units']), qty=q,
                                           sheets=round(float(r.sheets) / r.units * u['units'], 4))
+                for c in ('std', 'floor', 'net'):      # plan.py's sheets in 1220x2440 (ADR 0056 share), and the row's own area: the
+                    if d.get(c) is not None: d[c] = float(d[c]) / r.units * u['units']      # day's too (#550: a row split between the lasers)
                 out.append(d)
     D = pd.DataFrame(out)
     if len(D):
@@ -91,14 +87,19 @@ def _solve(lib, R, SW, SH, edge):
         return alone
 
 
-def _repeat_layouts(lib, R, SW, SH, edge, opts=None):
+def kit_layout(lib, R, SW, SH, edge, k, rows=None):
+    """the block's sheets as kits of k units per unit type (int or {model: K}, nest_modes.plan_repeat), the rest in one nest"""
+    rows = R.to_dict('records') if rows is None else rows
+    return NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: _solve(lib, N._sub(R, pcs, kk), SW, SH, edge), N._relabel)
+
+
+def _repeat_layouts(lib, R, SW, SH, edge):
     """D163: the repeat layouts as the build nests them (nest_modes.search_kit), rectangles -> [best first]."""
     def layout(k, k_main):
-        bins = NM.compose(NM.plan_repeat(rows, k), lambda pcs, kk: _solve(lib, N._sub(R, pcs, kk), SW, SH, edge), N._relabel)
-        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({sig(b) for b in bins}),
-                    net_mm=None, bins=bins)
+        bins = kit_layout(lib, R, SW, SH, edge, k, rows)
+        return dict(name=f'unit_repeat_{k_main}', k=k_main, sheets=len(bins), programs=len({sig(b) for b in bins}), bins=bins)
     rows = R.to_dict('records'); sig = N._gsig(R)                        # programs counted as the build counts them
-    return NM.search_kit(rows, SW * SH, layout, **(opts or {}))[1]
+    return NM.search_kit(rows, SW * SH, layout)[1]
 
 
 def _sig(b):
@@ -107,29 +108,25 @@ def _sig(b):
     return tuple(sorted((round(p.x), round(p.y), round(p.w), round(p.h)) for p in b.placed))
 
 
-def _nest_block(R, SW, SH, method, edge, lib=None):
-    """the block's sheets by `method` and the layout kind; lib (its outlines) = also the operator's programs (D174)."""
-    m = NM.NEST_METHODS[method]; mode = m['nest_mode']
+def _nest_block(R, SW, SH, edge, lib=None):
+    """the block's sheets and the layout kind; lib (its outlines) = also the operator's programs (D174)."""
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
         h = _solve(lib, R, SW, SH, edge); sig = N._gsig(R)
-        if mode == 'hybrid': return h, 'hybrid'
-        s = dict(nest_mode=mode, repeat_extra_max=m['repeat_extra_max'] or '0', cut_path='off',
-                 sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D163 / D180)
-        base = dict(name='hybrid', sheets=len(h), programs=len({sig(b) for b in h}), net_mm=None, bins=h)
-        c, _ = NM.choose(base, _repeat_layouts(lib, R, SW, SH, edge, NM.search_opts(s, len(h))), s)
+        s = dict(sheet_limit='none')                                    # repeat vs hybrid by the build's own rule (D163 / D180 / D211)
+        base = dict(name='hybrid', sheets=len(h), programs=len({sig(b) for b in h}), bins=h)
+        c, _ = NM.choose(base, _repeat_layouts(lib, R, SW, SH, edge), s)
         return c['bins'], ('hybrid' if c is base else 'repeat')
     finally:
         ne.MARGIN = m0
 
 
-def _pull(lib, bins, D, di, days, key, t, done):
-    """fill the free space of `bins` with pieces of the same material + thk + size from the later days of the week; D rows
+def _pull(lib, bins, D, di, days, mt, t):
+    """fill the free space of `bins` with pieces of the same material + thk (any sheet size, #432) from the later days of the week; D rows
     of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D167) =
     a model already on that sheet first, then fillers on any sheet, nearest day first, bigger first; any = D045 (any model,
     nearest day first, bigger first). -> {rid: pcs} placed (rid = source row)."""
-    mt, sz = key
-    src = D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]
+    src = D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D.qty > 0)]
     if not len(src): return {}
     model_of = lambda key: D.at[key if key >= 0 else -1 - key, 'model']
     main = lambda key: not N.is_filler(N.group_of(D.loc[key if key >= 0 else -1 - key]), t)
@@ -144,15 +141,19 @@ def _pull(lib, bins, D, di, days, key, t, done):
     for (rank, _, _, ix), s_ in sorted(cand, key=lambda c: c[0]):
         q = int(D.at[ix, 'qty']); m_ = D.at[ix, 'model']
         order = [i for i in sorted(range(len(bins)), key=lambda i: (bins[i].used(), i)) if not N.needs_sheet(rank) or m_ in on[i]]
-        n = 0
+        n = 0; pr = N.pair_of(s_['outline'], s_['L'], s_['W'])      # #431: pairs, as the build (nesting._pull_key)
         while n < q:
+            if pr is not None and n + 2 > q: pr = None
+            pw, ph, step = ne.box_of(s_['L'], s_['W'], pr)
             placed = False
             for i in order:
-                f = bins[i].find(s_['L'] + ne.GAP, s_['W'] + ne.GAP)
+                f = bins[i].find(pw + ne.GAP, ph + ne.GAP)
                 if f:
-                    bins[i].put(-1 - ix, *f[1:]); placed = True; break
-            if not placed: break
-            n += 1
+                    bins[i].put(-1 - ix, *f[1:], pair=pr); placed = True; break
+            if not placed:
+                if pr is not None: pr = None; continue
+                break
+            n += step
         if n:
             D.at[ix, 'qty'] = q - n; D.at[ix, 'sheets'] = float(D.at[ix, 'sheets']) * (q - n) / q
             D.at[ix, 'pulled'] = int(D.at[ix, 'pulled']) + n
@@ -160,36 +161,34 @@ def _pull(lib, bins, D, di, days, key, t, done):
     return got
 
 
-def preview(L, sched, method, lib=None, keep_sheets=True, rects=True, days=None):
-    """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` and nesting method `method`; rects = the
+def preview(L, sched, lib=None, keep_sheets=True, rects=True, days=None, rows=None):
+    """-> dict(method, totals, sheets [...], blocks [...]) for the schedule `sched` (method = nest_modes.METHOD); rects = the
     piece rectangles per sheet for its picture (a plan's own preview; not needed by simulate / compare).
     days (D184) = the days to show when `sched` is the whole week: each as the week makes it (nesting.build): it takes
-    pieces of any later day of the week and has lost what the earlier days took. None = every day of `sched`."""
+    pieces of any later day of the week and has lost what the earlier days took. None = every day of `sched`.
+    rows = day rows already made (day_rows, e.g. with each day's laser set by the What-if, ADR 0056) instead of L + sched."""
     rects_on = keep_sheets and rects
-    if method not in METHODS: raise ValueError(f'nest method {method!r}: not one of {METHODS}')
     lib = lib if isinstance(lib, _Lib) else _Lib(lib)
-    D = day_rows(L, sched)
+    D = day_rows(L, sched) if rows is None else rows.reset_index(drop=True)
     if not len(D):
-        return dict(method=method, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[], warnings=[])
+        return dict(method=NM.METHOD, totals=dict(sheets=0, lower_bound=0, scrap_pct=0.0, programs=0, pulled_pcs=0, operator_sheets=0), sheets=[], blocks=[], warnings=[])
     D['pulled'] = 0
-    made = set(D.day if days is None else days); days = list(dict.fromkeys(D.day)); pull = NM.NEST_METHODS[method]['pull']
-    edge_all = float(N._NR['NR23']) if NM.NEST_METHODS[method]['edge'] == 'NR23' else None
+    made = set(D.day if days is None else days); days = list(dict.fromkeys(D.day))
     sheets, blocks = [], []
     T = dict(sheets=0, lower_bound=0, area=0.0, sheet_area=0.0, programs=0, pulled_pcs=0, operator_sheets=0)
-    for di, d in N.walk_days(days, made, pull):
+    for di, d in N.walk_days(days, made, True):
         G = D[(D.day == d) & (D.qty > 0)]
         for (mch, o_, mt, t, sz), blk in G.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True):
-            if d not in made and not len(D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D['size'] == sz) & (D.qty > 0)]):
-                continue                                # a day that is not shown, and no later day has this material + thk + size: it takes nothing
+            if d not in made and not len(D[D.day.isin(days[di + 1:]) & (D.mat == mt) & ((D.thk - t).abs() < 1e-6) & (D.qty > 0)]):
+                continue                                # a day that is not shown, and no later day has this material + thk: it takes nothing
             SW, SH = [int(x) for x in sz.split('x')]
             R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
-            edge = edge_all if edge_all is not None else N._edge_for(R, SW, SH)
-            bins, lay = _nest_block(R, SW, SH, method, edge, lib)
-            got = {}
-            if pull:
-                m0 = ne.MARGIN; ne.MARGIN = edge
-                try: got = _pull(lib, bins, D, di, days, (mt, sz), t, None)
-                finally: ne.MARGIN = m0
+            edge = N._edge_for(R, SW, SH)
+            bins, lay = _nest_block(R, SW, SH, edge, lib)
+            if lay != 'repeat': bins = N.consolidate(bins, SW, SH, edge)      # #432: low-use sheets merged, as the build
+            m0 = ne.MARGIN; ne.MARGIN = edge
+            try: got = _pull(lib, bins, D, di, days, mt, t)
+            finally: ne.MARGIN = m0
             if d not in made: continue                  # an earlier day of the week: only what it takes from the shown days
             # contents per sheet: own rows (rid = D index) and pulled pieces (key = -1 - source index)
             area = {int(x.rid): float(x.area) for x in R.itertuples()}
@@ -227,34 +226,41 @@ def preview(L, sched, method, lib=None, keep_sheets=True, rects=True, days=None)
                                     note=f"rectangles{' + %d operator program sheets' % T['operator_sheets'] if T['operator_sheets'] else ''}; the final "
                                          f"true-shape nest is expected between {T['lower_bound']} (true-area bound) "
                                          f"and {T['sheets']} sheets, typically ~{TYPICAL_GAP_PCT:g}% fewer than this preview"))
-    return dict(method=method, totals=totals, sheets=sheets, blocks=blocks, pictures=rects_on, warnings=list(lib.warn))
+    return dict(method=NM.METHOD, totals=totals, sheets=sheets, blocks=blocks, pictures=rects_on, warnings=list(lib.warn))
 
 
-def _one(a):
-    L, sched, m, keep = a
-    return m, preview(L, sched, m, None, keep_sheets=keep)
-
-
-def compare(L, sched, selected=None, workers=None):
-    """the four nesting methods on one schedule, each in its own process (Beda: use the cores). -> (totals per method,
-    the full preview of `selected`). Deterministic: every method is computed on its own, in a fixed order of results."""
-    from concurrent.futures import ProcessPoolExecutor
-    jobs = [(L, sched, m, m == selected) for m in METHODS]
-    if workers == 1:
-        res = dict(map(_one, jobs))
-    else:
-        with ProcessPoolExecutor(max_workers=workers or len(jobs)) as ex:
-            res = dict(ex.map(_one, jobs))
-    return {m: res[m]['totals'] for m in METHODS}, (res[selected] if selected else None)
-
-
-if __name__ == '__main__':          # run_thu.py (preview build): python nest_preview.py L_rates.pkl sched.json <method> <out.json>
-    import json, os, sys, time
+if __name__ == '__main__':          # run_thu.py (preview build): python nest_preview.py L_rates.pkl sched.json <out.json>
+    import json, sys, time
+    sys.modules.setdefault('nest_preview', sys.modules[__name__])        # laser_days imports this module: the one running, not a second copy
+    import cut_time as CT, laser_days as LY, machines as MC
     t0 = time.time()
     L_ = pd.read_pickle(sys.argv[1]); S_ = json.load(open(sys.argv[2], encoding='utf-8'))
-    out = preview(L_, N.week_sched(S_), sys.argv[3], days=list(S_))      # D184: the days of sched.json, as days of their plan (cwd = the working copy)
+    kept = lambda name, none: json.load(open(name, encoding='utf-8')) if os.path.exists(name) else none
+    # #559: a plan that splits by units (laser_split.json) is previewed on each day's own lasers, as plan.py shared them
+    # (cwd = the working copy, after plan.py): its machines, its lasers down and the rows that lost pieces cut already
+    rows = LY.plan_rows(L_, N.week_sched(S_), MC.load(), kept('laser_down.json', {}), os.path.exists('laser_split.json'),
+                        CT.ahead_rows(kept('cut_ahead_applied.json', [])))
+    out = preview(None, None, days=list(S_), rows=rows)     # D184: the days of sched.json, as days of their plan
     out['seconds'] = round(time.time() - t0, 1)
-    with open(sys.argv[4], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
+    with open(sys.argv[3], 'w', encoding='utf-8', newline='\n') as f_:      # compact: the piece rectangles make it large
         json.dump(out, f_, ensure_ascii=False, separators=(',', ':'), default=str)
-    t = out['totals']; print(f"rough nesting preview ({sys.argv[3]}): {t['sheets']} sheets (true-area bound {t['lower_bound']}), "
+    t = out['totals']; print(f"rough nesting preview ({NM.METHOD}): {t['sheets']} sheets (true-area bound {t['lower_bound']}), "
                             f"scrap {t['scrap_pct']}%, {t['programs']} programs, {out['seconds']} s")
+
+
+def pool_context():
+    """the start method of a process pool (audit DEBT-25): forkserver where there is one (Linux, the server), else the
+    platform's own (spawn on Windows, as before). A fork of a process that runs threads can deadlock the child."""
+    import multiprocessing as mp
+    return mp.get_context('forkserver') if 'forkserver' in mp.get_all_start_methods() else None
+
+
+def pool_args():
+    """ProcessPoolExecutor arguments for a nesting pool: the start method, and the nesting switches the parent set at run
+    time (tools/nest_bench and the tests turn TRUE_SHAPES off, a build without nesting never nests). A forkserver / spawn worker
+    imports nesting afresh and would nest with its defaults instead (CI 10-12, test_study_in_processes_is_the_same)."""
+    return dict(mp_context=pool_context(), initializer=_set_switches, initargs=(N.ENGINE, N.TRUE_SHAPES))
+
+
+def _set_switches(engine, true_shapes):
+    N.ENGINE, N.TRUE_SHAPES = engine, true_shapes

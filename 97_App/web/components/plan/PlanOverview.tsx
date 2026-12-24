@@ -54,7 +54,7 @@ export function PlanOverview({ plan, onDay }: { plan: Plan; onDay: (d: string) =
         </div>
       </ChartCard>
 
-      <SectionCard icon={Grid3x3} tone={2} title="Complete sets per model per day" description="Click a day to open its details" padded={false}>
+      <SectionCard icon={Grid3x3} title="Complete sets per model per day" description="Click a day to open its details" padded={false}>
         <TableFrame maxHeight="none" className="!rounded-none !border-x-0 !border-b-0 !shadow-none">
           <table aria-label="Complete sets per model per day">
             <thead>

@@ -1,14 +1,11 @@
-# True-shape expected nesting on DISCRETE sheets with Sparrow (spyrrow, MIT) + own part-in-hole step.
-# Pure functions, no file I/O, deterministic: fixed seed, fixed evaluation budget, one worker, every sort has a full
-# tie-break. Same inputs -> same placements on the same spyrrow version (pin it in Build info).
-# Research sandbox (thread "Compare ready-made nesting libraries", 2026-12-01). Not in the library yet.
+# True-shape helpers of the nesting: part shapes (make_part), part-in-hole (part_in_hole, D058), the overlap rule (clash,
+# D061 / D068). Pure functions, no file I/O, deterministic. The Sparrow solver (spyrrow) that once nested with them went with
+# the other ways to nest (ADR 0073, #644); the hybrid engine (nest_hybrid.py) uses these helpers.
 from dataclasses import dataclass, field
-import math
 import numpy as np
 import shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity
-import spyrrow
 
 ROTS = (0, 90, 180, 270)
 # D061 common-line cut (part gap 0): pieces may touch, never overlap. Gap <= COMMON_LINE counts as touching;
@@ -32,15 +29,6 @@ def clash(g, o, gap):
 class Cfg:
     gap: float = 2.5            # NR01 part gap (mm)
     edge: float = 2.5           # NR02 sheet edge (mm)
-    seed: int = 1
-    evals: int = 3_000_000      # Sparrow evaluation budget for a sheet solve (machine independent)
-    evals_try: int = 600_000    # budget for "does one more piece fit" solves
-    tries: int = 4              # max extra pieces tried per sheet after the cut
-    fills: tuple = (0.80, 0.55, 0.65, 0.72, 0.76, 0.84, 0.88, 0.92, 0.96, 1.00, 1.04)  # kit fractions tried (x sheet area); first = start
-    boost: int = 4              # x evaluations for a near miss (<= 8% too long) on a layout that repeats
-    boost_reps: int = 3         # ... that would repeat at least this many sheets
-    time_cap: int = 900         # safety cap (s); never reached in normal runs, logged if it is
-    pip: bool = True            # part-in-hole step
     pip_step: float = 5.0       # grid step (mm) for placing small parts in holes
     pip_min_hole: float = 60.0  # holes whose inset is narrower than this (mm) are skipped
 
@@ -193,164 +181,6 @@ def part_in_hole(qty, types, cfg):
             for k, c in use.items():
                 qty[k] -= c * reps
     return {k: v for k, v in qty.items() if v > 0}, new_types
-
-
-# ------------------------------------------------------------------ sheets
-def _strip(items, types, height, cfg, evals):
-    """items = {key: count}. Sparrow strip packing (fixed height, minimise length). Returns (length, [Placed])."""
-    its = [spyrrow.Item(k, list(types[k].poly.exterior.coords)[:-1], demand=int(c), allowed_orientations=list(ROTS))
-           for k, c in sorted(items.items()) if c > 0]
-    inst = spyrrow.StripPackingInstance('s', float(height), its)
-    conf = spyrrow.StripPackingConfig(total_computation_time=cfg.time_cap, max_evaluations=int(evals),
-                                      min_items_separation=cfg.gap, seed=cfg.seed, num_workers=1)
-    sol = inst.solve(conf)
-    pl = [Placed(p.id, float(p.translation[0]), float(p.translation[1]), float(p.rotation)) for p in sol.placed_items]
-    pl.sort(key=lambda p: (round(p.x, 3), round(p.y, 3), p.key))
-    return float(sol.width), pl
-
-
-def _xmax(types, p):
-    return placed_poly(types[p.key], p.rot, p.x, p.y).bounds[2]
-
-
-def nest_block(qty, types, W, H, cfg=Cfg(), log=None):
-    """qty = {key: pieces}; W x H sheet (any order). Returns list of sheets, each a list of Placed (sheet frame,
-    edge already added). Composite part-in-hole hosts carry hole_parts."""
-    W, H = max(W, H), min(W, H)
-    L, Hs = W - 2 * cfg.edge, H - 2 * cfg.edge
-    types = dict(types)
-    for k in qty:
-        b = types[k].poly.bounds
-        if min(b[2], b[3]) > Hs + 1e-6 or max(b[2], b[3]) > L + 1e-6:
-            raise ValueError(f'{k} does not fit the sheet {W}x{H}')
-    rem = {k: int(v) for k, v in qty.items() if v > 0}
-    if cfg.pip:
-        rem, extra = part_in_hole(rem, types, cfg)
-        types.update(extra)
-    sheets = []
-    SA = L * Hs
-    while rem:
-        area = {k: types[k].poly.area for k in rem}
-        tot = sum(area[k] * c for k, c in rem.items())
-
-        def cand_for(target):
-            """Proportional kit fraction of what is left, about `target` mm2 (keeps model kits together)."""
-            if target >= tot:
-                return dict(rem)
-            f = target / tot
-            c = {k: min(v, int(v * f + 0.5)) for k, v in rem.items()}
-            c = {k: v for k, v in c.items() if v > 0}
-            return c or {max(rem, key=lambda k: (area[k], k)): 1}
-
-        seen, best = {}, None          # best = (area, comp, placements)
-
-        def probe(c, ev):
-            key = tuple(sorted(c.items()))
-            if key not in seen:
-                try:
-                    w, pl = _strip(c, types, Hs, cfg, ev)
-                except RuntimeError:          # Sparrow found no start for a tight piece: treat as "does not close"
-                    seen[key] = (False, []); return seen[key]
-                # a layout that will repeat (>= cfg.boost_reps sheets) deserves more effort before giving up
-                reps_est = min(rem[k] // v for k, v in c.items())
-                if w > L + 1e-6 and reps_est >= cfg.boost_reps and w <= L * 1.08:
-                    w, pl = _strip(c, types, Hs, cfg, ev * cfg.boost)
-                seen[key] = (w <= L + 1e-6, pl)
-            return seen[key]
-
-        # 1) search the biggest kit fraction that closes within one sheet length
-        ok_steps = [s_ for s_ in cfg.fills if s_ * SA < tot * 1.0001] + [tot / SA]
-        ok_steps = sorted(set(round(x, 4) for x in ok_steps))
-        start = min(range(len(ok_steps)), key=lambda j: abs(ok_steps[j] - cfg.fills[0]))
-        j = start
-        ok, pl = probe(cand_for(ok_steps[j] * SA), cfg.evals)
-        if ok:
-            best = (ok_steps[j], cand_for(ok_steps[j] * SA), pl)
-            for j2 in range(j + 1, len(ok_steps)):
-                ok, pl = probe(cand_for(ok_steps[j2] * SA), cfg.evals)
-                if not ok:
-                    break
-                best = (ok_steps[j2], cand_for(ok_steps[j2] * SA), pl)
-        else:
-            for j2 in range(j - 1, -1, -1):
-                ok, pl = probe(cand_for(ok_steps[j2] * SA), cfg.evals)
-                if ok:
-                    best = (ok_steps[j2], cand_for(ok_steps[j2] * SA), pl); break
-        # 1b) big-first candidate (what CypNest does on repeat sheets: densest pack of the big parts, small parts in the
-        #     gaps, the rest of the small parts later). Kept only if it puts more part area on the sheet.
-        def big_first(target):
-            c, a_ = {}, 0.0
-            for k in sorted(rem, key=lambda k: (-area[k], k)):
-                n_ = min(rem[k], int(max(0.0, target - a_) // area[k]))
-                if n_ > 0:
-                    c[k] = n_; a_ += n_ * area[k]
-            return c
-
-        def area_of(c):
-            return sum(area[k] * v for k, v in c.items())
-
-        if len(rem) > 1 and tot > SA * cfg.fills[0]:
-            bb = None
-            for fr in sorted(x for x in cfg.fills if x >= cfg.fills[0]):
-                c = big_first(fr * SA)
-                if not c:
-                    break
-                ok, pl = probe(c, cfg.evals)
-                if not ok:
-                    break
-                bb = (fr, c, pl)
-            if bb and (best is None or area_of(bb[1]) > area_of(best[1]) + 1e-6):
-                best = bb
-        if best is None:               # even the smallest fraction does not close: biggest piece alone
-            k = max(rem, key=lambda k: (area[k], k)); c = {k: 1}
-            _, pl = probe(c, cfg.evals_try); best = (0, c, pl)
-        comp, keep = dict(best[1]), best[2]
-        # 2) top up with single pieces still left (biggest first) while the sheet still closes
-        left = sorted({k for k in rem if rem[k] - comp.get(k, 0) > 0}, key=lambda k: (-area[k], k))
-        tried = 0
-        for k in left:
-            if tried >= cfg.tries:
-                break
-            if area[k] > SA - sum(area[x] * c for x, c in comp.items()):
-                continue
-            tried += 1
-            t = dict(comp); t[k] = t.get(k, 0) + 1
-            ok, pl = probe(t, cfg.evals_try)
-            if ok:
-                comp, keep = t, pl
-        comp = {}
-        for p in keep:
-            comp[p.key] = comp.get(p.key, 0) + 1
-        if not comp:                           # Sparrow cannot place even one piece (very tight fit): caller falls back
-            raise ValueError('sparrow could not place ' + max(rem, key=lambda k: (area[k], k)))
-        reps = min(rem[k] // c for k, c in comp.items())
-        for _ in range(max(1, reps)):
-            sheets.append([Placed(p.key, p.x + cfg.edge, p.y + cfg.edge, p.rot, -1,
-                                  getattr(types[p.key], 'hole_parts', ())) for p in keep])
-        for k, c in comp.items():
-            rem[k] -= c * max(1, reps)
-        rem = {k: v for k, v in rem.items() if v > 0}
-        if log:
-            log(f'sheet {len(sheets)} x{max(1, reps)} pieces {len(keep)} left {sum(rem.values())}')
-    return sheets, types
-
-
-def expand(sheets, types):
-    """Flatten composites: list per sheet of (key, polygon) including pieces cut inside holes."""
-    out = []
-    for s in sheets:
-        row = []
-        for p in s:
-            t = types[p.key]
-            solid = Polygon(t.poly.exterior.coords, [h.exterior.coords for h in t.holes]) if t.holes else t.poly
-            hp = affinity.translate(affinity.rotate(solid, p.rot, origin=(0, 0)), p.x, p.y)
-            row.append((p.key.split('##')[0], hp))
-            for (k, dx, dy, r) in p.hole_parts:
-                g = affinity.rotate(affinity.translate(affinity.rotate(types[k].poly, r, origin=(0, 0)), dx, dy),
-                                    p.rot, origin=(0, 0))
-                row.append((k, affinity.translate(g, p.x, p.y)))
-        out.append(row)
-    return out
 
 
 def check(sheets_flat, W, H, need, cfg=Cfg()):

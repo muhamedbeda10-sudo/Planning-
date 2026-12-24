@@ -196,10 +196,9 @@ class Preview(unittest.TestCase):
         keep = NP.PATH, nesting.TRUE_SHAPES
         NP.PATH, nesting.TRUE_SHAPES = _file([op]), True
         try:
-            for m in PV.METHODS:
-                self.assertEqual(len(PV._nest_block(R, 1220, 2440, m, 3.0)[0]), 2, m)          # rectangles only
-                bins = PV._nest_block(R, 1220, 2440, m, 3.0, lib)[0]
-                self.assertEqual([NP.program_of(b) for b in bins], ['op#LL'], m)
+            self.assertEqual(len(PV._nest_block(R, 1220, 2440, 3.0)[0]), 2)          # rectangles only
+            bins = PV._nest_block(R, 1220, 2440, 3.0, lib)[0]
+            self.assertEqual([NP.program_of(b) for b in bins], ['op#LL'])
         finally:
             NP.PATH, nesting.TRUE_SHAPES = keep
 

@@ -27,6 +27,12 @@ class RunnerAudit(unittest.TestCase):
         os.remove(self.xl)
         self.assertEqual(runner.finish_status(0, self.xl, self.ck, self.log)[0], 'failed')
 
+    def test_release_must_be_unambiguous(self):
+        for verdict in ['RELEASE NOT OK', 'RELEASE OK (2/3)', 'RELEASE OK\nRELEASE BLOCKED',
+                        '1. FAIL missing cut\nRELEASE OK']:
+            _w(self.ck, verdict)
+            self.assertEqual(runner.finish_status(0, self.xl, self.ck, self.log)[0], 'release_failed')
+
     def test_nested_must_match_preview(self):
         _w(self.ck, 'RELEASE OK (12/12)\n'); a, b = os.path.join(self.d, 'a.json'), os.path.join(self.d, 'b.json')
         _w(a, '{"d1": 1}'); _w(b, '{"d1": 1}')
@@ -48,25 +54,22 @@ class RunnerAudit(unittest.TestCase):
     def test_snapshot_copies_backlog(self):
         a, b = tempfile.mkdtemp(), tempfile.mkdtemp()
         _w(os.path.join(a, 'backlog_in.csv'), 'model,so\nM,S\n'); _w(os.path.join(a, 'backlog_pieces_in.csv'), 'model\nM\n')
-        runner._write_backlog(b, snapshot_from=a)
+        runner._write_backlog({}, b, snapshot_from=a)
         self.assertEqual(open(os.path.join(b, 'backlog_in.csv')).read(), 'model,so\nM,S\n')
 
-    def test_release_patches_match_once(self):
-        """every text nonest.py replaces in release_check2.py is there exactly once (run_sub stops the build otherwise)"""
-        import ast, re
+    def test_no_script_patched_at_run_time(self):
+        """#644: a build runs the scripts as they are (no text replacement, no monkey-patch): no nonest.py, run_thu.py calls
+        build_xlsx3.py / release_check2.py itself, and the W48 constants it once replaced are gone from them"""
         eng = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine')
-        src = open(os.path.join(eng, 'plan_build', 'plan', 'release_check2.py'), encoding='utf-8').read()
-        nn = open(os.path.join(eng, 'runner', 'nonest.py'), encoding='utf-8').read()
-        block = nn[nn.index("run_sub(script, [\n        ('EXPECTED_UNITS"):nn.index('] + NA)')]
-        pairs = []
-        for m in re.findall(r"^\s*(\(.*\)),", block, re.M):
-            t = ast.parse(m, mode='eval').body
-            pairs.append((ast.literal_eval(t.elts[0]), None if isinstance(t.elts[1], ast.JoinedStr) else ast.literal_eval(t.elts[1])))
-        self.assertGreaterEqual(len(pairs), 4)
-        for a, _ in pairs:
-            self.assertEqual(src.count(a), 1, a)
-        self.assertIn('Bodor hours = information', dict(pairs)['30 sets/day; Bodor <= 22 h/machine;'])
-
+        self.assertFalse(os.path.exists(os.path.join(eng, 'runner', 'nonest.py')))
+        rt = open(os.path.join(eng, 'runner', 'run_thu.py'), encoding='utf-8').read()
+        self.assertNotIn('nonest', rt); self.assertIn("run(['build_xlsx3.py'])", rt); self.assertIn("run(['release_check2.py', XL]", rt)
+        plan = os.path.join(eng, 'plan_build', 'plan')
+        rc = open(os.path.join(plan, 'release_check2.py'), encoding='utf-8').read()
+        bx = open(os.path.join(plan, 'build_xlsx3.py'), encoding='utf-8').read()
+        for t in ('EXPECTED_UNITS = 396', 'BODOR_H', 'SETS_PER_DAY', 'from tracker', '_LEGACY'): self.assertNotIn(t, rc, t)
+        for t in ('WEEK 48', '01-Dec-2026', 'from tracker'): self.assertNotIn(t, bx, t)
+        self.assertFalse(os.path.exists(os.path.join(plan, 'tracker.py')))
 
 if __name__ == '__main__':
     unittest.main()

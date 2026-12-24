@@ -13,6 +13,7 @@ export default function config(phase: string): NextConfig {
   const dev = phase === PHASE_DEVELOPMENT_SERVER;
   return {
     reactStrictMode: true,
+    turbopack: { root: __dirname },
     basePath: BASE_PATH || undefined,
     env: { NEXT_PUBLIC_BASE_PATH: BASE_PATH },
     // every route is a folder with its own index.html: /plans/ -> out/plans/index.html

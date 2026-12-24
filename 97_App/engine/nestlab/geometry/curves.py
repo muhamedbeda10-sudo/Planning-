@@ -7,6 +7,7 @@ are ellipses and splines replaced by chords (`pieces`), short enough to stay wit
 from __future__ import annotations
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -78,7 +79,7 @@ def ends(s: Segment) -> tuple[Point, Point]:
 def extent(s: Segment) -> BBox:
     """The box of the curve itself. `bbox` of a spline is the box of its stored points, which is another one."""
     if not isinstance(s, Spline): return bbox(s)
-    xs, ys = zip(*(p for piece in pieces(s, 1e-3) for p in (piece.start, piece.end)))
+    xs, ys = zip(*polyline(s, 1e-3))
     return (min(xs), min(ys), max(xs), max(ys))
 
 
@@ -128,12 +129,16 @@ def _minus_sin(t: float) -> float:
 
 
 # ---------------------------------------------------------------------- pieces: lines and arcs only
-@lru_cache(maxsize=4096)
 def pieces(s: Segment, tol: float) -> tuple[Line | Arc, ...]:
     """The segment as lines and arcs: itself, a circle as a full arc, an ellipse or spline as chords that stay within
     about a tenth of tol of the curve."""
     if isinstance(s, (Line, Arc)): return (s,)
     if isinstance(s, Circle): return (Arc(s.center, s.radius, 0.0, 360.0, s.meta),)
+    return _chords(s, tol)
+
+
+@lru_cache(maxsize=4096)
+def _chords(s: Ellipse | Spline, tol: float) -> tuple[Line, ...]:
     if isinstance(s, Ellipse): cuts = [i / 16 for i in range(17)]
     else:
         _, k = _curve(s)
@@ -152,14 +157,54 @@ def pieces(s: Segment, tol: float) -> tuple[Line | Arc, ...]:
     return tuple(Line(p, q, s.meta) for p, q in zip(pts, pts[1:]))
 
 
+def polyline(s: Segment, tol: float) -> list[Point]:
+    """Points along the segment, from its start to its end, whose chords stay within about a tenth of tol of it."""
+    if isinstance(s, Line): return [s.start, s.end]
+    if isinstance(s, (Arc, Circle)):
+        turn = math.radians(s.sweep) if isinstance(s, Arc) else math.tau
+        step = 2 * math.acos(max(0.0, 1 - tol / 10 / s.radius)) if s.radius > 0 else math.tau
+        n = max(math.ceil(turn / min(step, math.pi / 4)), 1)
+        curve = along(s)
+        return [curve(i / n) for i in range(n + 1)]
+    ps = pieces(s, tol)
+    return [ps[0].start if ps else at(s, 0.0)] + [p.end for p in ps]           # no chords: all of the curve is one point
+
+
+def stretch(s: Segment, u0: float, u1: float) -> Segment:
+    """The part of the segment from u0 to u1, exact. A spline cannot be cut."""
+    if (u0, u1) == (0.0, 1.0): return s
+    if isinstance(s, Line): return Line(at(s, u0), at(s, u1), s.meta)
+    if isinstance(s, Circle): return Arc(s.center, s.radius, 360.0 * u0, 360.0 * u1, s.meta)
+    if isinstance(s, Arc): return Arc(s.center, s.radius, s.start_angle + s.sweep * u0, s.start_angle + s.sweep * u1, s.meta)
+    if isinstance(s, Ellipse): return replace(s, start_param=s.start_param + s.span * u0, end_param=s.start_param + s.span * u1)
+    raise TypeError('a spline cannot be cut')
+
+
+def place(s: Segment, p: Point) -> float:
+    """u of a point p that lies on the segment (not for splines)."""
+    if isinstance(s, (Line, Arc)): return param(s, p)
+    if isinstance(s, Circle): return param(Arc(s.center, s.radius, 0.0, 360.0), p)
+    if isinstance(s, Ellipse):
+        dx, dy = p[0] - s.center[0], p[1] - s.center[1]
+        (ax, ay), (bx, by) = s.major, s.minor
+        t = (math.atan2((dx * bx + dy * by) / (bx * bx + by * by), (dx * ax + dy * ay) / (ax * ax + ay * ay)) - s.start_param) % math.tau
+        return _share(t, s.span, math.tau)
+    raise TypeError('a spline cannot be cut')
+
+
 def param(s: Line | Arc, p: Point) -> float:
     """u of the point of s nearest to p (0 .. 1)."""
     if isinstance(s, Line):
         dx, dy = s.end[0] - s.start[0], s.end[1] - s.start[1]
         return min(1.0, max(0.0, ((p[0] - s.start[0]) * dx + (p[1] - s.start[1]) * dy) / (dx * dx + dy * dy)))
     turn = (math.degrees(math.atan2(p[1] - s.center[1], p[0] - s.center[0])) - s.start_angle) % 360.0
-    if turn <= s.sweep: return turn / s.sweep
-    return 1.0 if turn - s.sweep < 360.0 - turn else 0.0
+    return _share(turn, s.sweep, 360.0)
+
+
+def _share(turn: float, span: float, full: float) -> float:
+    """How far along the span; outside it, the nearer end."""
+    if turn <= span: return turn / span
+    return 1.0 if turn - span < full - turn else 0.0
 
 
 def distance(s: Line | Arc, p: Point) -> float:

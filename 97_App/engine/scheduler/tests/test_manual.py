@@ -5,13 +5,11 @@ import copy, datetime as dt, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 import scheduler as S
 import manual as M
-from test_scheduler_rules import case, D0
+from test_scheduler_rules import case, run, D0
 
 
 def auto(method='by_model', params=None):
-    O, rate = case(); P = dict(params or {}, plan_method=method)
-    cap, short = S.scenario_args(P)
-    return O, rate, S.solve(O, {}, rate, D0, S.weights_of(P), (), cap, short, lambda m, s: '-', lambda *a: None, 4, workers=1, **S.capacity_of(P))
+    return (*case(), run(dict(params or {}, plan_method=method)))
 
 
 def manual(layout, params=None, O=None, rate=None):
@@ -31,7 +29,7 @@ def rules(rep, level):
     return sorted({i['rule'] for i in rep['issues'] if i['level'] == level})
 
 
-def same_as_method():
+def test_same_as_method():
     for m in S.PLAN_METHODS:
         _, _, a = auto(m)
         lay = M.layout_of(a['sched'], a['per_day'])
@@ -45,7 +43,7 @@ def same_as_method():
     print('a method plan fed back as a layout: same days, sets and sheets: PASS')
 
 
-def hard_rules():
+def test_hard_rules():
     _, _, a = auto()
     base = M.layout_of(a['sched'], a['per_day'])
     d0, d1 = sorted(base)[:2]
@@ -76,14 +74,14 @@ def hard_rules():
     # the build stops with the reasons
     O, rate = case()
     try:
-        S.solve(O, {}, rate, D0, (1, 1, 1), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1, plan_method='manual', manual_days=lay)
+        S.solve(O, {}, rate, D0, (), {}, [], lambda m, s: '-', lambda *a: None, 4, plan_method='manual', manual_days=lay)
         raise AssertionError('a broken layout was built')
     except M.ManualPlanError as e:
         assert 'hard rule' in str(e)
     print('hard rules are errors and stop the build: PASS')
 
 
-def soft_rules():
+def test_soft_rules():
     _, _, a = auto()
     base = M.layout_of(a['sched'], a['per_day'])
     days = sorted(base)
@@ -102,7 +100,7 @@ def soft_rules():
     print('late and backlog not first are warnings only: PASS')
 
 
-def order_in_day_and_same_plan():
+def test_order_in_day_and_same_plan():
     _, _, a = auto()
     lay = M.layout_of(a['sched'], a['per_day']); d0 = sorted(lay)[0]
     lay[d0] = list(reversed(lay[d0]))
@@ -114,7 +112,7 @@ def order_in_day_and_same_plan():
     print('order inside a day kept, same layout = same plan: PASS')
 
 
-def most_units_on_time():
+def test_most_units_on_time():
     """a line with one unit due before the plan (late anyway) and one due on day 5, cut on days 1 and 6: the on-time unit
     goes on day 1 and only the overdue one is late (earliest due first would make both late)"""
     O = [dict(model='A', so='S', mo='MO', open={'CF': 1}, due_given=D0 - dt.timedelta(days=3), kind='day', src='t', row=1),
@@ -127,14 +125,14 @@ def most_units_on_time():
     print('most units on time inside a line: PASS')
 
 
-def build_hook():
+def test_build_hook():
     _, _, a = auto()
     lay = M.layout_of(a['sched'], a['per_day']); O, rate = case()
     P = dict(plan_method='manual', manual_days=lay)
-    r = S.solve(O, {}, rate, D0, S.weights_of(P), (), {}, [], lambda m, s: '-', lambda *a: None, 4, workers=1, **S.capacity_of(P))
+    r = S.solve(O, {}, rate, D0, (), {}, [], lambda m, s: '-', lambda *a: None, 4, **S.capacity_of(P))
     assert r['ok'] and units(r['sched']) == units(a['sched']) and r['seed'] == 'manual'
     print('solve(plan_method=manual) through capacity_of: PASS')
 
 
 if __name__ == '__main__':
-    same_as_method(); hard_rules(); soft_rules(); order_in_day_and_same_plan(); most_units_on_time(); build_hook()
+    test_same_as_method(); test_hard_rules(); test_soft_rules(); test_order_in_day_and_same_plan(); test_most_units_on_time(); test_build_hook()

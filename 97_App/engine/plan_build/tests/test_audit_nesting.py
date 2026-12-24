@@ -35,7 +35,7 @@ class AuditNesting(unittest.TestCase):
         try:
             import nest_sparrow_adapter as nsa, nest_sparrow as NS
         except Exception as e:
-            self.skipTest(f'spyrrow not installed: {e}')
+            self.skipTest(f'nesting helpers not importable: {e}')
         outer = [(0, 0), (100, 0), (100, 60), (0, 60)]
         a = NS.make_part('1', outer, [])
         b = NS.make_part('1', outer, [[(20, 20), (40, 20), (40, 40), (20, 40)]])
@@ -52,7 +52,7 @@ class AuditNesting(unittest.TestCase):
         self.assertNotEqual(abs(L.symmetric_difference(R).area), 0)
 
     def test_zero_extra_cap(self):
-        s = dict(nest_mode='hybrid_repeat', repeat_extra_max='max(1,3%)', cut_path='off', sheet_limit='zero_extra', issue_cap=1)
+        s = dict(cut_path='off', sheet_limit='zero_extra', issue_cap=1)
         base = dict(name='hybrid', sheets=2, programs=2, net_mm=None)
         c, why = NM.choose(base, [dict(name='unit_repeat_1', sheets=1, programs=1, net_mm=None)], s)
         self.assertEqual(c['name'], 'unit_repeat_1'); self.assertIn('zero_extra', why)

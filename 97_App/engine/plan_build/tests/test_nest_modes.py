@@ -1,4 +1,4 @@
-# Tests of the D072 nest settings logic (plan/nest_modes.py): settings precedence, repeat_extra_max / sheet_limit parsing,
+# Tests of the nest settings logic (plan/nest_modes.py, ADR 0073: one mode): settings precedence, sheet_limit parsing,
 # unit kits across MOs (pieces conserved), the choice rules. Pure logic, runs in a second.
 # Usage: python tests/test_nest_modes.py   (exit code 0 = pass)
 import os, sys, json, tempfile
@@ -6,31 +6,42 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import nest_modes as NM
 
 
-def test_allowance_and_limit():
-    assert NM.allowance('0', 40) == 0 and NM.allowance('1', 40) == 1 and NM.allowance('2 sheets', 40) == 2
-    assert abs(NM.allowance('3%', 40) - 1.2) < 1e-9 and NM.allowance('max(1,3%)', 10) == 1 and abs(NM.allowance('max(1, 3%)', 100) - 3) < 1e-9
-    for bad in ('x', '3%%', 'max(1;3%)'):
-        try: NM.allowance(bad, 10); raise AssertionError(bad)
-        except ValueError: pass
+def test_limit():
     assert NM.limit_ok(12, 10, 'none') and NM.limit_ok(10, 10, 'zero_extra') and not NM.limit_ok(11, 10, 'zero_extra')
     assert NM.limit_ok(11, 10, 'pct:10') and not NM.limit_ok(12, 10, 'pct:10')
+    try: NM.limit_ok(1, 1, 'half'); raise AssertionError('bad limit accepted')
+    except ValueError: pass
 
 
 def test_settings_precedence():
-    keep = {k: os.environ.pop(k, None) for k in list(NM.ENV.values()) + ['NEST_SETTINGS']}
+    keep = {k: os.environ.pop(k, None) for k in list(NM.ENV.values()) + ['NEST_SETTINGS', 'NEST_MODE', 'REPEAT_EXTRA_MAX']}
     try:
-        f = os.path.join(tempfile.mkdtemp(), 's.json'); json.dump(dict(nest_mode='unit_repeat_2', cut_path='off'), open(f, 'w'))
+        f = os.path.join(tempfile.mkdtemp(), 's.json'); json.dump(dict(sheet_limit='zero_extra', cut_path='off'), open(f, 'w'))
         os.environ['NEST_SETTINGS'] = f
         s, src, rules = NM.settings([])
-        assert s['nest_mode'] == 'unit_repeat_2' and s['cut_path'] == 'off' and src['nest_mode'] == 's.json'
-        assert s['repeat_extra_max'] == 'max(1,3%)' and s['sheet_limit'] == 'none'        # NR28 / NR30 (or built-in)
+        assert s == dict(cut_path='off', sheet_limit='zero_extra') and src['cut_path'] == 's.json'
         assert set(rules) == {'gap', 'edge', 'edge_min', 'nestbolt_seconds', 'seed'}
-        os.environ['NEST_MODE'] = 'hybrid'
-        s, src, _ = NM.settings([]); assert s['nest_mode'] == 'hybrid' and src['nest_mode'] == 'env NEST_MODE'
-        s, src, _ = NM.settings(['plan.py', '--nest-mode=hybrid_repeat', '--sheet-limit=pct:5'])
-        assert s['nest_mode'] == 'hybrid_repeat' and s['sheet_limit'] == 'pct:5' and src['nest_mode'] == 'command line'
+        os.environ['CUT_PATH'] = 'short'
+        s, src, _ = NM.settings([]); assert s['cut_path'] == 'short' and src['cut_path'] == 'env CUT_PATH'
+        s, src, _ = NM.settings(['plan.py', '--cut-path=off', '--sheet-limit=pct:5'])
+        assert s['cut_path'] == 'off' and s['sheet_limit'] == 'pct:5' and src['cut_path'] == 'command line'
         try: NM.settings(['--cut-path=long']); raise AssertionError('bad value accepted')
         except ValueError: pass
+    finally:
+        for k, v in keep.items():
+            os.environ.pop(k, None)
+            if v is not None: os.environ[k] = v
+
+
+def test_the_mode_is_not_a_setting():
+    # ADR 0073: a nest_mode / repeat_extra_max left in an old settings file, the environment or the command line is not read
+    keep = {k: os.environ.pop(k, None) for k in list(NM.ENV.values()) + ['NEST_SETTINGS', 'NEST_MODE', 'REPEAT_EXTRA_MAX']}
+    try:
+        f = os.path.join(tempfile.mkdtemp(), 's.json'); json.dump(dict(nest_mode='hybrid', repeat_extra_max='5'), open(f, 'w'))
+        os.environ.update(NEST_SETTINGS=f, NEST_MODE='unit_repeat_2', REPEAT_EXTRA_MAX='9')
+        s, src, _ = NM.settings(['plan.py', '--nest-mode=hybrid'])
+        assert set(s) == set(src) == set(NM.KEYS) == {'cut_path', 'sheet_limit'}
+        assert (NM.MODE, NM.METHOD, NM.REPEAT_KS) == ('repeat_first', 'repeat_fill', (NM.BEST,))
     finally:
         for k, v in keep.items():
             os.environ.pop(k, None)
@@ -77,35 +88,26 @@ def test_compose_relabels():
 
 
 def test_choose():
-    s = dict(nest_mode='hybrid_repeat', repeat_extra_max='max(1,3%)', cut_path='short', sheet_limit='none')
-    base = dict(name='hybrid', sheets=10, programs=10, net_mm=1000.0)
-    c1 = dict(name='unit_repeat_1', sheets=11, programs=2, net_mm=1100.0)
-    c2 = dict(name='unit_repeat_2', sheets=12, programs=1, net_mm=1200.0)
-    assert NM.choose(base, [c1, c2], s)[0]['name'] == 'unit_repeat_1'           # +2 is over max(1, 0.3)
-    assert NM.choose(base, [c1, c2], dict(s, repeat_extra_max='0'))[0]['name'] == 'hybrid'
-    assert NM.choose(base, [c1, c2], dict(s, repeat_extra_max='2'))[0]['name'] == 'unit_repeat_1'   # fewer sheets first
-    tie = dict(name='unit_repeat_2', sheets=10, programs=10, net_mm=900.0)
-    assert NM.choose(base, [tie], s)[0]['name'] == 'unit_repeat_2'               # cut_path short: shorter net cut on a tie
-    assert NM.choose(base, [tie], dict(s, cut_path='off'))[0]['name'] == 'hybrid'
-    assert NM.choose(base, [c2], dict(s, nest_mode='unit_repeat_2'))[0]['name'] == 'unit_repeat_2'
-    assert NM.choose(base, [c2], dict(s, nest_mode='unit_repeat_2', sheet_limit='zero_extra'))[0]['name'] == 'hybrid'
-    assert NM.choose(base, [c1], dict(s, nest_mode='hybrid'))[0]['name'] == 'hybrid'
-
-
-def test_choose_repeat_first():
-    # D180 (Beda 04-12): the default method keeps the repeat layout unless the hybrid needs fewer sheets with not more programs
-    s = dict(nest_mode='repeat_first', repeat_extra_max='max(1,3%)', cut_path='off', sheet_limit='none')
+    # D180 (Beda 04-12) + D209 (09-12): the repeat layout is kept unless the hybrid is no worse on sheets and programs and
+    # better on one of them
+    s = dict(cut_path='off', sheet_limit='none')
     base = dict(name='hybrid', sheets=26, programs=2, net_mm=None)
     rep = lambda sheets, programs: dict(name='unit_repeat_3', sheets=sheets, programs=programs, net_mm=None)
     c, why = NM.choose(base, [rep(41, 4)], s)                                   # order H2: 41 sheets / 4 programs vs 26 / 2
     assert c is base and 'D180' in why and '41' in why
     assert NM.choose(base, [rep(41, 2)], s)[0] is base                          # same programs, fewer sheets: hybrid
     assert NM.choose(base, [rep(41, 1)], s)[0]['name'] == 'unit_repeat_3'       # the hybrid has more programs: repeat
-    assert NM.choose(base, [rep(26, 4)], s)[0]['name'] == 'unit_repeat_3'       # same sheets: repeat
+    assert NM.choose(base, [rep(26, 4)], s)[0] is base                          # D209: same sheets, more programs: hybrid
+    assert NM.choose(base, [rep(26, 2)], s)[0]['name'] == 'unit_repeat_3'       # same sheets + programs: repeat
+    assert NM.choose(base, [rep(26, 1)], s)[0]['name'] == 'unit_repeat_3'       # same sheets, fewer programs: repeat
     assert NM.choose(base, [rep(25, 9)], s)[0]['name'] == 'unit_repeat_3'       # repeat has fewer sheets: repeat
     assert NM.choose(base, [], s) == (base, '')                                 # nothing to repeat
-    assert NM.choose(base, [rep(41, 4)], dict(s, nest_mode='unit_repeat_best'))[0]['name'] == 'unit_repeat_3'   # the pure repeat mode
-    assert NM.choose(base, [rep(41, 1)], dict(s, sheet_limit='zero_extra'))[0] is base                           # sheet_limit as before
+    c, why = NM.choose(base, [rep(41, 1)], dict(s, sheet_limit='zero_extra'))   # sheet_limit: the repeat is over it
+    assert c is base and 'over sheet_limit' in why
+    assert NM.choose(base, [rep(41, 1), rep(26, 1)], dict(s, sheet_limit='zero_extra'))[0]['sheets'] == 26   # the first one inside it
+    # zero_extra as a hard cap on the issue: a layout inside the plan's figure wins over a hybrid that is over it
+    c, why = NM.choose(base, [rep(25, 9)], dict(s, sheet_limit='zero_extra', issue_cap=25))
+    assert c['sheets'] == 25 and why.startswith('zero_extra')
 
 
 def test_cut_metrics():

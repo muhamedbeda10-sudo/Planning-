@@ -96,7 +96,7 @@ class DbTest(unittest.TestCase):
 
     def test_migrations(self):
         self.assertEqual(db.migrate(self.conn), [])          # nothing pending on the second run
-        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql', '0004_app_runs_error.sql', '0005_csv_superseded.sql'])
+        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql', '0004_app_runs_error.sql', '0005_csv_superseded.sql', '0006_drop_decisions.sql', '0007_carried_units.sql', '0008_drop_unused_library.sql', '0009_paper_pieces.sql', '0010_plan_replans.sql', '0011_library_unused.sql', '0012_machines_plan_columns.sql'])
         # schema.sql = all migrations applied
         def norm(sql):      # same statement, ignoring comments and layout
             sql = re.sub(r'\s+', ' ', re.sub(r'--[^\n]*', '', sql or '')).strip()
@@ -128,10 +128,11 @@ class DbTest(unittest.TestCase):
         return a, b, [i for i in range(max(len(a), len(b))) if i >= len(a) or i >= len(b) or a[i] != b[i]]
 
     def test_update_audits_and_changes_one_row(self):
-        # parts: plain LF file; sources: one CRLF line among LF; app_runs: BOM + CRLF + all quoted;
-        # assemblies: key not unique -> addressed by _ord
-        cases = [('parts', None, 'confidence'), ('sources', None, 'used_for'),
-                 ('app_runs', None, 'status'), ('assemblies', 5, 'erp_desc')]
+        """ADR 0010: a library write goes to the database with its actor and note in audit_log; the CSV is the export of it
+        (only that row's line changes, and the file is in sync after the write)."""
+        # parts: plain LF file; app_runs: BOM + CRLF + all quoted; gaps: key not unique -> addressed by _ord
+        # (the sources log, the one file with a CRLF line among LF, left the library 12-12, #418)
+        cases = [('parts', None, 'confidence'), ('app_runs', None, 'status'), ('gaps', 5, 'need')]
         for tid, ordn, col in cases:
             with self.subTest(table=tid):
                 cols, rows = db.get_rows(self.conn, tid, with_ord=True)
@@ -158,84 +159,100 @@ class DbTest(unittest.TestCase):
         self.assertEqual(r['op'], 'insert')
         old, cur, diff = self._changed_lines('machines')
         self.assertEqual(diff, [len(old)])
-        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 12 + eol(self.orig['machines']))
+        self.assertEqual(cur[-1], b'TEST1,"Test, machine"' + b',' * 16 + eol(self.orig['machines']))
         db.delete_row(self.conn, 'machines', {'machine_id': 'TEST1'}, 'test')
         self.assertEqual(rd(self.path('machines')), self.orig['machines'])
         self.assertEqual([a['op'] for a in db.audit(self.conn, 'machines', 2)], ['delete', 'insert'])
         with self.assertRaises(ValueError):                    # duplicate key in a non-unique table needs _ord
-            db.upsert_row(self.conn, 'assemblies', {'model_id': '14005E18M15', 'erp_fb_code': 'FB-068-00003D11'},
-                          {'erp_desc': 'x'}, 'test')
+            db.upsert_row(self.conn, 'gaps', {'BOM (model)': '10017E11M11', 'fb': 'FB-058-10017E11M11'},
+                          {'need': 'x'}, 'test')
 
-    def test_csv_changed_by_a_pull_is_taken_in(self):          # D171: the CSV in git is how the library reaches a machine
-        e = eol(self.orig['products'])
-        raw = self.orig['products'].replace(e, b' (pulled)' + e, 2).replace(b' (pulled)' + e, e, 1)     # edit line 2
-        wr(self.path('products'), raw)
+    def test_start_sync_leaves_the_apps_library_alone(self):
+        """ADR 0043 (#418): the library's files stay files; the start's
+        sync (app.db_sync, only CSV_OWNED) neither takes them in nor writes a database row back over them."""
+        e = eol(self.orig['models'])
+        sent = self.orig['models'].replace(e, b' (from the app)' + e, 2).replace(b' (from the app)' + e, e, 1)
+        wr(self.path('models'), sent)
+        cols, rows = db.get_rows(self.conn, 'fin_capacity')
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': rows[0]['band_id']}, {cols[1]: 'db side'}, 'test', export=False)
+        r = db.sync_all(self.conn, only=db.CSV_OWNED)
+        self.assertEqual((r['imported'], r['exported'], r['conflicts'], r['errors']), ([], [], [], []))
+        self.assertEqual(r['unchanged'], ['app_runs'])
+        self.assertEqual(rd(self.path('models')), sent)
+        self.assertEqual(rd(self.path('fin_capacity')), self.orig['fin_capacity'])
+
+    def test_csv_changed_by_a_pull_is_taken_in(self):
+        """ADR 0010 (D171): the CSV in git is how a library change reaches another machine: a pulled CSV is taken into the
+        database once, audited as a csv-import, and the file stays a read-only export."""
+        e = eol(self.orig['fin_capacity'])
+        raw = self.orig['fin_capacity'].replace(e, b' (pulled)' + e, 2).replace(b' (pulled)' + e, e, 1)     # edit line 2
+        wr(self.path('fin_capacity'), raw)
         r = db.sync_all(self.conn)
         self.assertEqual((r['conflicts'], r['errors']), ([], []))
-        self.assertEqual([(i['table'], i['updated']) for i in r['imported']], [('products', 1)])
-        self.assertEqual(rd(self.path('products')), raw)                    # the file itself is not rewritten
-        self.assertTrue(read_only(self.path('products')))
-        a = db.audit(self.conn, 'products', 1)[0]
+        self.assertEqual([(i['table'], i['updated']) for i in r['imported']], [('fin_capacity', 1)])
+        self.assertEqual(rd(self.path('fin_capacity')), raw)                    # the file itself is not rewritten
+        self.assertTrue(read_only(self.path('fin_capacity')))
+        a = db.audit(self.conn, 'fin_capacity', 1)[0]
         self.assertEqual((a['op'], a['source']), ('update', 'csv-import'))
         self.assertEqual(db.sync_all(self.conn)['imported'], [])            # once: the next start has nothing to do
-        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'x'}, 'test')   # and edits go on
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': 'FIN-1000'}, {'notes': 'x'}, 'test')   # and edits go on
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'unchanged')
 
     def test_an_edit_takes_a_pulled_csv_in_first(self):        # no "resolve it first" for a one-sided change
-        for write in (lambda: db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'x'}, 'test'),
-                      lambda: db.insert_row(self.conn, 'products', {'product_id': 'NEW2'}, 'test')):
-            cur = rd(self.path('products'))
-            wr(self.path('products'), cur + b'P%d,pulled row,active,,,\n' % len(cur))
+        for write in (lambda: db.upsert_row(self.conn, 'fin_capacity', {'band_id': 'FIN-1000'}, {'notes': 'x'}, 'test'),
+                      lambda: db.insert_row(self.conn, 'fin_capacity', {'band_id': 'NEW2'}, 'test')):
+            cur = rd(self.path('fin_capacity'))
+            wr(self.path('fin_capacity'), cur + b'P%d,pulled row,active,,,,,\n' % len(cur))
             write()
-            self.assertIn(b'pulled row', rd(self.path('products')))
-            self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+            self.assertIn(b'pulled row', rd(self.path('fin_capacity')))
+            self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'unchanged')
 
     def test_csv_gone_back_does_not_undo_a_database_edit(self):
         """review 03-12: the server image restores its CSVs at every redeploy (the database is on a volume), and a git
         checkout can put an older file over an uncommitted export. That file is OLDER than the database edit, not a pull."""
-        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'edited in the app'}, 'test')
-        edited = rd(self.path('products'))
-        for old in (self.orig['products'], other_eol(self.orig['products'])):
-            wr(self.path('products'), old)
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': 'FIN-1000'}, {'notes': 'edited in the app'}, 'test')
+        edited = rd(self.path('fin_capacity'))
+        for old in (self.orig['fin_capacity'], other_eol(self.orig['fin_capacity'])):
+            wr(self.path('fin_capacity'), old)
             r = db.sync_all(self.conn)
             self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
-            self.assertEqual([(i['table'], i.get('csv_older')) for i in r['exported']], [('products', True)])
-            self.assertEqual(rd(self.path('products')), edited)
-            self.assertEqual([x['notes'] for x in db.get_rows(self.conn, 'products')[1] if x['product_id'] == 'TX'], ['edited in the app'])
+            self.assertEqual([(i['table'], i.get('csv_older')) for i in r['exported']], [('fin_capacity', True)])
+            self.assertEqual(rd(self.path('fin_capacity')), edited)
+            self.assertEqual([x['notes'] for x in db.get_rows(self.conn, 'fin_capacity')[1] if x['band_id'] == 'FIN-1000'], ['edited in the app'])
         # a content the database never replaced is still a pull
-        wr(self.path('products'), edited + b'NEW9,pulled,active,,,\n')
-        self.assertEqual([i['table'] for i in db.sync_all(self.conn)['imported']], ['products'])
+        wr(self.path('fin_capacity'), edited + b'NEW9,pulled,active,,,,,\n')
+        self.assertEqual([i['table'] for i in db.sync_all(self.conn)['imported']], ['fin_capacity'])
 
     def test_status_page_takes_pulled_csvs_in(self):
         """the Database page asks 'keep database or file' for every changed CSV it sees: a pull is settled before it looks,
         so only a real two-sided conflict is left to ask about"""
-        wr(self.path('products'), self.orig['products'] + b'NEW8,pulled,active,,,\n')
+        wr(self.path('fin_capacity'), self.orig['fin_capacity'] + b'NEW8,pulled,active,,,,,\n')
         cols, rows = db.get_rows(self.conn, 'machines')
         db.upsert_row(self.conn, 'machines', {'machine_id': rows[0]['machine_id']}, {cols[1]: 'db side'}, 'test', export=False)
         wr(self.path('machines'), self.orig['machines'] + b'ZZ9' + b',' * (len(cols) - 1) + b'\n')
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'csv_changed')
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'csv_changed')
         st = {s['table']: s['state'] for s in db.status(self.conn, settle=True)}
-        self.assertEqual((st['products'], st['machines']), ('unchanged', 'conflict'))
-        self.assertIn('NEW8', [x['product_id'] for x in db.get_rows(self.conn, 'products')[1]])
+        self.assertEqual((st['fin_capacity'], st['machines']), ('unchanged', 'conflict'))
+        self.assertIn('NEW8', [x['band_id'] for x in db.get_rows(self.conn, 'fin_capacity')[1]])
 
     def test_line_endings_alone_are_not_a_change(self):
         """laptop 03-12: git on Windows checks the LF library CSVs out with CRLF, and 13 tables showed as edited outside
         the database. Same rows = in sync, with or without database edits waiting."""
-        other = other_eol(self.orig['products'])
-        self.assertNotEqual(other, self.orig['products'])
-        wr(self.path('products'), other)
-        n = len(db.audit(self.conn, 'products', 1000))
+        other = other_eol(self.orig['fin_capacity'])
+        self.assertNotEqual(other, self.orig['fin_capacity'])
+        wr(self.path('fin_capacity'), other)
+        n = len(db.audit(self.conn, 'fin_capacity', 1000))
         r = db.sync_all(self.conn)
         self.assertEqual((r['conflicts'], r['errors'], r['imported']), ([], [], []))
-        self.assertEqual(len(db.audit(self.conn, 'products', 1000)), n)     # no row changed
+        self.assertEqual(len(db.audit(self.conn, 'fin_capacity', 1000)), n)     # no row changed
         db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test')                 # exported, then the file
         wr(self.path('machines'), other_eol(rd(self.path('machines'))))                           # comes back with the other ending
         db.upsert_row(self.conn, 'machines', {'machine_id': 'TEST2'}, {}, 'test', export=False)   # no change: no audit row
         self.assertEqual(db.table_state(self.conn, 'machines')['state'], 'unchanged')   # what the Database page shows
-        self.assertEqual(rd(self.path('products')), other)
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
-        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'after'}, 'test')
-        self.assertIn(b'after', rd(self.path('products')))
+        self.assertEqual(rd(self.path('fin_capacity')), other)
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'unchanged')
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': 'FIN-1000'}, {'notes': 'after'}, 'test')
+        self.assertIn(b'after', rd(self.path('fin_capacity')))
 
     def test_seed_database_takes_the_runs_file(self):
         """the server seed (deploy/seed_atc.db) has no app_runs rows and no sync row, but old audit rows: with a runs file
@@ -249,63 +266,66 @@ class DbTest(unittest.TestCase):
         self.assertEqual([x['run_id'] for x in db.get_rows(self.conn, 'app_runs')[1]], ['R1'])
 
     def test_export_is_read_only_and_insert_appends(self):
-        db.insert_row(self.conn, 'products', {'product_id': 'NEW1', 'notes': 'appended'}, 'test', 'D070 test')
-        p = self.path('products')
+        """ADR 0010 (D070): the library CSV is a generated, read-only export of the database."""
+        db.insert_row(self.conn, 'fin_capacity', {'band_id': 'NEW1', 'notes': 'appended'}, 'test', 'D070 test')
+        p = self.path('fin_capacity')
         self.assertTrue(read_only(p))
         self.assertIn(b'NEW1', rd(p).splitlines()[-1])
         self.assertTrue(os.path.exists(db.backup_db('unit_test', self.conn)))
 
     def test_replace_from_generator_file(self):                # db_write.py replace (audit source must pass the CHECK)
-        gen = os.path.join(self.tmp.name, 'gen_products.csv')
+        gen = os.path.join(self.tmp.name, 'gen_fin_capacity.csv')
         with open(gen, 'wb') as f:
-            f.write(self.orig['products'] + b'GEN1,generated row,active,,,\n')
-        r = db.replace_table(self.conn, 'products', gen, 'test', 'unit test')
+            f.write(self.orig['fin_capacity'] + b'GEN1,generated row,active,,,,,\n')
+        r = db.replace_table(self.conn, 'fin_capacity', gen, 'test', 'unit test')
         self.assertEqual(r['inserted'], 1, r)
-        a = db.audit(self.conn, 'products', 1)[0]
+        a = db.audit(self.conn, 'fin_capacity', 1)[0]
         self.assertEqual((a['op'], a['source'], a['note']), ('insert', 'csv-import', 'generator: unit test'))
-        self.assertEqual(rd(self.path('products')), rd(gen))
-        self.assertTrue(read_only(self.path('products')))
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+        self.assertEqual(rd(self.path('fin_capacity')), rd(gen))
+        self.assertTrue(read_only(self.path('fin_capacity')))
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'unchanged')
 
     def test_db_changed_is_exported(self):
-        db.upsert_row(self.conn, 'products', {'product_id': 'TX'}, {'notes': 'db edit'}, 'test', export=False)
-        self.assertEqual(rd(self.path('products')), self.orig['products'])
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'db_changed')
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': 'FIN-1000'}, {'notes': 'db edit'}, 'test', export=False)
+        self.assertEqual(rd(self.path('fin_capacity')), self.orig['fin_capacity'])
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'db_changed')
         r = db.sync_all(self.conn)
-        self.assertEqual([i['table'] for i in r['exported']], ['products'])
-        self.assertIn(b'db edit', rd(self.path('products')))
+        self.assertEqual([i['table'] for i in r['exported']], ['fin_capacity'])
+        self.assertIn(b'db edit', rd(self.path('fin_capacity')))
 
     def test_conflict_detected_and_nothing_chosen(self):
-        cols, rows = db.get_rows(self.conn, 'products')
-        pid = rows[0]['product_id']
-        db.upsert_row(self.conn, 'products', {'product_id': pid}, {'notes': 'db side'}, 'test', export=False)
-        outside = self.orig['products'] + b'ZZ,outside row,active,,,\n'
-        wr(self.path('products'), outside)
+        """ADR 0010: the sync never picks a side silently: a change on both sides is a conflict, neither side is touched
+        and every write is refused until a person chooses (the losing CSV backed up first)."""
+        cols, rows = db.get_rows(self.conn, 'fin_capacity')
+        pid = rows[0]['band_id']
+        db.upsert_row(self.conn, 'fin_capacity', {'band_id': pid}, {'notes': 'db side'}, 'test', export=False)
+        outside = self.orig['fin_capacity'] + b'ZZ,outside row,active,,,,,\n'
+        wr(self.path('fin_capacity'), outside)
         r = db.sync_all(self.conn)
-        self.assertEqual([c['table'] for c in r['conflicts']], ['products'])
+        self.assertEqual([c['table'] for c in r['conflicts']], ['fin_capacity'])
         self.assertEqual(r['conflicts'][0]['db_changes'], 1)
-        self.assertEqual(rd(self.path('products')), outside)       # CSV untouched
-        self.assertEqual(db.get_rows(self.conn, 'products')[1][0]['notes'], 'db side')   # DB untouched
+        self.assertEqual(rd(self.path('fin_capacity')), outside)       # CSV untouched
+        self.assertEqual(db.get_rows(self.conn, 'fin_capacity')[1][0]['notes'], 'db side')   # DB untouched
         with self.assertRaises(db.ConflictError):
-            db.upsert_row(self.conn, 'products', {'product_id': pid}, {'notes': 'again'}, 'test')
+            db.upsert_row(self.conn, 'fin_capacity', {'band_id': pid}, {'notes': 'again'}, 'test')
         with self.assertRaises(db.ConflictError):
-            db.export_csv(self.conn, 'products')
+            db.export_csv(self.conn, 'fin_capacity')
         # Beda's choice: keep the database; the outside CSV is backed up first
-        res = db.resolve_conflict(self.conn, 'products', 'db', 'test')
+        res = db.resolve_conflict(self.conn, 'fin_capacity', 'db', 'test')
         self.assertEqual(rd(res['backup']), outside)
-        self.assertNotIn(b'ZZ,outside', rd(self.path('products')))
-        self.assertEqual(db.table_state(self.conn, 'products')['state'], 'unchanged')
+        self.assertNotIn(b'ZZ,outside', rd(self.path('fin_capacity')))
+        self.assertEqual(db.table_state(self.conn, 'fin_capacity')['state'], 'unchanged')
 
     def test_header_change_is_an_error_not_an_import(self):
-        raw = self.orig['products'].replace(b'notes', b'notes,extra', 1)
-        wr(self.path('products'), raw)
+        raw = self.orig['fin_capacity'].replace(b'notes', b'notes,extra', 1)
+        wr(self.path('fin_capacity'), raw)
         r = db.sync_all(self.conn)                       # a file the database cannot hold is reported, never half-read
-        self.assertEqual(([e['table'] for e in r['errors']], r['conflicts'], r['imported']), (['products'], [], []))
+        self.assertEqual(([e['table'] for e in r['errors']], r['conflicts'], r['imported']), (['fin_capacity'], [], []))
         self.assertIn('columns changed', r['errors'][0]['error'])
         with self.assertRaises(db.FormatError):
-            db.resolve_conflict(self.conn, 'products', 'csv', 'test')
-        self.assertEqual(rd(self.path('products')), raw)
-        self.assertEqual(db.get_rows(self.conn, 'products')[0], self.orig['products'].decode().splitlines()[0].split(','))
+            db.resolve_conflict(self.conn, 'fin_capacity', 'csv', 'test')
+        self.assertEqual(rd(self.path('fin_capacity')), raw)
+        self.assertEqual(db.get_rows(self.conn, 'fin_capacity')[0], self.orig['fin_capacity'].decode().splitlines()[0].split(','))
 
     def test_typed(self):
         self.assertEqual([db.typed(v) for v in ('12', '1.5', '', '022', 'abc', '-3')], [12, 1.5, None, '022', 'abc', -3])

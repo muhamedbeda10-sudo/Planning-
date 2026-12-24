@@ -15,7 +15,7 @@ Connect the entities of a G1 drawing into closed contours and say exactly what d
 |---|---|
 | `loops` | Closed contours, counter-clockwise, largest first, each with exact area and length. `simple = False` when the contour crosses or touches itself; its area is then not a real area |
 | `chains` | Connected curves with two loose ends |
-| `networks` | Connected curves with branches (three or more ends at one point). Which contours they form is ambiguous, so none is chosen; that is G3 |
+| `networks` | Connected curves with branches (three or more ends at one point). Which contours they form is ambiguous, so none is chosen; G3 does that (`g3_part_recognition.md`) |
 | `set_aside` | The second copy of a curve drawn twice, curves shorter than the tolerance, and splines that define no curve |
 
 | Topic | Behaviour |
@@ -49,8 +49,8 @@ Reported defects (`issues`: code, position, size in mm, the entities concerned, 
 
 | Parameter | Where | Default |
 |---|---|---|
-| Snap tolerance | `connect(snap_tol=)`, CLI `--snap` | 0.01 mm (proposed, to be approved); above 0.1 mm is refused |
-| Reporting threshold for joins | `connect(report_above=)` | 0.001 mm (proposed, to be approved) |
+| Snap tolerance | `connect(snap_tol=)`, CLI `--snap` | 0.01 mm (approved by Beda 2026-12-22, D208); above 0.1 mm is refused |
+| Reporting threshold for joins | `connect(report_above=)` | 0.001 mm (approved with it) |
 
 ## Tests
 
@@ -96,7 +96,7 @@ and the counts at 0.001 / 0.01 / 0.1 mm are a private snapshot (`NESTLAB_SNAPSHO
 
 ## Known limits
 
-- A branching group is not resolved into contours, and crossings inside it are not looked for.
+- A branching group is not resolved into contours here (G3 does), and crossings inside it are not looked for.
 - Crossings between two different contours are not reported here (G4).
 - Shared stretches (longer than the tolerance) are looked for between lines, arcs and circles only. An ellipse or spline
   drawn exactly twice is found, whatever its start point; two that overlap partly are not.
