@@ -1,0 +1,118 @@
+{
+  "piece": "L003",
+  "name": "Two people saving actual cuts",
+  "way": "short",
+  "fault": "L001",
+  "seen": "2026-12-24",
+  "opened": "2026-12-24T11:30:09.913Z",
+  "log": [
+    {
+      "at": "2026-12-24T11:30:10.101Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T11:37:30.457Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The server refuses a save whose records changed since the screen read them; the screen keeps what was typed and marks the rows; the Manual plan draft the same way"
+    },
+    {
+      "at": "2026-12-24T11:37:30.711Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:39:36.510Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: two browser windows open on the same plan, both changed a row, the later save was refused, nothing was written, both figures stood in the row and what was typed was kept; first entry and correction, light, dark, phone; the Manual plan draft the same in three windows. App tests 238 of 238, screens 40 of 40; without the refusal 4 of the 5 new tests fail",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:39:37.038Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T11:51:11.046Z",
+      "do": "start",
+      "station": 6,
+      "why": "The review found that a refused save can look finished when no row is marked, that a second refusal keeps an old figure to press, and that a backlog choice reopens a row a later plan took"
+    },
+    {
+      "at": "2026-12-24T11:55:31.926Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The notice stands until a save goes through, marks are worked out again at each refusal, the answer of a save carries the records, a lost draft answer is no clash, a backlog choice is refused once a later plan took the units"
+    },
+    {
+      "at": "2026-12-24T11:55:32.224Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:57:06.556Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: tried again in the app: the same correction on both screens beside another one, a row corrected a second time, a row a later plan took, new figures that could not be read, a draft whose answer was lost, Reset after opening the other draft: each says what is not saved and nothing was written over. App tests 240 of 240, screens 43 of 43",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:57:07.061Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T12:07:40.459Z",
+      "do": "start",
+      "station": 6,
+      "why": "The second review: a backlog choice can still open units that a later plan lists itself, the way of the mark through the server is not held by a test, Reset in the Manual plan after taking the other draft"
+    },
+    {
+      "at": "2026-12-24T12:10:45.002Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The choice is refused for units a later plan took or lists itself; two tests through the server's own way; Reset goes back to the draft that was taken"
+    },
+    {
+      "at": "2026-12-24T12:10:45.315Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T12:11:31.006Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: units a later plan took or lists itself stay closed, seen by test both ways; Reset after opening the other draft kept it, seen in two windows. App tests 240 of 240, screens 43 of 43; without the repairs their tests fail",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T12:11:31.560Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T12:11:43.091Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A002: two readers who did not build it, each with several browser windows on a temporary copy: the later save was refused and wrote nothing, the rows said what changed, what was typed stayed; 12 saves at the same moment, one went through. Their findings are repaired: a refused save that looked finished, an old figure offered after a second refusal, units a later plan has opened again by a backlog choice, Reset in the Manual plan. The last small repairs were read once more by a separate review: nothing found",
+      "sheet": 3,
+      "mark": "a71cea109de6"
+    },
+    {
+      "at": "2026-12-24T12:12:43.211Z",
+      "do": "start",
+      "station": 8,
+      "why": "main was brought in: the check itself is on main now, so the list of files the review answers for became shorter; no line of the code differs from what was reviewed"
+    },
+    {
+      "at": "2026-12-24T12:12:43.261Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A002: compared with the reviewed version, not one line differs, so the review stands: two readers who did not build it, with several browser windows on a temporary copy, saw the later save refused with nothing written, the changed rows named and what was typed kept; their findings are repaired and the last small repairs were read by a separate review with nothing found. The whole change was read once more for reuse and simplicity: nothing to change",
+      "sheet": 3,
+      "mark": "669ed033f637"
+    }
+  ]
+}

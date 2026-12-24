@@ -389,7 +389,9 @@ export interface ActualRow {
   /** Units later plans took from the row while it stays open (ADR 0032): a cut is 0..planned − carried. */
   carried_units?: number;
 }
-export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }> }
+export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }>;
+  /** a mark of these records: sent back with the save, which is refused (409) when they changed since */
+  seen: string }
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -514,7 +516,7 @@ export const api = {
   rebatch: (path: string, picks: Record<string, number>) => post<{ run_id: string; folder: string }>("/api/plan/batch", { path, picks }),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
-  saveActuals: (path: string, cuts: ActualCut[]) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts }),
+  saveActuals: (path: string, cuts: ActualCut[], seen: string) => post<{ updated: number; open_units: Record<Assy, number>; now: Actuals }>("/api/plan/actuals", { path, cuts, seen }),
   /** Beda accepts a nested RELEASE OK plan: its open units become backlog for the next plan. 400 = not acceptable
    *  (preview, not built by the app, release not OK), 409 = already accepted; both carry a message. */
   acceptPlan: (path: string) => post<{ recorded: number; carried: number; workbook: number; conflicts: number; pieces: number }>("/api/plan/accept", { path }),
@@ -528,7 +530,8 @@ export const api = {
   manualStatus: (id: string) => call<ManualStatus>(`/api/manual/status?id=${q(id)}`),
   manualSession: (id: string) => call<ManualSession>(`/api/manual/session?id=${q(id)}`),
   manualCheck: (id: string, layout: Layout) => post<ManualCheck>("/api/manual/check", { session_id: id, layout }),
-  manualSave: (id: string, layout: Layout, note?: string) => post<{ saved: boolean }>("/api/manual/save", { session_id: id, layout, note }),
+  /** saved = the `saved` stamp of the draft this layout was made from (null = there was none): 409 when another screen saved since */
+  manualSave: (id: string, layout: Layout, saved: string | null) => post<{ stamp: string }>("/api/manual/save", { session_id: id, layout, if_saved: saved }),
   compareStart: (b: CompareStartBody) => post<{ compare_id: string }>("/api/compare/start", b),
   compareStatus: (id?: string) => call<CompareStatus>(`/api/compare/status${id ? `?id=${q(id)}` : ""}`),
   nestSettings: () => call<NestSettings>("/api/nest_settings"),

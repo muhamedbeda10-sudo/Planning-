@@ -1,0 +1,38 @@
+{
+  "piece": "L001",
+  "name": "The planner before the gates",
+  "way": "existing",
+  "opened": "2026-12-24T08:48:20.569Z",
+  "log": [
+    {
+      "at": "2026-12-24T08:48:20.719Z",
+      "do": "skip",
+      "station": 1,
+      "why": "done before the gates, see docs/hadi.md"
+    },
+    {
+      "at": "2026-12-24T08:48:20.777Z",
+      "do": "skip",
+      "station": 2,
+      "why": "done before the gates, see docs/hadi.md"
+    },
+    {
+      "at": "2026-12-24T08:48:20.828Z",
+      "do": "skip",
+      "station": 3,
+      "why": "done before the gates, see docs/hadi.md"
+    },
+    {
+      "at": "2026-12-24T08:48:20.887Z",
+      "do": "skip",
+      "station": 4,
+      "why": "done before the gates, see docs/hadi.md"
+    },
+    {
+      "at": "2026-12-24T08:48:20.934Z",
+      "do": "skip",
+      "station": 5,
+      "why": "done before the gates, see docs/hadi.md"
+    }
+  ]
+}
