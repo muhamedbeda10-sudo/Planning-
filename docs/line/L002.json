@@ -114,6 +114,14 @@
       "at": "2026-12-24T11:23:29.059Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T11:25:47.381Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A001: a reader who did not build it merged this into a copy of main and tried it: a change of a library table without a piece and a short change with open stations were refused, the same change closed and answered went in. The check is the same file, byte for byte, as Hadi 0.17.0. Nothing to repair was found. Not tried by the reader: the merge command, the owner's comment, a run on GitHub with the check on main",
+      "sheet": 3,
+      "mark": "5f14ab4a5232"
     }
   ]
 }
