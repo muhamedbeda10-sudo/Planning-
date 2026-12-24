@@ -339,6 +339,8 @@ def _config(cfg, d):
     if more := set(d) - {f.name for f in dataclasses.fields(n.Config)}: raise ValueError(f'Unknown settings: {sorted(more)}')
     for k in ('assemblies', 'stocks', 'later'):
         if d.get(k) is not None and not isinstance(d[k], list): raise ValueError(f'{k}: a list')
+    for k in ('model', 'strategy', 'sheet', 'engine', 'profile'):
+        if d.get(k) is not None and not isinstance(d[k], str): raise ValueError(f'{k} is a text, not {d[k]!r}')
     try: return n.Config(**{k: v for k, v in d.items() if v is not None})
     except TypeError as e: raise ValueError(f'The settings of the trial are not complete: {e}') from None
 

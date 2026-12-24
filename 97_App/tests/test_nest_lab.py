@@ -206,6 +206,8 @@ class Trials(Case):
             self.assertIsNotNone(p.poll())
         self.assertEqual({(e['status'], e['why']) for e in self.ok('experiments')['experiments']}, {('failed', 'stopped')})
         self.refused('is a text', 'stop', dict(id=[a])); self.refused('lists of texts', 'compare', dict(ids=[[a]], goals=[]))
+        self.done(self.start(kit=2, strategy='repeat_fill', seed=3))           # a kit is a number
+        self.refused('is a text', 'start', dict(configs=[dict(model=[A], units=1, strategy='operator')]))
         self.refused('any more', 'stop', dict(id=a), status=409); self.assertFalse(self.call('busy')[1]['nest_lab'])
         self.ok('again', dict(id=a)); self.done(a)
 
