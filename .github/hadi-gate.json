@@ -1,0 +1,15 @@
+{
+  "owners": [
+    "muhamedbeda10-sudo"
+  ],
+  "goOn": false,
+  "mergeReleases": true,
+  "public": true,
+  "papers": [
+    "01_Decisions_Log.csv"
+  ],
+  "checks": [
+    "Planner web (lint, types, tests, out/ up to date)",
+    "Build and test the planner image"
+  ]
+}

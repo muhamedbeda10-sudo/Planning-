@@ -1,0 +1,164 @@
+{
+  "piece": "L002",
+  "name": "Hadi's check before a merge",
+  "way": "short",
+  "opened": "2026-12-24T08:48:20.985Z",
+  "log": [
+    {
+      "at": "2026-12-24T08:48:21.100Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T08:48:36.950Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check of Hadi 0.15.1 copied unchanged, its settings for a public repository, the record and a part in CLAUDE.md"
+    },
+    {
+      "at": "2026-12-24T08:48:37.138Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T08:51:51.089Z",
+      "do": "pass",
+      "station": 7,
+      "note": "78 of 78 of Hadi's own tests of the check; 14 cases on a copy of this repository with GitHub's answers simulated: 9 refused or held as they should, the others let through. Not run: on GitHub with the check on main"
+    },
+    {
+      "at": "2026-12-24T08:51:51.460Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T08:56:42.345Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a separate reader who did not build it, with their own trial: 9 findings, none in the check's code. 7 put right in the papers and the pull request, the text that goes stale is a step of the merge, one goes to Hadi",
+      "mark": "237b680731bd"
+    },
+    {
+      "at": "2026-12-24T08:57:29.740Z",
+      "do": "start",
+      "station": 8,
+      "why": "The note of station 7 counts wrong: of the 14 cases 8 were refused or held and 6 let through, not 9"
+    },
+    {
+      "at": "2026-12-24T08:57:29.796Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Only the count was wrong; the cases were run again with the same results and the code is unchanged since the separate reader read it",
+      "mark": "237b680731bd"
+    },
+    {
+      "at": "2026-12-24T09:23:20.507Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.16.0: its workflow no longer fails on the pull request that brings the check in, and check no longer ends well while a yes is missing"
+    },
+    {
+      "at": "2026-12-24T09:23:20.985Z",
+      "do": "pass",
+      "station": 6,
+      "note": "init of 0.16.0 with the same options; the version and two sentences in the papers"
+    },
+    {
+      "at": "2026-12-24T09:23:21.155Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T09:29:10.198Z",
+      "do": "pass",
+      "station": 7,
+      "note": "0.16.0: 81 of 81 of Hadi's own tests of the check; the trial on a copy of this repository again, with the workflow's own step on main before and after the check: incomplete changes refused, complete ones let through. On GitHub the run on pull request 122 is green now, passed over since main has no check yet. The time of station 6 says nothing: it was told after the work"
+    },
+    {
+      "at": "2026-12-24T09:29:10.528Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T09:29:10.586Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The change since 0.15.1 read by a separate reader who did not build it, with their own trial: nothing to put right in the files; the text of the pull request was old and is renewed; a narrow gap in the workflow's guard goes to Hadi",
+      "mark": "7d4144a83bbc"
+    },
+    {
+      "at": "2026-12-24T10:40:16.240Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.17.0: the decision log no longer counts as code, a cancelled run no longer holds a merge, and the guard of the first pull request looks through the whole history"
+    },
+    {
+      "at": "2026-12-24T10:42:33.681Z",
+      "do": "pass",
+      "station": 6,
+      "note": "init of 0.17.0 with the same options and the decision log as a paper; the papers brought to it"
+    },
+    {
+      "at": "2026-12-24T10:42:33.920Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:23:28.644Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A001: on a copy of this repository, main as it is now with the check in it, a change with its tests or review open was refused and one with every station closed was let through; a yes sent through Claude did not count. Hadi's own tests of the check: 102 of 102. Not run: on GitHub with the check on main",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:23:29.059Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T11:25:47.381Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A001: a reader who did not build it merged this into a copy of main and tried it: a change of a library table without a piece and a short change with open stations were refused, the same change closed and answered went in. The check is the same file, byte for byte, as Hadi 0.17.0. Nothing to repair was found. Not tried by the reader: the merge command, the owner's comment, a run on GitHub with the check on main",
+      "sheet": 3,
+      "mark": "5f14ab4a5232"
+    },
+    {
+      "at": "2026-12-24T11:46:16.813Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.17.1 is out: a check that never ran is not taken for a green one any more"
+    },
+    {
+      "at": "2026-12-24T11:46:28.528Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check, its settings and its workflow written anew by init of Hadi 0.17.1. New in the settings: the two jobs of image.yml that must have run, and a merge counts as a release. The workflow is the same"
+    },
+    {
+      "at": "2026-12-24T11:46:29.025Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:49:45.970Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A001: on a copy with main as it is now and the check of 0.17.1 in it: a change with open stations was refused; one with every station closed was refused by merge while the two jobs of image.yml had never run, were skipped or failed, and let in when both were green; a yes sent through Claude did not count. Hadi's own tests of the check: all passed. Not run: on GitHub with the check on main",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:49:46.394Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T11:52:21.571Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A001: a reader who did not build it tried it on a copy of their own: a change without a piece, one with open stations and one with a library table changed after its review were refused, the complete one went in. merge wanted the two jobs green on the head itself, an older commit did not count. The names are those GitHub shows. One finding, repaired: the run by hand names its branch, since on main it would release after the switch. Not seen: a run on GitHub with the check on main",
+      "sheet": 3,
+      "mark": "24b40e63eff3"
+    }
+  ]
+}
