@@ -42,7 +42,7 @@ Needs someone who can open Coolify; Claude cannot.
 3. Coolify now stays on that tag. To try the switch again: set the tag back to `latest` first, or the new version never arrives.
 4. Only to go back to building there, after 1: enable Production-Control's workflow, run it on `master` (its default branch is `dev`, where a run pushes nothing), then set the tag to `latest` and redeploy.
 
-**Without a backup** (the owner's choice, 2026-12-24): this takes the program back, never the data. Plans and actual cuts made after the switch stay, and the old version reads them. What a fault would have written wrong or deleted cannot be brought back, except plans deleted in the app, which are in `98_Backup`.
+**Without a backup** (the owner dropped it on 2026-12-24, asked about merging the old migrations): this takes the program back, never the data. Plans and actual cuts made after the switch stay, and the old version reads them. What a fault would have written wrong or deleted cannot be brought back, except plans deleted in the app, which are in `98_Backup`.
 A later release that adds a migration changes that: its own note must say whether the version before it still starts.
 
 ## The Nesting lab on the server
