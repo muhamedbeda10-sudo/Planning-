@@ -7,18 +7,18 @@
 #
 # env: COOLIFY_URL (the panel), COOLIFY_TOKEN (an API token with the deploy
 # permission only).
-# No token, URL or uuid: it says so and exits 0, so a fork or an unset repository still builds
-# (the server then waits for a Redeploy by hand, as before).
+# No token, URL or uuid: it fails and says so. It runs only after a push to :latest, so a green run would hide that the
+# server still has the old version.
 set -euo pipefail
 summary() { if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "$1" >> "$GITHUB_STEP_SUMMARY"; fi; }
 
 uuid="${1:-}"
 
 if [[ -z "${COOLIFY_TOKEN:-}" || -z "${COOLIFY_URL:-}" || -z "$uuid" ]]; then
-  msg="Coolify auto deploy is not set up (COOLIFY_TOKEN, COOLIFY_URL or the app's uuid missing): Redeploy by hand in Coolify (docs/deploy.md)."
-  echo "::warning::$msg"
+  msg="The image is pushed but NOT redeployed: COOLIFY_TOKEN, COOLIFY_URL or the app's uuid is missing (docs/deploy.md). Set it and run again, or Redeploy by hand in Coolify."
+  echo "::error::$msg"
   summary "$msg"
-  exit 0
+  exit 1
 fi
 
 endpoint="${COOLIFY_URL%/}/api/v1/deploy?uuid=${uuid}&force=false"
