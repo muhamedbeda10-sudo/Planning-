@@ -1,45 +1,54 @@
 # Building and deploying the planner from this repo
 
-Status (2026-12-22, D222): **ready, not switched on** (steps checked again on 2026-12-24). The planner on the server is still built from the `planner/` folder of Production-Control (its `planner-image.yml`, on `master`). This repo holds the same code (that folder as of Production-Control `56e54d7b`) joined with the Nesting lab.
+Status (2026-12-24): **switched on. The planner on the server is built and released from this repo.** A merge to `main` that touches any file other than `.md` builds, tests, pushes and redeploys by itself; one of `.md` files alone changes nothing on the server. How a release is checked before it goes: `docs/release.md`.
+
+Not seen yet: that the server really started what the first automatic release (below) ordered. The workflow ends when Coolify has taken the order; nobody has read `ping` on the live address since.
 
 ## What the two apps share
-Nothing at run time (ADR 0110): separate images, Coolify applications, addresses and databases, and no calls either way. The only tie is that the planner's code sits in the other app's repository.
+Nothing at run time (ADR 0110): separate images, Coolify applications, addresses and databases, and no calls either way. A copy of the planner's code still sits in the other app's repository (`planner/`, step 6 below); nothing is built from it while its workflow is disabled.
 
 ## What the workflow does
 `.github/workflows/image.yml` checks the screens, builds the image, checks Nestbolt and the health check, and runs every test suite inside the image. This runs on a pull request, on a push to `main` and by hand.
 
-It pushes `atc-planner:latest` and redeploys only on `main` **and** when the repository variable `PLANNER_LIVE_HERE` is `true`. Until then a merge to `main` changes nothing on the server.
+It pushes `atc-planner:latest` and redeploys only on `main` **and** when the repository variable `PLANNER_LIVE_HERE` is `true`. Any other value: a merge to `main` builds and tests only, and changes nothing on the server.
 
 **A redeploy waits for the build that runs** (D223): it asks the planner's `/api/busy` until nothing runs, 90 minutes at most (`scripts/wait_idle.py`). When it cannot ask, or the time is over, it does not redeploy and the run fails and says why; run it again later. The planner is down, or it has to go out now: Actions > Planner image > Run workflow > "Do not wait" (cancel a run of `main` that is waiting first: a new run starts only after it ends). A build started in the 2 to 3 minutes between the last question and the new version is still cut: the new version closes it when it starts ("Failed, build it again").
 
-## The switch
-On the owner's word only, and with this page's own version of the workflow and scripts on `main`. Nothing below has been done. Checked on 2026-12-24, so not steps any more:
-- Production-Control's `planner/` has not changed since it was brought here (`56e54d7b`): the same tree on its `master` and `dev`, and in the image the server pulls. **Check again on the day:** `git rev-parse <commit>:planner` gives `1669a06c`. If it does not, bring the change here first.
-- This repo reaches the package `atc-planner`: it made the package, pushed to it until 09-12 and reads it today. Write access was not tried again; if it is gone, step 3 stops at `Push` with a 403 and the server stays as it is: GitHub > Packages > `atc-planner` > Package settings > Manage Actions access > this repo, Write, and run again.
-- The database: both versions have the same 12 migrations, so the switch changes no table and deletes nothing. The live code, then this one, then the live one again were started on one database: same rows, no error.
+## The switch, as it went (2026-12-24, times in UTC)
+| | Step | What happened |
+|---|---|---|
+| 1 | Production-Control's workflow `Planner image` is disabled. Two repos must never push one `:latest` | Told as done at 11:25 by that project; not read from here |
+| 2 | Variables `COOLIFY_URL`, `COOLIFY_PLANNER_UUID`, `PLANNER_LIVE_HERE` = `true`, secret `COOLIFY_TOKEN` | Set by the owner. Two were repaired on the way: the token lacked the `deploy` permission, and the uuid was not the planner's |
+| 3 | The first live run, by hand with "Do not wait" (run 51588113000, `2ed14662`) | All tests passed and the image was pushed at 13:07. Its deploy order never got through (the two faults above; one try could not connect to Coolify at all). At 13:25 the pushed image was released by hand in Coolify; the container was reported healthy at 13:26 |
+| 4 | Look at the live planner: `/planning/api/ping` gives `build` = the commit of `main`; the last accepted plan, the library and Nesting lab open | Not reported here yet |
+| 5 | Releases by themselves: the secret `PLANNER_URL`, and the login page lets `/planning/api/busy` through | Approved by the owner; open since 13:38. The first automatic release (pull request 127, `6be34e71`) was merged at 14:20, asked the planner, found nothing running, and Coolify queued the order at 14:31 |
+| 6 | After some quiet days, Production-Control removes `planner/`, its workflow and what names it (`eslint.config.mjs`, `tsconfig.json`, `.dockerignore`, `deploy.yml`, `scripts/premerge.mjs`, `tests/guards/adrCoverage.test.ts`, `CLAUDE.md`, `DEPLOY.md`) | Open. Until then nobody enables that workflow: it would put the older planner on the server |
 
-| | Step | Who | How it is checked | How it is undone |
-|---|---|---|---|---|
-| 1 | Production-Control: disable the workflow `Planner image` (Actions > Planner image > ... > Disable workflow). Two repos must never push one `:latest` | The Production-Control project | The workflow shows as disabled, and no run of it is in progress. The server does not notice | Enable it |
-| 2 | This repo, Settings > Secrets and variables > Actions. Variables `COOLIFY_URL` and `COOLIFY_PLANNER_UUID` (copy them from Production-Control), secret `COOLIFY_TOKEN` (a new token in Coolify, deploy permission only: a secret cannot be read back). Last, and only after step 1: variable `PLANNER_LIVE_HERE` = `true` | The owner | The names are listed. Nothing starts by itself, but from here every merge to `main` pushes `:latest`; until step 5 it stops red before the redeploy, and a Redeploy by hand in Coolify would take it | Set `PLANNER_LIVE_HERE` to `false` |
-| 3 | When nobody is building a plan, and nobody starts one until step 4 is done (the redeploy comes about 15 minutes after the click): Actions > Planner image > Run workflow, on `main`, with "Do not wait" | Claude | About 15 minutes; `Push` and `Redeploy atc-planner` are green. Green means that Coolify has the order; give it 10 minutes | The way back, below |
-| 4 | Open the planner, signed in: `/planning/api/ping` gives `build` = the commit of `main`; the last accepted plan, the library and Nesting lab open | The owner (Claude cannot reach the address) | | The way back, below |
-| 5 | Later releases by themselves: the secret `PLANNER_URL`, and the login page lets `/planning/api/busy` through (see below the table). Until then a merge builds and pushes, and stops red before the redeploy | The owner, or who runs the server | The next merge redeploys without help | Close the path again |
-| 6 | After some quiet days, Production-Control: remove `planner/`, its workflow and what names it (`eslint.config.mjs`, `tsconfig.json`, `.dockerignore`, `deploy.yml`, `scripts/premerge.mjs`, `tests/guards/adrCoverage.test.ts`, `CLAUDE.md`, `DEPLOY.md`) | The Production-Control project | Its own checks | Revert the commit |
+The switch changed no table: both versions have the same 12 migrations.
 
-`PLANNER_LIVE_HERE` missing: step 3 is green and nothing is pushed; its summary says so. A Coolify value missing: step 3 fails after the push, the image is there, the server is not redeployed. Put the value in and run again.
+## When a release stops red
+The run's last lines say which one it is. The server stays on the version it had, except perhaps after a timeout.
+- **Before `Push`:** a test or the build failed. The server's image is untouched.
+- **`Push` answers 403:** GitHub > Packages > `atc-planner` > Package settings > Manage Actions access > this repo, Write.
+- **"Not redeployed: ..."** (the wait): something still ran after 90 minutes, the planner did not answer `/api/busy`, or the secret `PLANNER_URL` is not set. The image is pushed; run the failed job again when that is over.
+- **"The image is pushed but NOT redeployed":** `COOLIFY_URL`, `COOLIFY_PLANNER_UUID` or `COOLIFY_TOKEN` is empty. Fill it in, run the failed job again.
+- **"Coolify refused the deploy":** 403 = the token's permissions (`deploy`); 404 "No resources found" = `COOLIFY_PLANNER_UUID` is not the id after `/application/` in the address of `atc-planner` in Coolify. Repair the value, run the failed job again.
+- **A timeout** (`curl: (28)`): "Connection timed out" (seen once, for four minutes) sent nothing, run the failed job again. Any other timeout: Coolify may have taken the order all the same, so look at its Deployments first.
 
-`PLANNER_URL` is the planner's address with its prefix (`https://<host>/planning`); a secret only because the logs here are public. The login in front of the planner has to let that one path through without signing in. It answers yes / no for each kind of work, no names and no figures. Opening it is a change of access: it needs the owner's word of its own.
+After a red run past `Push`, `:latest` is already the new version, so a Redeploy by hand in Coolify takes it.
 
-The image name, the Coolify application, the address and the volumes stay as they are, so no data moves.
+`PLANNER_URL` is the planner's address with its prefix (`https://<host>/planning`); a secret only because the logs here are public. The login in front of the planner has to let that one path through without signing in. It answers yes / no for each kind of work, no names and no figures. Opening it was a change of access, on the owner's word (2026-12-24). A new login in front of the planner has to keep that one path open.
 
 ## The way back
-Needs someone who can open Coolify; Claude cannot.
+Needs someone who can open Coolify. Not tried on the server yet.
 
 1. Set `PLANNER_LIVE_HERE` to `false`, so no merge goes live in between, and cancel the runs of `main` that are still going (Actions): one that started before can push or redeploy up to 90 minutes later.
-2. When nobody is building a plan (the old version does not close a build that was cut): Coolify > `atc-planner`, set the image tag to the last one before the switch and redeploy. That is
-   `f60c933155ff9a3dedc9577e0342957ccc0f6301` (Production-Control, 16-12; `ping` shows its `build` as `0a998266`). The newest 20 versions in the package are kept, the build cache among them: about 10 releases later this one may be gone.
-3. Coolify now stays on that tag. To try the switch again: set the tag back to `latest` first, or the new version never arrives.
+2. When nobody is building a plan (a version from before the switch does not close a build that was cut): Coolify > `atc-planner`, set the image tag and redeploy.
+   - One release back: the full commit of the last earlier run of `Planner image` on `main` whose job `Redeploy atc-planner` is green. Not simply the commit before: one that changed `.md` files alone, failed its tests or was dropped from the queue has no image. Before `6be34e71` it is `2ed14662c3195a35ee7eaf52aaee8a960184969f`, the first one pushed from here (its run is red, it was released by hand).
+   - Back to before the switch: `f60c933155ff9a3dedc9577e0342957ccc0f6301` (Production-Control, 16-12; `ping` shows its `build` as `0a998266`).
+
+   The newest 20 versions in the package are kept, the build cache among them: about 10 releases later a tag may be gone.
+3. Coolify now stays on that tag, and `latest` is still the faulty version until a repair is pushed. Set the tag back to `latest` and `PLANNER_LIVE_HERE` to `true` just before the repair is merged (without them it never arrives), and let nobody redeploy by hand in between: that would bring the fault back.
 4. Only to go back to building there, after 1: enable Production-Control's workflow, run it on `master` (its default branch is `dev`, where a run pushes nothing), then set the tag to `latest` and redeploy.
 
 **Without a backup** (the owner dropped it on 2026-12-24, asked about merging the old migrations): this takes the program back, never the data. Plans and actual cuts made after the switch stay, and the old version reads them. What a fault would have written wrong or deleted cannot be brought back, except plans deleted in the app, which are in `98_Backup`. The host also keeps a weekly copy of the whole server (last seen: 20-12 and 13-12); restoring one takes about an hour and takes every application on the server back with it, so it is the last resort.

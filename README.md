@@ -4,8 +4,8 @@ The web app that builds the weekly cutting plan for the transformer (TX) steel f
 the rules. It is an application of its own (ADR 0110): it runs on the server only, at its own address behind the
 login proxy, with its own data, and shares nothing with Production-Control at run time.
 
-The code moved to the `planner/` folder of Production-Control on 09-12 and came back here on 22-12 (D222). Until the
-switch in `docs/deploy.md` is made, the server's image (`atc-planner`) is still built there. The database
+The code moved to the `planner/` folder of Production-Control on 09-12 and came back here on 22-12 (D222). Since
+24-12 the server's image (`atc-planner`) is built and released from here (`docs/deploy.md`). The database
 `97_App/data/atc.db`, the plans (`90_Plans`) and the backups (`98_Backup`)
 live in the server's volumes and are never in git.
 
