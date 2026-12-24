@@ -27,12 +27,13 @@ It pushes `atc-planner:latest` and redeploys only on `main` **and** when the rep
 The switch changed no table: both versions have the same 12 migrations.
 
 ## When a release stops red
-The run's last lines say which one it is. Each time the server stays on the version it had.
-- **Before `Push`:** a test or the build failed. Nothing left this repo.
+The run's last lines say which one it is. The server stays on the version it had, except perhaps after a timeout.
+- **Before `Push`:** a test or the build failed. The server's image is untouched.
 - **`Push` answers 403:** GitHub > Packages > `atc-planner` > Package settings > Manage Actions access > this repo, Write.
-- **"Not redeployed":** the planner was building for 90 minutes, or did not answer `/api/busy`. The image is pushed; run the failed job again when it is free.
+- **"Not redeployed: ..."** (the wait): something still ran after 90 minutes, the planner did not answer `/api/busy`, or the secret `PLANNER_URL` is not set. The image is pushed; run the failed job again when that is over.
+- **"The image is pushed but NOT redeployed":** `COOLIFY_URL`, `COOLIFY_PLANNER_UUID` or `COOLIFY_TOKEN` is empty. Fill it in, run the failed job again.
 - **"Coolify refused the deploy":** 403 = the token's permissions (`deploy`); 404 "No resources found" = `COOLIFY_PLANNER_UUID` is not the id after `/application/` in the address of `atc-planner` in Coolify. Repair the value, run the failed job again.
-- **"Connection timed out"** (seen once, for four minutes): run the failed job again.
+- **A timeout** (`curl: (28)`): "Connection timed out" (seen once, for four minutes) sent nothing, run the failed job again. Any other timeout: Coolify may have taken the order all the same, so look at its Deployments first.
 
 After a red run past `Push`, `:latest` is already the new version, so a Redeploy by hand in Coolify takes it.
 
@@ -43,11 +44,11 @@ Needs someone who can open Coolify. Not tried on the server yet.
 
 1. Set `PLANNER_LIVE_HERE` to `false`, so no merge goes live in between, and cancel the runs of `main` that are still going (Actions): one that started before can push or redeploy up to 90 minutes later.
 2. When nobody is building a plan (a version from before the switch does not close a build that was cut): Coolify > `atc-planner`, set the image tag and redeploy.
-   - One release back: the full commit of the release before it on `main`. Every version pushed from here since the switch has its commit as its tag; the first is `2ed14662c3195a35ee7eaf52aaee8a960184969f`, the one before `6be34e71`. Commits older than that, and those that change `.md` files alone, have no image.
+   - One release back: the full commit of the last earlier run of `Planner image` on `main` whose job `Redeploy atc-planner` is green. Not simply the commit before: one that changed `.md` files alone, failed its tests or was dropped from the queue has no image. Before `6be34e71` it is `2ed14662c3195a35ee7eaf52aaee8a960184969f`, the first one pushed from here (its run is red, it was released by hand).
    - Back to before the switch: `f60c933155ff9a3dedc9577e0342957ccc0f6301` (Production-Control, 16-12; `ping` shows its `build` as `0a998266`).
 
    The newest 20 versions in the package are kept, the build cache among them: about 10 releases later a tag may be gone.
-3. Coolify now stays on that tag. Before the next release: set the tag back to `latest` and `PLANNER_LIVE_HERE` to `true`, or the new version never arrives.
+3. Coolify now stays on that tag, and `latest` is still the faulty version until a repair is pushed. Set the tag back to `latest` and `PLANNER_LIVE_HERE` to `true` just before the repair is merged (without them it never arrives), and let nobody redeploy by hand in between: that would bring the fault back.
 4. Only to go back to building there, after 1: enable Production-Control's workflow, run it on `master` (its default branch is `dev`, where a run pushes nothing), then set the tag to `latest` and redeploy.
 
 **Without a backup** (the owner dropped it on 2026-12-24, asked about merging the old migrations): this takes the program back, never the data. Plans and actual cuts made after the switch stay, and the old version reads them. What a fault would have written wrong or deleted cannot be brought back, except plans deleted in the app, which are in `98_Backup`. The host also keeps a weekly copy of the whole server (last seen: 20-12 and 13-12); restoring one takes about an hour and takes every application on the server back with it, so it is the last resort.
