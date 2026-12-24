@@ -11,7 +11,7 @@ import json
 import math
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, fields, replace
 from functools import cached_property
 from typing import Protocol
@@ -155,11 +155,10 @@ def run(job: Job, engine: Engine, seed: int = 1, budget: float = 30.0) -> Run:
     r = _run(job, engine, seed, budget)
     seconds, now, steps = r.seconds, job, ()
     while True:
-        codes = {c for x in r.reports for c in x.counts()}
-        apart, flat = now.apart or bool(codes & {'short_line', 'crowded_line'}), now.flat or 'hole_depth' in codes
-        if (apart, flat) == (now.apart, now.flat): break
-        steps += (*(['laid again without touching'] if apart and not now.apart else []), *(['laid again without depth'] if flat and not now.flat else []))
-        now = replace(now, apart=apart, flat=flat)
+        again = stricter(now, {c for x in r.reports for c in x.counts()})
+        if again is None: break
+        steps += (*(['laid again without touching'] if again.apart and not now.apart else []), *(['laid again without depth'] if again.flat and not now.flat else []))
+        now = again
         start = time.perf_counter()
         try: r = _run(now, engine, seed, budget)
         except EngineError as e:                                               # what there is stays, with its violations
@@ -167,6 +166,12 @@ def run(job: Job, engine: Engine, seed: int = 1, budget: float = 30.0) -> Run:
             break
         seconds += r.seconds
     return replace(r, job=job, seconds=seconds, steps=steps, apart=r.job.apart)
+
+
+def stricter(job: Job, codes: Collection[str]) -> Job | None:
+    """The job so that these violations, of rules no engine knows, cannot come again; None = nothing is left to change."""
+    apart, flat = job.apart or not {'short_line', 'crowded_line'}.isdisjoint(codes), job.flat or 'hole_depth' in codes
+    return None if (apart, flat) == (job.apart, job.flat) else replace(job, apart=apart, flat=flat)
 
 
 def _run(job: Job, engine: Engine, seed: int, budget: float) -> Run:

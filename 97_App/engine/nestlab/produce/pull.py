@@ -13,8 +13,9 @@ from dataclasses import dataclass, replace
 import shapely
 
 from ..place import EngineError, Job, Need, run
-from ..place.job import Engine
+from ..place.job import Engine, stricter
 from ..place.nestbolt import opened
+from ..place.settle import depth
 from ..place.sizes import least_width
 from ..rules import Layout, Piece, Shape, Sheet, validate
 from .programs import Program, Result
@@ -76,7 +77,7 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
     report, job = program.report, program.run.job
     layout, profile = report.layout, report.profile
     # to the engine the pieces that lie there are places it may not use; the holes parts may go into stay open
-    deep = [_depth(report.hosts, i) >= profile.holes.max_depth for i in range(len(layout.pieces))]            # its holes hold nothing more
+    deep = [depth(report.hosts, i) >= profile.holes.max_depth for i in range(len(layout.pieces))]            # its holes hold nothing more
     zones = tuple(shapely.transform(shapely.Polygon(z.exterior) if d else z, p.at.motion) for p, d in zip(layout.pieces, deep) for z in (opened(job, p.shape),))
     widest = max((size for p, d in zip(layout.pieces, deep) if not d for k, size in enumerate(p.shape.hole_sizes) if k not in p.shape.closed_holes), default=0.0)           # what is wider lies in no hole of today
     room = shapely.get_parts(shapely.difference(layout.sheet.usable(profile.margins).buffer(0.01), shapely.union_all([shapely.transform(p.shape.polygon, p.at.motion) for p in layout.pieces], grid_size=1e-4)))
@@ -92,8 +93,8 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
             except EngineError as x: why.append(f'{e.name}: {x}'); pieces = []; break
             pieces = [replace(p, shape=shapes[p.shape.name]) for r in got.reports for p in r.layout.pieces]
             whole = validate(Layout(layout.sheet, (*layout.pieces, *(Piece(f'{p.name} +{len(layout.pieces) + i}', p.shape, p.at) for i, p in enumerate(pieces)))), profile)
-            again = replace(now, apart=now.apart or bool(whole.counts().keys() & {'short_line', 'crowded_line'}), flat=now.flat or 'hole_depth' in whole.counts())
-            if (again.apart, again.flat) == (now.apart, now.flat): break
+            again = stricter(now, whole.counts())
+            if again is None: break
             if again.flat and not now.flat: again = replace(again, needs=[_shut(n) if least_width(n.shape.polygon) <= widest else n for n in again.needs])
             now = again
         if not pieces: continue
@@ -106,12 +107,6 @@ def _onto(program: Program, offer: list[tuple[Later, int]], engines: Sequence[En
 
 
 def _shut(n: Need) -> Need: return replace(n, shape=replace(n.shape, closed_holes=frozenset(range(len(n.shape.polygon.interiors)))))
-
-
-def _depth(hosts: Sequence[int | None], i: int) -> int:
-    n = 0
-    while (i := hosts[i]) is not None: n += 1
-    return n
 
 
 def _at_most(piece: shapely.Polygon, room: Sequence[shapely.Polygon]) -> int:

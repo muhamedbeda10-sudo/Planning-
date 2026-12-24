@@ -74,7 +74,7 @@ const q = encodeURIComponent;
 export const nestLab = {
   overview: () => call<OverviewAnswer>("overview"),
   parts: (model: string) => call<Parts>(`parts?model=${q(model)}`),
-  trials: (model: string) => call<Trials>(`experiments${model ? `?model=${q(model)}` : ""}`),
+  trials: (model: string) => call<Trials>(`experiments?model=${q(model)}`),
   trial: (id: string) => call<TrialResult>(`experiment?id=${q(id)}`),
   start: (configs: TrialConfig[]) => call<{ ids: string[] }>("start", { configs }),
   again: (id: string) => call<{ ids: string[] }>("again", { id }),

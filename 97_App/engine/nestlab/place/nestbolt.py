@@ -29,9 +29,9 @@ ROOM = 0.002                             # mm: the sheet is given that much larg
 class Nestbolt:
     name = 'nestbolt'
 
-    def __init__(self, program: str | None = None, quick: bool = False):
-        """program: its path; by default NESTBOLT of the environment. quick: starts from boxes, for very many pieces."""
-        self.program, self.quick = program or os.environ.get('NESTBOLT', ''), quick
+    def __init__(self, program: str | None = None):
+        """program: its path; by default NESTBOLT of the environment."""
+        self.program = program or os.environ.get('NESTBOLT', '')
 
     @cached_property
     def version(self) -> str: return self._call(['--version'], None).split()[-1]
@@ -53,16 +53,16 @@ class Nestbolt:
         usable = x1, y1, job.sheet.length - margins.right, job.sheet.width - margins.top
         need = _spare(sheet['width_mm'], sheet['height_mm'], gap)
         tight = {n: t for n, p in shapes.items() if (t := _tight(p, turnings[n], usable, need))}
-        rows, repeatable = self.lay({**shapes, **{n: t[0] for n, t in tight.items()}}, wanted, {**turnings, **{n: t[1] for n, t in tight.items()}}, [sheet], gap,
+        rows = self.lay({**shapes, **{n: t[0] for n, t in tight.items()}}, wanted, {**turnings, **{n: t[1] for n, t in tight.items()}}, [sheet], gap,
                                     seed, budget, 'all' if job.sheets is None else 'fill_area')
 
         def back(n: str, at: Placement) -> Placement:
             at = replace(at, x=at.x - rim, y=at.y - rim)
             return _onto(at, shapes[n], usable, tight[n][2]) if n in tight else at
-        return Proposal(tuple(tuple((n, back(n, at)) for n, at in r) for _, r in rows), repeatable)
+        return Proposal(tuple(tuple((n, back(n, at)) for n, at in r) for _, r in rows), True)
 
     def lay(self, shapes: dict, wanted: dict, turnings: dict, sheets: Sequence[dict], gap: float, seed: int, budget: float, mode: str):
-        """[(id of the sheet row, [(name, Placement)])] and whether it can be repeated. The gap is kept between parts and to
+        """[(id of the sheet row, [(name, Placement)])]; one that the clock stopped is an error. The gap is kept between parts and to
         the edge of a sheet and its defects."""
         names = sorted(shapes)
         library = {'version': 1, 'tolerance': 0.0, 'warnings': [], 'imports': [], 'parts': [_part(f'p{k}', shapes[n]) for k, n in enumerate(names)]}
@@ -73,7 +73,7 @@ class Nestbolt:
                 with open(os.path.join(d, name), 'w') as f: json.dump(data, f)
             limit = max(budget * SAFETY, 60.0)
             self._call(['nest', '--library', 'library.json', '--request', 'request.json', '--out-dir', 'out', '--seconds', f'{budget:g}', '--seed', str(seed), '--repeatable',
-                        '--time-limit', f'{limit:g}', *(['--quick-start'] if self.quick else [])], d, limit + 60)
+                        '--time-limit', f'{limit:g}'], d, limit + 60)
             try: report, layout = (_read(os.path.join(d, 'out', name)) for name in ('report.json', 'layout.json'))
             except (OSError, ValueError) as e: raise EngineError(f'the result cannot be read: {e}') from e
         if not report.get('repeatable'): raise EngineError(f'the clock stopped it after {limit:g} s')
@@ -81,7 +81,7 @@ class Nestbolt:
         for p in layout['placements']:
             t = p['transform']
             rows[p['sheet_id']][1].append((names[int(p['part_id'][1:])], _placement(t)))
-        return [r for r in rows.values() if r[1]], True
+        return [r for r in rows.values() if r[1]]
 
     def _call(self, arguments: list[str], folder: str | None, limit: float = 20.0) -> str:
         if not os.path.isfile(self.program): raise EngineError('the program is not there: give its path or set NESTBOLT')

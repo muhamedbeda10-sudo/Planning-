@@ -10,7 +10,7 @@ import { Chips, errorText, Labeled, toggled } from "@/components/nestlab/parts";
 const MOST = 6;    // core/nest_lab.py MAX_TRIALS
 
 /** The settings of a trial. Several ways of nesting at once make one trial each, to be compared. */
-export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts: Parts; onParts: () => void; onStarted: (ids: string[]) => void }) {
+export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts: Parts; onParts: () => void; onStarted: () => void }) {
   const [units, setUnits] = useState("30");
   const [ways, setWays] = useState<string[]>(["operator", "hybrid"].filter((w) => o.strategies.some((s) => s.name === w)));
   const [stocks, setStocks] = useState<string[] | null>(null);
@@ -33,10 +33,11 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
   const sizes = sharedSizes(onStocks, o.sheets);
 
   const n = whole(units, 1, o.most_units);
-  const kits = ways.some((w) => o.strategies.find((s) => s.name === w)?.kit);
+  const chosen = o.strategies.filter((s) => ways.includes(s.name));
+  const kits = chosen.some((s) => s.kit);
   const k = kits && kit.trim() ? whole(kit, 1, o.most_units) : null;
   const secs = whole(seconds, 1, o.most_seconds);
-  const pulls = ways.some((w) => o.strategies.find((s) => s.name === w)?.pull);
+  const pulls = chosen.some((s) => s.pull);
   const rows = pulls ? later : [];
   const waiting = parts.waiting_for_a_person;
 
@@ -54,11 +55,11 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
     if (wrong || n === null || busy) return;
     setBusy(true); setError(null);
     try {
-      const { ids } = await nestLab.start(trials({
+      await nestLab.start(trials({
         model: parts.model, units: n, strategies: ways, stocks: onStocks.length === allStocks.length ? [] : onStocks, assemblies: onAssy.length === allAssy.length ? [] : onAssy,
         sheet: sizes.includes(sheet) ? sheet : "", kit: k, seconds: secs, later: rows.map((l) => ({ model: l.model, units: Number(l.units) })), kinds: o.strategies,
       }));
-      onStarted(ids);
+      onStarted();
     } catch (e) { setError(errorText(e)); }
     setBusy(false);
   };

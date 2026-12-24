@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Badge } from "@/components/Badge";
-import type { Trial } from "@/lib/nestLab";
+import type { Part, Trial } from "@/lib/nestLab";
 
 // The small pieces the Nesting lab's cards share.
 
@@ -48,6 +48,15 @@ export function NameField({ name, onName }: { name: string; onName: (v: string) 
       <input type="text" className="ctl w-full" value={name} maxLength={60} autoComplete="name" dir="auto" onChange={(e) => onName(e.target.value)} />
     </Labeled>
   );
+}
+
+/** a stock with its material ("5mm MS"): a part without one needs a person to write it */
+export const known = (stock: string | null) => !!stock && / [A-Z]+$/.test(stock);
+
+export function PartBadge({ p }: { p: Part }) {
+  if (p.decided === "left out") return <Badge tone="neutral">Left out</Badge>;
+  if (p.decided) return <Badge tone="success">Accepted</Badge>;
+  return p.open.length ? <Badge tone="warning">Open</Badge> : <Badge tone="success">Sure</Badge>;
 }
 
 export function TrialBadge({ t }: { t: Pick<Trial, "status" | "why" | "totals"> }) {

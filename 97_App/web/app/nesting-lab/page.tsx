@@ -7,7 +7,7 @@ import { Alert, PageTitle, SectionCard, Tabs } from "@/components/primitives";
 import { CompareCard } from "@/components/nestlab/CompareCard";
 import { CopilotCard, ProposalsCard, type OpenTalk } from "@/components/nestlab/CopilotCard";
 import { NameNote, PartsCard } from "@/components/nestlab/PartsCard";
-import { errorText, NameField } from "@/components/nestlab/parts";
+import { errorText, known, NameField } from "@/components/nestlab/parts";
 import { SheetsCard } from "@/components/nestlab/SheetsCard";
 import { TrialForm } from "@/components/nestlab/TrialForm";
 import { TrialList } from "@/components/nestlab/TrialList";
@@ -78,7 +78,7 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
       {tab === "trials" && (
         <>
           {parts.error ? <SectionCard icon={FlaskConical} title="New trial"><ErrorState detail={parts.error} onRetry={parts.reload} /></SectionCard>
-            : parts.data ? <TrialForm key={model} o={o} parts={parts.data} onParts={() => setTab("parts")} onStarted={() => list.reload()} />
+            : parts.data ? <TrialForm key={model} o={o} parts={parts.data} onParts={() => setTab("parts")} onStarted={list.reload} />
             : <SectionCard icon={FlaskConical} title="New trial"><TableSkeleton rows={3} cols={4} /></SectionCard>}
           {list.error && <Alert tone="bad">{list.error}</Alert>}
           {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
@@ -94,7 +94,7 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
           <SectionCard icon={Puzzle} title="Who decides"><div className="space-y-3"><NameField name={name} onName={setName} />{!name.trim() && <NameNote />}</div></SectionCard>
           {parts.error && <Alert tone="bad">{parts.error}</Alert>}
           {parts.data && <PartsCard parts={parts.data} reasons={o.reasons} name={name} onChange={decided} />}
-          <SheetsCard o={o} stocks={[...new Set((parts.data?.parts ?? []).flatMap((p) => (p.stock && / [A-Z]+$/.test(p.stock) ? [p.stock] : [])))]} name={name} onChange={onOverview} />
+          <SheetsCard o={o} stocks={[...new Set((parts.data?.parts ?? []).flatMap((p) => (p.stock && known(p.stock) ? [p.stock] : [])))]} name={name} onChange={onOverview} />
         </>
       )}
 

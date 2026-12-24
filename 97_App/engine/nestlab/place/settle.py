@@ -37,7 +37,7 @@ def _settled(report: Report, towards, apart: bool) -> Report:
     inside = lambda k: [i for i in range(n) if _under(host, i, k)]
     bounds = [shapely.transform(p.shape.bound, p.at.motion) for p in layout.pieces]
     usable = (margins.left, margins.bottom, layout.sheet.length - margins.right, layout.sheet.width - margins.top)
-    for h in [None, *sorted({x for x in host if x is not None}, key=lambda x: (_depth(host, x), x))]:
+    for h in [None, *sorted({x for x in host if x is not None}, key=lambda x: (depth(host, x), x))]:
         group = [k for k in range(n) if host[k] == h]
         solids = {k: _segments(shapely.Polygon(bounds[k].exterior)) + np.tile(shift[k], 2) for k in group}
         if h is None:
@@ -67,7 +67,7 @@ def _settled(report: Report, towards, apart: bool) -> Report:
     return new if new.valid else report
 
 
-def _depth(host, k) -> int: return 0 if host[k] is None else 1 + _depth(host, host[k])
+def depth(host, k) -> int: return 0 if host[k] is None else 1 + depth(host, host[k])
 def _under(host, i, k) -> bool: return host[i] is not None and (host[i] == k or _under(host, host[i], k))
 
 

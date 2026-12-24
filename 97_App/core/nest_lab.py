@@ -6,10 +6,10 @@ decisions_log.jsonl), settings.json (made from the library and the decisions, re
 A trial is laid by a program of its own (nestlab.copilot run), one at a time and at a low priority, so the planner's pages
 stay quick and a crash of the engine does not reach them. The copilot needs the package anthropic and ANTHROPIC_API_KEY in the
 environment of the server; without them everything else works."""
-import atexit, contextlib, csv, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
+import atexit, contextlib, csv, dataclasses, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
-from .common import DATA_DIR
-from . import free_nest, runner
+from .common import DATA_DIR, background
+from . import runner
 
 ROOT = os.path.join(DATA_DIR, 'nest_lab')
 MAX_TRIALS = 6                  # started by one click
@@ -95,6 +95,13 @@ def _size(text):
     return f'{a:g}x{b:g}'
 
 
+def _stock(text):
+    """'5mm MS' -> (5.0, 'MS')"""
+    m = re.fullmatch(r'(\d+(?:\.\d+)?)mm ([A-Z]{2,10})', str(text or ''))
+    if not m: raise ValueError(f"A stock is written '5mm MS', not {text!r}")
+    return float(m[1]), m[2]
+
+
 def _settings(cfg, d, gone=()):
     """gone: (model, part, decision) of those about something the library does not hold any more: kept, not used"""
     p = _paths(cfg); own = cfg.get('nest_lab') or {}
@@ -128,6 +135,10 @@ def _kind(n):
                 except Exception: pass                      # still running, stopped before its turn, or in the experiment's `why`
             return self.results(id)
 
+        def configure(self, config, by='person'):
+            e = super().configure(config, by); self._ready.pop(e['id'], None)       # the program that lays it prepares it itself
+            return e
+
         def laid(self, id): return self._get(id)['status'] == 'done'
 
         def _short(self, e):
@@ -152,14 +163,17 @@ def lab(cfg):
         if _LAB['lab'] is None or _LAB['sign'] != sign:
             _put_back()
             n = _nestlab(cfg); path = os.path.join(ROOT, 'settings.json'); d = _decisions()
+            old = _LAB['sign']; same = _LAB['lab'] is not None and old[:-1] == sign[:-1]        # the last one is the file of the decisions
+            gone, source = (_LAB['gone'], _LAB['lab'].source) if same else (None, None)
             def load(gone):
                 own = _settings(cfg, d, gone); _write(path, own)
                 x = n.load(path, _kind(n)); x.own = own
+                if source is not None: x.source = source                    # the library did not change: what was read of it stays
                 return x
-            old = _LAB['sign']; gone = _LAB['gone'] if old and old[:-1] == sign[:-1] else None        # the last one is the file of the decisions
             x = load(gone or ())
             if gone is None:
                 gone = _gone(x, d)
+                source = x.source
                 if gone: x = load(gone)
             _LAB.update(lab=x, sign=sign, cfg=cfg, gone=gone)
         return _LAB['lab']
@@ -177,8 +191,9 @@ def _gone(x, d):
 
 def _nesting_now():
     """what the planner nests for real now, as words for the screen; '' = nothing. A trial waits for it: the server has 2 cores"""
-    if runner.status()['running']: return 'A plan is being built now: start the trial when it is finished'
-    if free_nest.running(): return 'A free nesting is running now: start the trial when it is finished'
+    now = runner.busy()
+    if now['run']: return 'A plan is being built now: start the trial when it is finished'
+    if now['free_nest']: return 'A free nesting is running now: start the trial when it is finished'
     return ''
 
 
@@ -241,8 +256,9 @@ def _put_back():
 
 def _run(cfg, id):
     log = os.path.join(ROOT, 'run.log')
-    cmd = [cfg['python'], '-m', 'nestlab.copilot', _own(id), 'run', id, '--png', os.path.join(ROOT, 'pictures', id), '--nice', '10']
-    own = dict(creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else dict(start_new_session=True)
+    cmd = [cfg['python'], '-m', 'nestlab.copilot', _own(id), 'run', id, '--png', os.path.join(ROOT, 'pictures', id)]
+    cmd, own = background(cmd)
+    if os.name != 'nt': own['start_new_session'] = True          # _kill ends it with the engine it started
     with open(log, 'w', encoding='utf-8') as f:
         with _L:
             if id in _STOPPED or _CLOSED.is_set(): return
@@ -319,8 +335,7 @@ def picture(id, name):
 def _config(cfg, d):
     n = _nestlab(cfg)
     if not isinstance(d, dict): raise ValueError('No settings of a trial')
-    known = {'model', 'units', 'strategy', 'assemblies', 'stocks', 'sheet', 'kit', 'later', 'seconds', 'seed', 'engine', 'profile'}
-    if more := set(d) - known: raise ValueError(f'Unknown settings: {sorted(more)}')
+    if more := set(d) - {f.name for f in dataclasses.fields(n.Config)}: raise ValueError(f'Unknown settings: {sorted(more)}')
     for k in ('assemblies', 'stocks', 'later'):
         if d.get(k) is not None and not isinstance(d[k], list): raise ValueError(f'{k}: a list')
     try: return n.Config(**{k: v for k, v in d.items() if v is not None})
@@ -388,9 +403,8 @@ def decide_part(cfg, model, part, decision, by, count=None, stock=None):
             thickness, material, linked = _library_part(cfg, model, part)
             if count is None and linked is None: raise ValueError(f'{part}: how many pieces one unit takes is not known; write it')
             if stock:
-                m = re.fullmatch(r'(\d+(?:\.\d+)?)mm ([A-Z]{2,10})', str(stock))
-                if not m: raise ValueError(f"A stock is written '5mm MS', not {stock!r}")
-                if thickness not in (None, float(m[1])) or material not in (None, m[2]): raise ValueError(f'{part} is {row["stock"]} in the library, not {stock}')
+                thick, mat = _stock(stock)
+                if thickness not in (None, thick) or material not in (None, mat): raise ValueError(f'{part} is {row["stock"]} in the library, not {stock}')
             elif None in (thickness, material): raise ValueError(f'{part}: its thickness or material is not known; write it')
             rows[part] = {k: v for k, v in dict(decision='use', count=count, stock=stock if None in (thickness, material) else None).items() if v is not None}
         else: raise ValueError(f'Unknown decision {decision!r}')
@@ -406,8 +420,7 @@ def _library_part(cfg, model, part):
 
 
 def decide_sheet(cfg, stock, size, on, by):
-    if not re.fullmatch(r'\d+(?:\.\d+)?mm [A-Z]{2,10}', str(stock or '')): raise ValueError(f"A stock is written '5mm MS', not {stock!r}")
-    size = _size(size)
+    _stock(stock); size = _size(size)
     with _L:
         d = _decisions(); sizes = [s for s in d['sheets'].get(stock, []) if s != size]
         if on: sizes.append(size)

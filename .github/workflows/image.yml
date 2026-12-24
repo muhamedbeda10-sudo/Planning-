@@ -138,7 +138,9 @@ jobs:
 
       - name: Say that nothing was pushed
         if: env.LIVE != 'true'
-        run: echo "Built and tested only. Nothing was pushed or redeployed (main with PLANNER_LIVE_HERE = true does that, docs/deploy.md)." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Built and tested only. Nothing was pushed or redeployed (main with PLANNER_LIVE_HERE = true does that, docs/deploy.md; now it is '$SWITCH')." | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SWITCH: ${{ vars.PLANNER_LIVE_HERE }}
 
   # once :latest is the new image: clean up and redeploy
   release:

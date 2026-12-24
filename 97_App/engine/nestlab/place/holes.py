@@ -68,7 +68,7 @@ class InHoles:
                     rows.append({'id': i, 'width_mm': x2 - x1, 'height_mm': y2 - y1, 'count': job.wanted[n],
                                  'outline_mm': [{'outer': [[x - x1, y - y1] for x, y in g.exterior.coords[:-1]], 'holes': []}]})
         shapes = {n: shapely.Polygon(job.shapes[n].bound.exterior) for n in children}
-        got, _ = self.engine.lay(shapes, {n: job.wanted[n] for n in children}, children, rows, gap, seed, budget, 'fill_area')
+        got = self.engine.lay(shapes, {n: job.wanted[n] for n in children}, children, rows, gap, seed, budget, 'fill_area')
         by_hole: dict[str, list] = defaultdict(list)
         for i, laid in got: by_hole[i].append([(c, Placement(at.x + where[i][1], at.y + where[i][2], at.angle, at.mirrored)) for c, at in laid])
         for i, copies in by_hole.items():

@@ -2,16 +2,14 @@
 
 import { useState } from "react";
 import { Check, Puzzle, Undo2, X } from "lucide-react";
-import { Badge } from "@/components/Badge";
 import { DataGrid, type Col } from "@/components/DataTable";
 import { Alert, EmptyState, Ltr, SectionCard } from "@/components/primitives";
 import { useToast } from "@/components/Toast";
 import { nestLab, type Part, type Parts } from "@/lib/nestLab";
 import { whole } from "@/lib/nestLabCalc";
-import { errorText, Labeled } from "@/components/nestlab/parts";
+import { errorText, known, Labeled, PartBadge } from "@/components/nestlab/parts";
 
 const size = (p: Part) => (p.size ? `${p.size[0]} × ${p.size[1]}` : "no drawing");
-const known = (stock: string | null) => !!stock && / [A-Z]+$/.test(stock);
 
 /** The parts the library is not sure of: a person says whether they are right. The library itself is not changed. */
 export function PartsCard({ parts, reasons, name, onChange }: { parts: Parts; reasons: Record<string, string>; name: string; onChange: () => void }) {
@@ -23,7 +21,7 @@ export function PartsCard({ parts, reasons, name, onChange }: { parts: Parts; re
     { key: "stock", label: "Thickness", render: (p) => <Ltr>{p.stock ?? "?"}</Ltr> },
     { key: "size", label: "Size (mm)", value: size, render: (p) => <Ltr>{size(p)}</Ltr> },
     { key: "per_unit", label: "For a unit", num: true, value: (p) => p.per_unit, render: (p) => p.per_unit ?? "?" },
-    { key: "state", label: "State", value: (p) => p.decided ?? (p.open.length ? "open" : "sure"), render: (p) => (p.decided === "left out" ? <Badge tone="neutral">Left out</Badge> : p.decided ? <Badge tone="success">Accepted</Badge> : p.open.length ? <Badge tone="warning">Open</Badge> : <Badge tone="success">Sure</Badge>) },
+    { key: "state", label: "State", value: (p) => p.decided ?? (p.open.length ? "open" : "sure"), render: (p) => <PartBadge p={p} /> },
   ];
   return (
     <SectionCard icon={Puzzle} title="Parts the library is not sure of" description="Your answer is used in the trials here only">
@@ -60,7 +58,7 @@ function OpenPart({ model, p, why, name, onChange }: { model: string; p: Part; w
     <li className="py-3 flex flex-wrap items-end gap-x-6 gap-y-2">
       <div className="min-w-0 flex-[1_1_18rem]">
         <div className="font-semibold flex flex-wrap items-center gap-2"><Ltr>{p.part}</Ltr>
-          {p.decided === "left out" ? <Badge tone="neutral">Left out</Badge> : p.decided ? <Badge tone="success">Accepted</Badge> : <Badge tone="warning">Open</Badge>}
+          <PartBadge p={p} />
         </div>
         <div className="text-sm text-muted"><Ltr>{[p.assembly, p.stock ?? "thickness unknown", size(p), p.per_unit === null ? "count unknown" : `${p.per_unit} for a unit`].filter(Boolean).join(" · ")}</Ltr></div>
         {why && <div className="text-sm mt-0.5">Why: {why}</div>}

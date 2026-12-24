@@ -123,12 +123,10 @@ class _Shape:
         hull = shapely.get_coordinates(polygons[0].convex_hull)
         self.span = float(np.hypot(*(hull[:, None] - hull[None]).transpose(2, 0, 1)).max())     # the longest way across: the box is not the same for every turn
         self.corners = np.array(_corners(part.outline, self.middles[0], snap)).reshape(-1, 2)
-        self.mirrored = False
 
     def flipped(self) -> '_Shape':
         out, over = object.__new__(_Shape), Motion(0.0, (0.0, 0.0), True)
-        out.__dict__.update(self.__dict__, rings=[over(r) for r in self.rings], middles=over(self.middles), box=over(self.box), corners=over(self.corners),
-                            mirrored=not self.mirrored)
+        out.__dict__.update(self.__dict__, rings=[over(r) for r in self.rings], middles=over(self.middles), box=over(self.box), corners=over(self.corners))
         return out
 
     def handles(self) -> list[np.ndarray]:
@@ -269,13 +267,12 @@ def _by_boxes(a: _Shape, b: _Shape) -> Iterable[Motion]:
         turn = angle(a) - angle(b) + quarter * math.pi / 2
         flat = lambda s, extra: Motion(-angle(a) + extra, (0.0, 0.0))(s.box)
         pa, pb = flat(a, 0.0), flat(b, turn)
-        back = Motion(turn, (0.0, 0.0))
         for fx in (0.0, 0.5, 1.0):
             for fy in (0.0, 0.5, 1.0):
                 if (fx == 0.5) != (fy == 0.5): continue
                 spot = lambda p: p.min(0) * (1 - np.array([fx, fy])) + p.max(0) * np.array([fx, fy])
                 move = Motion(angle(a), (0.0, 0.0))((spot(pa) - spot(pb))[None])[0]
-                yield Motion(back.angle, (float(move[0]), float(move[1])))
+                yield Motion(turn, (float(move[0]), float(move[1])))
 
 
 def _sides(ring: np.ndarray) -> list[np.ndarray]:

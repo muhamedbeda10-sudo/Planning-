@@ -143,7 +143,7 @@ class Lab:
             e = self._experiments.get(ready['id'])
             if e is None:
                 e = self._experiments[ready['id']] = {'id': ready['id'], 'status': 'configured', 'by': by, 'created': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'config': _plain(asdict(config)),
-                                                      'profile_hash': ready['profile'].hash, 'pieces_hash': ready['pieces'], 'units': config.units, 'todo': [s for s in ready['orders']], 'not_laid': ready['not_laid'], 'stocks': {}, 'why': None}
+                                                      'profile_hash': ready['profile'].hash, 'pieces_hash': ready['pieces'], 'units': config.units, 'todo': list(ready['orders']), 'not_laid': ready['not_laid'], 'stocks': {}, 'why': None}
                 self._store(e)
             self._ready[e['id']] = ready
             return self._short(e)

@@ -28,7 +28,7 @@ class Case(unittest.TestCase):
         library(os.path.join(d.name, 'lib'))
         cfg = app.CFG | dict(library_root=os.path.join(d.name, 'lib'), nest_lab=dict(least_margin_mm=0.5, usd_per_conversation=1.0, usd_per_day=2.0))
         for p in (mock.patch.object(app, 'CFG', cfg), mock.patch.object(nest_lab, 'ROOT', os.path.join(d.name, 'data')), mock.patch.dict(nest_lab._LAB, sign=None, lab=None),
-                  mock.patch.dict(os.environ, NESTBOLT=os.path.join(d.name, 'none'), PLANNING_SHARED_KEY=''), mock.patch.object(runner, 'status', lambda: dict(running=self.building))): p.start(); self.addCleanup(p.stop)
+                  mock.patch.dict(os.environ, NESTBOLT=os.path.join(d.name, 'none'), PLANNING_SHARED_KEY=''), mock.patch.object(runner, 'busy', lambda real=runner.busy: real() | dict(run=self.building))): p.start(); self.addCleanup(p.stop)
         self.building = False; self.root = nest_lab.ROOT
         nest_lab._LAB['gone'] = None
         for x in (nest_lab._JOBS, nest_lab._SAID, nest_lab._TALKS, nest_lab._STOPPED): x.clear()
@@ -187,7 +187,7 @@ class Trials(Case):
 
     def test_not_while_a_free_nesting_runs(self):
         go = self.slowly(); a, b = self.start(), self.start(units=5); self.until(lambda: nest_lab._PROC['id'] == a)
-        with mock.patch.object(nest_lab.free_nest, 'running', lambda: True):
+        with mock.patch.object(app.free_nest, 'running', lambda: True):
             self.refused('free nesting is running', 'start', dict(configs=[dict(model=A, units=6, strategy='operator', stocks=['4mm MS'])]), status=409)
             go(); self.until(lambda: self.ok('experiment?id=' + a)['status'] == 'done'); time.sleep(0.5)
             self.assertIsNone(nest_lab._PROC['id']); self.assertEqual(self.ok('experiment?id=' + b)['status'], 'queued')
@@ -209,7 +209,7 @@ class Trials(Case):
     def slowly(self):
         real = nest_lab.subprocess.Popen; go = os.path.join(self.root, 'go')
         wait = f'import os,sys,time\nwhile not os.path.exists({go!r}): time.sleep(0.05)\nfrom nestlab.copilot.__main__ import main\nsys.exit(main(sys.argv[1:]))'
-        p = mock.patch.object(nest_lab.subprocess, 'Popen', lambda cmd, **k: real([cmd[0], '-c', wait, *cmd[3:]], **k)); p.start(); self.addCleanup(p.stop)
+        p = mock.patch.object(nest_lab.subprocess, 'Popen', lambda cmd, **k: real([*cmd[:cmd.index('-m')], '-c', wait, *cmd[cmd.index('-m') + 2:]], **k)); p.start(); self.addCleanup(p.stop)
         return lambda: open(go, 'w').close()
 
     def test_a_decision_while_trials_wait(self):
