@@ -1,0 +1,21 @@
+name: Is the way back there?
+# Temporary (removed in the next commit): reads the image names only; nothing is pushed, deleted or called.
+on:
+  push:
+    branches: [claude/modest-archimedes-4giflu]
+    paths: [.github/workflows/values-there.yml]
+permissions: { packages: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          I=ghcr.io/muhamedbeda10-sudo/atc-planner
+          for t in 2ed14662c3195a35ee7eaf52aaee8a960184969f latest f60c933155ff9a3dedc9577e0342957ccc0f6301; do
+            d=$(docker buildx imagetools inspect $I:$t --format '{{.Manifest.Digest}}' 2>&1 | tail -1); echo "TAG ${t:0:8} $d"; done
+          docker pull -q $I:f60c933155ff9a3dedc9577e0342957ccc0f6301 && echo "PULL way back ok"
+          gh api "users/muhamedbeda10-sudo/packages/container/atc-planner/versions?per_page=100" -q '.[]|"VER "+.created_at+" "+.name[7:19]+" "+(.metadata.container.tags|join(","))'
