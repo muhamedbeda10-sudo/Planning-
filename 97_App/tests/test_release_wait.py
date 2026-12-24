@@ -53,6 +53,12 @@ class Wait(unittest.TestCase):
         for status, body in ((200, b'<html>Sign in</html>'), (200, b'{"busy": "no"}'), (200, b'[]'), (401, b'{}'), (502, b'')):
             with self.assertRaises((ValueError, OSError)): wait_idle.ask(self.serve(status, body))
 
+    def test_a_mistyped_address_is_not_in_the_log(self):
+        for url in ('http://planner host/planning', 'http://planner:80x/planning'):
+            with mock.patch.dict(os.environ, PLANNER_URL=url), mock.patch.object(wait_idle, 'TRIES', 1), mock.patch('builtins.print') as p:
+                self.assertEqual(wait_idle.main(), 1)
+            said = str(p.call_args_list); self.assertNotIn('planner host', said); self.assertNotIn('80x', said)
+
     def test_without_an_address_it_does_not_go(self):
         with mock.patch.dict(os.environ, PLANNER_URL=''), mock.patch('builtins.print'):
             self.assertEqual(wait_idle.main(), 1)
@@ -76,7 +82,7 @@ class CutBuild(unittest.TestCase):
         self.assertEqual(runner.close_cut_builds(self.cfg), ['R2', 'R3'])
         r = self.rows()
         self.assertEqual([r[k]['status'] for k in ('R1', 'R2', 'R3', 'R4')], ['done', 'failed', 'failed', 'release_failed'])
-        self.assertIn('build it again', r['R2']['error']); self.assertEqual(r['R1']['error'], '')
+        self.assertIn('Build it again', r['R2']['error']); self.assertEqual(r['R1']['error'], '')
         self.assertEqual(r['R2']['excel'], ''); self.assertTrue(r['R3']['excel'].endswith('Cutting_Plan_TX_R3_v1.xlsx'))   # stopped in its release check
         self.assertEqual(runner.close_cut_builds(self.cfg), [])
         c = db.connect(':memory:'); self.addCleanup(c.close); db.migrate(c)

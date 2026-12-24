@@ -9,7 +9,7 @@ Asks <PLANNER_URL>/api/busy until nothing runs (exit 0). It ends with exit 1, an
 - the address is not set, or does not answer /api/busy (the login page in front of it answers instead, the planner is down).
 A release that has to go out all the same (the planner is down): run the workflow by hand with "Do not wait".
 The address is never printed: the log of a public repository is public."""
-import json, os, sys, time, urllib.request
+import http.client, json, os, sys, time, urllib.request
 
 LIMIT_MIN = 90          # the longest wait: a whole week nested on the server, and one more behind it
 EVERY_S = 30
@@ -17,7 +17,7 @@ TRIES = 5               # answers in a row that cannot be read before it gives u
 
 
 def ask(url):
-    """/api/busy -> its dict; ValueError / OSError when the planner itself does not answer"""
+    """/api/busy -> its dict; ValueError / OSError / HTTPException when the planner itself does not answer"""
     with urllib.request.urlopen(url, timeout=15) as r:
         a = json.loads(r.read(100_000))
     if not isinstance(a, dict) or not isinstance(a.get('busy'), bool):
@@ -31,7 +31,7 @@ def wait(ask, limit_s=LIMIT_MIN * 60, every_s=EVERY_S, sleep=time.sleep, clock=t
     while True:
         try:
             a = ask(); bad = 0
-        except (ValueError, OSError) as e:      # an HTTP error, no connection, a page that is not JSON
+        except (ValueError, OSError, http.client.HTTPException) as e:      # an HTTP error, no connection, not JSON, a wrong address (its text would show it)
             a = None; bad += 1
             say(f'no answer that can be read ({type(e).__name__}), {bad} of {TRIES}')
             if bad >= TRIES:

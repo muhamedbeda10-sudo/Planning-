@@ -915,7 +915,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         return dict(run_id=run_id, folder=row['folder'])
 
 
-CUT_BUILD = 'The planner was stopped while this build ran (an update or a restart): build it again'
+CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an update or a restart)'
 
 
 def close_cut_builds(cfg):

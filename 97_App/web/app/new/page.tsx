@@ -136,7 +136,9 @@ export default function NewPlan() {
     : !auto.runId ? { kind: "waiting", why: running ? "Another build is running. The preview starts when it ends." : "Starting the preview…" }
     : !autoRow || autoRow.status === "running" ? { kind: "running", runId: auto.runId }
     : autoRow.status === "done" || (autoRow.status === "release_failed" && autoRow.excel) ? { kind: "done", run: autoRow }
-    : { kind: "failed", run: autoRow, error: "The build stopped with an error. See the build log below." };
+    : { kind: "failed", run: autoRow, error: autoRow.error && !autoRow.error.startsWith("build stopped") ? autoRow.error   // cut by a restart: its log is gone
+      : "The build stopped with an error. See the build log below." };
+  const previewAgain = () => setAuto((a) => a && { ...a, runId: null, error: null, tries: 0 });
 
   const runCols: Col<RunRow>[] = [
     { key: "created_at", label: "Time", render: (r) => <span className="tabnum ltr">{stamp(r.created_at)}</span> },
@@ -241,7 +243,7 @@ export default function NewPlan() {
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>
 
-      <PlanPreview state={previewState} />
+      <PlanPreview state={previewState} onRetry={previewAgain} />
       {doneRun?.excel && <FitDaysCard path={doneRun.excel} />}
       {doneRun?.excel && <NestPreviewCard path={doneRun.excel} />}
       {doneRun?.excel && <CapacitySummary path={doneRun.excel} />}

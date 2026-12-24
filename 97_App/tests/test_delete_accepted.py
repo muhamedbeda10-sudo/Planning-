@@ -1,10 +1,10 @@
 """D223: an accepted plan is not deleted. Seen 24-12: deleted before its actual cuts were in, it held every later build
 ('Enter the actual cuts of the accepted plan ... first') and the page to enter them was gone with it."""
-import json, os, sys, tempfile, unittest
+import json, os, sys, tempfile, threading, unittest
 from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import backlog, db, runner, trash
-from core.common import append_row, read_csv
+from core.common import append_row, read_csv, update_row
 
 
 def _w(path, text):
@@ -64,11 +64,29 @@ class DeleteAccepted(unittest.TestCase):
         r = trash.delete_plan(self.cfg, b, self.c)
         self.assertTrue(r['whole_folder']); self.assertFalse(self.there(b)); self.assertTrue(self.there(a))
 
-    def test_a_nesting_of_an_accepted_plan_can_go_the_plan_stays(self):
-        a = self.plan('A'); runner.accept_plan(self.cfg, a, self.c)
-        n = self.plan('N', nest_of='R_A', snapshot_from='90_Plans/A')
-        trash.delete_plan(self.cfg, n, self.c)
-        self.assertTrue(self.there(a)); self.assertTrue(runner.plan_actuals(self.cfg, a, self.c)['accepted'])
+    def test_the_nesting_of_an_accepted_plan_stays_with_it(self):
+        a = self.plan('A'); n = self.plan('N', nest_of='R_A', snapshot_from='90_Plans/A'); f = self.plan('F', nest_of='R_A')
+        for i, st in (('R_N', 'done'), ('R_F', 'release_failed')): update_row(runner.RUNS_CSV, runner.RUN_COLS, 'run_id', i, dict(nesting='yes', status=st))
+        self.assertTrue(trash.delete_check(self.cfg, self.c, rel=n)['ok'])           # its plan is not accepted yet
+        runner.accept_plan(self.cfg, a, self.c)
+        for go in (lambda: trash.delete_plan(self.cfg, n, self.c), lambda: trash.delete_run(self.cfg, 'R_N', self.c)):
+            with self.assertRaisesRegex(RuntimeError, 'the nesting of an accepted plan'): go()
+        for ck in (trash.delete_check(self.cfg, self.c, rel=n), trash.delete_check(self.cfg, self.c, run_id='R_N')):
+            self.assertEqual((ck['ok'], ck['actuals']), (False, a))
+        self.assertTrue(self.there(n)); self.assertEqual(len(runner.nests_of(self.cfg, 'R_A')), 1)
+        trash.delete_run(self.cfg, 'R_F', self.c)                                     # one that failed is not linked to the plan
+        self.assertFalse(self.there(f))
+
+    def test_a_delete_waits_for_an_accept_that_runs(self):
+        rel = self.plan('A'); done = []
+
+        def go():
+            try: trash.delete_plan(self.cfg, rel)
+            finally: done.append(1)
+        t = threading.Thread(target=go, daemon=True)
+        with runner._ACCEPT_LOCK:
+            t.start(); t.join(0.3); self.assertEqual((done, self.there(rel)), ([], True))
+        t.join(10); self.assertFalse(self.there(rel))
 
     def test_one_deleted_before_this_rule_says_where_it_is(self):
         rel = self.plan('A'); trash.delete_plan(self.cfg, rel, self.c)

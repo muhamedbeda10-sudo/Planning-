@@ -324,7 +324,7 @@ export interface ManualStartBody { demand_id: string; start_date: string; first:
 // ---------------------------------------------------------------- simulation
 export interface SimKpis {
   /** sets: the pieces of work the scheduler places (TN + TC + CF of a unit is one, its CB another), NOT complete units:
-   *  a screen shows completeSets() of lib/plan */
+   *  a screen shows completeSets() of lib/simFigures */
   days: number; sets: number; issued: number; net: number; waste: number; blocks: number; late_units: number;
   late_unit_days: number; max_late_days: number; units_with_due: number; units_without_due: number; avg_set_day: number;
   obj_delivery: number; obj_sets: number; obj_sheets: number;
