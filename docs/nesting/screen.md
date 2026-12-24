@@ -20,7 +20,7 @@ What was not laid (thicknesses, parts, assemblies) stands with the figures every
 ## How it works
 
 - Each trial is laid by a program of its own (`python -m nestlab.copilot settings.json run ID`), one at a time, at a low priority, with no key in its environment. It can
-  be stopped. It does not start while a plan is being built, and `/api/busy` says so while one runs, so an update waits for it. A trial that waits is laid with the decisions it was checked with; `Again` takes those of now.
+  be stopped. It does not start while a plan is being built, and `/api/busy` says so while one runs, so an update waits for it. The other way round, a plan build and a free nesting are refused while a trial runs: stop it on the screen, or wait. A trial that waits is laid with the decisions it was checked with; `Again` takes those of now.
 - The settings of the lab are made from the library: parts, shapes, rules (`tx_nest_rules.csv`), and the sheet sizes of the operator's programs (`tx_nest_util.csv`, confidence
   High or Medium, the most used first). On top come the decisions of people; one about a part the library does not hold any more is kept and not used.
 - Data in `97_App/data/nest_lab/` (not in git): `decisions.json`, every decision with name and time in `decisions_log.jsonl`, `experiments/`, `pictures/`, `usage.jsonl`.

@@ -199,10 +199,15 @@ class Trials(Case):
             a, b = self.start(), self.start(units=5)
             self.until(lambda: nest_lab._PROC['id'] == a); p = nest_lab._PROC['proc']
             busy = self.call('busy')[1]; self.assertTrue(busy['nest_lab'] and busy['busy'])
+            with self.assertRaisesRegex(RuntimeError, 'trial of the Nesting lab'): runner.start(app.CFG, 'none', '2026-01-04', [], False)
+            with self.assertRaisesRegex(RuntimeError, 'trial of the Nesting lab'): app.free_nest._refuse_if_busy()
             self.assertEqual({e['id']: e['status'] for e in self.ok('experiments')['experiments']}[b], 'queued')
             self.ok('stop', dict(id=b)); self.ok('stop', dict(id=a)); self.until(lambda: not nest_lab.running())
             self.assertIsNotNone(p.poll())
         self.assertEqual({(e['status'], e['why']) for e in self.ok('experiments')['experiments']}, {('failed', 'stopped')})
+        self.refused('is a text', 'stop', dict(id=[a])); self.refused('lists of texts', 'compare', dict(ids=[[a]], goals=[]))
+        self.done(self.start(kit=2, strategy='repeat_fill', seed=3))           # a kit is a number
+        self.refused('is a text', 'start', dict(configs=[dict(model=[A], units=1, strategy='operator')]))
         self.refused('any more', 'stop', dict(id=a), status=409); self.assertFalse(self.call('busy')[1]['nest_lab'])
         self.ok('again', dict(id=a)); self.done(a)
 

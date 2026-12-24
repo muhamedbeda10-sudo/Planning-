@@ -129,7 +129,7 @@ jobs:
         # a hung test fails here, with its log, instead of at the job's limit; the long suites on every core
         timeout-minutes: 25
         run: |
-          docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c '
+          docker run --rm -e NESTBOLT=/app/97_App/engine/nestbolt/nestbolt --entrypoint sh "$IMAGE:${{ github.sha }}" -c '
             pip install -q pytest pytest-xdist && cd /app/97_App &&
             python -m pytest -q tests && python -m pytest -q -n auto engine/plan_build/tests &&
             python -m pytest -q engine/scheduler/tests && python -m pytest -q -n auto engine/nestlab'
