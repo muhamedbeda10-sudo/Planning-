@@ -4,7 +4,7 @@ This is Claude's permanent library for production planning in the Steel Fabricat
 
 - Owner: Beda (production planning).
 - Current phase: CUTTING, transformers first. LV, meter box and the other sections come later and follow the same pattern.
-- Last update: 2026-12-22 (the live planner joined again with this repo, D222; `docs/deploy.md`).
+- Last update: 2026-12-24 (accepted plans are kept, a release waits for a running build, D223; `docs/release.md`).
 
 ---
 

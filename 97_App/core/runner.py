@@ -563,7 +563,11 @@ def futures(cfg, conn, as_of=None, replan=None):
 
 
 def _folder_of_run(cfg, run_id):
-    """the plan folder of an app run, None when it is gone"""
+    """the plan folder of an app run, None when it is gone. By its own row first: a folder whose Excel was moved away still
+    has the days its plan holds"""
+    own = next((r['folder'] for r in read_csv(RUNS_CSV)[1] if r.get('run_id') == run_id and r.get('folder')), None)
+    if own and os.path.isdir(os.path.join(cfg['library_root'], own)):
+        return os.path.join(cfg['library_root'], own)
     rel = excel_of_run(cfg, run_id)
     return os.path.dirname(os.path.join(cfg['library_root'], rel)) if rel else None
 
@@ -915,6 +919,27 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         return dict(run_id=run_id, folder=row['folder'])
 
 
+CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an update or a restart)'
+
+
+def close_cut_builds(cfg):
+    """The app starts: a build an earlier run of the app left 'running' has no process any more -> its row becomes 'failed'
+    with the reason, so it can be deleted or built again (D223). Before the first request, so no build of this run is
+    there yet. In a rolling update the old container may still end its build after this: its own result then stands. Outside
+    a container (a PC) the build of a killed app can run on by itself; nobody takes its result, so its row is closed too.
+    -> the run ids closed"""
+    import glob
+    out = []
+    for r in read_csv(RUNS_CSV)[1]:
+        if r.get('status') != 'running' or r['run_id'] == _STATE['run_id']:
+            continue
+        xl = [x for x in glob.glob(os.path.join(cfg['library_root'], r['folder'], 'Cutting_Plan*.xlsx')) if not os.path.basename(x).startswith('~$')] if r.get('folder') else []
+        update_row(RUNS_CSV, RUN_COLS, 'run_id', r['run_id'],
+                   dict(status='failed', error=CUT_BUILD, excel=os.path.relpath(max(xl, key=os.path.getmtime), cfg['library_root']) if xl else ''))
+        out.append(r['run_id'])
+    return out
+
+
 def _sha(p):
     import hashlib
     return hashlib.sha256(open(p, 'rb').read()).hexdigest() if p and os.path.exists(p) else None
@@ -1092,9 +1117,9 @@ def _accepted(cfg, rel, conn):
 
 def excel_of_run(cfg, run_id):
     """the plan Excel (relative to library_root) of an app run: from app_runs.csv, else from the plan folders'
-    app_run_params.json (a builds row may be gone)"""
+    app_run_params.json (a builds row may be gone). None when the plan is not there any more"""
     for r in read_csv(RUNS_CSV)[1]:
-        if r.get('run_id') == run_id and r.get('excel'):
+        if r.get('run_id') == run_id and r.get('excel') and os.path.exists(os.path.join(cfg['library_root'], r['excel'])):
             return r['excel']
     import glob
     for pj in glob.glob(os.path.join(cfg['library_root'], '90_Plans', '*', 'app_run_params.json')):
