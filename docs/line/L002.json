@@ -1,0 +1,13 @@
+{
+  "piece": "L002",
+  "name": "Hadi's check before a merge",
+  "way": "short",
+  "opened": "2026-12-24T08:48:20.985Z",
+  "log": [
+    {
+      "at": "2026-12-24T08:48:21.100Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Hadi in the planner
+Hadi 0.15.1. Way: existing. Only the check before a merge is put in (L002); no page, rule, calculation or deployment was changed for it.
+The line: `docs/line/`. Asks: `docs/asks.md`. Checklists: `docs/checks/`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`.
+`docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/` and `docs/tests.md` are not written yet. The first batch, page or repair that needs one writes it; a short change needs none of them.
+
+## Before the gates
+What was planned and built before this check has no times and no yeses in `docs/line/`, and none were made up. It is one piece, **L001**, whose stations 1 to 5 are left out. A new batch on the planner as it stands may come from it (`--from L001`). A batch that changes the flow or a rule passes those stations itself and does not lean on L001.
+
+## Decisions
+| Date | Decided | Refused | Why |
+|---|---|---|---|
+| 2026-12-24 | The check before a merge is put into every application, the planner too | Waiting until Production Control is rebuilt | The owner's word |
+| 2026-12-24 | The yes that counts is that of `muhamedbeda10-sudo` | | The owner of the repository |
+| 2026-12-24 | Assumed: no standing rule to go on without the owner (`goOn` is off) | | The owner asks to see the plan of a large change and to say yes once |
+| 2026-12-24 | A merge is not a release (`mergeReleases` is off) | | The live planner is still built from Production-Control. After the switch (`docs/deploy.md`, still on the branch of the nesting lab) a merge does reach the factory: then `init --merge-releases` |
+| 2026-12-24 | Settings for a public repository (`public` is on) | The event `pull_request_target` | GitHub blocks it in public repositories since 2026-12-02. When the repository is made private: `init --public no` |
+
+## Go back
+Take out `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`. Nothing of the planner reads them.
