@@ -212,7 +212,7 @@ class NestAfterAccept(unittest.TestCase):
             runner.accept_plan(self.cfg, rel, self.c)
         a = runner.plan_actuals(self.cfg, rel, self.c)                             # one record: the plan's actual cuts
         self.assertTrue(a['accepted']); self.assertEqual(a['plan_id'], 'R_PV')
-        runner.save_actuals(self.cfg, rel, [dict(model='M1', so='S1', mo='MO1', assy='CF', cut=2)], self.c)
+        runner.save_actuals(self.cfg, rel, [dict(model='M1', so='S1', mo='MO1', assy='CF', cut=2)], self.c, a['seen'])
         self.assertEqual(self.c.execute("SELECT plan_id, cut_units FROM open_demand").fetchall()[0][:], ('R_PV', 2))
 
     def test_a_nesting_is_never_accepted_itself(self):

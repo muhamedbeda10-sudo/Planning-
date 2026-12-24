@@ -17,7 +17,7 @@ Tables: db/migrations/0002_open_demand.sql. Rules:
   being cut (its frozen day, frozen_units) and every day before it; the re-plan takes the rest of its rows' open units
   (rows of kind 'replan <plan>' in backlog_in.csv: the engine cuts the workbook's lines down to them). Its accept marks
   the plan re-planned (plan_replans): after its frozen day it keeps nothing."""
-import csv, datetime as dt, os
+import csv, datetime as dt, hashlib, os
 from .common import read_csv
 
 ASSY = ('CF', 'TC', 'TN', 'CB')
@@ -287,22 +287,43 @@ def actuals(conn, plan_id, folder):
         r['overflow'] = r['planned_units'] - r['in_workshop']
         r['entered'] = r['actual_at'] is not None
         r['editable'] = _editable(r)
-    return dict(plan_id=plan_id, rows=rows, entered=bool(rows) and all(r['entered'] or not r['editable'] for r in rows),
+    return dict(plan_id=plan_id, rows=rows, seen=_seen(rows), entered=bool(rows) and all(r['entered'] or not r['editable'] for r in rows),
                 totals={a: dict(planned=sum(r['planned_units'] for r in rows if r['assy'] == a),
                                 in_workshop=sum(r['in_workshop'] for r in rows if r['assy'] == a)) for a in ASSY})
 
 
-def set_actuals(conn, plan_id, cuts, by='Beda'):
+_ANY = object()
+STALE = 'These actual cuts were saved from another screen after this one was opened, so nothing was saved here'
+
+
+def _seen(rows):
+    """a mark of what an Actual cuts screen shows: any other cut, status or units taken by a later plan gives another mark"""
+    return hashlib.sha256(repr(sorted([r[x] for x in ('model', 'so', 'mo', 'assy', 'planned_units')] + [r.get('carried_units') or 0, r['cut_units'],
+                               r['status'], r['cut_source'] or '', r['actual_at'] or ''] for r in rows)).encode()).hexdigest()[:16]
+
+
+def set_actuals(conn, plan_id, cuts, by='Beda', seen=_ANY):
     """Beda's actual cut units of an accepted plan: cuts = [{model, so, mo, assy, cut}]. Every open row of the plan must
     be given (whole numbers 0..planned). One transaction; audit per changed row. A row a later plan already took
-    (carried) or the workbook closed cannot change."""
+    (carried) or the workbook closed cannot change. seen = the mark the screen was read with (actuals): when the records are
+    not those any more, nothing is written (RuntimeError, 409), so a later save never wipes an earlier one unseen."""
+    with Tx(conn):      # read and written in one transaction: two saves at the same moment go one after the other
+        return _set_actuals(conn, plan_id, cuts, by, seen)
+
+
+def _set_actuals(conn, plan_id, cuts, by, seen):
     rows = {(r['model'], r['so'], r['mo'], r['assy']): dict(r) for r in
             conn.execute('SELECT * FROM open_demand WHERE plan_id=?', (plan_id,))}
     if not rows:
         raise FileNotFoundError(f'Plan {plan_id} is not accepted')
+    key = lambda c: tuple((c.get(x) or '').strip() for x in ('model', 'so', 'mo', 'assy'))
+    if seen is not _ANY and seen != _seen(rows.values()):
+        # the same figures as recorded are no conflict: a save sent again after its answer was lost
+        if any(r['actual_at'] is None and _editable(r) for r in rows.values()) or any(c.get('cut') != rows.get(key(c), {}).get('cut_units') for c in cuts):
+            raise RuntimeError(STALE)
     given = {}
     for c in cuts:
-        k = tuple((c.get(x) or '').strip() for x in ('model', 'so', 'mo', 'assy'))
+        k = key(c)
         if k not in rows:
             raise ValueError(f'{"/".join(k)} is not a row of plan {plan_id}')
         v = c.get('cut'); top = _kept(rows[k])
@@ -324,14 +345,12 @@ def set_actuals(conn, plan_id, cuts, by='Beda'):
                      cut_source='actual', cut_confidence='High', actual_at=ts)
         if not (all(r.get(x) == after[x] for x in ('cut_units', 'open_units', 'status', 'cut_source')) and r['actual_at']):
             changes.append((k, r, after))
-    if changes:     # nothing changed (a live read of the same records): no write lock taken
-        with Tx(conn):
-            for k, r, after in changes:
-                conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
-                             'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
-                             (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
-                _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
-                       f'actual cut units entered by {by}')
+    for k, r, after in changes:
+        conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, cut_source=?, cut_confidence=?, actual_at=?, updated_at=? '
+                     'WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
+                     (after['cut_units'], after['open_units'], after['status'], 'actual', 'High', ts, ts, plan_id) + k)
+        _audit(conn, (plan_id,) + k, 'update', {x: r.get(x) for x in ('cut_units', 'open_units', 'status', 'cut_source', 'actual_at')}, after,
+               f'actual cut units entered by {by}')
     return dict(updated=len(changes), open_units={a: sum(_kept(rows[k]) - given.get(k, rows[k]['cut_units']) for k in rows if k[3] == a
                                               and rows[k]['status'] == 'open') for a in ASSY})
 

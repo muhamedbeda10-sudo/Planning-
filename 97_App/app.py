@@ -395,7 +395,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, backlog.resolve(conn(), b['plan_id'], b['model'], b.get('so', ''), b.get('mo', ''), b['assy'], b['keep']))
             if u.path == '/api/plan/actuals':       # actual cut units of an accepted plan, typed in (ADR 0110: the planner's own)
                 b = self._json()
-                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn()))
+                if 'seen' not in b:                 # a page opened before the planner was updated
+                    raise RuntimeError('This page is older than the planner, so nothing was saved: note what you typed and load the page again')
+                return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(), b['seen']))
             if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
                 b = self._json()
                 return self._send(200, runner.redraw_nest_preview(CFG, b['path']))

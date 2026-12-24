@@ -1146,10 +1146,11 @@ def plan_actuals(cfg, rel, conn):
     return out
 
 
-def save_actuals(cfg, rel, cuts, conn, by='Beda'):
+def save_actuals(cfg, rel, cuts, conn, seen, by='Beda'):
+    """seen = the mark plan_actuals gave the screen (backlog.set_actuals)"""
     from . import backlog
     _, rid = _accepted(cfg, rel, conn)
-    return backlog.set_actuals(conn, rid, cuts or [], by)
+    return backlog.set_actuals(conn, rid, cuts or [], by, seen)
 
 
 def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None):

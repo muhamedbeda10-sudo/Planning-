@@ -1,0 +1,15 @@
+{
+  "piece": "L003",
+  "name": "Two people saving actual cuts",
+  "way": "short",
+  "fault": "L001",
+  "seen": "2026-12-24",
+  "opened": "2026-12-24T11:30:09.913Z",
+  "log": [
+    {
+      "at": "2026-12-24T11:30:10.101Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}
