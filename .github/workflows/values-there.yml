@@ -1,0 +1,19 @@
+name: Which image is latest?
+# Temporary (removed in the next commit): reads the image names only; nothing is pushed, deleted or called.
+on:
+  push:
+    branches: [claude/modest-archimedes-4giflu]
+    paths: [.github/workflows/values-there.yml]
+permissions: { packages: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: |
+          I=ghcr.io/muhamedbeda10-sudo/atc-planner
+          for t in 2ed14662c3195a35ee7eaf52aaee8a960184969f latest f60c933155ff9a3dedc9577e0342957ccc0f6301; do
+            echo "TAG ${t:0:8} $(docker buildx imagetools inspect $I:$t --format '{{.Manifest.Digest}}' 2>&1 | tail -1)"; done
+          echo "ENV $(docker buildx imagetools inspect $I:latest --format '{{json .Image.Config.Env}}')"
