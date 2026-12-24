@@ -130,8 +130,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, f.read(), 'text/html; charset=utf-8')
 
     def _lib_file(self, rel):
-        """the file of a path the screens offer: a plan's or a free nesting's. Nothing else of the app's data (L004): the
-        database, the uploads and the lists stand beside them"""
+        """a file in the folders of the plans or the free nestings, where all the screens offer is. Nothing else of the
+        app's data (L004): the database, the uploads and the lists stand beside them"""
         p = os.path.normpath(os.path.join(CFG['library_root'], rel))
         if not (inside(os.path.join(CFG['library_root'], '90_Plans'), p) or inside(free_nest.ROOT, p)) or not os.path.isfile(p):
             raise FileNotFoundError(rel)

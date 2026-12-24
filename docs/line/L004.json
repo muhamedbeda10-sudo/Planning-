@@ -20,6 +20,18 @@
       "at": "2026-12-24T13:52:36.656Z",
       "do": "start",
       "station": 7
+    },
+    {
+      "at": "2026-12-24T14:07:08.185Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A003: on a temporary copy with a made-up week the address of the database gave 404 (before: the file); a plan was built and nested, a free nesting ran, all 142 files their pages offer opened, a press on Excel brought the file. App tests 242 of 242; the new test fails on the version before",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T14:07:08.707Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
