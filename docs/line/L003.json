@@ -68,6 +68,29 @@
       "do": "start",
       "station": 6,
       "why": "The second review: a backlog choice can still open units that a later plan lists itself, the way of the mark through the server is not held by a test, Reset in the Manual plan after taking the other draft"
+    },
+    {
+      "at": "2026-12-24T12:10:45.002Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The choice is refused for units a later plan took or lists itself; two tests through the server's own way; Reset goes back to the draft that was taken"
+    },
+    {
+      "at": "2026-12-24T12:10:45.315Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T12:11:31.006Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: units a later plan took or lists itself stay closed, seen by test both ways; Reset after opening the other draft kept it, seen in two windows. App tests 240 of 240, screens 43 of 43; without the repairs their tests fail",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T12:11:31.560Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }

@@ -1,5 +1,5 @@
 # Hadi in the planner
-Hadi 0.17.0. Way: existing. Only the check before a merge is put in (L002); no page, rule, calculation or deployment was changed for it.
+Hadi 0.17.1. Way: existing. Only the check before a merge is put in (L002); no page, rule, calculation or deployment was changed for it.
 The line: `docs/line/`. Asks: `docs/asks.md`. Checklists: `docs/checks/`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`.
 `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/` and `docs/tests.md` are not written yet. The road to a release is `docs/release.md`. The first batch, page or repair that needs one writes it; a short change needs none of them.
 
@@ -12,7 +12,8 @@ What was planned and built before this check has no times and no yeses in `docs/
 | 2026-12-24 | The check before a merge is put into every application, the planner too | Waiting until Production Control is rebuilt | The owner's word |
 | 2026-12-24 | The yes that counts is that of `muhamedbeda10-sudo` | | The owner of the repository |
 | 2026-12-24 | Assumed: no standing rule to go on without the owner (`goOn` is off) | | The owner asks to see the plan of a large change and to say yes once |
-| 2026-12-24 | A merge is not a release (`mergeReleases` is off) | | The live planner is still built from Production-Control. After the switch in `docs/deploy.md` a merge does reach the factory: then `init --merge-releases`, once `docs/release.md` says that it is ready |
+| 2026-12-24 | A merge counts as a release (`mergeReleases` is on), from the first day | Turning it on after the switch | Until the switch in `docs/deploy.md` a merge here builds and tests only; after it a merge reaches the factory. It only makes the check stricter, and set now it needs no change to the check, and no yes, on the day of the switch. Until then the date under "Released" in `report` is the day of the merge |
+| 2026-12-24 | The two jobs of `image.yml`, by their names, must have run and ended well on the version that is merged (`checks`) | Leaving them out since a pull request of `.md` files alone does not start them | One that never ran is not green. For papers alone start that workflow by hand on the branch, never on `main` (`CLAUDE.md`). A job that is renamed is renamed here too: `init --checks`, with the owner's yes |
 | 2026-12-24 | Settings for a public repository (`public` is on) | The event `pull_request_target` | GitHub blocks it in public repositories since 2026-12-02. When the repository is made private: `init --public no` |
 | 2026-12-24 | `01_Decisions_Log.csv` counts as a paper (`papers`) | The CSV files of the library as papers | A row there records a decision and changes no plan; the library's files do |
 
