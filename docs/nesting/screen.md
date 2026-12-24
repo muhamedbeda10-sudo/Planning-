@@ -45,7 +45,6 @@ On the server: `pip install anthropic` and the variable `ANTHROPIC_API_KEY`. The
 
 ## Remaining limitations
 
-- The server is still built from Production-Control's `planner/`, which has no Nesting lab. It gets there with the switch in `docs/deploy.md`.
 - The drawings are made after the numbers. If the server ends in between, they are missing; the screen says so and can lay the trial again.
 - A trial that was stopped is shown as not started after a restart of the server; it can be started again.
 - A conversation is kept until the server restarts.
