@@ -4,5 +4,8 @@
   ],
   "goOn": false,
   "mergeReleases": false,
-  "public": true
+  "public": true,
+  "papers": [
+    "01_Decisions_Log.csv"
+  ]
 }
