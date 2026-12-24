@@ -50,6 +50,12 @@
       "station": 8,
       "note": "Only the count was wrong; the cases were run again with the same results and the code is unchanged since the separate reader read it",
       "mark": "237b680731bd"
+    },
+    {
+      "at": "2026-12-24T09:23:20.507Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.16.0: its workflow no longer fails on the pull request that brings the check in, and check no longer ends well while a yes is missing"
     }
   ]
 }
