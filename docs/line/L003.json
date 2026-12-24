@@ -10,6 +10,29 @@
       "at": "2026-12-24T11:30:10.101Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T11:37:30.457Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The server refuses a save whose records changed since the screen read them; the screen keeps what was typed and marks the rows; the Manual plan draft the same way"
+    },
+    {
+      "at": "2026-12-24T11:37:30.711Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:39:36.510Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A002: two browser windows open on the same plan, both changed a row, the later save was refused, nothing was written, both figures stood in the row and what was typed was kept; first entry and correction, light, dark, phone; the Manual plan draft the same in three windows. App tests 238 of 238, screens 40 of 40; without the refusal 4 of the 5 new tests fail",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:39:37.038Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
