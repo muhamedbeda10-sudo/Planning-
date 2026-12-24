@@ -70,7 +70,7 @@ export default function Plans() {
     { key: "size", label: "Size", num: true, value: (r) => r.size, render: (r) => <span className="tabnum text-muted">{bytes(r.size)}</span> },
     { key: "del", label: "", noFilter: true, noSort: true, value: () => "", render: (r) => (
       <DeleteButton iconOnly what={planLabel(r.name)} detail={<>Plan file in <b>{r.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
-        onDelete={() => api.deletePlan(r.path)} onDone={plans.reload} />
+        check={() => api.deletePlanCheck(r.path)} onDelete={() => api.deletePlan(r.path)} onDone={plans.reload} />
     ) },
   ];
 

@@ -284,6 +284,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/plan/capacity':           # capacity of the plan: machines of the library vs the plan's load
                 from core import capacity
                 return self._send(200, capacity.plan_capacity(CFG, q['path']))
+            if u.path in ('/api/plan/delete_check', '/api/run/delete_check'):     # D223: an accepted plan is not deleted; the dialog says so first
+                return self._send(200, trash.delete_check(CFG, conn(), **({'rel': q['path']} if u.path == '/api/plan/delete_check' else {'run_id': q['run_id']})))
             if u.path == '/api/plan/accept_check':       # PLN-1: would an accept go through now (Production Control's card asks first)
                 return self._send(200, runner.accept_check(CFG, q['path'], conn()))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
@@ -296,7 +298,9 @@ class H(BaseHTTPRequestHandler):
                 except (OSError, ValueError) as e_:
                     fut, live_error = None, f'The plans still running could not be read ({e_}); their days to come show as open'
                 s_ = backlog.summary(conn(), fut); s_['live_error'] = live_error
-                for w_ in s_['pending']: w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
+                for w_ in s_['pending']:
+                    w_['excel'] = runner.excel_of_run(CFG, w_['plan_id'])      # link to the plan's Actual cuts
+                    if not w_['excel']: w_['deleted_to'] = trash.deleted_to(CFG, conn(), w_['plan_id'])      # deleted before D223 refused it
                 return self._send(200, s_)
             if u.path == '/api/plan/fit':                # ADR 0067 a Fit-the-nesting plan's days for the operator + its warnings
                 return self._send(200, runner.plan_fit(CFG, q['path']))
@@ -462,6 +466,11 @@ def main():
             print('Close that copy (its black window, or Task Manager -> python), then start this app again.'); return
         print(f'Port {port} is used by another program. Change "port" in config.json'); return
     o = db.open_db(); o.close()
+    try:
+        cut = runner.close_cut_builds(CFG)
+        if cut: print('Closed builds the last stop of the app cut:', ', '.join(cut))
+    except Exception as e:              # the app opens all the same
+        print('Builds cut by the last stop could not be closed:', e)
     try:
         n = runner.reap_excel(CFG)          # hidden EXCEL.EXE a killed build of the last session left (Windows)
         if n: print(f'Closed {n} hidden Excel left by a stopped build')

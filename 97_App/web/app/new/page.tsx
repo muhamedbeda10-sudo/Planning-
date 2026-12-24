@@ -136,7 +136,9 @@ export default function NewPlan() {
     : !auto.runId ? { kind: "waiting", why: running ? "Another build is running. The preview starts when it ends." : "Starting the preview…" }
     : !autoRow || autoRow.status === "running" ? { kind: "running", runId: auto.runId }
     : autoRow.status === "done" || (autoRow.status === "release_failed" && autoRow.excel) ? { kind: "done", run: autoRow }
-    : { kind: "failed", run: autoRow, error: "The build stopped with an error. See the build log below." };
+    : { kind: "failed", run: autoRow, error: autoRow.error && !autoRow.error.startsWith("build stopped") ? autoRow.error   // cut by a restart: its log is gone
+      : "The build stopped with an error. See the build log below." };
+  const previewAgain = () => setAuto((a) => a && { ...a, runId: null, error: null, tries: 0 });
 
   const runCols: Col<RunRow>[] = [
     { key: "created_at", label: "Time", render: (r) => <span className="tabnum ltr">{stamp(r.created_at)}</span> },
@@ -152,7 +154,7 @@ export default function NewPlan() {
       <span className="inline-flex items-center gap-1">
         {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
         {r.status !== "running" && <DeleteButton iconOnly what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
-          onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
+          check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
       </span>
     ) },
   ];
@@ -171,6 +173,11 @@ export default function NewPlan() {
           The next plan waits for the <b>actual cuts</b> of {pending.map((w, i) => (
             <span key={w.plan_id}>{i ? ", " : ""}{w.excel ? <Link className="underline font-semibold" href={planHref(w.excel, "&tab=actuals")}><Ltr>{w.plan_id}</Ltr></Link> : <Ltr>{w.plan_id}</Ltr>}</span>
           ))}: its open units are this plan&apos;s backlog.
+          {pending.filter((w) => !w.excel).map((w) => (
+            <p key={w.plan_id} className="mt-1">The folder of <Ltr>{w.plan_id}</Ltr> was deleted. {w.deleted_to
+              ? <>On the server, move <b className="break-all"><Ltr>{w.deleted_to}</Ltr></b> back into <b>90_Plans</b>; its actual cuts can be entered then.</>
+              : "Put it back into 90_Plans on the server; its actual cuts can be entered then."}</p>
+          ))}
         </Alert>
       )}
       {backlog.data?.live_error && <Alert tone="warn">{backlog.data.live_error}</Alert>}
@@ -236,7 +243,7 @@ export default function NewPlan() {
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>
 
-      <PlanPreview state={previewState} />
+      <PlanPreview state={previewState} onRetry={previewAgain} />
       {doneRun?.excel && <FitDaysCard path={doneRun.excel} />}
       {doneRun?.excel && <NestPreviewCard path={doneRun.excel} />}
       {doneRun?.excel && <CapacitySummary path={doneRun.excel} />}

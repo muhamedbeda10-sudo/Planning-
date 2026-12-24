@@ -1,8 +1,10 @@
 """Delete what Beda does not want any more (Beda 03-12): a plan (90_Plans), an uploaded demand file or Plan Tracker.
 Nothing is erased: the file or folder is MOVED to 98_Backup/<date>_deleted/<same relative path> (README: the folder has no
 version control), one audit_log row per delete (who, what, where it went), and a build row of the app gets status
-'deleted' so the lists stop showing it. Restore = move it back by hand."""
-import datetime as dt, glob, hashlib, os, shutil
+'deleted' so the lists stop showing it. Restore = move it back by hand.
+An accepted plan is not deleted (D223): its actual cuts and open units are what the next plans are built from. Without
+its folder the actual cuts could not be entered any more, and every later build waits for them."""
+import datetime as dt, glob, hashlib, json, os, shutil
 from .common import DATA_DIR, inside, read_csv, update_row
 from .plans import _plan_files
 
@@ -27,9 +29,69 @@ def _audit(conn, table, key, before, after, note):
     conn.commit()
 
 
+def _run_ids(rel):
+    """the builds of the app (app_runs.csv) that made this plan Excel"""
+    from .runner import RUNS_CSV
+    norm = lambda p: os.path.normcase((p or '').replace('/', os.sep))
+    return [r['run_id'] for r in read_csv(RUNS_CSV)[1] if r.get('excel') and norm(r['excel']) == norm(rel)]
+
+
+def _refusal(cfg, conn, rel=None, run_id=None):
+    """why this plan (its Excel) or build is not deleted -> dict(reason, actuals = the Excel whose Actual cuts tab is the way on),
+    None when it can be. Its builds are known by its folder's app_run_params.json and by app_runs.csv."""
+    if conn is None:
+        return None
+    from . import backlog, runner
+    rel = rel or runner.excel_of_run(cfg, run_id)
+    ids, nest_of = ([run_id] if run_id else []) + (_run_ids(rel) if rel else []), None
+    if rel:
+        try:
+            p = runner._folder_json(os.path.join(cfg['library_root'], os.path.dirname(rel)), 'app_run_params.json') or {}
+            ids.append(p.get('run_id')); nest_of = p.get('nest_of')
+        except (OSError, ValueError, AttributeError):       # not a plan of the app, or not readable
+            pass
+    rid = next((i for i in ids if i and backlog.is_accepted(conn, i)), None)
+    if rid is None:
+        # its nesting is what the workshop cuts from, and the pieces it cuts ahead are counted on the plan while its build is there
+        # (runner.link_nests): without it a later plan could cut them again. One that failed is not linked, so it can go
+        if not (nest_of and backlog.is_accepted(conn, nest_of) and any(n[0] in ids for n in runner.nests_of(cfg, nest_of))):
+            return None
+        rid, why = nest_of, ('This is the nesting of an accepted plan, so it cannot be deleted: the workshop cuts from it, and the pieces it cuts '
+                             'ahead are counted on that plan. A new nesting of the same days takes its place')
+    elif any(w['plan_id'] == rid for w in backlog.pending_actuals(conn)):
+        why = ('This plan is accepted, so it cannot be deleted: the next plan waits for its actual cuts. Enter them in its Actual cuts '
+               '(0 for what was not cut), and what is left goes into the next plan')
+    else:
+        why = 'This plan is accepted, so it cannot be deleted: its actual cuts and open units are what the next plans are built from'
+    return dict(reason=why, actuals=runner.excel_of_run(cfg, rid))
+
+
+def delete_check(cfg, conn, rel=None, run_id=None):
+    """would a delete of this plan (its Excel) or build go through -> dict(ok, reason, actuals); read only, the delete checks again"""
+    if rel and not inside(os.path.join(cfg['library_root'], '90_Plans'), os.path.join(cfg['library_root'], rel)):
+        raise FileNotFoundError(rel)
+    no = _refusal(cfg, conn, rel, run_id)
+    return dict(ok=no is None, reason=no and no['reason'], actuals=no and no['actuals'])
+
+
+def deleted_to(cfg, conn, run_id):
+    """where the folder of a deleted plan went (library-relative, still there), None when it is not known"""
+    for r in conn.execute("SELECT after_json FROM audit_log WHERE table_name='plans' AND op='delete' ORDER BY id DESC"):
+        a = json.loads(r[0] or '{}')
+        if run_id in (a.get('app_runs') or []):
+            return next((m for m in a.get('moved_to') or [] if os.path.exists(os.path.join(cfg['library_root'], m))), None)
+    return None
+
+
 def delete_plan(cfg, rel, conn=None, busy_folder=None, note=''):
     """rel = the plan Excel (library-relative, as /api/plans lists it). The plan's folder goes when it holds no other
-    plan; otherwise only this Excel (and its flags file) goes."""
+    plan; otherwise only this Excel (and its flags file) goes. An accepted plan is refused."""
+    from .runner import _ACCEPT_LOCK
+    with _ACCEPT_LOCK:          # an accept sent at the same moment is before this check, or finds the plan gone
+        return _delete_plan(cfg, rel, conn, busy_folder, note)
+
+
+def _delete_plan(cfg, rel, conn, busy_folder, note):
     root = os.path.join(cfg['library_root'], '90_Plans')
     path = os.path.join(cfg['library_root'], rel)
     if not inside(root, path) or not os.path.isfile(path) or not os.path.basename(path).startswith('Cutting_Plan'):
@@ -37,6 +99,9 @@ def delete_plan(cfg, rel, conn=None, busy_folder=None, note=''):
     folder = os.path.dirname(path)
     if busy_folder and inside(os.path.abspath(busy_folder), folder):
         raise RuntimeError('This plan is being built now; delete it after the build ends')
+    no = _refusal(cfg, conn, rel)
+    if no:
+        raise RuntimeError(no['reason'])
     others = [p for p in glob.glob(os.path.join(folder, '**', 'Cutting_Plan*.xlsx'), recursive=True)
               if os.path.normcase(p) != os.path.normcase(path) and os.sep + '_run' not in p and not os.path.basename(p).startswith('~$')]
     whole = not others and os.path.normcase(folder) != os.path.normcase(root)
@@ -57,9 +122,7 @@ def delete_plan(cfg, rel, conn=None, busy_folder=None, note=''):
 
 def _mark_runs(rel):
     from .runner import RUNS_CSV, RUN_COLS
-    _, rows = read_csv(RUNS_CSV)
-    norm = lambda p: os.path.normcase((p or '').replace('/', os.sep))
-    ids = [r['run_id'] for r in rows if r.get('excel') and norm(r['excel']) == norm(rel)]
+    ids = _run_ids(rel)
     for i in ids:
         update_row(RUNS_CSV, RUN_COLS, 'run_id', i, dict(status='deleted'))
     return ids
@@ -76,8 +139,12 @@ def delete_run(cfg, run_id, conn=None, busy_run=None):
         raise FileNotFoundError(run_id)
     if r.get('excel') and os.path.exists(os.path.join(cfg['library_root'], r['excel'])):
         return delete_plan(cfg, r['excel'], conn)
+    no = _refusal(cfg, conn, run_id=run_id)
+    if no:
+        raise RuntimeError(no['reason'])
     update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(status='deleted'))
-    _audit(conn, 'app_runs', run_id, dict(r), dict(status='deleted'), 'build row deleted in the app (no plan file)')
+    # 'builds', not the table's name: under 'app_runs' it counts as a database edit against the file, a conflict at every start
+    _audit(conn, 'builds', run_id, dict(r), dict(status='deleted'), 'build row deleted in the app (no plan file)')
     return dict(runs=[run_id])
 
 

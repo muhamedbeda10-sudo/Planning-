@@ -22,7 +22,7 @@ export type PreviewState =
   | { kind: "done"; run: RunRow }
   | { kind: "failed"; run?: RunRow; error: string };
 
-export function PlanPreview({ state }: { state: PreviewState }) {
+export function PlanPreview({ state, onRetry }: { state: PreviewState; onRetry: () => void }) {
   if (state.kind === "idle") return null;
   const run = state.kind === "done" ? state.run : null;
   return (
@@ -32,7 +32,7 @@ export function PlanPreview({ state }: { state: PreviewState }) {
       end={run?.excel ? <Link href={planHref(run.excel)} className="btn btn-secondary btn-sm">Open plan<ArrowRight size={13} aria-hidden /></Link> : undefined}>
       {state.kind === "waiting" ? <p className="text-sm text-muted inline-flex items-center gap-1.5"><Loader2 size={14} className="animate-spin" aria-hidden />{state.why}</p>
         : state.kind === "running" ? <EmptyState compact icon={<Loader2 size={18} className="animate-spin" aria-hidden />} title="Building the preview…" hint={<>Run <span className="ltr">{state.runId}</span> · about a minute</>} />
-        : state.kind === "failed" ? <ErrorState title="The preview build failed" detail={state.error} />
+        : state.kind === "failed" ? <ErrorState title="The preview build failed" detail={state.error} onRetry={onRetry} />
         : run && run.excel ? <PreviewSheets path={run.excel} release={run.release} />
         : <ErrorState title="The preview made no plan file" detail="See the build log below." />}
     </SectionCard>
