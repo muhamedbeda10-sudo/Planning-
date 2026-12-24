@@ -65,17 +65,27 @@ class DeleteAccepted(unittest.TestCase):
         self.assertTrue(r['whole_folder']); self.assertFalse(self.there(b)); self.assertTrue(self.there(a))
 
     def test_the_nesting_of_an_accepted_plan_stays_with_it(self):
-        a = self.plan('A'); n = self.plan('N', nest_of='R_A', snapshot_from='90_Plans/A'); f = self.plan('F', nest_of='R_A')
-        for i, st in (('R_N', 'done'), ('R_F', 'release_failed')): update_row(runner.RUNS_CSV, runner.RUN_COLS, 'run_id', i, dict(nesting='yes', status=st))
+        a = self.plan('A'); n, n2 = (self.plan(x, nest_of='R_A', snapshot_from='90_Plans/A') for x in ('N', 'N2')); f = self.plan('F', nest_of='R_A')
+        days = lambda x, *ds: _w(os.path.join(self.root, '90_Plans', x, 'schedule_report.json'), json.dumps(dict(per_day=[dict(day=d, date=d) for d in ds])))
+        days('N', '2026-12-05', '2026-12-06'); days('N2', '2026-12-06')
+        for i, st in (('R_N', 'done'), ('R_N2', 'done'), ('R_F', 'release_failed')): update_row(runner.RUNS_CSV, runner.RUN_COLS, 'run_id', i, dict(nesting='yes', status=st))
         self.assertTrue(trash.delete_check(self.cfg, self.c, rel=n)['ok'])           # its plan is not accepted yet
         runner.accept_plan(self.cfg, a, self.c)
         for go in (lambda: trash.delete_plan(self.cfg, n, self.c), lambda: trash.delete_run(self.cfg, 'R_N', self.c)):
             with self.assertRaisesRegex(RuntimeError, 'the nesting of an accepted plan'): go()
         for ck in (trash.delete_check(self.cfg, self.c, rel=n), trash.delete_check(self.cfg, self.c, run_id='R_N')):
             self.assertEqual((ck['ok'], ck['actuals']), (False, a))
-        self.assertTrue(self.there(n)); self.assertEqual(len(runner.nests_of(self.cfg, 'R_A')), 1)
+        self.assertTrue(self.there(n)); self.assertEqual(len(runner.nests_of(self.cfg, 'R_A')), 2)
         trash.delete_run(self.cfg, 'R_F', self.c)                                     # one that failed is not linked to the plan
         self.assertFalse(self.there(f))
+        # a newer nesting made every day of it: it counts nothing any more, the newer one does
+        days('N2', '2026-12-05', '2026-12-06'); trash.delete_plan(self.cfg, n, self.c); self.assertFalse(self.there(n))
+        with self.assertRaises(RuntimeError): trash.delete_plan(self.cfg, n2, self.c)
+
+    def test_a_plan_whose_excel_was_moved_away_keeps_its_folder(self):
+        rel = self.plan('A'); os.remove(os.path.join(self.root, rel))       # no link, but its days still count for the next build
+        self.assertIsNone(runner.excel_of_run(self.cfg, 'R_A'))
+        self.assertTrue(os.path.samefile(runner._folder_of_run(self.cfg, 'R_A'), os.path.join(self.root, '90_Plans', 'A')))
 
     def test_a_delete_waits_for_an_accept_that_runs(self):
         rel = self.plan('A'); done = []

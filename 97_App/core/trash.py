@@ -53,11 +53,14 @@ def _refusal(cfg, conn, rel=None, run_id=None):
     rid = next((i for i in ids if i and backlog.is_accepted(conn, i)), None)
     if rid is None:
         # its nesting is what the workshop cuts from, and the pieces it cuts ahead are counted on the plan while its build is there
-        # (runner.link_nests): without it a later plan could cut them again. One that failed is not linked, so it can go
-        if not (nest_of and backlog.is_accepted(conn, nest_of) and any(n[0] in ids for n in runner.nests_of(cfg, nest_of))):
+        # (runner.link_nests): without it a later plan could cut them again. One that failed is not linked, and one whose every
+        # day a newer nesting made has no days left (backlog._nest_pieces): these can go
+        nests = runner.nests_of(cfg, nest_of) if nest_of and backlog.is_accepted(conn, nest_of) else []
+        at = next((i for i, n in enumerate(nests) if n[0] in ids), None)
+        if at is None or (nests[at][2] and set(nests[at][2]) <= {d for n in nests[at + 1:] for d in n[2]}):
             return None
         rid, why = nest_of, ('This is the nesting of an accepted plan, so it cannot be deleted: the workshop cuts from it, and the pieces it cuts '
-                             'ahead are counted on that plan. A new nesting of the same days takes its place')
+                             'ahead are counted on that plan. It can go once a new nesting of the same days is made')
     elif any(w['plan_id'] == rid for w in backlog.pending_actuals(conn)):
         why = ('This plan is accepted, so it cannot be deleted: the next plan waits for its actual cuts. Enter them in its Actual cuts '
                '(0 for what was not cut), and what is left goes into the next plan')
