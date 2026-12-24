@@ -122,6 +122,13 @@ class Backlog(unittest.TestCase):
         backlog.resolve(self.c, 'P1', 'M2', 'S2', 'MO2', 'CF', 'workbook')
         self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE plan_id='P1' AND assy='CF'").fetchone()[0], 'closed')
 
+    def test_no_choice_on_a_row_a_later_plan_took(self):
+        backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(CF=1))
+        self.c.execute("UPDATE open_demand SET status='carried', carried_to_plan='P2' WHERE assy='CF'")
+        for keep in ('backlog', 'workbook'):        # an old page: opened again, its 2 units would be cut a second time
+            with self.assertRaisesRegex(RuntimeError, 'P2 already took'): backlog.resolve(self.c, 'P1', 'M2', 'S2', 'MO2', 'CF', keep)
+        self.assertEqual(self.c.execute("SELECT status FROM open_demand WHERE assy='CF'").fetchone()[0], 'carried')
+
     def test_balance_and_new_days_counted_once(self):
         # D185 (Beda 04-12): the next week's file carries this plan's remainder as a balance on a row that also has new-week
         # days. The remainder is the balance; the old row is closed by the new plan, never carried again on top of it.

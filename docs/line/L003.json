@@ -33,6 +33,12 @@
       "at": "2026-12-24T11:39:37.038Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T11:51:11.046Z",
+      "do": "start",
+      "station": 6,
+      "why": "The review found that a refused save can look finished when no row is marked, that a second refusal keeps an old figure to press, and that a backlog choice reopens a row a later plan took"
     }
   ]
 }

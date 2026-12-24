@@ -516,7 +516,7 @@ export const api = {
   rebatch: (path: string, picks: Record<string, number>) => post<{ run_id: string; folder: string }>("/api/plan/batch", { path, picks }),
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
-  saveActuals: (path: string, cuts: ActualCut[], seen: string) => post<{ updated: number; open_units: Record<Assy, number> }>("/api/plan/actuals", { path, cuts, seen }),
+  saveActuals: (path: string, cuts: ActualCut[], seen: string) => post<{ updated: number; open_units: Record<Assy, number>; now: Actuals }>("/api/plan/actuals", { path, cuts, seen }),
   /** Beda accepts a nested RELEASE OK plan: its open units become backlog for the next plan. 400 = not acceptable
    *  (preview, not built by the app, release not OK), 409 = already accepted; both carry a message. */
   acceptPlan: (path: string) => post<{ recorded: number; carried: number; workbook: number; conflicts: number; pieces: number }>("/api/plan/accept", { path }),

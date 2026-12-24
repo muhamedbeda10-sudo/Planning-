@@ -42,6 +42,13 @@ const sub = (a: Units, b: Units): Units => ({ CF: a.CF - b.CF, TC: a.TC - b.TC, 
 const add = (a: Units, b: Units): Units => ({ CF: a.CF + b.CF, TC: a.TC + b.TC, TN: a.TN + b.TN, CB: a.CB + b.CB });
 
 /** a row of a day moved to another place inside the same day */
+/** The same units in the same order on the same days (a day without rows says nothing). */
+export function sameLayout(a: Layout, b: Layout): boolean {
+  const text = (l: Layout) => Object.keys(l).filter((d) => l[d].length).sort()
+    .map((d) => `${d}:${l[d].map((r) => `${lineKey(r)}|${ASSYS.map((x) => r[x] || 0).join("|")}`).join(";")}`).join("\n");
+  return text(a) === text(b);
+}
+
 export function reorder(layout: Layout, date: string, from: number, to: number): Layout {
   const rows = [...(layout[date] ?? [])];
   if (from < 0 || from >= rows.length || to < 0 || to >= rows.length || from === to) return layout;

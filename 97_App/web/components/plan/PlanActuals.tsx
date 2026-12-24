@@ -35,12 +35,14 @@ function ActualsForm({ path, read }: { path: string; read: Actuals }) {
   // the records and what is typed over them change together: a save goes with the mark (`seen`) of the records it was typed on
   const [data, setData] = useState(read);
   const [val, setVal] = useState<Record<string, string>>(() => recorded(read));
-  // the rows another screen saved while this one was open (the server refused this save)
+  // the server refused the last save: the records are not those this screen read any more. True until a save goes through,
+  // also when no row is left to look at: what was typed is not recorded
+  const [refused, setRefused] = useState<false | "unread" | "read">(false);      // read = the new records are on the screen
   const [changed, setChanged] = useState<Record<string, Meanwhile>>({});
   const marked = data.rows.filter((r) => changed[key(r)]);
   const [onlyMarked, setOnlyMarked] = useState(false);
   const notice = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (Object.keys(changed).length) notice.current?.scrollIntoView({ block: "center" }); }, [changed]);   // above the table, out of sight on a phone
+  useEffect(() => { if (refused) notice.current?.scrollIntoView({ block: "center" }); }, [refused, changed]);   // above the table, out of sight on a phone
   const [busy, setBusy] = useState(false);
   const parse = (r: ActualRow) => {
     const t = (val[key(r)] ?? "").trim();
@@ -59,14 +61,14 @@ function ActualsForm({ path, read }: { path: string; read: Actuals }) {
     try {
       const r = await api.saveActuals(path, edit.map((x) => ({ model: x.model, so: x.so, mo: x.mo, assy: x.assy, cut: parse(x) as number })), data.seen);
       toast(`Actual cuts saved (${r.updated} rows). Open units: ${ASSY.map((a) => `${a} ${r.open_units[a] ?? 0}`).join(" · ")}`);
-      const now = await api.planActuals(path);
-      setData(now); setVal(recorded(now)); setChanged({}); setOnlyMarked(false);
+      setData(r.now); setVal(recorded(r.now)); setChanged({}); setRefused(false); setOnlyMarked(false);
     } catch (e) {
       toast((e as Error).message, true);
       if (e instanceof ApiError && e.status === 409) {
+        setRefused("unread");
         await api.planActuals(path).then((now) => {
-          const m = mergeActuals(data.rows, val, now.rows);
-          setData(now); setVal(m.val); setChanged((c) => ({ ...c, ...m.changed }));
+          const m = mergeActuals(data.rows, val, now.rows, changed);
+          setData(now); setVal(m.val); setChanged(m.changed); setRefused("read");
         }, () => undefined);      // not read: the next save is refused again and asks again
       }
     }
@@ -75,15 +77,15 @@ function ActualsForm({ path, read }: { path: string; read: Actuals }) {
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      {marked.length > 0 ? null : data.entered
+      {refused ? null : data.entered
         ? <Alert tone="ok">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Alert>
         : <Alert tone="warn">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Alert>}
 
-      {marked.length > 0 && (
+      {refused && (
         <div ref={notice}><Alert tone="bad">
-          <b>Not saved yet.</b> These actual cuts were saved from another screen while this one was open. What you typed is still here.
-          {" "}{marked.length === 1 ? "1 row is" : `${marked.length} rows are`} marked: look at {marked.length === 1 ? "it" : "them"}, then save again.
-          {" "}<button type="button" className="btn btn-ghost btn-sm" aria-pressed={onlyMarked} onClick={() => setOnlyMarked((o) => !o)}>{onlyMarked ? "Show all rows" : "Show only the marked rows"}</button>
+          <b>Not saved yet.</b> These actual cuts changed while this page was open: saved from another screen, or taken by a later plan. What you typed is still here.
+          {" "}{refused === "unread" ? "The new figures could not be read: save again to see them." : !marked.length ? "Nothing in it clashes with yours: save again." : marked.length === 1 ? "1 row is marked: look at it, then save again." : `${marked.length} rows are marked: look at them, then save again.`}
+          {" "}{marked.length > 0 && <button type="button" className="btn btn-ghost btn-sm" aria-pressed={onlyMarked} onClick={() => setOnlyMarked((o) => !o)}>{onlyMarked ? "Show all rows" : "Show only the marked rows"}</button>}
         </Alert></div>
       )}
 
@@ -140,6 +142,7 @@ function ActualsForm({ path, read }: { path: string; read: Actuals }) {
                       {other && (
                         <span className="block mt-1 font-semibold">
                           {other.was === other.now ? null : <>Other screen: {other.was || "empty"} → <span className="tabnum">{other.now || "empty"}</span></>}
+                          {other.taken && <span className="block">A later plan took units of it{r.editable ? "" : ": it cannot be corrected here any more"}</span>}
                           {other.typed !== null && <span className="block">You typed: {other.typed || "empty"}</span>}
                           {other.typed !== null && r.editable && val[key(r)] !== other.now && (
                             <button type="button" className="btn btn-secondary btn-sm mt-1" disabled={busy} onClick={() => setVal((x) => ({ ...x, [key(r)]: other.now }))}>Use {other.now || "empty"}</button>

@@ -293,7 +293,7 @@ def actuals(conn, plan_id, folder):
 
 
 _ANY = object()
-STALE = 'These actual cuts were saved from another screen after this one was opened, so nothing was saved here'
+STALE = 'Not saved: these actual cuts changed after this page was opened (saved from another screen, or taken by a later plan)'
 
 
 def _seen(rows):
@@ -693,17 +693,19 @@ def resolve(conn, plan_id, model, so, mo, assy, keep):
     if keep not in ('workbook', 'backlog'):
         raise ValueError("keep must be 'workbook' or 'backlog'")
     k = (plan_id, model, so, mo, assy)
+    with Tx(conn):
+        return _resolve(conn, k, keep)
+
+
+def _resolve(conn, k, keep):
     r = conn.execute('SELECT * FROM open_demand WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?', k).fetchone()
     if r is None:
         raise FileNotFoundError('|'.join(k))
+    if r['status'] == 'carried':        # opened again it would be cut a second time
+        raise RuntimeError(f'Plan {r["carried_to_plan"]} already took these units, so there is nothing left to choose')
     after = dict(status='closed', cut_source='workbook', note='Beda: the workbook value is right') if keep == 'workbook' \
         else dict(status='open', cut_source=r['cut_source'], note='Beda: keep the backlog units')
-    conn.execute('BEGIN IMMEDIATE')
-    try:
-        conn.execute('UPDATE open_demand SET status=?, cut_source=?, note=?, updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
-                     (after['status'], after['cut_source'], after['note'], _now()) + k)
-        _audit(conn, k, 'update', dict(status=r['status'], cut_source=r['cut_source'], note=r['note']), after, f'conflict resolved by Beda: keep {keep}')
-        conn.execute('COMMIT')
-    except Exception:
-        conn.execute('ROLLBACK'); raise
+    conn.execute('UPDATE open_demand SET status=?, cut_source=?, note=?, updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
+                 (after['status'], after['cut_source'], after['note'], _now()) + k)
+    _audit(conn, k, 'update', dict(status=r['status'], cut_source=r['cut_source'], note=r['note']), after, f'conflict resolved by Beda: keep {keep}')
     return after
