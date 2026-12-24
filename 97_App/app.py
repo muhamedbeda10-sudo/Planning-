@@ -151,7 +151,7 @@ class H(BaseHTTPRequestHandler):
         if getattr(self, '_body_cache', None) is not None:
             return self._body_cache
         if 'chunked' in (self.headers.get('Transfer-Encoding') or '').lower():
-            parts, size = [], 0
+            body = bytearray()                  # one piece: a body in very many small chunks costs no more than its size
             while True:
                 line = self.rfile.readline(1024)
                 if not line:
@@ -163,10 +163,9 @@ class H(BaseHTTPRequestHandler):
                     while self.rfile.readline(1024) not in (b'\r\n', b'\n', b''):   # trailer headers, if any
                         pass
                     break
-                size += n
-                self._limit(size)
-                parts.append(self.rfile.read(n)); self.rfile.readline(1024)          # the CRLF after the chunk
-            body = b''.join(parts)
+                self._limit(len(body) + n)
+                body += self.rfile.read(n); self.rfile.readline(1024)          # the CRLF after the chunk
+            body = bytes(body)
         else:
             n = int(self.headers.get('Content-Length') or 0)
             self._limit(n)
@@ -233,7 +232,8 @@ class H(BaseHTTPRequestHandler):
         if site is not None:
             own = site in ('same-origin', 'none')
         else:
-            own = origin is None or urllib.parse.urlparse(origin).netloc.lower() == (self.headers.get('Host') or 'no host').lower()
+            try: own = origin is None or urllib.parse.urlparse(origin).netloc.lower() == (self.headers.get('Host') or 'no host').lower()
+            except ValueError: own = False          # an Origin that is no address
         if own:
             return False
         self.close_connection = True

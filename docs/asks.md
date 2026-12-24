@@ -7,4 +7,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A002 | Finish the faults the release review found: two people saving actual cuts at once, the later save must not wipe the earlier one unseen | 2026-12-24 | L003 |
 | A003 | Close the download of the whole database file through the planner's download address | 2026-12-24 | L004 |
 | A004 | Refuse a change that reaches the planner from a page of another application on the same domain | 2026-12-24 | L005 |
-| A005 | Limit the size of an upload, so a huge file cannot fill the memory and cut a running build; no normal file refused | 2026-12-24 | L005 |
+| A005 | Limit the size of an upload, so a huge file is not read into memory while a build runs; no normal file refused | 2026-12-24 | L005 |

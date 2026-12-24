@@ -9,6 +9,17 @@
       "at": "2026-12-24T15:17:53.972Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T15:21:09.030Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A POST is taken only from the planner's own pages; a body has a limit before it is read; the screen says the limit before it sends. Four of the six new tests fail on the version before"
+    },
+    {
+      "at": "2026-12-24T15:21:09.267Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }

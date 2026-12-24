@@ -18,7 +18,7 @@ OTHER = ({'Sec-Fetch-Site': 'same-site', 'Origin': 'https://other.example.com'},
          {'Sec-Fetch-Site': 'same-site'}, {'Sec-Fetch-Site': ''},
          {'Sec-Fetch-Site': 'cross-site', 'Origin': f'https://{HOST}'},
          {'Origin': 'https://other.example.com'}, {'Origin': f'https://{HOST}.elsewhere.test'}, {'Origin': f'http://{HOST}:8080'},
-         {'Origin': 'null'}, {'Origin': ''})
+         {'Origin': 'null'}, {'Origin': ''}, {'Origin': 'http://[x'})
 
 
 class OwnPagesOnly(unittest.TestCase):
@@ -56,6 +56,15 @@ class OwnPagesOnly(unittest.TestCase):
                     code, a, closed = self.ask('POST', path, {**h, 'Content-Type': kind}, b'{"path": "p"}')
                     self.assertEqual((code, closed), (403, True), (h, path)); self.assertIn("own page", a['error'])
         self.assertEqual(self.done, [])
+
+    def test_it_is_refused_before_its_body_is_read(self):
+        h = {'Sec-Fetch-Site': 'same-site', 'Content-Length': str(app.H.MAX_BODY)}        # the bytes never come: an answer at once
+        self.assertEqual(self.ask('POST', '/api/demand/upload', h)[0], 403)
+
+    def test_a_body_in_chunks(self):
+        sent = b''.join(b'%x\r\n%s\r\n' % (len(p), p) for p in (b'ab', b'c' * 5000, b'd')) + b'0\r\n\r\n'
+        self.assertEqual(self.ask('POST', '/api/demand/upload', {'X-Filename': 'w.xlsx', 'Transfer-Encoding': 'chunked'}, sent)[0], 200)
+        self.assertEqual(self.done, [('w.xlsx', 5003)])
 
     def test_reading_and_links_from_another_page_still_open(self):
         for h in OWN + OTHER: self.assertEqual(self.ask('GET', '/api/ping', h)[0], 200, h)
