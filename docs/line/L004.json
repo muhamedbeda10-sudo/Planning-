@@ -32,6 +32,14 @@
       "at": "2026-12-24T14:07:08.707Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T14:07:40.969Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A003: a reader who did not build it ran the version before and this one side by side: 24 addresses that take a path, a name or an id, with 14 files and many ways of writing them; before 872 answers gave a file, now none; no screen lost a file. Their one finding, the wording of the rule, is repaired. Read once more for faults and for simplicity: nothing found. Left as it was: a plan's folder also holds the copies of its own input files",
+      "sheet": 3,
+      "mark": "80a159dfacb0"
     }
   ]
 }
