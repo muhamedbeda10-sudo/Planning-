@@ -1,4 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
+import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
 // relative /api/... URL: in development next dev proxies it to 127.0.0.1:8765,
 // in production app.py serves these pages itself.
@@ -455,8 +456,11 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 const q = (v: string) => encodeURIComponent(v);
 const post = <T>(url: string, body: unknown) =>
   call<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const upload = <T>(url: string, file: File) =>
-  file.arrayBuffer().then((buf) => call<T>(url, { method: "POST", headers: { "X-Filename": encodeURIComponent(file.name) }, body: buf }));
+const upload = async <T>(url: string, file: File) => {
+  const no = tooLarge(file);
+  if (no) throw new ApiError(no, 413);
+  return call<T>(url, { method: "POST", headers: { "X-Filename": encodeURIComponent(file.name) }, body: await file.arrayBuffer() });
+};
 
 // ---------------------------------------------------------------- nesting settings
 export interface NestChoice { value: string; label: string }
