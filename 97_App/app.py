@@ -231,8 +231,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, dict(app='atc-planning', version=VERSION, root=os.path.normcase(APP_DIR), main_app=main,   # root: which copy answers
                                             api=API_VERSION, build=BUILD or None, open_folder=open_folder_here()))
             if u.path == '/api/busy':           # the stop / update scripts: end the app only when nothing runs
-                b_ = runner.busy(); b_['nest_lab'] = nest_lab.running(); b_['busy'] = b_['busy'] or b_['nest_lab']
-                return self._send(200, b_)
+                return self._send(200, runner.busy())
             if u.path == '/api/plans':
                 return self._send(200, plans.list_plans(CFG))
             if u.path == '/api/plan':

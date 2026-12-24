@@ -88,7 +88,7 @@ def _used_sheets(path):
 
 def _size(text):
     """'1220x2440' -> '2440x1220', as the lab writes it"""
-    m = re.fullmatch(r'\s*(\d{3,5}(?:\.\d)?)\s*[xX×*]\s*(\d{3,5}(?:\.\d)?)\s*', str(text or ''))
+    m = re.fullmatch(r'\s*(\d{3,4}(?:\.\d)?)\s*[xX×*]\s*(\d{3,4}(?:\.\d)?)\s*', str(text or ''))
     if not m: raise ValueError(f'A sheet size is written 2440x1220, not {text!r}')
     a, b = sorted((float(m[1]), float(m[2])), reverse=True)
     if b < 100: raise ValueError(f'A sheet is 100 mm or more on each side, not {text!r}')
@@ -201,10 +201,11 @@ def _start(lab_, id):
     """in the queue, once; nothing happens where it is done or runs already"""
     with _L:
         if lab_.results(id)['status'] in ('done', 'running', 'queued'): return
-        if w := _nesting_now(): raise lab_error(w)
-        _STOPPED.discard(id); _SAID.pop(id, None)
-        _write(_own(id), lab_.own)                          # a decision made while it waits does not reach it
-        _JOBS[id] = _QUEUE.submit(_lay, _LAB['cfg'], id)
+        with runner._LOCK:                                  # runner.start and free_nest.start look for a running trial under the same lock
+            if w := _nesting_now(): raise lab_error(w)
+            _STOPPED.discard(id); _SAID.pop(id, None)
+            _write(_own(id), lab_.own)                      # a decision made while it waits does not reach it
+            _JOBS[id] = _QUEUE.submit(_lay, _LAB['cfg'], id)
 
 
 def _stored(id): return os.path.join(ROOT, 'experiments', f'{id}.json')
@@ -384,7 +385,7 @@ def stop(cfg, id):
 
 def compare(cfg, ids, goals):
     x = lab(cfg)
-    if not isinstance(ids, list) or not isinstance(goals, list): raise ValueError('ids and goals are lists')
+    if not isinstance(ids, list) or not isinstance(goals, list) or not all(isinstance(i, str) for i in ids + goals): raise ValueError('ids and goals are lists of texts')
     return dict(x.compare(ids, operator=True), recommendation=x.recommend(ids, goals))
 
 
@@ -518,4 +519,6 @@ def post(cfg, what, b):
              'decide_proposal': lambda: decide_proposal(cfg, b.get('number'), b.get('yes'), b.get('by')), 'ask': lambda: ask(cfg, b.get('text'), b.get('talk'))}
     if what not in calls: raise FileNotFoundError(what)
     if not isinstance(b, dict): raise ValueError('An object is expected')
+    for k in ('id', 'model', 'part', 'stock', 'size', 'text', 'talk'):
+        if b.get(k) is not None and not isinstance(b[k], str): raise ValueError(f'{k} is a text, not {b[k]!r}')
     return calls[what]()

@@ -18,7 +18,7 @@ _DONE = {}                      # (id, mtime of its result / log) -> the list's 
 _PARTS = {}                     # (model, library stamp) -> parts: the plan's rows of one unit do not change between two library edits
 _PARTS_LOCK = threading.Lock()  # one reading at a time (requests come on the server's threads)
 BUSY = dict(run='a plan is being built', sim='a what-if runs', compare='a method comparison runs', redraw='sheets are being redrawn',
-            manual='a manual plan session is being prepared', dxf='DXF files are being made')   # runner.busy() keys that hold a nesting
+            manual='a manual plan session is being prepared', dxf='DXF files are being made', nest_lab='a trial of the Nesting lab runs')   # runner.busy() keys that hold a nesting
 
 
 def _script(cfg):
