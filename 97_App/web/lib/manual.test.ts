@@ -1,7 +1,7 @@
 // Run: npm test (node --test). D190 manual plan: moves, order inside a day and the checks the page makes at once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localCheck, moveUnits, place, reorder, unplace, unplaced, type Layout, type ManualDay, type ManualLine } from "./manual.ts";
+import { localCheck, moveUnits, place, reorder, sameLayout, unplace, unplaced, type Layout, type ManualDay, type ManualLine } from "./manual.ts";
 
 const U = (CF = 0, TC = 0, TN = 0, CB = 0) => ({ CF, TC, TN, CB });
 const row = (model: string, u: ReturnType<typeof U>) => ({ model, so: `S${model}`, mo: `MO${model}`, ...u });
@@ -57,4 +57,11 @@ test("split demand for the same order has a single remaining balance", () => {
   assert.equal(c.extra, 0);
   assert.equal(c.missing, 2);
   assert.deepEqual(unplaced(demand, c).map(l => l.left), [U(2)]);
+});
+
+test("the same layout, however the server wrote it", () => {
+  const server = JSON.parse(JSON.stringify({ "2026-12-31": [], ...base })) as Layout;
+  assert.equal(sameLayout(base, server), true);
+  assert.equal(sameLayout(base, reorder(base, "2026-12-05", 1, 0)), false);
+  assert.equal(sameLayout(base, unplace(base, "2026-12-05", 1)), false);
 });

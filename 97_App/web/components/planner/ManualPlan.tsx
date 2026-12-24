@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRightLeft, ArrowUp, Hammer, Loader2, PackageX, RotateCcw, Undo2 } from "lucide-react";
-import { api, type AutoPlanMethod, type ManualCheck, type ManualSession, type ManualStartBody } from "@/lib/api";
+import { api, ApiError, type AutoPlanMethod, type ManualCheck, type ManualSession, type ManualStartBody } from "@/lib/api";
 import { useApi, usePoll } from "@/lib/useApi";
-import { ASSYS, lineKey, localCheck, moveUnits, place, reorder, rowUnits, unplace, unplaced, zero, type Layout, type LayoutRow, type ManualDay, type ManualLine, type Units } from "@/lib/manual";
+import { ASSYS, lineKey, localCheck, moveUnits, place, reorder, rowUnits, sameLayout, unplace, unplaced, zero, type Layout, type LayoutRow, type ManualDay, type ManualLine, type Units } from "@/lib/manual";
 import { Alert, Ltr } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
@@ -120,21 +120,48 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
   // the engine's check (debounced) and the draft kept on the server
   const [check, setCheck] = useState<{ layout: Layout; r: ManualCheck } | null>(null);
   const [checkErr, setCheckErr] = useState<string | null>(null);
+  // the saves go one after the other, each with the stamp of the one before: the server refuses it when another screen
+  // saved in between, and then nothing more is saved from here until Beda chooses
+  // lost = the layout of a save that got no answer: it may be on the server, then its stamp is ours and no other screen's
+  const draft = useRef<{ stamp: string | null; last: Promise<void>; lost: Layout | null }>({ stamp: s.draft?.saved ?? null, last: Promise.resolve(), lost: null });
+  const [kept, setKept] = useState<Layout | null>(s.draft?.layout ?? null);      // "Saved draft" of Start from and Reset
+  const [taken, setTaken] = useState(false);
   const seq = useRef(0);
   useEffect(() => {
     const n = ++seq.current;
     const t = window.setTimeout(() => {
       api.manualCheck(s.session_id, layout).then((r) => { if (n === seq.current) { setCheck({ layout, r }); setCheckErr(null); } },
         (e: Error) => { if (n === seq.current) setCheckErr(e.message); });
-      if (edited) api.manualSave(s.session_id, layout).catch(() => undefined);
+      const d = draft.current;
+      if (edited && !taken) d.last = d.last.then(async () => {
+        try {
+          if (d.lost) {
+            const now = (await api.manualSession(s.session_id)).draft;
+            if (now && sameLayout(now.layout, d.lost)) d.stamp = now.saved;
+            d.lost = null;
+          }
+          d.stamp = (await api.manualSave(s.session_id, layout, d.stamp)).stamp;
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 409) setTaken(true);
+          else d.lost ??= layout;
+        }
+      });
     }, 700);
     return () => window.clearTimeout(t);
-  }, [layout, s.session_id, edited]);
+  }, [layout, s.session_id, edited, taken]);
+  const settle = async (theirs: boolean) => {
+    try {
+      const now = (await api.manualSession(s.session_id)).draft;
+      draft.current.stamp = now?.saved ?? null; setKept(now?.layout ?? null);
+      if (theirs && now) { set(now.layout); setFrom("draft"); setEdited(false); }      // it is what the server has: saved again only after a change
+      setTaken(false);
+    } catch (e) { toast((e as Error).message, true); }
+  };
   const fresh = check?.layout === layout ? check.r : null;
 
   const startFrom = (v: string) => {
     setFrom(v);
-    set(v === "empty" ? {} : v === "draft" && s.draft ? s.draft.layout : s.methods[v as AutoPlanMethod].layout);
+    set(v === "empty" ? {} : v === "draft" && kept ? kept : s.methods[v as AutoPlanMethod].layout);
   };
   const late = useMemo(() => {
     const m = new Set<string>();
@@ -159,15 +186,24 @@ function Editor({ s, onBuild, building, toast }: { s: ManualSession; onBuild: (l
 
   return (
     <div className="space-y-3">
+      {taken && (
+        <Alert tone="bad">
+          <b>Your changes here are no longer saved.</b> This plan was changed on another screen while it was open here.
+          <span className="flex flex-wrap gap-2 mt-2">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => settle(true)}>Open the other one</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => settle(false)}>Keep mine</button>
+          </span>
+        </Alert>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-semibold text-muted flex flex-col gap-1">Start from
           <select className="ctl" value={from} onChange={(e) => startFrom(e.target.value)}>
             {PLAN_METHODS.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-            {s.draft && <option value="draft">Saved draft</option>}
+            {kept && <option value="draft">Saved draft</option>}
             <option value="empty">Empty (place every unit yourself)</option>
           </select>
         </label>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!history.length} onClick={() => { setLayout(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); }}>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={!history.length} onClick={() => { setEdited(true); setLayout(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); }}>
           <Undo2 size={14} aria-hidden />Undo
         </button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => startFrom(from)} title="Back to the layout you started from (Undo still works)">

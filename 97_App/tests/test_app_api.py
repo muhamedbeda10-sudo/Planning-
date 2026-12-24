@@ -44,6 +44,14 @@ class ApiTest(unittest.TestCase):
         code, b = self.call('/api/plan/accept', 'POST', [1])
         self.assertEqual(code, 400)
 
+    def test_actual_cuts_of_a_page_from_before_the_update_are_not_saved(self):
+        with unittest.mock.patch.object(app.runner, 'save_actuals') as save:        # it says nothing of the records it was typed on
+            code, b = self.call('/api/plan/actuals', 'POST', {'path': '90_Plans/x/y.xlsx', 'cuts': []})
+            self.assertEqual(code, 409); self.assertIn('load the page again', b['error']); save.assert_not_called()
+            save.return_value = {}
+            self.call('/api/plan/actuals', 'POST', {'path': '90_Plans/x/y.xlsx', 'cuts': [], 'seen': 'abc'})
+        self.assertEqual(save.call_args.args[-1], 'abc')                            # the mark reaches the check
+
     def test_open_folder_only_on_the_planning_computer(self):
         with unittest.mock.patch.dict(os.environ, {'ATC_HOST': '0.0.0.0'}):
             code, b = self.call('/api/open_folder', 'POST', {'path': '90_Plans/x/y.xlsx'})
