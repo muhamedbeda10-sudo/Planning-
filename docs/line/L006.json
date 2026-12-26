@@ -15,6 +15,12 @@
       "at": "2026-12-26T16:03:22.054Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-26T16:03:22.385Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files of the check are deleted, and CLAUDE.md, docs/hadi.md, docs/release.md and the decisions log say what holds now. image.yml is not touched"
     }
   ]
 }

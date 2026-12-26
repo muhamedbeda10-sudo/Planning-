@@ -1,10 +1,7 @@
 # Hadi in the planner
-Hadi 0.17.1. Way: existing. Only the check before a merge is put in (L002); no page, rule, calculation or deployment was changed for it.
-The line: `docs/line/`. Asks: `docs/asks.md`. Checklists: `docs/checks/`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`.
-`docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/` and `docs/tests.md` are not written yet. The road to a release is `docs/release.md`. The first batch, page or repair that needs one writes it; a short change needs none of them.
-
-## Before the gates
-What was planned and built before this check has no times and no yeses in `docs/line/`, and none were made up. It is one piece, **L001**, whose stations 1 to 5 are left out. A new batch on the planner as it stands may come from it (`--from L001`). A batch that changes the flow or a rule passes those stations itself and does not lean on L001.
+Way: existing. No page, rule, calculation or deployment was changed for Hadi. The pages to go by are the newest `skills/hadi/` of the Hadi repository (0.18.0 on 2026-12-26).
+Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`. The road to a release: `docs/release.md`.
+`docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/` and `docs/tests.md` are not written yet. The first large work, page or repair that needs one writes it; a small change needs none of them.
 
 ## Decisions
 | Date | Decided | Refused | Why |
@@ -16,11 +13,11 @@ What was planned and built before this check has no times and no yeses in `docs/
 | 2026-12-24 | The two jobs of `image.yml`, by their names, must have run and ended well on the version that is merged (`checks`) | Leaving them out since a pull request of `.md` files alone does not start them | One that never ran is not green. For papers alone start that workflow by hand on the branch, never on `main` (`CLAUDE.md`). A job that is renamed is renamed here too: `init --checks`, with the owner's yes |
 | 2026-12-24 | Settings for a public repository (`public` is on) | The event `pull_request_target` | GitHub blocks it in public repositories since 2026-12-02. When the repository is made private: `init --public no` |
 | 2026-12-24 | `01_Decisions_Log.csv` counts as a paper (`papers`) | The CSV files of the library as papers | A row there records a decision and changes no plan; the library's files do |
+| 2026-12-26 | The check before a merge (`hadi-gate`) is taken out; the tests, the build and the independent review stay (A006, D229) | The rule on GitHub that would have required it | The owner's answer on a card in the project's conversation. Hadi itself asks for the check no longer since 0.18.0. The rows of 2026-12-24 above are settings of that check and ended with it |
 
-## How the check came on `main`
-- It went in after the nesting lab and the live planner's code (D222). Before that every merge that touches a file other than `.md` would have built the old planner and pushed it as `atc-planner:latest`, and the check would have refused that branch: no piece, and 40 findings of deleted tables and columns.
-- That one pull request was merged with GitHub's button: the `merge` command reads its settings from `main`, where they were not yet. From the next one on the command is used.
-- **Left for the owner:** the button on GitHub stays open until a rule closes it. When one pull request has shown the result `hadi-gate`: Settings > Rules > Rulesets, a rule on `main` that requires a pull request and the status check `hadi-gate` with GitHub Actions as its source. Earlier it would block every pull request, since nothing has written that result yet.
+## The check that was here
+`hadi-gate` judged each merge from 2026-12-24 (pull request 122, D224) to 2026-12-26. Its record stays in `docs/line/`: L001 is what was built before it, L002 to L006 what went through it. Nobody writes there any more.
 
-## Go back
-Take out `.github/hadi-gate.mjs`, `.github/hadi-gate.json` and `.github/workflows/hadi-gate.yml`. Nothing of the planner reads them. The check judges its own removal too: a short piece, `decide permission` with a text that names `hadi-gate`, and the owner's comment. A rule that requires `hadi-gate` is taken away first, or it blocks every pull request.
+Nothing on GitHub stands in its place: no rule holds the merge button, so who merges looks at the two jobs of `image.yml` and at the reader's answer. A rule on `main` that requires those two jobs would hold up a pull request of `.md` files alone for ever, since they do not run there.
+
+To bring it back: `git checkout ca660af -- .github/hadi-gate.mjs .github/hadi-gate.json .github/workflows/hadi-gate.yml`, with the part of `CLAUDE.md` of that version.
