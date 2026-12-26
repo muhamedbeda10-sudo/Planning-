@@ -1,0 +1,20 @@
+{
+  "piece": "L006",
+  "name": "Hadi's check before a merge is taken out",
+  "way": "short",
+  "opened": "2026-12-26T16:03:21.337Z",
+  "log": [
+    {
+      "at": "2026-12-26T16:03:22.002Z",
+      "do": "decide",
+      "id": "L006-D1",
+      "kind": "permission",
+      "what": "hadi-gate is taken out: .github/hadi-gate.mjs, .github/hadi-gate.json and .github/workflows/hadi-gate.yml are deleted. The tests, the build and the independent review stay"
+    },
+    {
+      "at": "2026-12-26T16:03:22.054Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}
