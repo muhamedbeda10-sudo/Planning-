@@ -26,6 +26,26 @@
       "at": "2026-12-26T16:03:22.781Z",
       "do": "start",
       "station": 7
+    },
+    {
+      "at": "2026-12-26T16:07:25.886Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A006: on a copy of this repository with simulated answers of GitHub: the copy of the check on main held this change until the owner's own comment, took none that came through Claude, and its merge command let it in after it. After the merge image.yml is the only workflow left. No file of the planner, its data or image.yml is changed; the full tests run on the pull request and are looked at before the merge",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-26T16:07:26.354Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-26T16:07:26.399Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A006: a reader who did not build it found only the three files of the check gone, nothing left that needs them, and the tests, the build and the review still asked for. The way back was tried in a copy and gives the same files. Nothing that does harm; the small remarks on the wording are put right",
+      "sheet": 3,
+      "mark": "a9df28db076e"
     }
   ]
 }
