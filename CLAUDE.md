@@ -12,7 +12,7 @@ Matt Pocock's skills (mattpocock/skills, pinned in `skills-lock.json`) live in `
 ### Hadi
 Read `docs/hadi.md` first. The way of working is Hadi's newest: `skills/hadi/` in the public repository `muhamedbeda10-sudo/Hadi-`, or the skill `hadi`; a small change needs `small.md` alone. The program `hadi-gate` that judged a merge here is taken out (D229): no pieces, no stations, no `merge` command.
 - Each ask of the owner is a row in `docs/asks.md`, in neutral words: this repository is public. It lands in the number of its pull request.
-- **Before a merge, always:** the two jobs of `image.yml` (the screens' tests, the image's build and tests) have run and are green on that very version, and somebody who did not build it has read it and left nothing open that does harm. The library's CSV files are read like code: they change the plans. A pull request of `.md` files alone starts no job and changes nothing on the server. No rule on GitHub holds the merge button, so look before you merge.
+- **Before a merge, always:** the two jobs of `image.yml` (the screens' tests, the image's build and tests) have run and are green on that very version, and somebody who did not build it has read it and left nothing open that does harm. The library's CSV files are read like code: they change the plans. The one exception: a pull request of `.md` files alone starts no job and changes nothing on the server, so it needs only the reader. No rule on GitHub holds the merge button, so look before you merge.
 - Never start `image.yml` by hand on `main` to test something: a run on `main` releases.
 - What waits for the owner's word is asked in the conversation; a session's word for it is no yes.
 - `docs/line/` is the record of the time with the check: read, not added to.

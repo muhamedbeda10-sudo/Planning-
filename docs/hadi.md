@@ -20,4 +20,4 @@ Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decision
 
 Nothing on GitHub stands in its place: no rule holds the merge button, so who merges looks at the two jobs of `image.yml` and at the reader's answer. A rule on `main` that requires those two jobs would hold up a pull request of `.md` files alone for ever, since they do not run there.
 
-To bring it back: `git checkout ca660af -- .github/hadi-gate.mjs .github/hadi-gate.json .github/workflows/hadi-gate.yml`, with the part of `CLAUDE.md` of that version.
+To bring it back: `git checkout ca660af -- .github/hadi-gate.mjs .github/hadi-gate.json .github/workflows/hadi-gate.yml`, with the part of `CLAUDE.md` of that version, on a pull request whose title carries `[skip ci]` (without it the merge releases the same planner again and restarts it), merged with GitHub's button. Not with "Revert": its commit would carry `[skip ci]` too, and the tests would not start on it.
