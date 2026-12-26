@@ -9,12 +9,13 @@ The planner is an application of its own (ADR 0110): its own data, opened at its
 ## Agent skills
 Matt Pocock's skills (mattpocock/skills, pinned in `skills-lock.json`) live in `.claude/skills/`. Invoke by name: `/grill-me`, `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/diagnosing-bugs`, `/retro`, `/to-questionnaire`, `/mp-code-review` (their `code-review`, renamed so the built-in `/code-review` keeps its name). It is an extra review: `/code-review` + `/simplify` before every merge stay the rule. Update: `npx skills@latest update -p`.
 
-### Hadi's gates
-Read `docs/hadi.md` first. `.github/hadi-gate.mjs` is Hadi's check before a merge, copied from Hadi 0.17.1: never edit it here. It judges from the day it is on `main`. The steps: `skills/hadi/gates.md` in the public repository `muhamedbeda10-sudo/Hadi-`, or the skill `hadi`.
-- Every change of a file outside `docs/` that is not `.md` belongs to a piece in `docs/line/`, **the library's CSV files too** (they change the plans). Only `01_Decisions_Log.csv` is set as a paper. Open a piece with `git fetch` and `node .github/hadi-gate.mjs new "<name>" --way short|page|repair|existing` and tell each step when it happens. A small repair goes the short way, `--way short --fault L001` (the piece the fault came with); `--way repair` is for a large one and waits for the owner's yes to its plan. A batch on the planner as it stands: `--way existing --from L001`.
-- Each ask of the owner is a row in `docs/asks.md`, in neutral words: this repository is public. Commit the row before `pass 7`. A short change answers each ask that lands in it by its number, with what was done and seen, in the notes of `pass 7` and of `pass 8`.
-- Before a merge `node .github/hadi-gate.mjs check --pr <number>` (without `--pr` the owner's comments are not read); merge with `node .github/hadi-gate.mjs merge <number>` and in no other way. It also wants the two jobs of `image.yml` run and green on that very version; that workflow passes over a pull request of `.md` files alone, so there start it by hand first, on the branch, where it builds and tests only: `gh api -X POST repos/muhamedbeda10-sudo/planning-/actions/workflows/image.yml/dispatches -f ref=<branch>`. Never with `main` there: a run on `main` releases. `/code-review` + `/simplify` before it stay the rule.
-- Never write in `docs/line/` by hand, and never write the owner's comment on GitHub.
+### Hadi
+Read `docs/hadi.md` first. The way of working is Hadi's newest: `skills/hadi/` in the public repository `muhamedbeda10-sudo/Hadi-`, or the skill `hadi`; a small change needs `small.md` alone. The program `hadi-gate` that judged a merge here is taken out (D229): no pieces, no stations, no `merge` command.
+- Each ask of the owner is a row in `docs/asks.md`, in neutral words: this repository is public. It lands in the number of its pull request.
+- **Before a merge, always:** the two jobs of `image.yml` (the screens' tests, the image's build and tests) have run and are green on that very version, and somebody who did not build it has read it and left nothing open that does harm. The library's CSV files are read like code: they change the plans. The one exception: a pull request of `.md` files alone starts no job and changes nothing on the server, so it needs only the reader. No rule on GitHub holds the merge button, so look before you merge.
+- Never start `image.yml` by hand on `main` to test something: a run on `main` releases.
+- What waits for the owner's word is asked in the conversation; a session's word for it is no yes.
+- `docs/line/` is the record of the time with the check: read, not added to.
 
 ### Issue tracker
 GitHub Issues of this repo. See `docs/agents/issue-tracker.md`.

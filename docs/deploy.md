@@ -1,6 +1,6 @@
 # Building and deploying the planner from this repo
 
-Status (2026-12-24): **switched on. The planner on the server is built and released from this repo.** A merge to `main` that touches any file other than `.md` builds, tests, pushes and redeploys by itself; one of `.md` files alone changes nothing on the server. How a release is checked before it goes: `docs/release.md`.
+Status (2026-12-24): **switched on. The planner on the server is built and released from this repo.** A merge to `main` that touches any file other than `.md` builds, tests, pushes and redeploys by itself; one of `.md` files alone changes nothing on the server, nor does one whose title carries `[skip ci]` (used once, for pull request 130, which touched nothing of the planner; it has no image of its own). How a release is checked before it goes: `docs/release.md`.
 
 Not seen yet: that the server really started what the first automatic release (below) ordered. The workflow ends when Coolify has taken the order; nobody has read `ping` on the live address since.
 
