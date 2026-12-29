@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { DataTable, Failed, Fold, Loading, Notice, Section, type Column } from "hadi-ui";
 import { api, type CapCell, type CapResource, type PlanCapacity as Cap } from "@/lib/api";
 import { num } from "@/lib/format";
+import { overflowUnits, unitsTotal } from "@/lib/plan";
+import { ASSEMBLY, LINE } from "../bits";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Heat } from "./Overview";
 
@@ -22,7 +24,7 @@ export function CapacityFirst({ cap }: { cap: Loaded<Cap> }) {
   const c = cap.data;
   if (!c) return null;
   const b = c.bottleneck, more = c.resources.filter((r) => r.over_days > 0);
-  const units = c.overflow.reduce((a, r) => a + Number(r.units || 0), 0);
+  const units = unitsTotal(overflowUnits(c));
   return (
     <>
       {!b ? <Notice tone="info">Nothing is loaded on any resource.</Notice> : (
@@ -94,10 +96,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
 
 type Left = Cap["overflow"][number] & { n: number };
 const OUTSIDE: Column<Left>[] = [
-  { id: "model", header: "Model", pinned: true, width: 150, value: (r) => r.model, cell: (r) => <b>{r.model}</b> },
-  { id: "so", header: "SO", width: 130, value: (r) => r.so },
-  { id: "mo", header: "MO", width: 160, value: (r) => r.mo },
-  { id: "assy", header: "Assembly", width: 100, value: (r) => r.assy },
+  ...LINE, ASSEMBLY,
   { id: "units", header: "Units", kind: "number", width: 100, value: (r) => Number(r.units), total: "sum" },
   { id: "demand", header: "Demand", width: 140, value: (r) => r.demand },
 ];

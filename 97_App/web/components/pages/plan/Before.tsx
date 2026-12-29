@@ -6,19 +6,14 @@ import { api, type BacklogConflict, type BalanceTrimmed, type CutAlreadyRow } fr
 import { num } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
+import { ASSEMBLY, LINE } from "../bits";
 
 // What a plan's reader must see before accepting or cutting: it stands above every tab.
 
 const numbered = <T,>(rows: T[]) => rows.map((r, at) => ({ ...r, at }));
 type At<T> = T & { at: number };
 const by = (r: { at: number }) => String(r.at);
-const LINE = [
-  { id: "model", header: "Model", pinned: true, width: 150, value: (r: { model: string }) => r.model, cell: (r: { model: string }) => <b>{r.model}</b> },
-  { id: "so", header: "SO", width: 100, value: (r: { so: string }) => r.so },
-  { id: "mo", header: "MO", width: 135, value: (r: { mo: string }) => r.mo },
-  { id: "assy", header: "Assembly", width: 100, value: (r: { assy: string }) => r.assy },
-  { id: "plan_id", header: "From plan", width: 150, value: (r: { plan_id: string }) => r.plan_id || null },
-];
+const FROM = { id: "plan_id", header: "From plan", width: 130, value: (r: { plan_id: string }) => r.plan_id || null };
 
 /** The engine's conflict rows, both values side by side, with Beda's choice per row (nothing is settled silently). */
 export function Conflicts({ path }: { path: string }) {
@@ -38,11 +33,11 @@ export function Conflicts({ path }: { path: string }) {
     setBusy(null);
   };
   const columns: Column<At<BacklogConflict>>[] = [
-    ...LINE,
+    ...LINE, ASSEMBLY, FROM,
     { id: "workbook_units", header: "Workbook units", kind: "number", width: 125, value: (r) => Number(r.workbook_units) },
     { id: "backlog_units", header: "Backlog units", kind: "number", width: 120, value: (r) => Number(r.backlog_units) },
-    { id: "note", header: "Note", width: 200, value: (r) => r.note },
-    { id: "keep", header: "Which is right?", width: 200, value: (r) => chosen[r.at] ?? "",
+    { id: "note", header: "Note", width: 175, value: (r) => r.note },
+    { id: "keep", header: "Which is right?", width: 230, value: (r) => chosen[r.at] ?? "",
       cell: (r) => (chosen[r.at] ? <Status tone="success">{chosen[r.at] === "workbook" ? "Workbook" : "Backlog"}</Status> : (
         <span className="hd-row">
           <Button disabled={busy !== null} onClick={() => choose(r, "workbook")} title="The workbook value is right: close the backlog row">Workbook</Button>
@@ -58,7 +53,7 @@ export function Conflicts({ path }: { path: string }) {
 }
 
 const TRIMMED: Column<At<BalanceTrimmed>>[] = [
-  ...LINE,
+  ...LINE, ASSEMBLY, FROM,
   { id: "file_balance", header: "Workbook balance", kind: "number", width: 150, value: (r) => Number(r.file_balance) },
   { id: "used", header: "Planned (still open)", kind: "number", width: 160, value: (r) => Number(r.used) },
   { id: "left", header: "Not planned", kind: "number", width: 120, value: (r) => Number(r.file_balance) - Number(r.used), total: "sum" },
@@ -79,7 +74,7 @@ const CUT: Column<At<CutAlreadyRow>>[] = [
   { id: "day", header: "Day", pinned: true, width: 120, value: (r) => r.day },
   { id: "model", header: "Model", width: 150, value: (r) => r.model, cell: (r) => <b>{r.model}</b> },
   { id: "mo", header: "MO", width: 150, value: (r) => r.mo },
-  { id: "assy", header: "Assembly", width: 90, value: (r) => r.assy },
+  { id: "assy", header: "Assembly", width: 115, value: (r) => r.assy },
   { id: "part_id", header: "Part", width: 260, value: (r) => r.part_id },
   { id: "kind", header: "Cut on", width: 130, value: (r) => (r.kind === "profile" ? "Hegstar / saw" : "Laser") },
   { id: "qty", header: "Pieces", kind: "number", width: 100, value: (r) => Number(r.qty), total: "sum" },

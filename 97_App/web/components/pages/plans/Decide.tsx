@@ -5,7 +5,7 @@ import { Loading, LyingBars, Notice, Sign, Tile, Tiles } from "hadi-ui";
 import { api, ASSY, type PendingActuals, type PlanListItem, type RunStatus } from "@/lib/api";
 import { num, pct, planLabel, releaseState } from "@/lib/format";
 import { nestFigures } from "@/lib/nestFigures";
-import { ASSY_NAME, dayStats, planHref, planKpis, unitsText, weekOf } from "@/lib/plan";
+import { ASSY_NAME, dayStats, overflowUnits, planHref, planKpis, unitsText, unitsTotal, weekOf } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { LinkButton } from "../bits";
 
@@ -67,9 +67,8 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
   const name = weekOf(p.name) || planLabel(p.name), blocked = releaseState(p.check) === "blocked";
   const k = plan.data ? planKpis(plan.data) : null, days = plan.data?.days ?? [];
   const over = [...(cap.data?.resources ?? [])].filter((r) => r.over_days > 0).sort((a, b) => Number(!!b.no_capacity) - Number(!!a.no_capacity) || b.over_days - a.over_days || (b.peak_util ?? 0) - (a.peak_util ?? 0));
-  const worst = over[0], rough = nestFigures(null, pv.data), left = cap.data?.overflow ?? [];
+  const worst = over[0], rough = nestFigures(null, pv.data), left = cap.data ? overflowUnits(cap.data) : undefined, units = unitsTotal(left);
   const failed = [plan.error && "its figures", cap.error && "the capacity", (nest.error ?? pv.error) && "the rough nesting"].filter((x) => !!x);
-  const units = left.reduce((a, r) => a + Number(r.units || 0), 0);
   return (
     <>
       <Tile size="tall" sign={<Sign name={blocked ? "gap" : "calendar"} />}
@@ -92,7 +91,7 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
           action={<LinkButton href={planHref(p.path, "&tab=nesting")}>See the nesting</LinkButton>} />
       )}
       {units > 0 && (
-        <Tile size={worst && rough ? "wide" : "usual"} sign={<Sign name="gap" />} title={`${num(units)} units do not fit in the week`} note={`Not in the workshop file, they stay open on this plan: ${unitsText(Object.fromEntries(ASSY.map((a) => [a, left.filter((r) => r.assy === a).reduce((n, r) => n + Number(r.units || 0), 0)])))}`}
+        <Tile size={worst && rough ? "wide" : "usual"} sign={<Sign name="gap" />} title={`${num(units)} units do not fit in the week`} note={`Not in the workshop file, they stay open on this plan: ${unitsText(left)}`}
           figure={{ value: num(units), label: "units left over", tone: "warning" }} action={<LinkButton href={`${href}#outside`}>See the orders</LinkButton>} />
       )}
     </>

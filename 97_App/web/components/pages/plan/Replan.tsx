@@ -9,7 +9,7 @@ import { isoDay } from "@/lib/format";
 import { planHref, unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { Code, exportAs, LinkButton } from "../bits";
+import { ASSEMBLY, Code, exportAs, LINE, LinkButton } from "../bits";
 
 // ADR 0072 (#518) a re-plan of an accepted plan of the method Fit the nesting: the plan keeps the day being cut and the days
 // before it, a new plan is built for what it has not cut. Three pieces of the plan page: the action on the accepted plan, the
@@ -106,10 +106,7 @@ const DAYS: Column<ReplanDay>[] = [
   { id: "diff", header: "Units ±", kind: "number", value: (r) => unitsTotal(r.after) - unitsTotal(r.before) },
 ];
 const LINES: Column<ReplanLine>[] = [
-  { id: "model", header: "Model", pinned: true, width: 150, value: (r) => r.model },
-  { id: "so", header: "SO", width: 120, value: (r) => r.so },
-  { id: "mo", header: "MO", width: 150, value: (r) => r.mo },
-  { id: "assy", header: "Assembly", width: 90, value: (r) => r.assy },
+  ...LINE, ASSEMBLY,
   { id: "before", header: "Accepted plan", width: 220, value: (r) => cutsText(r.before) },
   { id: "after", header: "This plan", width: 220, value: (r) => cutsText(r.after) },
   { id: "units", header: "Units ±", kind: "number", width: 90, value: (r) => r.units_after - r.units_before },
@@ -134,12 +131,12 @@ function Moved({ rp }: { rp: ReplanOf }) {
             <Figure value={mv.totals.fewer_units} label="Units cut ahead" how={{ counts: "Units cut ahead of their day in the accepted plan: left out of this one" }} />
           </Figures>
           {mv.totals.lines === 0 && <Notice tone="info">Every line is on the same days with the same units as in the accepted plan.</Notice>}
-          <div className="pg-named"><b>Units a day, against the accepted plan</b>
+          <Section level={3} title="Units a day, against the accepted plan">
             <DataTable label="Units a day against the accepted plan" noun={{ one: "day", other: "days" }} rows={mv.days} columns={DAYS} rowKey={(r) => r.date || "past"} phone="cards" zoom={false} onExport={exportAs("replan_days", DAYS)} />
-          </div>
-          {lines.length > 0 && <div className="pg-named"><b>Order lines that changed</b>
+          </Section>
+          {lines.length > 0 && <Section level={3} title="Order lines that changed">
             <DataTable name="replan-lines" label="Order lines the re-plan changed" noun={{ one: "line", other: "lines" }} rows={lines} columns={LINES} rowKey={(r) => `${r.model}|${r.so}|${r.mo}|${r.assy}`} phone="cards" pageSize={25} onExport={exportAs("replan_lines", LINES)} />
-          </div>}
+          </Section>}
         </div>
       )}
     </Section>

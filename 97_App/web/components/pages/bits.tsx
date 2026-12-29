@@ -6,11 +6,20 @@ import { downloadCsv, releaseState } from "@/lib/format";
 
 // What the pages that have moved over to the library (hadi-ui) share.
 
+/** An order line in a table: its model, SO and MO, the same on every table; and which assembly of it. */
+export const LINE = [
+  { id: "model", header: "Model", pinned: true, width: 150, value: (r: { model: string }) => r.model, cell: (r: { model: string }) => <b>{r.model}</b> },
+  { id: "so", header: "SO", width: 110, value: (r: { so: string }) => r.so },
+  { id: "mo", header: "MO", width: 140, value: (r: { mo: string }) => r.mo },
+];
+export const ASSEMBLY = { id: "assy", header: "Assembly", width: 115, value: (r: { assy: string }) => r.assy };
+
+export const RELEASE = { ok: "Released", blocked: "Blocked", none: "No release check" };
 /** A plan's release check in words, with its count. */
 export function Release({ check }: { check: { verdict?: string | null; passed?: number; total?: number } }) {
   const s = releaseState(check);
-  if (s === "none") return <Status tone="unknown">No release check</Status>;
-  return <Status tone={s === "ok" ? "success" : "danger"}>{s === "ok" ? "Released" : "Blocked"}{check.total ? ` · ${check.passed} of ${check.total}` : ""}</Status>;
+  if (s === "none") return <Status tone="unknown">{RELEASE.none}</Status>;
+  return <Status tone={s === "ok" ? "success" : "danger"}>{RELEASE[s]}{check.total ? ` · ${check.passed} of ${check.total}` : ""}</Status>;
 }
 
 /** A code or a day label, kept left to right in one piece. */
@@ -28,7 +37,6 @@ export function LinkButton({ href, main, quiet, icon, children, download, title 
 /** The rows on screen to the planner's own CSV file: its name, its headings and their order are those people's sheets read, so
  *  they stay as they were whatever the table calls its columns. `own`: where the file holds another value than the table. */
 export function exportAs<T>(file: string, columns: Column<T>[], own: Record<string, (r: T) => unknown> = {}) {
-  const out: [string, (r: T) => unknown][] = [...new Set([...columns.map((c) => c.id), ...Object.keys(own)])]
-    .map((id) => [id, own[id] ?? columns.find((c) => c.id === id)!.value]);
+  const out = columns.map((c) => [c.id, own[c.id] ?? c.value] as const);
   return (rows: T[]) => downloadCsv(rows.map((r) => Object.fromEntries(out.map(([id, v]) => [id, v(r)]))), out.map(([id]) => id), `${file}.csv`);
 }

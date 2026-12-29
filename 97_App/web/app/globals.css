@@ -278,15 +278,6 @@ div:where(.old) table td.cmp-best { color: var(--ok-fg); font-weight: 750; backg
   table.dt-cards > tbody > tr > td[colspan] { grid-column: 1 / -1; align-items: stretch; }
 }
 
-/* capacity planner (app/capacity): load against capacity — the bar is the load, the tick 100 % of capacity */
-.cap-bar { position: relative; display: block; flex: 1 1 auto; min-width: 6rem; height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-.cap-bar-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; }
-.cap-bar-mark { position: absolute; inset-block: -2px; width: 2px; background: var(--foreground); opacity: 0.65; }
-.cap-bn { --cap-tint: color-mix(in srgb, var(--info-bg) 60%, var(--surface)); }
-.cap-bn.cap-hot { --cap-tint: color-mix(in srgb, var(--bad-bg) 55%, var(--surface)); }
-@media (min-width: 640px) { div:where(.old) table tbody tr.cap-bn > td { background: var(--cap-tint) !important; } }
-@media (max-width: 639px) { div:where(.old) table.dt-cards > tbody > tr.cap-bn { background: var(--cap-tint) !important; } }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

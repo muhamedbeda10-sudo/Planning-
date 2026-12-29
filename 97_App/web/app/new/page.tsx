@@ -156,7 +156,7 @@ function NewPlan() {
     { key: "excel", label: "", noFilter: true, render: (r) => (
       <span className="inline-flex items-center gap-1">
         {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
-        {r.status !== "running" && <DeleteButton iconOnly what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
+        {r.status !== "running" && <DeleteButton what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
           check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
       </span>
     ) },

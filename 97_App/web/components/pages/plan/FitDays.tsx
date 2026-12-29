@@ -7,7 +7,7 @@ import { num } from "@/lib/format";
 import { lineKey } from "@/lib/manual";
 import { unitsText, unitsTotal } from "@/lib/plan";
 import { useApi } from "@/lib/useApi";
-import { Code, exportAs } from "../bits";
+import { Code, exportAs, LINE } from "../bits";
 
 // ADR 0067 a plan of the method Fit the nesting, as the operator will meet it (Beda 12-12: the plan is made for his nesting):
 // per day the sheets the rule counted, the units it cuts ahead of later days, the units over the day limit (on purpose), and
@@ -71,11 +71,6 @@ function Body({ fit }: { fit: PlanFit }) {
   );
 }
 
-const LINE = [
-  { id: "model", header: "Model", pinned: true, width: 150, value: (r: { model: string }) => r.model },
-  { id: "so", header: "SO", width: 120, value: (r: { so: string }) => r.so },
-  { id: "mo", header: "MO", width: 150, value: (r: { mo: string }) => r.mo },
-];
 const LATER: Column<PlanFitLater & { at: number }>[] = [
   ...LINE,
   { id: "assy", header: "Assemblies", width: 120, value: (r) => r.assy },
@@ -145,9 +140,8 @@ function Picks({ picks }: { picks: PlanPicks }) {
 
 function Lines<T extends { model: string; so: string; mo: string }>({ title, file, rows, columns }: { title: string; file: string; rows: T[]; columns: Column<T>[] }) {
   return (
-    <div className="pg-named">
-      <b>{title}</b>
+    <Section level={3} title={title}>
       <DataTable label={title} noun={{ one: "line", other: "lines" }} rows={rows} columns={columns} rowKey={lineKey} phone="cards" zoom={false} onExport={exportAs(file, columns)} />
-    </div>
+    </Section>
   );
 }

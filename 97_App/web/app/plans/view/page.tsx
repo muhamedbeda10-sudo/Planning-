@@ -12,7 +12,7 @@ function Inner() {
   const sp = useSearchParams();
   const path = sp.get("path");
   if (!path) return <Moved><Page><PageHead title="Plan" /><Empty title="No plan selected" action={<LinkButton main href="/">Plans</LinkButton>}>Pick a plan from the list of plans.</Empty></Page></Moved>;
-  // another plan, or another view of the same one asked for by a link, opens anew
+  // another plan opens anew
   return <PlanView key={path} path={path} initialTab={sp.get("tab") ?? undefined} initialDay={sp.get("day") ?? undefined} />;
 }
 

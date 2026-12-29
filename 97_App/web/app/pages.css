@@ -7,7 +7,8 @@
 .pg-plan > .hd-pagebar { padding-block: 6px; padding-inline-start: var(--hd-gutter); min-block-size: 54px; }
 @media (max-width: 1023px) { .pg-plan > .hd-pagebar { padding-inline-end: var(--hd-gutter); } }
 @media (max-width: 640px) { .hd-pagebar-actions .hd-btn-icon { flex: 0 0 auto; } }
-.pg-plan > .hd-pagebar svg.lucide { inline-size: 1.15em; block-size: 1.15em; flex: none; stroke-width: 1.75; }
+/* the bar, and the windows its buttons open, stand outside .hd-scope, where alone the library sizes a sign */
+:is(.pg-plan > .hd-pagebar, .hd-dialog) svg.lucide { inline-size: 1.15em; block-size: 1.15em; flex: none; stroke-width: 1.75; }
 .pg-plan .hd-page { padding-block: var(--hd-space-4); }
 .pg-plan > .hd-scope:not(:last-child) .hd-page { padding-block-end: var(--hd-space-3); }
 .pg-plan > .old > .page { padding-top: 0 !important; }
@@ -23,7 +24,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-words { display: grid; gap: var(--hd-space-3); overflow-wrap: anywhere; }
 .pg-list { list-style: disc; padding-inline-start: 1.25em; margin-block-start: 4px; }
 .pg-code { unicode-bidi: isolate; }
-.pg-named { display: grid; gap: var(--hd-space-2); min-inline-size: 0; }
 
 /* the release check, item by item */
 .pg-checks { display: grid; }
@@ -42,4 +42,5 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 
 /* what a link leads to, or the keys go to, stands clear of the page's first line */
 .pg-at { scroll-margin-block-start: 110px; }
-@media (min-width: 1024px) { .hd-main :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *) { scroll-margin-block: 100px 24px; } }
+/* (a table that scrolls in its own box keeps the library's own rule: it is in a later layer) */
+@layer base { @media (min-width: 1024px) { .hd-main :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *) { scroll-margin-block: 100px 24px; } } }

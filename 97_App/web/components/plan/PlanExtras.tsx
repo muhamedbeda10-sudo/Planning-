@@ -68,13 +68,13 @@ const NEST_RUN: RunWords = {
 };
 
 /** The build this page started, in one line (lib/buildRun). */
-export function BuildRun({ runId, words = NEST_RUN }: { runId: string; words?: RunWords }) {
-  const { going, row, text } = useBuildRun(runId, words);
+function BuildRun({ runId }: { runId: string }) {
+  const { going, row, text } = useBuildRun(runId, NEST_RUN);
   return (
     <span role="status" className="inline-flex flex-wrap items-center gap-2 min-w-0">
-      {going || !row ? <Badge tone="info" icon={going ? <Loader2 size={12} className="animate-spin" /> : undefined}>{words.name} <Ltr>{runId}</Ltr></Badge> : <RunBadge status={row.status} />}
+      {going || !row ? <Badge tone="info" icon={going ? <Loader2 size={12} className="animate-spin" /> : undefined}>{NEST_RUN.name} <Ltr>{runId}</Ltr></Badge> : <RunBadge status={row.status} />}
       {text && <span className="text-xs text-muted tabnum min-w-0 break-words">{text}</span>}
-      {!going && row?.excel && <Link href={planHref(row.excel)} className="btn btn-secondary btn-sm">{words.open}<ArrowRight size={13} aria-hidden /></Link>}
+      {!going && row?.excel && <Link href={planHref(row.excel)} className="btn btn-secondary btn-sm">{NEST_RUN.open}<ArrowRight size={13} aria-hidden /></Link>}
     </span>
   );
 }

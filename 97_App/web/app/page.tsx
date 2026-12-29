@@ -7,10 +7,10 @@ import { Page } from "hadi-ui/templates";
 import { Moved } from "@/components/frame/Moved";
 import { DeletePlan } from "@/components/pages/DeletePlan";
 import { SheetsPerDay, SetsPerDay } from "@/components/pages/PerDay";
-import { exportAs, LinkButton, Release } from "@/components/pages/bits";
+import { exportAs, LinkButton, Release, RELEASE } from "@/components/pages/bits";
 import { Decide } from "@/components/pages/plans/Decide";
 import { api, urls, type PlanListItem } from "@/lib/api";
-import { bytes, fromEpoch, localIso, num, pct, planLabel, releaseState } from "@/lib/format";
+import { bytes, fromEpoch, isoMinute, num, pct, planLabel, releaseState } from "@/lib/format";
 import { dayStats, planHref, planKpis } from "@/lib/plan";
 import { useApi, usePoll } from "@/lib/useApi";
 
@@ -18,8 +18,7 @@ import { useApi, usePoll } from "@/lib/useApi";
 // the plan itself.
 
 const SOURCE = [{ value: "app", label: "From the app" }, { value: "other", label: "Library" }];
-const CHECK = { ok: "Released", blocked: "Blocked", none: "Unchecked" };
-type Rel = keyof typeof CHECK;
+type Rel = keyof typeof RELEASE;
 
 export default function Plans() {
   const plans = useApi("plans", api.plans);
@@ -53,8 +52,8 @@ export default function Plans() {
     { id: "name", header: "Plan", pinned: true, width: 300, value: (r) => planLabel(r.name), cell: (r) => <b>{planLabel(r.name)}</b> },
     { id: "folder", header: "Folder", width: 300, value: (r) => r.folder },
     { id: "src", header: "Source", width: 110, value: (r) => (r.app_run ? "App" : "Library") },
-    { id: "release", header: "Release check", width: 180, value: (r) => CHECK[releaseState(r.check)], cell: (r) => <Release check={r.check} /> },
-    { id: "mtime", header: "Last modified", kind: "date", width: 160, value: (r) => localIso(new Date(r.mtime * 1000)) + fromEpoch(r.mtime).slice(-6), cell: (r) => fromEpoch(r.mtime) },
+    { id: "release", header: "Release check", width: 180, value: (r) => RELEASE[releaseState(r.check)], cell: (r) => <Release check={r.check} /> },
+    { id: "mtime", header: "Last modified", kind: "date", width: 160, value: (r) => isoMinute(r.mtime), cell: (r) => fromEpoch(r.mtime) },
     { id: "size", header: "Size", kind: "number", width: 90, value: (r) => r.size, cell: (r) => bytes(r.size) },
     { id: "del", header: "Open or delete", width: 150, sortable: false, filterable: false, value: () => "", cell: (r) => <span className="hd-row"><LinkButton quiet href={planHref(r.path)} title={`Open ${planLabel(r.name)}`}>Open</LinkButton><Delete p={r} onDone={plans.reload} /></span> },
   ];
@@ -71,7 +70,7 @@ export default function Plans() {
           filters={<>
             <SearchInput label="Find a plan or folder" placeholder="Plan or folder" value={query} onChange={setQuery} />
             <Combobox look="filter" steady label="Source" all="All sources" value={src} onChange={setSrc} options={SOURCE} />
-            <Combobox look="filter" steady label="Release check" all="All checks" value={rel} onChange={setRel} options={(Object.keys(CHECK) as Rel[]).map((r) => ({ value: r, label: CHECK[r], count: count(r) }))} />
+            <Combobox look="filter" steady label="Release check" all="All checks" value={rel} onChange={setRel} options={(Object.keys(RELEASE) as Rel[]).map((r) => ({ value: r, label: RELEASE[r], count: count(r) }))} />
             {on > 0 && <Button variant="quiet" icon={<FilterX />} onClick={clear}>Clear all</Button>}
           </>}
           actions={<>
