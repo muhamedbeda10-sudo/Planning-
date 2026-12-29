@@ -69,7 +69,7 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
   const openDay = (d: string) => { setDay(d); setTab("days"); };
   const tabs: Tab[] = [
     { value: "overview", label: "Overview", icon: <LayoutGrid /> },
-    { value: "days", label: "Days", icon: <CalendarDays />, count: p.days.length },
+    { value: "days", label: "Days", icon: <CalendarDays /> },
     { value: "nesting", label: "Nesting", icon: <Shapes /> },
     ...(p.app_run ? [{ value: "actuals", label: "Actual cuts", icon: <ClipboardList /> }] : []),
   ];
@@ -80,7 +80,8 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
       <PageBar label="Plan: its views and actions" views={<Tabs look="filled" label="Plan sections" value={tab} onChange={(id) => setTab(id as TabId)} tabs={tabs} />}
         actions={<>
           <button type="button" className="pg-state" onClick={() => setChecks(true)} title="Open the release check"><Release check={p.check} /></button>
-          {p.app_run && <ReplanAction path={p.path} rp={replan} onStarted={setReplanRun} />}
+          {/* a re-plan that was started stands under the bar: a second one would be a plan of its own */}
+          {p.app_run && !replanRun && <ReplanAction path={p.path} rp={replan} onStarted={setReplanRun} />}
           {p.flags_path && <LinkButton download icon={<FileWarning />} href={urls.download(p.flags_path)} title="Plan flags (Excel)">Flags</LinkButton>}
           <LinkButton download icon={<Download />} href={urls.download(p.path)} title="The plan's workshop file">Excel</LinkButton>
           {/* only where the planner runs on this computer: the server has no screen to open a folder on (open_folder_here) */}

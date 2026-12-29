@@ -92,18 +92,18 @@ type Oven = PlanPicks["oven_days"][number];
 type LaterLine = PlanPicks["later"][number];
 type Cut = Pick<First, "units" | "first_day" | "last_day" | "late">;
 const CUT: Column<Cut>[] = [
-  { id: "units", header: "Units", kind: "number", width: 170, value: (r) => unitsTotal(r.units), cell: (r) => <Code>{unitsText(r.units)}</Code> },
-  { id: "first_day", header: "First cut", width: 120, value: (r) => r.first_day },
-  { id: "last_day", header: "Last cut", width: 120, value: (r) => r.last_day },
-  { id: "late", header: "Late units", kind: "number", width: 120, value: (r) => r.late || null, about: { counts: "Units of the line cut after their cutting due in this plan" },
+  { id: "units", header: "Units", kind: "number", width: 130, value: (r) => unitsTotal(r.units), cell: (r) => <Code>{unitsText(r.units)}</Code> },
+  { id: "first_day", header: "First cut", width: 105, value: (r) => r.first_day },
+  { id: "last_day", header: "Last cut", width: 105, value: (r) => r.last_day },
+  { id: "late", header: "Late units", kind: "number", width: 115, value: (r) => r.late || null, about: { counts: "Units of the line cut after their cutting due in this plan" },
     cell: (r) => <Status tone={r.late ? "warning" : "success"}>{r.late ? `${r.late} late` : "On time"}</Status> },
 ];
 const FIRST: Column<First>[] = [{ id: "place", header: "#", kind: "number", width: 60, value: (r) => r.place }, ...LINE, ...CUT];
 const OVEN: Column<Oven>[] = [
   ...LINE,
-  { id: "sheet_due", header: "Cutting due on the sheet", width: 190, value: (r) => r.sheet_due.join(", ") },
-  { id: "day", header: "Oven day typed", width: 140, value: (r) => r.day },
-  { id: "cut_due", header: "Cutting due in this plan", width: 190, value: (r) => r.cut_due },
+  { id: "sheet_due", header: "Due on the sheet", width: 140, value: (r) => r.sheet_due.join(", ") },
+  { id: "day", header: "Oven day typed", width: 130, value: (r) => r.day },
+  { id: "cut_due", header: "Due in this plan", width: 135, value: (r) => r.cut_due },
   ...CUT,
 ];
 const LATE: Column<LaterLine>[] = [

@@ -107,8 +107,8 @@ const DAYS: Column<ReplanDay>[] = [
 ];
 const LINES: Column<ReplanLine>[] = [
   ...LINE, ASSEMBLY,
-  { id: "before", header: "Accepted plan", width: 220, value: (r) => cutsText(r.before) },
-  { id: "after", header: "This plan", width: 220, value: (r) => cutsText(r.after) },
+  { id: "before", header: "Accepted plan", width: 190, value: (r) => cutsText(r.before) },
+  { id: "after", header: "This plan", width: 190, value: (r) => cutsText(r.after) },
   { id: "units", header: "Units ±", kind: "number", width: 90, value: (r) => r.units_after - r.units_before },
   { id: "change", header: "Change", width: 300, value: (r) => changes(r).map((c) => CHANGE[c].text).join(" · "),
     cell: (r) => <span className="hd-row">{changes(r).map((c) => <Status key={c} tone={CHANGE[c].tone}>{CHANGE[c].text}</Status>)}</span> },

@@ -87,7 +87,7 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
       )}
       {rough && k && (
         <Tile sign={<Sign name="sheet" />} title={rough.sheets < k.issue ? `The rough nesting needs ${num(k.issue - rough.sheets)} sheets fewer` : `The rough nesting needs ${num(rough.sheets)} sheets`}
-          note={`The estimate says ${num(k.issue)}. Nothing is cut yet`} figure={{ value: num(rough.sheets), label: `sheets, ${pct(rough.use)} of them used` }}
+          note={`The estimate says ${num(k.issue)}. Nothing is cut yet`} figure={{ value: num(rough.sheets), label: `sheets, plate use ${pct(rough.use)}` }}
           action={<LinkButton href={planHref(p.path, "&tab=nesting")}>See the nesting</LinkButton>} />
       )}
       {units > 0 && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { DataTable, Failed, Fold, Loading, Notice, Section, type Column } from "hadi-ui";
+import { DataTable, Failed, Loading, Notice, Section, type Column } from "hadi-ui";
 import { api, type CapCell, type CapResource, type PlanCapacity as Cap } from "@/lib/api";
 import { num } from "@/lib/format";
 import { overflowUnits, unitsTotal } from "@/lib/plan";
@@ -80,7 +80,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
         <div id="capacity" className="hd-stack pg-at">
           <DataTable name="plan-capacity" label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
             note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
-          {c.notes.length > 0 && <Fold title="What the hours rest on" count={c.notes.length} open><div className="pg-words">{c.notes.map((n) => <p key={n}>{n}</p>)}</div></Fold>}
+          {c.notes.length > 0 && <Notice tone="warning"><b>What the hours rest on</b><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
         </div>
       </Section>
       {left.length > 0 && (
