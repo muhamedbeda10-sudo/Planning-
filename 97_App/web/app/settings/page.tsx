@@ -8,10 +8,13 @@ import type { Theme } from "hadi-ui";
 import { setTheme } from "@/lib/theme";
 import { Badge } from "@/components/Badge";
 import { Ltr, PageTitle, SectionCard, Segmented } from "@/components/primitives";
+import { Old } from "@/components/frame/Old";
 
 const WEB_VERSION = "2.0.0";
 
-export default function Settings() {
+export default function Page() { return <Old><Settings /></Old>; }
+
+function Settings() {
   const ping = useApi("ping", api.ping);
   const [theme, setT] = useState<Theme>("system");
   const [origin, setOrigin] = useState("");

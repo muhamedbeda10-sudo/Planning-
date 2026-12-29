@@ -40,3 +40,6 @@ export const splitDay = (d: string) => {
 };
 
 export const planHref = (path: string, extra = "") => `/plans/view/?path=${encodeURIComponent(path)}${extra}`;
+
+/** "WEEK - 49 PLAN.xlsx / WEEK-49", "Cutting_Plan_TX_WEEK-49PLAN_by_model_v1.xlsx" -> "Week 49"; a name with no week -> "" */
+export const weekOf = (name: string | null | undefined) => { const w = /week\W*(\d+)/i.exec(name ?? "")?.[1]; return w ? `Week ${w}` : ""; };

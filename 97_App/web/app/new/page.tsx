@@ -27,11 +27,14 @@ import type { Layout } from "@/lib/manual";
 import { WhatIfCard } from "@/components/planner/WhatIfCard";
 import { CapacitySummary } from "@/components/plan/PlanCapacity";
 import { GenerateNesting } from "@/components/plan/PlanExtras";
+import { Old } from "@/components/frame/Old";
 
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
 
-export default function NewPlan() {
+export default function Page() { return <Old><NewPlan /></Old>; }
+
+function NewPlan() {
   const [demandId, setDemandId] = useState("");
   const [sheet, setSheet] = useState(""); // weekly plan workbook: WEEK-nn sheet ("" = newest)
   const pickDemand = (id: string) => { setDemandId(id); setSheet(""); };

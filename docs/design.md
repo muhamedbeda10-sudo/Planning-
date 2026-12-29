@@ -9,3 +9,13 @@ How each page of the planner is divided, and where each function stands. The lib
 - **The message** (a build started, something was refused) at the foot; while a window is open at the top, clear of its buttons. A refusal stays 12 seconds, and a message that comes meanwhile stands under it; one that was closed does not come back.
 - **Shown in the frame of another page:** no menu and no search; the page with its own bar. The bar is no longer handed to the framing page to draw. The address is still told to it (`planning:location`).
 - **Gone:** the entry "Production Control" and the folder sign in place of ATC's logo that showed behind the login (left over since ADR 0110).
+
+## Plans (`/`)
+- **What wants a decision**, one card each, over the list: a plan that waits for its actual cuts (the next plan cannot be built before them), and the newest plan that can be accepted, with its sheets by day. Beside that plan, only when there is something to say: a machine over its capacity, units that did not fit, the rough nesting far from the estimate. A card leads to the place on the plan's page. What could not be read is said on its card. With nothing to decide there is no card.
+- **The list:** search, source and release check in the first line, as before; more filters, columns, sizes and saved views on the table. A press on a plan's name opens its figures beside the list (its two charts are on the plan's own page), and the arrows there go to the plan before and after; "Open" goes to the plan itself. Export gives the same CSV as before.
+- **Delete** asks first, and says why where a plan cannot be deleted (D223).
+
+## A plan (`/plans/view/`)
+- **The first line, over every tab:** Overview, Days, Nesting, Actual cuts; the release check (a press opens its list in a window; `tab=check` opens it too), Flags, Excel, the folder (only where the planner runs on the person's own computer), Re-plan, Delete, Accept. A window that is open keeps the search closed: a page picked there would close it, a save still running.
+- **Overview, top to bottom:** what must be settled or known before the plan is accepted (backlog conflicts, balances cut down, a re-plan's days that moved), the plan's figures, the machine over its capacity, the units that did not fit, the days that would nest badly (Fit the nesting), sheets and sets a day (two charts, as they are two units; each can be shown as a table), sets of each model by day, capacity by day (figures, no longer a second chart of the same), units outside the workshop file, pieces cut already. A press on a figure or a bar opens that day.
+- **Gone:** the bar chart of load against capacity; the table of capacity by day beside it says the same figures, with the machine's peak and week.

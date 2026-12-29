@@ -3,10 +3,14 @@
 /* the library (hadi-ui): the frame, and what the old pages take of it. Its colours are ATC's (lib/look.ts) */
 @import "hadi-ui/fonts.css";
 @import "hadi-ui/adopt.css" layer(hadi);
+/* and what a page that has moved over takes of it besides: plain elements too, inside `.hd-scope` alone (components/frame/Moved) */
+@import "hadi-ui/styles.scoped.css";
 /* the colours and sizes of the kit of before */
 @import "./tokens.css";
 /* the styles of its components */
 @import "./kit.css";
+/* the few of the pages that have moved over to the library */
+@import "./pages.css";
 
 /* Dark mode follows the class on <html> (lib/theme), not the media query. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -309,36 +313,6 @@ html.embedded .page { max-width: none; }
   border: 1px solid var(--border);
   box-shadow: var(--panel-shadow);
 }
-.plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.plan-summary h2 { color: var(--foreground); font-size: 15px; font-weight: 620; }
-.plan-summary > div { max-width: 100%; }
-.plan-list .dt tbody tr:focus-within { background: var(--row-hover); }
-.plan-list .dt .pill, .plan-summary .pill {
-  border: 0;
-  font-size: 12px;
-  text-transform: none;
-  letter-spacing: 0;
-  border-radius: 20px;
-  padding: 4px 10px;
-}
-.plan-list .dt a { color: var(--foreground); }
-.plan-list .dt a:hover { color: var(--brand-ink); }
-.plan-list .dt a, .plan-folder { overflow-wrap: anywhere; white-space: normal; }
-.plan-list .page-bar .search-box { max-width: 100%; }
-@media (min-width: 640px) {
-  .plan-list .dt > table thead th { height: 40px; background: var(--surface-2); }
-  .plan-list .dt > table tbody td { padding-block: 9px; font-size: 13px; }
-  .plan-list .dt > table tr > :first-child { padding-inline-start: 16px; max-width: 42vw; }
-  .plan-list .dt > table tr > :last-child { width: 54px; }
-  .plan-list .dt > table tbody tr { background: var(--surface); }
-}
-@media (max-width: 639px) {
-  .plan-summary > div { flex-basis: 100%; }
-  .plan-list .dt-cards td:first-child { min-width: 0; }
-  .planning-space .plan-list .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .plan-list .kpi-strip > .kpi:last-child { grid-column: 1 / -1; }
-}
-
 /* a page of the kit of before inside the library's frame: its own room round the page, and its bar in the page's first line */
 .old { padding: 0 var(--main-pad-x) var(--main-pad-y); color: var(--foreground); }
 @media (min-width: 1024px) {
