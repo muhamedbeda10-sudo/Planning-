@@ -48,7 +48,7 @@ export function trapTab(ev: KeyboardEvent, box: HTMLElement | null) {
  *  that one. The Escape is claimed (marked handled) before anything under it
  *  reads it, so a window under it stays; with `stopEscape` nothing else hears
  *  it at all (a small panel over a popup, whose controls have no Escape of
- *  their own). Modal, Drawer and FloatingPanel stack through it. */
+ *  their own). Modal and FloatingPanel stack through it. */
 export function useLayer(box: RefObject<HTMLElement | null>, close: () => void, stopEscape = false) {
   const closeRef = useRef(close);
   useEffect(() => { closeRef.current = close; });
@@ -74,33 +74,6 @@ export function useLayer(box: RefObject<HTMLElement | null>, close: () => void, 
       stack.splice(stack.indexOf(me), 1);
       };
   }, [box, stopEscape]);
-}
-
-/** A side drawer over a dimmed page (the phone's menu): a dialog on the
- *  popups' stack whose focus starts on `initialFocus` (else the panel), stays
- *  inside on Tab, and goes back where it was when it closes; Escape or the
- *  dim closes it. */
-export function Drawer({ label, onClose, initialFocus, className = "", panelClassName = "", children }: {
-  label: string;
-  onClose: () => void;
-  initialFocus?: RefObject<HTMLElement | null>;
-  className?: string;
-  panelClassName?: string;
-  children: ReactNode;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  useLayer(box, onClose);
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    (initialFocus?.current ?? box.current)?.focus();
-    return () => before?.focus?.();
-  }, [initialFocus]);
-  return (
-    <div className={`fixed inset-0 z-50 ${className}`} role="dialog" aria-modal="true" aria-label={label}>
-      <button type="button" aria-label={`Close ${label.toLowerCase()}`} onClick={onClose} className="absolute inset-0 bg-black/45 backdrop-blur-[2px] animate-[drawerfade_0.2s_ease-out]" />
-      <div ref={box} tabIndex={-1} className={`absolute top-0 h-full bg-surface text-foreground shadow-2xl flex flex-col outline-none ${panelClassName}`}>{children}</div>
-    </div>
-  );
 }
 
 /** What a popup is about — its colour: the icon's tile and the line over the

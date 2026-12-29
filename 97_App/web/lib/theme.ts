@@ -1,13 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Theme } from "hadi-ui";
 
 /** Light or dark, kept in this browser under `theme` (no value: the device's own setting) and shown by the class `dark` on
  *  <html>, which THEME_INIT_SCRIPT sets before the first paint. */
-export type ThemeChoice = "light" | "dark" | "system";
 const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-export function setTheme(next: ThemeChoice) {
+export function setTheme(next: Theme) {
   try {
     if (next === "system") localStorage.removeItem("theme"); else localStorage.setItem("theme", next);
   } catch { /* storage blocked */ }

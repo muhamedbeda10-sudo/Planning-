@@ -82,7 +82,7 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
             : <SectionCard icon={FlaskConical} title="New trial"><TableSkeleton rows={3} cols={4} /></SectionCard>}
           {list.error && <Alert tone="bad">{list.error}</Alert>}
           {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
-          <div ref={below} className="scroll-mt-24">
+          <div ref={below}>
             {comparing && picked.length > 1 && <CompareCard ids={picked} goals={goalsOn} all={o.goals} onGoals={setGoals} onClose={() => setComparing(false)} />}
             {!comparing && open && shown && <TrialView id={open} mark={shown.status} onAgain={again} />}
           </div>

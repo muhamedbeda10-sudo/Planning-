@@ -381,8 +381,6 @@ div:where(.old) select.ctl { padding-right: 1.6rem; }
     --border-strong: #445467;
     --foreground: #edf3fa;
     --muted: #a7b6c7;
-    --nav-bg: #0b1119;
-    --nav-on: #142f2c;
     --panel-shadow: 0 2px 5px rgb(0 0 0 / 9%);
   }
 }
