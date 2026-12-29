@@ -15,7 +15,7 @@
 :root {
   --font-sans-latin: "Archivo Variable", Archivo;   /* the library's letters */
   /* main's own padding (app/layout.tsx) and the height of a page that takes the window (.page-fill): one figure, so the two cannot drift */
-  --main-pad-y: 0.75rem;
+  --main-pad-y: 0.75rem; --main-pad-x: 12px;
   --page-fill: calc(100dvh - var(--bar-h) - 2 * var(--main-pad-y));
 
   --row-hover: #f0f3f7;
@@ -26,7 +26,7 @@
   --log-bg: #0f151c; --log-fg: #cfe3d6;
   accent-color: var(--brand-fill);
 }
-@media (min-width: 640px) { :root { --main-pad-y: 1rem; } }
+@media (min-width: 640px) { :root { --main-pad-y: 1rem; --main-pad-x: 20px; } }
 
 html.dark {
   --row-hover: #252c35;
@@ -48,7 +48,8 @@ body {
   font-family: var(--font-sans-latin), "Segoe UI", system-ui, sans-serif;
   font-size: var(--fs-md);
 }
-html, body { overflow-x: clip; }
+/* on body alone: with it on html too, a window that stops the page's scroll (body) would move the frame's sticky parts away */
+body { overflow-x: clip; }
 
 /* ---------------------------------------------------------------- the frame */
 /* shown inside another page's frame (html.embedded, set before paint: lib/embed.ts): that page is the frame, so the menu is
@@ -61,12 +62,13 @@ html.embedded { --main-pad-y: 2px; --main-pad-x: 2px; }
 /* the day of the data keeps its place while it is read */
 .stamp-wait { min-width: 156px; }
 /* the page is sent out as on a desk: on a small screen its menu waits until the page has woken up and knows how wide it is */
-@media (max-width: 1023px) {
+@media screen and (max-width: 1023px) {
   .hd-shell:not([data-small]) > .hd-side { display: none; }
-  .hd-shell:not([data-small]) { grid-template-columns: minmax(0, 1fr); padding-block-start: 81px; }
+  html:not(.embedded) .hd-shell:not([data-small]) { grid-template-columns: minmax(0, 1fr); padding-block-start: 81px; }
 }
 /* the logo goes home */
 .home-link { display: inline-flex; border-radius: var(--hd-radius-control); }
+.home-link img { width: auto; height: 26px; max-width: none; }
 /* the logo of the look that is on, before the page has woken up too */
 .dark .light-only, :root:not(.dark) .dark-only { display: none; }
 /* the page is sent out light: in the dark it is not shown until it has woken up, or it would flash */
@@ -344,11 +346,20 @@ html.embedded .page { max-width: none; }
 }
 
 /* a page of the kit of before inside the library's frame: its own room round the page, and its bar in the page's first line */
-.old { padding: 0 var(--main-pad-x, 12px) var(--main-pad-y); color: var(--foreground); }
-@media (min-width: 640px) { .old { --main-pad-x: 20px; } }
+.old { padding: 0 var(--main-pad-x) var(--main-pad-y); color: var(--foreground); }
 .old .hd-pagebar .page-bar { margin-bottom: 0; }
 @media (min-width: 1024px) {
-  .old .hd-pagebar { min-height: 48px; }
+  .old .hd-pagebar { min-height: 48px; padding-block: 6px; }
+  .old .hd-pagebar .page-bar { flex-wrap: nowrap; }
+  .old .hd-pagebar .search-box { flex-basis: 12rem; min-width: 8rem; }
   .old > .page:not(:has(.hd-pagebar)) { padding-top: 52px; }
+  /* a page's first line stays in sight while a long page scrolls (a plan's tabs, Excel, Accept), the search beside it */
+  .hd-main .hd-pagebar:not([data-inside]) { position: sticky; inset-block-start: 0; z-index: 20; background: var(--background); }
+  .hd-shell[data-corner] .hd-corner { position: sticky; z-index: 21; inline-size: max-content; margin: 6px 16px -42px auto; }
 }
-@media (min-width: 1200px) { .old .hd-pagebar .page-bar { flex-wrap: nowrap; } }
+@media (min-width: 1200px) {
+  .old .hd-pagebar, .old .hd-pagebar-views { flex-wrap: nowrap; }
+  .old .hd-pagebar-actions { flex: none; flex-wrap: nowrap; }
+}
+/* room for the plan's tabs and its actions in one line: the tabs' signs go first */
+@media (min-width: 1024px) and (max-width: 1399px) { .old .hd-pagebar .tab > svg { display: none; } }

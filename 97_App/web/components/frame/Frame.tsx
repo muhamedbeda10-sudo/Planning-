@@ -11,6 +11,7 @@ import { look } from "@/lib/look";
 import { planHref } from "@/lib/plan";
 import { setTheme, useDark } from "@/lib/theme";
 import { useApi, usePoll } from "@/lib/useApi";
+import { popupOpen } from "@/components/Modal";
 import { Old } from "./Old";
 import { isOn, PAGES } from "./menu";
 
@@ -53,7 +54,7 @@ function Stamp({ running }: { running: boolean }) {
   const { data, error, reload } = useApi("demand", api.demand);
   useEffect(() => { reload(); }, [path, running, reload]);   // a workbook may have come in meanwhile: what is shown stays until then
   const newest = data?.reduce<DemandFile | null>((a, f) => (!a || f.received > a.received ? f : a), null);
-  if (running) return <Link href="/new/" className="hd-stamp" role="status"><Sign name="machine" /><span><b>Building a plan now</b><small>Open the build</small></span></Link>;
+  if (running) return <span role="status" className="contents"><Link href="/new/" className="hd-stamp"><Sign name="machine" /><span><b>Building a plan now</b><small>Open the build</small></span></Link></span>;
   if (newest) return <DataStamp date={newest.received.slice(0, 10)} staleAfter={8} href="/new/" sign={<Sign name="files" />}>{workbook(newest)}</DataStamp>;
   return data || error ? null : <span className="hd-stamp stamp-wait" aria-hidden><Sign name="files" /><span><b>&nbsp;</b><small>&nbsp;</small></span></span>;
 }
@@ -73,6 +74,8 @@ export function Frame({ children }: { children: ReactNode }) {
   const dark = useDark();
   const server = useServer();
   const [search, setSearch] = useState(false);
+  // not over a window of the kit of before: a page picked there would close it, a save in it still running
+  const openSearch = (open: boolean) => setSearch(open && !popupOpen());
   const here = PAGES.find((p) => isOn(path, p));
   return (
     <HadiProvider fullPage locale="en-GB" density="compact" look={look} theme={dark ? "dark" : "light"} link={Link}>
@@ -82,13 +85,13 @@ export function Frame({ children }: { children: ReactNode }) {
           title={here?.label ?? "Planner"}
           items={PAGES.map((p) => ({ href: p.href, label: p.label, short: p.short, icon: p.sign, group: p.group, current: isOn(path, p) }))}
           start={<Stamp running={server.running} />}
-          onSearch={() => setSearch(true)} searchWords="Page or plan"
+          onSearch={() => openSearch(true)} searchWords="Page or plan"
           banner={server.down ? <Banner kind="offline">The planner does not answer. What you typed is still on the page; it tries again by itself.</Banner> : undefined}
           foot={<IconButton label={dark ? "Light" : "Dark"} aria-label="Switch between light and dark mode" icon={dark ? <Sun /> : <Moon />} onClick={() => setTheme(dark ? "light" : "dark")} />}
         >
           <Old>{children}</Old>
         </AppShell>
-        <Search open={search} onOpen={setSearch} />
+        <Search open={search} onOpen={openSearch} />
       </ToastProvider>
     </HadiProvider>
   );

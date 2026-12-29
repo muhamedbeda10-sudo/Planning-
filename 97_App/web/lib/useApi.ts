@@ -37,8 +37,17 @@ export function useApi<T>(key: string | null, load: () => Promise<T>): Loaded<T>
     setState((s) => ({ ...s, loading: s.key !== null }));
     setTick((t) => t + 1);
   }, []);
+  useEffect(() => {
+    const on = (e: Event) => { if (key !== null && (e as CustomEvent<string>).detail === key) reload(); };
+    window.addEventListener(CHANGED, on);
+    return () => window.removeEventListener(CHANGED, on);
+  }, [key, reload]);
   return { data: state.data, error: state.error, loading: state.loading, reload };
 }
+
+const CHANGED = "planner:changed";
+/** What stands under `key` was changed: everything on the page that shows it asks again (the picker and the frame's day of the data). */
+export const changed = (key: string) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: key }));
 
 /** Run `fn` every `ms` while `on`; the first call right away. */
 export function usePoll(fn: () => void, ms: number, on: boolean) {

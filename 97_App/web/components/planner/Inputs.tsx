@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { FileSpreadsheet, Loader2, Upload, X, Plus, CircleAlert } from "lucide-react";
 import { api, ASSY, type Assy, type DayUnits, type DemandPreview } from "@/lib/api";
-import { useApi } from "@/lib/useApi";
+import { changed, useApi } from "@/lib/useApi";
 import { bytes, isFriday } from "@/lib/format";
 import { ASSY_NAME } from "@/lib/plan";
 import { Badge } from "@/components/Badge";
@@ -36,7 +36,7 @@ export function DemandPicker({ value, onChange }: { value: string; onChange: (id
   const toast = useToast();
   const up = async (f: File) => {
     setBusy(true);
-    try { const r = await api.uploadDemand(f); list.reload(); onChange(r.id); toast(`File ${f.name} uploaded`); }
+    try { const r = await api.uploadDemand(f); changed("demand"); onChange(r.id); toast(`File ${f.name} uploaded`); }
     catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
@@ -50,7 +50,7 @@ export function DemandPicker({ value, onChange }: { value: string; onChange: (id
         </select>
       </Field>
       {value && <DeleteButton what={value.split("__").pop()!} detail="The uploaded demand file (and any identical copies of it)." iconOnly
-        onDelete={() => api.deleteUpload("demand", value)} onDone={() => { onChange(""); list.reload(); }} />}
+        onDelete={() => api.deleteUpload("demand", value)} onDone={() => { onChange(""); changed("demand"); }} />}
       {list.error && <Alert tone="bad">{list.error}</Alert>}
     </div>
   );
