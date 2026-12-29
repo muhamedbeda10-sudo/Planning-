@@ -49,7 +49,6 @@ body {
 }
 /* on body alone: with it on html too, a window that stops the page's scroll (body) would move the frame's sticky parts away */
 body { overflow-x: clip; }
-html { scroll-padding-top: 96px; }   /* clear of the first line, which stays in sight */
 
 /* ---------------------------------------------------------------- the frame */
 /* shown inside another page's frame (html.embedded, set before paint: lib/embed.ts): that page is the frame, so the menu is
@@ -69,6 +68,7 @@ html.embedded { --main-pad-y: 2px; --main-pad-x: 2px; }
 /* the logo goes home */
 .home-link { display: inline-flex; border-radius: var(--hd-radius-control); }
 .home-link img { width: auto; height: 26px; max-width: none; }
+.hd-side:not([data-narrow]) .home-link img { width: 150px; height: auto; }
 /* the logo of the look that is on, before the page has woken up too */
 .dark .light-only, :root:not(.dark) .dark-only { display: none; }
 /* the page is sent out light: in the dark it is not shown until it has woken up, or it would flash */
@@ -343,16 +343,12 @@ html.embedded .page { max-width: none; }
 .old { padding: 0 var(--main-pad-x) var(--main-pad-y); color: var(--foreground); }
 @media (min-width: 1024px) {
   .old .hd-pagebar { min-height: 48px; padding-block: 6px; }
-  .old .hd-pagebar .page-bar { flex-wrap: nowrap; }
-  .old .hd-pagebar .search-box { flex-basis: 12rem; min-width: 8rem; }
+  .old .hd-pagebar .search-box { flex: none; width: 11rem; }
   .old > .page:not(:has(.hd-pagebar)) { padding-top: 52px; }
   /* a page's first line stays in sight while a long page scrolls (a plan's tabs, Excel, Accept), the search beside it */
   .hd-main .hd-pagebar:not([data-inside]) { position: sticky; inset-block-start: 0; z-index: 20; background: var(--hd-bg); }
   .hd-shell[data-corner] .hd-corner { position: sticky; z-index: 21; inline-size: max-content; margin: 6px 16px -42px auto; }
 }
-@media (min-width: 1200px) {
-  .old .hd-pagebar, .old .hd-pagebar-views { flex-wrap: nowrap; }
-  .old .hd-pagebar-actions { flex: none; flex-wrap: nowrap; }
-}
-/* room for the plan's tabs and its actions in one line: the tabs' signs go first */
-@media (min-width: 1024px) and (max-width: 1399px) { .old .hd-pagebar .tab > svg { display: none; } }
+/* the line breaks by its own room (the menu may be wide, a plan may have more actions), never one thing over another; before it
+   breaks, the tabs' signs go */
+@media (min-width: 1024px) { @container (max-width: 1250px) { .old .tab > svg { display: none; } } }

@@ -385,6 +385,9 @@ div:where(.old) select.ctl { padding-right: 1.6rem; }
   }
 }
 
+/* the eight figures of a plan stand in one row on a desk, with the menu wide too */
+@media screen and (min-width: 1024px) { .planning-space .kpi-strip { --kpi-least: 116px; } }
+
 /* Planning shares the Tracking palette and row density. Keep order identifiers visible on wide sheets. */
 @media screen {
   .planning-space { min-width: 0; }
@@ -394,7 +397,7 @@ div:where(.old) select.ctl { padding-right: 1.6rem; }
     box-shadow: none;
     border-radius: 0;
     gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--kpi-least, 156px), 100%), 1fr));
     margin-bottom: 12px;
     overflow: visible;
   }
