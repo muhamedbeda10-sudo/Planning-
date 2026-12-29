@@ -1,10 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Link, Status, type Column } from "hadi-ui";
+import { useState, type ReactNode } from "react";
+import { emptyState, Link, Status, type Column, type TableState } from "hadi-ui";
 import { downloadCsv, releaseState } from "@/lib/format";
 
 // What the pages that have moved over to the library (hadi-ui) share.
+
+/** The order and the filters of a table, while its page is open: a table with a `name` alone keeps them in the browser, and a
+ *  filter of one plan would hide the rows of the next one. The views somebody saves are still kept, by the name. */
+export function useTable() {
+  const [state, onState] = useState<TableState>(emptyState);
+  return { state, onState };
+}
 
 /** An order line in a table: its model, SO and MO, the same on every table; and which assembly of it. */
 export const LINE = [

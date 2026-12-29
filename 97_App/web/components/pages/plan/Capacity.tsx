@@ -5,7 +5,7 @@ import { DataTable, Failed, Loading, Notice, Section, type Column } from "hadi-u
 import { api, type CapCell, type CapResource, type PlanCapacity as Cap } from "@/lib/api";
 import { num } from "@/lib/format";
 import { overflowUnits, unitsTotal } from "@/lib/plan";
-import { ASSEMBLY, LINE } from "../bits";
+import { ASSEMBLY, LINE, useTable } from "../bits";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Heat } from "./Overview";
 
@@ -45,7 +45,7 @@ export function CapacityFirst({ cap }: { cap: Loaded<Cap> }) {
 
 /** Each machine and assembly against its limit, day by day, then the orders that did not fit. */
 export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string) => void }) {
-  const c = cap.data;
+  const c = cap.data, table = useTable(), outside = useTable();
   // a card of Plans leads to one of the two parts, which stand here only once they are read
   useEffect(() => {
     if (!c || !["#capacity", "#outside"].includes(window.location.hash)) return;
@@ -78,7 +78,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
     <>
       <Section title="Capacity" note="The share of its capacity each one is planned for, day by day. An estimate, never a limit.">
         <div id="capacity" className="hd-stack pg-at">
-          <DataTable name="plan-capacity" label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
+          <DataTable name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
             note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
           {c.notes.length > 0 && <Notice tone="warning"><b>What the hours rest on</b><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
         </div>
@@ -86,7 +86,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
       {left.length > 0 && (
         <Section title="Outside the workshop file" note="Scheduled after the week end (overflow).">
           <div id="outside" className="pg-at">
-            <DataTable name="plan-outside" label="Overflow" noun={{ one: "row", other: "rows" }} rows={left} columns={OUTSIDE} rowKey={(r) => String(r.n)} pageSize={25} />
+            <DataTable name="plan-outside" {...outside} label="Overflow" noun={{ one: "row", other: "rows" }} rows={left} columns={OUTSIDE} rowKey={(r) => String(r.n)} pageSize={25} />
           </div>
         </Section>
       )}

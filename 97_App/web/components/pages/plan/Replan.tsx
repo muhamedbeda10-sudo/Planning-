@@ -9,7 +9,7 @@ import { isoDay } from "@/lib/format";
 import { planHref, unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { ASSEMBLY, Code, exportAs, LINE, LinkButton } from "../bits";
+import { ASSEMBLY, Code, exportAs, LINE, LinkButton, useTable } from "../bits";
 
 // ADR 0072 (#518) a re-plan of an accepted plan of the method Fit the nesting: the plan keeps the day being cut and the days
 // before it, a new plan is built for what it has not cut. Three pieces of the plan page: the action on the accepted plan, the
@@ -115,7 +115,7 @@ const LINES: Column<ReplanLine>[] = [
 ];
 
 function Moved({ rp }: { rp: ReplanOf }) {
-  const mv = rp.moved;
+  const mv = rp.moved, table = useTable();
   const lines = useMemo(() => mv?.lines ?? [], [mv]);
   return (
     <Section title="What this re-plan moves" note={<>
@@ -135,7 +135,7 @@ function Moved({ rp }: { rp: ReplanOf }) {
             <DataTable label="Units a day against the accepted plan" noun={{ one: "day", other: "days" }} rows={mv.days} columns={DAYS} rowKey={(r) => r.date || "past"} phone="cards" zoom={false} onExport={exportAs("replan_days", DAYS)} />
           </Section>
           {lines.length > 0 && <Section level={3} title="Order lines that changed">
-            <DataTable name="replan-lines" label="Order lines the re-plan changed" noun={{ one: "line", other: "lines" }} rows={lines} columns={LINES} rowKey={(r) => `${r.model}|${r.so}|${r.mo}|${r.assy}`} phone="cards" pageSize={25} onExport={exportAs("replan_lines", LINES)} />
+            <DataTable name="replan-lines" {...table} label="Order lines the re-plan changed" noun={{ one: "line", other: "lines" }} rows={lines} columns={LINES} rowKey={(r) => `${r.model}|${r.so}|${r.mo}|${r.assy}`} phone="cards" pageSize={25} onExport={exportAs("replan_lines", LINES)} />
           </Section>}
         </div>
       )}
