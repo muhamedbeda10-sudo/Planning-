@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Info, Monitor, Moon, Palette, Server, Sun } from "lucide-react";
 import { api, BASE } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-import { setTheme } from "@/components/ThemeToggle";
+import { setTheme } from "@/lib/theme";
 import { Badge } from "@/components/Badge";
 import { Ltr, PageTitle, SectionCard, Segmented } from "@/components/primitives";
 

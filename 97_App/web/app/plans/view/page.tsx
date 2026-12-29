@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { FileQuestion } from "lucide-react";
 import Link from "next/link";
 import { PlanView } from "@/components/plan/PlanView";
-import { EmptyState } from "@/components/primitives";
+import { EmptyState, PageTitle } from "@/components/primitives";
 import { TableSkeleton } from "@/components/DataTable";
 
 function Inner() {
@@ -20,7 +20,7 @@ function Inner() {
 export default function PlanViewPage() {
   return (
     <div className="page">
-      <Suspense fallback={<TableSkeleton />}>
+      <Suspense fallback={<><PageTitle title="Plan"><span className="skel h-8 w-96" /></PageTitle><TableSkeleton /></>}>
         <Inner />
       </Suspense>
     </div>

@@ -51,7 +51,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
   if (!plan.data) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <div className="skel h-8 w-96" />
+        <PageTitle title="Plan"><span className="skel h-8 w-96" /></PageTitle>
         <div className="skel h-20 w-full" />
         <TableSkeleton rows={10} cols={8} />
       </div>
