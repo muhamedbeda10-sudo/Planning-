@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CirclePlus, FilterX, RefreshCw, Shapes } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Empty, Facts, Failed, IconButton, Loading, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
+import { Beside, Button, Combobox, DataTable, Empty, Facts, Failed, IconButton, Loading, Notice, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { Moved } from "@/components/frame/Moved";
 import { DeletePlan } from "@/components/pages/DeletePlan";
@@ -47,7 +47,7 @@ export default function Plans() {
   const rows = rel ? matches.filter((p) => releaseState(p.check) === rel) : matches;
   const row = rows.find((p) => p.path === open);
   const on = [src, rel, query.trim()].filter(Boolean).length;
-  const refresh = () => { plans.reload(); setLook((n) => n + 1); };
+  const refresh = () => { plans.reload(); runs.reload(); setLook((n) => n + 1); };
 
   const columns: Column<PlanListItem>[] = [
     { id: "name", header: "Plan", pinned: true, width: 300, value: (r) => planLabel(r.name), cell: (r) => <b>{planLabel(r.name)}</b> },
@@ -79,7 +79,8 @@ export default function Plans() {
             <LinkButton href="/free-nest/" icon={<Shapes />} title="Nest any parts and quantities, get the DXF files, no plan">Free nesting</LinkButton>
             <LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>
           </>} />
-        {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs.data?.runs ?? []} />}
+        {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs} />}
+        {plans.error && !!plans.data?.length && <Notice tone="warning" action={<Button onClick={plans.reload}>Try again</Button>}>The plans could not be read again, so this list may be out of date: {plans.error}</Notice>}
         {plans.data?.length === 0 && !plans.error ? (
           <Empty title="No plans yet" action={<LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>}>Build the first plan from the week&apos;s plan.</Empty>
         ) : (
@@ -93,7 +94,7 @@ export default function Plans() {
             <DataTable name="plans-list" label="Plans" noun={{ one: "plan", other: "plans" }} rows={rows} columns={columns} rowKey={(r) => r.path} phone="cards" pageSize={50}
               state={table} onState={setTable} onShown={setShown} openKey={open} onOpen={(r) => setOpen(r.path)} onExport={save}
               loading={!plans.data && plans.loading} busy={!!plans.data && plans.loading}
-              error={plans.error && !plans.data ? { title: "The plans could not be read", body: plans.error, onRetry: plans.reload } : undefined}
+              error={plans.error && !plans.data?.length ? { title: "The plans could not be read", body: plans.error, onRetry: plans.reload } : undefined}
               empty={<Empty title="No matching plans" action={<Button icon={<FilterX />} onClick={clear}>Clear all</Button>} />} />
           </Beside>
         )}

@@ -45,7 +45,11 @@ export function CapacityFirst({ cap }: { cap: Loaded<Cap> }) {
 export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string) => void }) {
   const c = cap.data;
   // a card of Plans leads to one of the two parts, which stand here only once they are read
-  useEffect(() => { if (c && ["#capacity", "#outside"].includes(window.location.hash)) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [c]);
+  useEffect(() => {
+    if (!c || !["#capacity", "#outside"].includes(window.location.hash)) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);      // once: not at each return to Overview
+  }, [c]);
   if (cap.error) return <Section title="Capacity"><Failed title="The capacity could not be worked out" onRetry={cap.reload}>{cap.error}</Failed></Section>;
   if (!c) return <Section title="Capacity"><Loading rows={8} label="Working out the capacity" /></Section>;
   const cell = new Map<string, CapCell>(c.cells.map((x) => [`${x.resource}|${x.day}`, x]));
