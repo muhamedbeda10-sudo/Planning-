@@ -2,10 +2,8 @@
 # A plan is sent ONLY if every item passes. "Marked"/estimated rows do NOT pass item 1.
 import clroot as _CLR  # D059 portable paths
 import glob, openpyxl, json, math, re, collections, subprocess, shutil, os, sys, time
-# seconds per stage of this check -> release_check_times.json beside it (not in the report: the report has no clock in it)
-_TIMES = {}; _T0 = time.time()
-if os.path.exists('release_check_times.json'): os.remove('release_check_times.json')      # never an older run's times
-def _lap(name, last=[_T0]): _TIMES[name] = round(time.time() - last[0], 1); last[0] = time.time()
+import stage_clock
+_CK = stage_clock.Clock(stage_clock.PARTS)        # B4: the seconds of each part of this check, beside it (not in the report: that has no clock in it)
 import pandas as pd
 import nesting                     # NR18 pull horizon, engine
 import machines as MC             # #256: the machines active in Plant setup when the plan was made
@@ -343,14 +341,26 @@ recv = {}
 for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 # D045: pulls may go into any drawn sheet of the day (same material + thk, any sheet size since #432); limits are checked below (issue not raised)
 # sheets to issue per day must not go up because of pulls (base plan vs this plan)
-_iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
-import nesting
-bi = fi = {}
-if PLG:      # nothing pulled: no base plan to compare with (a whole nesting run less: the check's slowest step, laptop 04-12)
-    _bl0, L0, _ = nesting.build(LB, pull=False, days=DAYS) if NEST else nesting.no_nest(LB, days=DAYS)      # base plan after the D039 raise (drawn nest), before any pull
-    bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
-for k, v in fi.items():
-    if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
+def raised_by_pulls(lb, l, pulls, base):
+    """item 9: [(what, (day, mat, thk, size), sheets without the pulls, with them)] of the blocks a pull went into and that issue
+    more sheets for it. lb = the base plan's rows, l = this plan's, pulls = the ledger rows of the days made, base(rows) -> the
+    base plan after the D039 raise (drawn nest) before any pull. A block is nested from its own rows alone, and its drawing only
+    ever RAISES the sheets of its rows (nesting._raise): one that issues no more than its rows ask for was not raised by a pull,
+    whatever its drawing. So base is asked only for the blocks that issue more than that (B3)."""
+    to = {(r[0], r[3], round(float(r[4]), 6)) for r in pulls}      # day + material + thk that takes pulled pieces
+    if not to: return []      # nothing pulled in: nothing to compare with (a whole nesting run less, laptop 04-12)
+    into = lambda X: X[[k in to for k in zip(X.day, X.mat, X.thk.astype(float).round(6))]]
+    issue = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
+    own, now = into(lb), issue(into(l))      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+    least = issue(own) if len(own) else {}; more = {k for k, v in now.items() if v > least.get(k, 0)}
+    own = own[[k in more for k in zip(own.day, own.mat, own.thk, own['size'])]]
+    before = issue(base(own)) if len(own) else {}
+    return [('pull raised sheets to issue', k, before.get(k, 0), v) for k, v in now.items() if k in more and v > before.get(k, 0)]
+
+
+_CK.lap('reading the workbook, items 1 to 7')
+res[9] += raised_by_pulls(LB, L, PLG_IN, lambda X: (nesting.build(X, pull=False, days=DAYS) if NEST else nesting.no_nest(X, days=DAYS))[1])
+_CK.lap('nesting without the pulls (item 9)')
 # nested pieces = planned pieces (every row, every day)
 NP = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_placements.csv'
 if NEST and os.path.exists(NP):
@@ -380,6 +390,16 @@ def pair_violation(gap, tol, a, b, ga=None, gb=None):
     return ga.distance(gb) < gap - 0.11 or ga.intersection(gb).area > tol
 
 
+def fallback_warnings(nbk):
+    """B5: the blocks of nest_blocks.csv that were drawn with rectangles because their true-shape nest gave none (column
+    `fallback` = the reason, empty for every other block; a file from before it has no such column) -> lines for item 11."""
+    if 'fallback' not in nbk.columns: return []
+    fb = nbk[nbk.fallback.fillna('').astype(str).str.strip() != '']
+    return ([f'WARNING (no failure): {len(fb)} of {len(nbk)} blocks nested as rectangles, not true shapes: they may take more sheets than they need']
+            + [f'WARNING {r.day}, block {r.block}: {r.fallback}' for r in fb.itertuples()]) if len(fb) else []
+
+
+warn = {}         # item -> lines said under it, whatever its verdict: they never make an item fail
 # ---- 11 nest geometry (independent of the engine): every piece inside the sheet, no overlap (gap kept), placed size = part
 #      size, issued sheets >= drawn sheets per block, no pull into a raised block
 NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index('rule_id').value
@@ -464,6 +484,7 @@ if NEST and os.path.exists(NP) and os.path.exists(NB):
         for b in NBk[NBk.day == d].itertuples():
             k = (b.machine, b.material, float(b.thk_mm), sz(b.sheet))
             if V[d]['issue'].get(k, (None,))[0] != b.plan_issue: res[11].append((d, k, 'Excel issue', V[d]['issue'].get(k, (None,))[0], 'nest issue', b.plan_issue))
+    warn[11] = fallback_warnings(NBk)
     rz = NBk[NBk.raised_from_net.astype(str).str.len() > 0]; rz = rz[rz.raised_from_net.astype(str) != 'nan']
     info.append((f'Nest geometry: {len(P_)} placements checked pairwise (gap {GAP_:g} mm{" = common line, touching allowed, overlap <= %g mm2" % OVL_TOL_ if GAP_ <= 0.05 else ""}, edge {EDGE_:g} mm; '
                  f'{sum(1 for v in BE_.values() if float(v) < EDGE_ - 1e-6)} blocks at edge_min {EDGE_MIN_:g} mm); drawn {int(NBk.drawing_sheets.sum())} <= issued {int(NBk.plan_issue.sum())}; '
@@ -505,7 +526,7 @@ for k, n_ in CAP.items():
 for k in sorted(set(needp) | set(gotp)):
     if abs(needp[k] - gotp[k]) > 1e-6: res[12].append(('profile',) + k + ('BOM', needp[k], 'plan', gotp[k]))
 info.append((f'BOM completeness: {int(sum(need.values()))} Bodor pcs + {int(sum(needp.values()))} profile pcs in the library cut list for the scheduled units; plan has {int(sum(got.values()))} + {int(sum(gotp.values()))}', ''))
-_lap('checks before the filter test')
+_CK.lap('items 9, 11 and 12')
 # ---- 8, first part: the workbook once per BOM of the drop-down, recalculated (D059: LibreOffice or MS Excel). LibreOffice
 #      works in its own processes, so it starts here and runs while the nesting is run again below; Excel waits for its turn
 sels = [r[0] for r in rows(wb['Lists'])]
@@ -521,9 +542,9 @@ except ValueError as e_:          # a workbook written another way: every copy t
     for s_, f in files:
         w = openpyxl.load_workbook(RAW); w['Summary']['C5'] = s_; w.save(f)
 def _recalc_timed():
-    t_ = time.time(); office.recalc(_sel, tmp + '/out'); _TIMES['recalculation itself'] = round(time.time() - t_, 1)
+    t_ = time.time(); office.recalc(_sel, tmp + '/out'); _CK.alongside('recalculation of the copies', time.time() - t_)
 _recalc = ThreadPoolExecutor(1).submit(_recalc_timed) if office.backend() == 'soffice' else None
-_lap('copies per BOM')
+_CK.lap('copies per BOM')
 # ---- 10 same inputs -> same plan: re-run the nesting + pull-ahead on the base plan and compare fingerprints
 import nesting
 FPJ = json.load(open('fingerprint.json'))
@@ -535,11 +556,11 @@ BIr = {r[0]: r[1] for r in rows(wb['Build info']) if r[0]} if 'Build info' in wb
 if (fp_plan, fp_nest) != (FPJ['plan'], FPJ['nest']): res[10].append(('re-run gives another plan', fp_plan, FPJ['plan'], fp_nest, FPJ['nest']))
 if BIr.get('Plan fingerprint (all Bodor rows)') != FPJ['plan'] or BIr.get('Nesting fingerprint (all placements)') != FPJ['nest']: res[10].append(('Build info fingerprints != build', BIr))
 info.append((f'Fingerprints: plan {FPJ["plan"]}, nesting {FPJ["nest"]} (re-run identical: {not res[10]})', ''))
-_lap('nesting re-run (item 10)')
+_CK.lap('nesting re-run (item 10)')
 # ---- 8 Excel views = plan data, for All and for every BOM in the drop-down (recalculated in LibreOffice)
 compare(V, 'All', res[8])
 _recalc.result() if _recalc else _recalc_timed()
-_lap('waiting for the recalculation')
+_CK.lap('waiting for the recalculation')
 for s_, f in files:
     wsel = openpyxl.load_workbook(f'{tmp}/out/sel_{s_}.xlsx', data_only=True, read_only=True)      # values only: the sheets as they are read
     Vs = read_views(wsel); compare(Vs, s_, res[8])
@@ -555,7 +576,7 @@ for s_, f in files:
     if not str(rows(wsel[DAYS[0]])[3][0]).startswith(f'BOM filter: {s_}'): res[8].append((f'[{s_}]', 'filter label'))
     wsel.close()
 info.append((f'Filter tested in {office.backend()} for All + {len(files)} BOMs', ''))
-_lap('reading the recalculated copies')
+_CK.lap('reading the recalculated copies')
 # ---- 13 print-ready (D050): A4 + fit to width on every visible sheet; day sheets landscape, title rows repeated, a page per machine;
 #      technical sheets hidden; the delivered Excel prints to PDF in LibreOffice
 wbp = openpyxl.load_workbook(XL)
@@ -577,9 +598,9 @@ for ws_ in wbp.worksheets:
         if max(len(r) for r in rows(wb[ws_.title])) > 11 and any(c is not None for r in rows(wb[ws_.title])[5:] for c in r[11:]): res[13].append((ws_.title, 'cells right of column K'))
 pdfd = os.path.join(tmp, 'pdf'); os.makedirs(pdfd, exist_ok=True)
 for f_ in glob.glob(pdfd + '/*.pdf'): os.remove(f_)
-_lap('print checks')
+_CK.lap('print checks')
 office.to_pdf(XL, pdfd)
-_lap('PDF')
+_CK.lap('PDF')
 pdfs = glob.glob(pdfd + '/*.pdf')
 if not pdfs: res[13].append(('PDF export failed',))
 else:
@@ -591,15 +612,12 @@ NAMES = {1: 'Every row = named BOM part (no Rest/Other/unlisted/"not shown"; no 
 ok = True
 for k, v in res.items():
     print(f'{k}. {"PASS" if not v else "FAIL"}  {NAMES[k]}' + (f'  ({len(v)})' if v else ''))
-    for e in v[:10]: print('     ', e)
+    for e in v[:10] + warn.get(k, []): print('     ', e)
     ok &= not v
 for t, x in info:
     print('INFO', t)
     for e in (x if isinstance(x, list) else []): print('     ', e)
 for d in DAYS: print(d, V[d]['itot'][5], 'sheets issued |', len(V[d]['bodor']), 'Bodor rows |', round(sum(r[12] for r in V[d]['bodor']), 2), 'net sheets on rows')
-try:
-    _TIMES.update(total=round(time.time() - _T0, 1), BOMs=len(files), office=office.backend())
-    with open('release_check_times.json', 'w', encoding='utf-8', newline='\n') as f_: json.dump(_TIMES, f_, indent=1)
-except OSError: pass          # the times are a side note: never in the way of the verdict
+_CK.lap('verdict')
 print('RELEASE', 'OK' if ok else 'BLOCKED')
 sys.exit(0 if ok else 1)
