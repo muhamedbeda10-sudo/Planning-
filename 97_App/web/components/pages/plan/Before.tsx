@@ -3,14 +3,13 @@
 import { useState } from "react";
 import { Button, DataTable, Section, Status, type Column } from "hadi-ui";
 import { api, type BacklogConflict, type BalanceTrimmed, type CutAlreadyRow } from "@/lib/api";
-import { num } from "@/lib/format";
+import { num, numbered } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { ASSEMBLY, LINE } from "../bits";
 
 // What a plan's reader must see before accepting or cutting: it stands above every tab.
 
-const numbered = <T,>(rows: T[]) => rows.map((r, at) => ({ ...r, at }));
 type At<T> = T & { at: number };
 const by = (r: { at: number }) => String(r.at);
 const FROM = { id: "plan_id", header: "From plan", width: 130, value: (r: { plan_id: string }) => r.plan_id || null };

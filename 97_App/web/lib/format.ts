@@ -20,7 +20,7 @@ export const signed = (v: number, digits = 1) => {
 /** "2026-12-02T15:10:12" -> "02-Dec 15:10" */
 export const stamp = (iso: string | null | undefined) => {
   if (!iso) return "—";
-  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso.replace(" ", "T"));
+  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso.replace(/_(\d\d)(\d\d)(\d\d)$/, "T$1:$2:$3").replace(" ", "T"));
   if (Number.isNaN(d.getTime())) return iso;
   return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
@@ -28,6 +28,15 @@ export const stamp = (iso: string | null | undefined) => {
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 /** epoch seconds -> "2026-12-02 15:10", which sorts and filters by date */
 export const isoMinute = (s: number) => { const d = new Date(s * 1000); return `${localIso(d)} ${hm(d)}`; };
+/** How long something took: "0.8s", "12s", "2m 05s". */
+export function durationText(ms: number): string {
+  const s = Math.max(0, ms) / 1000;
+  if (s < 9.95) return `${s.toFixed(1)}s`;
+  const whole = Math.round(s);
+  if (whole < 60) return `${whole}s`;
+  const m = Math.floor(whole / 60);
+  return `${m}m ${String(whole - m * 60).padStart(2, "0")}s`;
+}
 /** epoch seconds -> "02-Dec-2026 15:10" */
 export const fromEpoch = (s: number) => {
   const d = new Date(s * 1000);
@@ -67,9 +76,6 @@ export function modeText(r: { mode: string; per_day: string | number }) {
   return r.mode;
 }
 
-export const releaseTone = (verdict: string | null | undefined): "success" | "danger" | "neutral" =>
-  !verdict ? "neutral" : releaseOK(verdict) ? "success" : "danger";
-
 function releaseOK(verdict: string) {
   const m = /^RELEASE OK(?: \((\d+)\/(\d+)\))?$/.exec(verdict.trim());
   return !!m && (!m[1] || (Number(m[1]) > 0 && Number(m[1]) === Number(m[2])));
@@ -77,7 +83,7 @@ function releaseOK(verdict: string) {
 
 export function releaseState(check: { verdict?: string | null; passed?: number; total?: number }) {
   if (!check.verdict && !check.total) return "none";
-  return releaseTone(check.verdict) === "success" && (!check.total || check.passed === check.total) ? "ok" : "blocked";
+  return !!check.verdict && releaseOK(check.verdict) && (!check.total || check.passed === check.total) ? "ok" : "blocked";
 }
 
 /** Rows to a CSV file the browser saves (UTF-8 with BOM so Excel reads non-ASCII text). */
@@ -93,3 +99,15 @@ export function downloadCsv(rows: Record<string, unknown>[], columns: string[], 
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
+
+/** A plan's day as it stands in a file's name: "03-Dec Thu" -> "03-Dec_Thu". */
+export const fileDay = (day: string) => day.replace(" ", "_");
+
+/** Rows with their place in the list, for a key where a row has none of its own. */
+export const numbered = <T,>(rows: T[]) => rows.map((r, at) => ({ ...r, at }));
+
+/** The address of a plan's page. */
+export const planHref = (path: string, extra = "") => `/plans/view/?path=${encodeURIComponent(path)}${extra}`;
+
+/** "WEEK - 49 PLAN.xlsx / WEEK-49", "Cutting_Plan_TX_WEEK-49PLAN_by_model_v1.xlsx" -> "Week 49"; a name with no week -> "" */
+export const weekOf = (name: string | null | undefined) => { const w = /week\W*(\d+)/i.exec(name ?? "")?.[1]; return w ? `Week ${w}` : ""; };

@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { Sign } from "hadi-ui";
 
+/** The pages that tell their story (Stories.tsx holds one for each). */
+export const STORIES = ["/", "/new", "/plans/view", "/free-nest", "/nesting-lab"] as const;
 /** The planner's pages, in the order and the two groups people know. `also`: routes under another path that light the entry too
  *  (a plan, opened from Plans). Each has the sign of its own thing, the same wherever the page is named. */
 export interface PageEntry { href: string; label: string; short?: string; sign: ReactNode; hint: string; also?: string; group: "Planning" | "System" }
@@ -14,6 +16,6 @@ export const PAGES: PageEntry[] = [
   { href: "/settings/", label: "Settings", sign: <Sign name="dial" />, hint: "Version, paths and appearance", group: "System" },
 ];
 
-const norm = (p: string) => p.replace(/\/+$/, "") || "/";
+export const norm = (p: string) => p.replace(/\/+$/, "") || "/";
 const under = (path: string, href: string) => (norm(href) === "/" ? path === "/" : path === norm(href) || path.startsWith(`${norm(href)}/`));
 export const isOn = (path: string, page: Pick<PageEntry, "href" | "also">) => under(norm(path), page.href) || (!!page.also && under(norm(path), page.also));

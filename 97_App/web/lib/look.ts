@@ -1,6 +1,6 @@
 import type { AppLook } from "hadi-ui";
 
-/** ATC's own colours for the library (hadi-ui), the same as the old pages show (app/tokens.css, and what app/kit.css sets over it on screen): all the rest of the look is Hadi's.
+/** ATC's own colours for the library (hadi-ui), the ones the planner had before it: all the rest of the look is Hadi's.
  *  lib/look.test.ts holds that none is left to the library and that all can be read, light and dark. */
 export const look: AppLook = {
   light: {
