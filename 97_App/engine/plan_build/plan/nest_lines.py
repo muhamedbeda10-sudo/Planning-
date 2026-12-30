@@ -2,7 +2,7 @@
 #   1. A round edge is one ARC and a round hole one CIRCLE. The library's outlines (tx_geometry.json) hold points only: an arc of
 #      the drawing stands there as short chords with every corner on the arc. `contour` finds those runs and gives the arc back,
 #      only where the points say so (on one circle within a few hundredths, turning one way, in even steps).
-#   2. An edge two pieces share (gap 0, D061) is ONE line. `once` gives it to one of them; the other keeps what is left of its
+#   2. A straight edge two pieces share (gap 0, D061) is ONE line. `once` gives it to one of them; the other keeps what is left of its
 #      contour as open lines, the way the operator's own CypNest programs leave the program (his 15 exported files: no line twice).
 #   3. The order of the file: holes first, a piece that lies in a hole before that hole, outlines last.
 # Lead-ins and the kerf stay with the machine's program, as in the operator's files.
@@ -15,8 +15,9 @@ from shapely.geometry import LineString, Point, Polygon
 # of a cutting program to 0.1 mm, those of a view drawn to a scale stand on a grid of up to 0.6 mm (4 chords or more there)
 ON_ARC_MM = (0.02, 0.08, 0.2)
 SAG_MM = 0.25            # an arc leaves the chord that stands for it by no more than this ...
-EVEN = 1.25              # ... or its chords are at least 4, even within this ratio
-EVEN_TURN = 32.0         # ... and turn by no more than this (deg) from one to the next
+EVEN_SAG_MM = (0.4, 1.0) # ... or by no more than this (a drawing's outline, one learned from a cutting program: sampled coarser)
+EVEN = 1.25              # where its chords are at least 4, even within this ratio
+EVEN_TURN = 32.0         # and turn by no more than this (deg) from one to the next
 MAX_TURN = 60.0          # deg: a sharper corner is a corner
 SHARED_MM = 0.1          # an edge within this of a neighbour's edge is the same cut (nest_tidy.SHARED_MM)
 STUB_MM = 0.2            # a rest this short between two shared stretches is no cut of its own
@@ -40,8 +41,9 @@ def _circle(P):
     return s[0] + m[0], s[1] + m[1], r, float(np.abs(np.hypot(q[:, 0] - s[0], q[:, 1] - s[1]) - r).max())
 
 
-def _is_arc(P, tol, before=None, after=None):
-    """the circle the points P (3 or more, in order) are sampled from, or None. before / after: the corners next to them"""
+def _is_arc(P, tol, most, before=None, after=None):
+    """the circle the points P (3 or more, in order) are sampled from, or None. most = how far the arc may leave even chords
+    (EVEN_SAG_MM): a big polygon of even sides is a polygon. before / after: the corners next to the points"""
     n = len(P) - 1
     T = [_turn(P[k - 1], P[k], P[k + 1]) for k in range(1, n)]
     if min(T) < 0 < max(T) or min(map(abs, T)) < 0.2 or max(map(abs, T)) > MAX_TURN: return None
@@ -49,8 +51,8 @@ def _is_arc(P, tol, before=None, after=None):
     if c is None or c[3] > tol: return None
     L = [math.dist(p, q) for p, q in zip(P, P[1:])]; r = c[2]
     if max(L) >= 2 * r: return None
-    small = r - math.sqrt(r * r - max(L) ** 2 / 4) <= SAG_MM
-    if n >= 4: ok = small or (max(L) <= EVEN * min(L) and max(map(abs, T)) <= EVEN_TURN)
+    sag = r - math.sqrt(r * r - max(L) ** 2 / 4); small = sag <= SAG_MM
+    if n >= 4: ok = small or (sag <= most and max(L) <= EVEN * min(L) and max(map(abs, T)) <= EVEN_TURN)
     elif n == 3: ok = small and max(L) <= 2 * min(L)
     else:                                              # 3 points lie on a circle always: only a rounded corner, smooth at both ends
         ok = small and max(L) <= EVEN * min(L) and before is not None and after is not None and \
@@ -58,10 +60,11 @@ def _is_arc(P, tol, before=None, after=None):
     return c if ok else None
 
 
-def contour(points, arcs=True):
+def contour(points, arcs=True, rough=False):
     """a closed ring of points -> ('circle', cx, cy, r), or its edges [(start, end, bulge)] with bulge = tan(sweep / 4), 0 =
     straight, left turn positive (a DXF polyline's). The ends of every edge are points of the ring. arcs=False: every edge
-    straight, as the points stand."""
+    straight, as the points stand. rough: an outline that is not sure (CHECK), its arcs sampled coarser."""
+    most = EVEN_SAG_MM[bool(rough)]
     P = [(float(x), float(y)) for x, y in points]
     P = [p for k, p in enumerate(P) if math.dist(p, P[k - 1]) > SAME_MM]
     n = len(P)
@@ -69,14 +72,14 @@ def contour(points, arcs=True):
     if not arcs: return [(p, q, 0.0) for p, q in zip(P, P[1:] + P[:1])]
     if n >= 6 and abs(abs(sum(_turn(P[k - 1], P[k], P[(k + 1) % n]) for k in range(n))) - 360) < 1:
         for tol in ON_ARC_MM[:2]:
-            if (c := _is_arc(P + P[:1], tol)) is not None: return ('circle', *c[:3])
+            if (c := _is_arc(P + P[:1], tol, most)) is not None: return ('circle', *c[:3])
     s = max(range(n), key=lambda k: (round(math.dist(P[k], P[(k + 1) % n]), 3), -k))       # begin on the longest edge: no arc runs over the start
     P = P[s:] + P[:s] + [P[s]]
     # a rough outline read as a sure one falls into pieces of its arcs: the reading with the fewest edges, the sure one first
-    return min((_edges(P, ON_ARC_MM), _edges(P, ON_ARC_MM[1:])), key=len)
+    return min((_edges(P, ON_ARC_MM, most), _edges(P, ON_ARC_MM[1:], most)), key=len)
 
 
-def _edges(P, tols):
+def _edges(P, tols, most):
     """the ring P (its first point again at the end) -> its edges, arcs found with each of the allowances in turn"""
     n = len(P) - 1; arcs = {}                                       # start -> end, positions in P
     for tol in tols:
@@ -84,7 +87,7 @@ def _edges(P, tols):
         while i < n:
             if i in arcs: i = arcs[i]; continue
             stop = min((a for a in arcs if a > i), default=n)       # up to the next arc already found
-            end = _reach(P, i, stop, tol)
+            end = _reach(P, i, stop, tol, most)
             if end: arcs[i] = end
             i = end or i + 1
     out, i = [], 0
@@ -94,15 +97,15 @@ def _edges(P, tols):
     return out
 
 
-def _reach(P, i, stop, tol):
+def _reach(P, i, stop, tol, most):
     """where the arc that starts at P[i] ends (a position up to `stop`), or None"""
     end = None
     for j in range(i + (4 if tol == ON_ARC_MM[-1] else 3), stop + 1):
-        if _is_arc(P[i:j + 1], tol) is not None: end = j
+        if _is_arc(P[i:j + 1], tol, most) is not None: end = j
         elif j > i + 3: break
     if end is None and tol != ON_ARC_MM[-1] and i + 2 <= stop:
         n = len(P) - 1
-        if _is_arc(P[i:i + 3], tol, P[i - 1] if i else P[n - 1], P[i + 3] if i + 3 <= n else P[1]) is not None: end = i + 2
+        if _is_arc(P[i:i + 3], tol, most, P[i - 1] if i else P[n - 1], P[i + 3] if i + 3 <= n else P[1]) is not None: end = i + 2
     return end
 
 
@@ -171,13 +174,13 @@ def _runs(kept):
     return [(r, touch(r[-1][1], r[0][0]) and len(r) > 1) for r in runs]
 
 
-def _outline(points, others):
-    """the outline of a piece: `contour`, but as its points stand where a true arc, up to SAG_MM outside its chords, would cut into
-    one of its neighbours `others`: no file holds an overlap (D068)"""
-    es = contour(points)
+def _clear(points, others, rough):
+    """`contour` of an outline or a hole, but as its points stand where a true arc, a little off its chords, would cut into one of
+    the pieces `others` beside it or in the hole: no file holds an overlap (D068)"""
+    es = contour(points, rough=rough)
     if not es: return es
     true = Point(es[1:3]).buffer(es[3], quad_segs=64) if es[0] == 'circle' else Polygon(ring(es))
-    more = true.difference(Polygon(points))
+    more = true.symmetric_difference(Polygon(points))
     return contour(points, arcs=False) if any(more.intersection(g).area > OVERLAP_MM2 for g in others) else es
 
 
@@ -189,9 +192,9 @@ def program(pieces):
     for n, x in enumerate(pieces):
         C += [dict(piece=n, hole=True, circle=(cx, cy, r), shape=Point(cx, cy).buffer(r)) for cx, cy, r in x['circles']]
         for g in getattr(x['poly'], 'geoms', [x['poly']]):
-            near = [polys[int(j)] for j in around.query(g, predicate='dwithin', distance=SAG_MM) if j != n]
+            near = [polys[int(j)] for j in around.query(g, predicate='dwithin', distance=max(EVEN_SAG_MM)) if j != n]
             for hole, rg in [(False, g.exterior), *((True, h) for h in g.interiors)]:
-                es = contour(rg.coords) if hole else _outline(rg.coords, near)
+                es = _clear(rg.coords, near, rough=not x['exact'])
                 if es: C.append(dict(piece=n, hole=hole, shape=Polygon(rg), **(dict(circle=es[1:]) if es[0] == 'circle' else dict(edges=es))))
     # who keeps a shared line whole: a sure piece before one to be replaced (CHECK), then the bigger one (its long edges stay
     # in one line and the small neighbours lose whole edges)

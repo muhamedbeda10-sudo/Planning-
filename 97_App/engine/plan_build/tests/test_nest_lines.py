@@ -68,6 +68,17 @@ class Arcs(unittest.TestCase):
             es = L.contour(p)
             self.assertEqual((len(es), any(e[2] for e in es)), (len(p), False), name)
 
+    def test_a_big_polygon_of_even_sides_is_a_polygon(self):
+        ngon = lambda n, r: arc(400, 400, r, 0, 360, n)[:-1]
+        for n in (8, 12, 16, 24):
+            for rough in (False, True):
+                es = L.contour(ngon(n, 300), rough=rough)
+                self.assertEqual((len(es), any(e[2] for e in es)), (n, False), (n, rough))
+        bent = [(0, 0), (200, 0), (388, 68), (541, 197), (641, 370), (641, 900), (0, 900)]            # edges of 200 bent 20 deg each
+        self.assertFalse(any(e[2] for e in L.contour(bent)))
+        self.assertEqual(L.contour(ngon(16, 40), rough=True)[0], 'circle')                         # CypNest's own coarse arcs: 0.77 mm
+        self.assertEqual(len(L.contour(ngon(16, 40))), 16)
+
     def test_more_than_half_a_turn_is_drawn_in_two(self):
         p = arc(50, 50, 30, -60, 240, 20)
         es = [e for e in L.contour(p + [(35, -40), (65, -40)]) if e[2]]
@@ -94,7 +105,7 @@ class Arcs(unittest.TestCase):
                 q = L.ring(es); line = LineString(q + q[:1]); arcs += sum(1 for e in es if e[2])
                 self.assertTrue(Polygon(q).is_valid, k)
                 self.assertLess(shapely.distance(shapely.points(r), line).max(), 0.2, k)
-                self.assertLess(LineString(r).hausdorff_distance(line), 0.36, k)
+                self.assertLess(LineString(r).hausdorff_distance(line), 0.4, k)
         self.assertGreater(arcs, 2000)
 
 
@@ -143,8 +154,20 @@ class CommonLine(unittest.TestCase):
         beside = Polygon([a, b, *out])
         self.assertLess(disc.intersection(beside).area, 1e-6)
         cuts = L.program([piece(disc), piece(beside)])
-        self.assertFalse(any(e[2] for c in cuts if c['kind'] == 'line' for e in c['edges']))
+        self.assertEqual([c['kind'] for c in cuts], ['line', 'line'])
+        self.assertFalse(any(e[2] for c in cuts for e in c['edges']))
         self.assertEqual([c['kind'] for c in L.program([piece(disc), piece(affinity.translate(beside, 5, 0))])], ['circle', 'line'])
+
+
+    def test_no_arc_of_a_hole_runs_into_the_piece_in_it(self):
+        bump = arc(100, 0, 20, 180, 0, 8)                                      # the hole's edge comes 20 mm into the hole
+        host = Polygon(box(-50, -50, 300, 300).exterior, [[(0, 0), *bump, (200, 0), (200, 200), (0, 200)]])
+        a, b = bump[4], bump[5]; dx, dy = b[1] - a[1], a[0] - b[0]
+        inner = Polygon([a, b, (b[0] - dx * 3, b[1] - dy * 3), (a[0] - dx * 3, a[1] - dy * 3)])
+        self.assertTrue(Polygon(host.interiors[0]).buffer(1e-6).covers(inner)); self.assertLess(host.intersection(inner).area, 1e-6)
+        bows = lambda cuts: sum(1 for c in cuts if c['kind'] == 'line' for e in c['edges'] if e[2])
+        self.assertEqual(bows(L.program([piece(host), piece(inner)])), 0)
+        self.assertGreater(bows(L.program([piece(host), piece(affinity.translate(inner, 0, 30))])), 0)
 
 
 class Order(unittest.TestCase):

@@ -10,7 +10,7 @@
 #     shape that does not match the drawing, or a piece that would overlap another / leave the sheet. It is drawn as the nest placed it and the file name gets
 #     _CHECK, so the operator replaces it in CypCut. SHEET (grey) = the sheet outline, not a cut.
 #   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
-#     CIRCLEs; an edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
+#     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
