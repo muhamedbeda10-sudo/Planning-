@@ -52,12 +52,12 @@ class AuditNesting(unittest.TestCase):
         self.assertNotEqual(abs(L.symmetric_difference(R).area), 0)
 
     def test_zero_extra_cap(self):
-        s = dict(cut_path='off', sheet_limit='zero_extra', issue_cap=1)
-        base = dict(name='hybrid', sheets=2, programs=2, net_mm=None)
-        c, why = NM.choose(base, [dict(name='unit_repeat_1', sheets=1, programs=1, net_mm=None)], s)
-        self.assertEqual(c['name'], 'unit_repeat_1'); self.assertIn('zero_extra', why)
-        c, _ = NM.choose(base, [dict(name='unit_repeat_1', sheets=2, programs=1, net_mm=None)], s)
-        self.assertLessEqual(c['sheets'], 2)                                    # nothing fits: the build flags it (cap_exceeded)
+        s = dict(cut_path='off', sheet_limit='zero_extra')
+        base = dict(name='hybrid', sheets=2, programs=2)
+        c, why = NM.choose(base, [dict(name='unit_repeat_1', sheets=1, programs=1)], s)
+        self.assertEqual(c['name'], 'unit_repeat_1')
+        c, _ = NM.choose(dict(base, programs=9), [dict(name='unit_repeat_1', sheets=3, programs=1)], s)
+        self.assertEqual(c['sheets'], 2)                                        # never a sheet more, whatever it saves
 
 
 if __name__ == '__main__':

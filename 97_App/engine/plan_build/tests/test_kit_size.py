@@ -135,7 +135,7 @@ class BlockSeam(unittest.TestCase):
         bk = nest_block([dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x780)', units=6, qty=6,
                               sheets=6.0, filler=False, pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test')])
         self.assertEqual(len(bk['bins']), 2)
-        self.assertEqual(bk['nest_choice']['layout'], 'unit_repeat_3')
+        ch = bk['nest_choice']; self.assertEqual((ch['programs'], ch['extra']), (1, 0)); self.assertIn('unit_repeat_3 2/1', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 6)
 
     def test_preview_same_search(self):
@@ -144,7 +144,7 @@ class BlockSeam(unittest.TestCase):
         R = pd.DataFrame([dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate', units=6, qty=6, sheets=6.0,
                                filler=False, pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test')])
         bins, lay = PV._nest_block(R, 1220, 2440, 3.0)
-        self.assertEqual((len(bins), lay), (2, 'repeat'))
+        self.assertEqual((len(bins), lay), (2, 'hybrid'))         # as good as the kit of 3: what is equal stays as it is
 
 
 class MixedWhenCheaper(unittest.TestCase):
@@ -159,7 +159,7 @@ class MixedWhenCheaper(unittest.TestCase):
     def test_the_mixed_layout_is_taken(self):
         bk = nest_block(self.ROWS); ch = bk['nest_choice']
         self.assertEqual((len(bk['bins']), ch['layout'], ch['sheets'], ch['programs']), (2, 'hybrid', 2, 1))
-        self.assertIn('D180', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
+        self.assertIn('hybrid: 2 sheets, 1 programs', ch['note']); self.assertIn('unit_repeat_', ch['cands'])
         self.assertEqual(sum(len(b.placed) for b in bk['bins']), 4)
 
     def test_preview_follows_the_build(self):
@@ -167,10 +167,11 @@ class MixedWhenCheaper(unittest.TestCase):
         R = pd.DataFrame(self.ROWS)
         bins, lay = PV._nest_block(R, 1220, 2440, 3.0)
         self.assertEqual((len(bins), lay), (2, 'hybrid'))
-        # the mixed layout with fewer sheets but MORE programs than the repeat (2 / 1 against a repeat of 3 / 0): repeat stays
-        keep = PV._repeat_layouts; rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=0, net_mm=None, bins=['a', 'b', 'c'])
+        # one sheet more is not taken for one program (R12: five programs a sheet), for five it is
+        keep = PV._repeat_layouts; rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=0, bins=['a', 'b', 'c'])
         PV._repeat_layouts = lambda *a, **k: [rep]
         try:
+            self.assertEqual(PV._nest_block(R, 1220, 2440, 3.0)[1], 'hybrid'); rep['programs'] = -4
             self.assertEqual(PV._nest_block(R, 1220, 2440, 3.0), (rep['bins'], 'repeat'))
         finally:
             PV._repeat_layouts = keep
@@ -181,7 +182,7 @@ class MixedWhenCheaper(unittest.TestCase):
         import nest_preview as PV
         rows = [dict(self.ROWS[0], units=1, qty=1, sheets=1.0), dict(self.ROWS[1], model='M2', units=1, qty=1, sheets=0.5, pull_from='')]
         bk = nest_block(rows)
-        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid')); self.assertIn('D180', bk['nest_choice']['note'])
+        self.assertEqual((len(bk['bins']), bk['nest_choice']['layout']), (1, 'hybrid'))
         self.assertIn('unit_repeat_1 2/2', bk['nest_choice']['cands'])
         self.assertEqual([(len(b), lay) for b, lay in [PV._nest_block(pd.DataFrame(rows), 1220, 2440, 3.0)]], [(1, 'hybrid')])
 
@@ -192,7 +193,7 @@ class MixedWhenCheaper(unittest.TestCase):
         from types import SimpleNamespace as NS
         R = pd.DataFrame([dict(self.ROWS[0], rid=0, part='a (1200x1500)'), dict(self.ROWS[0], rid=1, part='b (1200x1500)', outline='other')])
         sheet = lambda rid: NS(placed=[NS(key=rid, x=3.0, y=3.0, w=1200.0, h=1500.0)])
-        keep = (PV._solve, PV._repeat_layouts); rep = dict(name='unit_repeat_1', k=1, sheets=3, programs=1, net_mm=None, bins=['a', 'b', 'c'])
+        keep = (PV._solve, PV._repeat_layouts); rep = dict(name='unit_repeat_1', k=1, sheets=2, programs=1, bins=['a', 'b'])
         PV._solve, PV._repeat_layouts = (lambda *a, **k: [sheet(0), sheet(1)]), (lambda *a, **k: [rep])
         try:
             self.assertEqual(PV._nest_block(R, 1220, 2440, 3.0), (rep['bins'], 'repeat'))     # mixed 2 sheets / 2 programs

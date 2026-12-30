@@ -1204,6 +1204,8 @@ def summary(blocks):
                               nest_mode=NM.MODE, nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),
                               programs_hybrid=(b.get('nest_choice') or {}).get('programs_hybrid', ''), nest_choice=(b.get('nest_choice') or {}).get('note', ''),
+                              ways=(b.get('nest_choice') or {}).get('cands', ''),      # R12: every way that was tried, sheets/programs
+                              programs_cut=len(set(map(_gsig(b['rows']), b['bins']))),      # the programs of the sheets as they are cut, pulled pieces with them
                               operator_programs='; '.join(b.get('patterns') or []),      # D164 operator programs reused
                               remnant_layouts=';'.join(str(k) for k in b.get('low_use', ())),   # #432: cut from a remnant (NR42)
                               review='; '.join(b['review'])) for b in blocks])

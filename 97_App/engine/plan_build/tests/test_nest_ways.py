@@ -1,0 +1,73 @@
+"""R11 to R13 on the plan's side: the ways the nesting lab lays for a block of a plan become sheets of the plan with every piece on
+its row, a program that is cut several times takes pieces of a later day only as a whole, and a block out of time is laid as today."""
+import collections, os, sys, tempfile, unittest
+from types import SimpleNamespace as NS
+from unittest import mock
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
+import pandas as pd
+import nesting as N, nest_modes as NM, nest_ways as NW
+from nestlab.place import Rectangles
+
+
+def row(rid, L, W, qty, **k):
+    return dict(dict(rid=rid, model='M', so='S', mo=f'MO{rid}', assy='TC', grp='TC', part=f'plate {rid}', units=0, qty=qty, sheets=qty * L * W / (1220 * 2440), filler=False,
+                     pull_from='', L=float(L), W=float(W), area=float(L * W), outline=None, conf='High', src='test'), **k)
+
+
+def block(rows, no_extra=False, ways=None):
+    """nesting._nest of a block, the ways laid by the lab's rectangles (or given as `ways`)"""
+    tmp = tempfile.mkdtemp(prefix='ways_')
+    with mock.patch.multiple(N, TRUE_SHAPES=True, _want_true_shapes=lambda *a, **k: False, _patterns_first=lambda lib, R, SW, SH, e, alone, rest: alone,
+                             _NSCFG=NS(seed=1), _row=lambda lib, r, t: dict(rows[int(r.rid)]), NSET=dict(N.NSET, sheet_limit='none'), NW=NW, create=True), \
+            mock.patch.object(NW.nsa, 'CACHE', tmp), mock.patch.object(NW.nsa, 'nestbolt_version', lambda: 'none'), \
+            mock.patch.object(NW, 'Nestbolt', lambda exe: Rectangles()), mock.patch.object(NW, 'solve', ways or NW.solve):
+        return N._nest(N.library(), 'D1', 'Bodor 2', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': list(range(len(rows)))}), no_extra=no_extra)
+
+
+class OnThePlan(unittest.TestCase):
+    ROWS = [row(0, 1200, 1500, 5), row(1, 1200, 1500, 4), row(2, 1200, 900, 9, model='M2')]
+
+    def test_every_piece_goes_to_its_row(self):
+        bk = block(self.ROWS); ch = bk['nest_choice']
+        got = collections.Counter(int(p.key) for b in bk['bins'] for p in b.placed)
+        self.assertEqual(got, {0: 5, 1: 4, 2: 9}); self.assertEqual(bk['bad'], [])
+        self.assertEqual((ch['sheets'], ch['programs']), (9, 1))                # two rows of one drawing are one program
+        self.assertIn('free 9/1', ch['cands'])
+
+    def test_same_ways_from_the_cache(self):
+        a, b = block(self.ROWS), block(self.ROWS)
+        place = lambda bk: [[(p.key, p.x, p.y, p.w, p.h) for p in s.placed] for s in bk['bins']]
+        self.assertEqual(place(a), place(b))
+
+    def test_out_of_time_is_said(self):
+        def slow(path, d): raise NW.OutOfTime('the clock')
+        bk = block(self.ROWS, ways=slow)
+        self.assertNotIn('free', bk['nest_choice']['cands']); self.assertIn('R13', bk['nest_choice']['flag'])
+        self.assertTrue(any('R13' in x for x in bk['review']), bk['review'])
+
+    def test_a_way_with_a_fault_is_not_taken(self):
+        two = lambda path, d: [('free', 0, [([(n, 10.0, 10.0, 0.0) for n, _, _ in d['parts']], 1)])]      # pieces on each other
+        bk = block(self.ROWS, ways=two)
+        self.assertNotIn('free', bk['nest_choice']['cands']); self.assertIn('ways failed', bk['nest_choice']['note']); self.assertEqual(bk['bad'], [])
+
+
+class SamePiecesEveryRun(unittest.TestCase):
+    """R12a: 6 sheets that are one program, and a later day with pieces that fit beside them"""
+    def pulled(self, later):
+        row_ = lambda d, mo, part, L, W, q: dict(day=d, machine='Bodor 2', mat='MS HR', thk=5.0, size='1220x2440', model='M', so='S', mo=mo, assy='TC', part=part, units=q, qty=q,
+                                                 sheets=round(1.15 * q * L * W / (1220 * 2440), 4), net=round(q * L * W / (1220 * 2440), 4), o=0, pc_area=L * W, L=float(L), W=float(W))
+        L = pd.DataFrame([row_('01-Dec Tue', 'A', 'big (1200x2000)', 1200, 2000, 6), row_('02-Dec Wed', 'B', 'small (1200x400)', 1200, 400, later)])
+        with mock.patch.multiple(N, TRUE_SHAPES=False, PULL_SCOPE='any'):
+            bl, W, _ = N.build(L, pull=True)
+        first = next(b for b in bl if b['day'].startswith('01')); sig = N._gsig(first['rows'])
+        self.assertEqual(int(W.qty.sum()), 6 + later)
+        return len(first['bins']), len({sig(b) for b in first['bins']}), int(W[W.pull_from != ''].qty.sum())
+
+    def test_all_runs_or_none(self):
+        self.assertEqual(self.pulled(6), (6, 1, 6))
+        self.assertEqual(self.pulled(8), (6, 1, 6))                             # two stay on their own day
+        self.assertEqual(self.pulled(5), (6, 1, 0))                             # not one for every run
+
+
+if __name__ == '__main__':
+    unittest.main()

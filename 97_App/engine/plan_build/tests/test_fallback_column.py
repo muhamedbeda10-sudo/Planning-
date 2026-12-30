@@ -6,12 +6,12 @@ import pandas as pd
 import nesting, nest_modes as NM
 
 ROW = dict(rid=0, model='M', so='S', mo='MO1', assy='TC', grp='TC', part='plate (1200x780)', units=0, qty=6, sheets=6.0, filler=False,
-           pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test', no=1)
+           pull_from='', L=1200.0, W=780.0, area=1200.0 * 780, outline=None, conf='High', src='test', no=0)
 
 
 class Fallback(unittest.TestCase):
     def setUp(self):
-        keep = {k: nesting.__dict__.get(k) for k in ('_row', 'TRUE_SHAPES', 'NM_KS', 'nsa', '_want_true_shapes', '_cfg', '_NS_ERR', '_patterns_first', '_repeat')}
+        keep = {k: nesting.__dict__.get(k) for k in ('_row', 'TRUE_SHAPES', 'NM_KS', 'nsa', '_want_true_shapes', '_cfg', '_NS_ERR', '_patterns_first', '_other_ways')}
         def back():
             for k, v in keep.items():
                 if v is None: nesting.__dict__.pop(k, None)
@@ -44,9 +44,8 @@ class Fallback(unittest.TestCase):
 
     def test_another_layout_took_its_place(self):
         nesting.NM_KS = NM.REPEAT_KS
-        def repeat(lib, d, R, SW, SH, edge, bins, no_extra=False):
-            return list(bins), dict(layout='unit_repeat_3', sheets=len(bins), programs=1, sheets_hybrid=len(bins), programs_hybrid=1, note='', flag='')
-        nesting._repeat = repeat
+        def other(lib, d, R, SW, SH, edge, lay): lay['cands'].append(dict(lay['base'], name='repeated +0.00', programs=0, k=0))
+        nesting._other_ways = other
         self.assertEqual(self.nest(self.boom(RuntimeError('x')))[1].fallback, '')
 
     def test_no_engine(self):

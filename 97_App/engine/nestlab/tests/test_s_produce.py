@@ -12,8 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.place import EngineError, InHoles, Need, Nestbolt, Rectangles, run                       # noqa: E402
-from nestlab.produce import (PRESETS, Later, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, limiting, mixed, produce, programs, repeated,  # noqa: E402
-                             search)
+from nestlab.place import OutOfTime                                                            # noqa: E402
+from nestlab.produce import (PRESETS, Later, Offer, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, limiting, mixed, pick, produce, programs, repeated,  # noqa: E402
+                             search, ways)
 from nestlab.rules import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, validate               # noqa: E402
 
 FLAT = Profile('flat', lines=LineRule(sheet_edge=True))
@@ -240,6 +241,81 @@ class Pull(unittest.TestCase):
         r = repeated(order((frame, 1), sheet=(400, 200)), [Nestbolt()], 1, Search(budget=1.0))
         got, _ = fill(r, [Later(1, 'A', box('g', 196, 196, (20, 20, 176, 176)), 1), Later(1, 'A', ring, 1), Later(1, 'A', box('s', 60, 60), 4)], [InHoles(Nestbolt())], 'A', Search(budget=1.0))
         self.assertEqual((got.pulled, got.ok), ({'g of A, day 1': 1, 'r of A, day 1': 1, 's of A, day 1': 4}, True))
+
+
+class Ways(unittest.TestCase):
+    """S6: every way makes exactly the pieces of the block, and the choice is by the figures."""
+    def ways(self, *each, sheet=(100, 100), engines=E, **k):
+        needs = [Need(s, n) for s, n in each]
+        got = ways(needs, Sheet(*sheet), FLAT, engines, Search(budget=1.0), **k)
+        for w in got:
+            made = Counter()
+            for p in w.programs:
+                self.assertTrue(p.report.valid, w.name)
+                for name, n in p.pieces.items(): made[name] += n * p.runs
+            self.assertEqual(made, {s.name: n for s, n in each}, w.name)
+        return {w.name: w for w in got}
+
+    def test_a_sheet_is_repeated(self):
+        class Loose(Rectangles):                                       # lays one sheet well and a whole block badly
+            def place(self, job, seed, budget): return (super() if job.sheets == 1 else Dear()).place(job, seed, budget)
+        w = self.ways((box('a', 100, 60), 12), (box('b', 100, 40), 13), engines=[Loose()])
+        self.assertEqual((w['free'].sheets, w['free'].unique), (25, 2))
+        self.assertEqual({(v.sheets, tuple(p.runs for p in v.programs)) for n, v in w.items() if n.startswith('repeated')}, {(13, (12, 1))})
+
+    def test_mixed_block(self):
+        """two models on one sheet, where neither fills one: each on its own needs 8 sheets, together 4"""
+        w = self.ways((box('of A', 100, 55), 4), (box('of B', 100, 45), 4))
+        self.assertEqual((w['free'].sheets, w['free'].unique), (4, 1))
+        self.assertEqual(w['free'].programs[0].pieces, {'of A': 1, 'of B': 1})
+
+    def test_kit_within_the_rule(self):
+        """a kit is 1 to 3 whole units, and only of a block of whole units of one model"""
+        each = (box('a', 100, 30), 12),
+        w = self.ways(*each, (box('b', 60, 10), 12), unit={'a': 1, 'b': 1}, units=12)
+        kits = {v.kit for n, v in w.items() if v.kit}
+        self.assertTrue(kits and kits <= {1, 2, 3}, kits)
+        self.assertFalse(any(v.kit for v in self.ways(*each).values()))
+
+    def test_the_work_is_counted(self):
+        class Counted(Rectangles):
+            asked = 0
+            def place(self, job, seed, budget): Counted.asked += 1; return super().place(job, seed, budget)
+        each = [(box(f'p{i}', 20 + 7 * i, 90 - 11 * i), 9 + i) for i in range(6)]
+        a = self.ways(*each, engines=[Counted()]); n = Counted.asked; Counted.asked = 0
+        b = self.ways(*each, engines=[Counted()])
+        figures = lambda x: {k: [(p.key, p.runs) for p in w.programs] for k, w in x.items()}
+        self.assertEqual((figures(a), n), (figures(b), Counted.asked))
+
+    def test_out_of_time_gives_no_way(self):
+        class Slow(Broken):
+            def place(self, job, seed, budget): raise OutOfTime('the clock')
+        with self.assertRaises(OutOfTime): self.ways((box('a', 50, 50), 9), engines=[Slow(), *E])
+
+    def test_what_cannot_be_laid(self): self.assertEqual(self.ways((box('a', 300, 50), 9)), {})
+
+
+class Choice(unittest.TestCase):
+    took = lambda self, *offers, **k: pick([Offer(*o) for o in offers], **k)[0].name
+
+    def test_way_taken(self):
+        self.assertEqual(self.took(('free', 26, 21), ('few', 26, 4), ('more', 28, 1)), 'few')
+        self.assertEqual(self.took(('kit', 41, 1), ('free', 26, 9)), 'free')
+
+    def test_tie_on_sheets(self):
+        self.assertEqual(self.took(('a', 9, 5), ('b', 9, 3)), 'b')
+        self.assertEqual(self.took(('long', 9, 3), ('short', 9, 3), length=lambda o: {'long': 2.0, 'short': 1.0}[o.name]), 'short')
+        self.assertEqual(self.took(('three', 9, 3, 3), ('two', 9, 3, 2)), 'two')
+        self.assertEqual(self.took(('first', 9, 3), ('second', 9, 3)), 'first')
+
+    def test_a_sheet_for_five_programs(self):
+        self.assertEqual(self.took(('least', 9, 8), ('one more', 10, 4)), 'least')
+        self.assertEqual(self.took(('least', 9, 8), ('one more', 10, 3)), 'one more')
+        self.assertEqual(self.took(('least', 9, 8), ('two more', 11, 1)), 'least')
+
+    def test_no_extra_sheet_kept(self):
+        self.assertEqual(self.took(('least', 9, 8), ('one more', 10, 1), more=lambda n, least: False), 'least')
+        self.assertEqual(self.took(('least', 9, 8), ('one more', 10, 1), worth=0), 'least')
 
 
 class Rules(unittest.TestCase):
