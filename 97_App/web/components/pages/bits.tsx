@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { emptyState, Link, Status, type Column, type TableState } from "hadi-ui";
+import { Button, emptyState, Link, Notice, Status, type Column, type TableState } from "hadi-ui";
 import { downloadCsv, releaseState } from "@/lib/format";
+import type { Loaded } from "@/lib/useApi";
 
 // What the pages that have moved over to the library (hadi-ui) share.
 
@@ -47,3 +48,8 @@ export function exportAs<T>(file: string, columns: Column<T>[], own: Record<stri
   const out = columns.map((c) => [c.id, own[c.id] ?? c.value] as const);
   return (rows: T[]) => downloadCsv(rows.map((r) => Object.fromEntries(out.map(([id, v]) => [id, v(r)]))), out.map(([id]) => id), `${file}.csv`);
 }
+
+/** What is shown was read before, and could not be read again. */
+export const Stale = ({ what, of }: { what: string; of: Loaded<unknown> }) => (
+  <Notice tone="warning" action={<Button busy={of.loading} onClick={of.reload}>Try again</Button>}>{what} could not be read again, so this may be out of date: {of.error}</Notice>
+);

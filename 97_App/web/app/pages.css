@@ -64,8 +64,45 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-next { margin-block-start: var(--hd-space-2); }
 @media (max-width: 640px) { .pg-lists .hd-segmented { flex-wrap: wrap; } }
 /* a long list that scrolls in a box of its own */
-@media (min-width: 1024px) { .pg-box { display: flex; flex-direction: column; block-size: max(420px, calc(100dvh - 130px)); } }
+@media (min-width: 1024px) { .pg-box { display: flex; flex-direction: column; block-size: max(420px, calc(100dvh - 130px)); } .pg-box[data-low] { block-size: 480px; } }
 /* the bar that saves stands on the menu at the foot of a phone, and a message stands clear of it (inside .hd-scope the library's
    own rule for this does not reach: it starts from the frame) */
 .hd-shell[data-small]:has(> .hd-bottom) .hd-savebar { inset-block-end: var(--hd-bottom-size, 57px); }
 @media (min-width: 901px) { .hd-root:has(.hd-savebar):not(:has(.hd-dialog, .modal-box)) .hd-toasts { inset-block-end: 72px; } }
+
+/* the nest drawings: small ones side by side, large ones one under the other in the panel; a drawing is black on white */
+.pg-drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--hd-space-4); }
+.pg-drawings[data-large] { grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
+.pg-drawings > figure { display: grid; align-content: start; gap: var(--hd-space-2); min-inline-size: 0; margin: 0; }
+.pg-drawings > figure > button { display: block; padding: 4px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: #fff; cursor: zoom-in; }
+.pg-drawings > figure > button:hover { border-color: var(--hd-brand); }
+.pg-drawings img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: contain; }
+.pg-drawings[data-large] img { aspect-ratio: auto; }
+.pg-drawings figcaption { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.pg-drawing-line { display: flex; align-items: center; gap: var(--hd-space-2); }
+/* one drawing over the whole window */
+@media (min-width: 641px) { .hd-dialog:has(.pg-large) { inline-size: calc(100% - 32px); } }
+.hd-dialog:has(.pg-large) > .hd-actions { position: sticky; inset-block-end: 0; z-index: 1; padding-block-start: var(--hd-space-3); background: var(--hd-surface); }
+.pg-large img { display: block; margin-inline: auto; max-inline-size: calc(100vw - 80px); max-block-size: calc(100dvh - 330px); background: #fff; object-fit: contain; }
+
+/* the sketch of a rough sheet: rectangles in the colour of their model */
+.pg-thumb { display: block; inline-size: 116px; }
+.pg-two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: var(--hd-fs-small, 12px); }
+.pg-dot { display: inline-block; inline-size: 10px; block-size: 10px; margin-inline-end: 6px; border-radius: 3px; vertical-align: middle; }
+.pg-dot[data-pulled] { border: 1px dashed currentColor; background: repeating-linear-gradient(45deg, currentColor 0 1.5px, transparent 1.5px 4px); }
+.pg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hd-muted); font-size: var(--hd-fs-small, 12px); }
+.pg-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: var(--hd-space-3); }
+.pg-sheets > button { display: grid; align-content: start; gap: 6px; padding: 8px; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); background: var(--hd-surface); color: var(--hd-text); text-align: start; cursor: pointer; }
+.pg-sheets > button:hover, .pg-sheets > button[aria-pressed="true"] { border-color: var(--hd-brand); }
+.pg-sheets > button > span:not(.sheet-box) { display: flex; justify-content: space-between; gap: 8px; }
+.pg-sheets small { color: var(--hd-muted); }
+.hd-scope .sheet-box { display: block; inline-size: 100%; border-radius: 3px; background: var(--hd-quiet); overflow: hidden; }
+.hd-scope .sheet-svg { display: block; inline-size: 100%; block-size: auto; }
+.hd-scope .sheet-plate { fill: var(--hd-quiet); stroke: var(--hd-edge); }
+.hd-scope .sheet-hatch { stroke: color-mix(in srgb, var(--hd-text) 30%, transparent); }
+.hd-scope .sheet-label { fill: var(--hd-text); font-weight: 600; }
+.pg-batch.hd-input { min-inline-size: 170px; }
+.pg-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--hd-space-3); }
+.pg-form > .hd-field { inline-size: 110px; }
+.pg-form > .pg-wide { flex: 0 1 440px; }
+.pg-form > .pg-model { inline-size: 200px; }

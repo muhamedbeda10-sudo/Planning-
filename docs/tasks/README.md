@@ -9,10 +9,10 @@ Ask A007, decision D230. The owner's yes to this plan: 2026-12-29, on a card. Re
 | T004 | A plan: what stands over every tab, and Overview | 2 | done | T002 |
 | T005 | A plan: Days | 3 | done | T004 |
 | T006 | A plan: Actual cuts | 3 | done | T004 |
-| T007 | A plan: Nesting | 4 | ready | T004 |
-| T008 | Free nesting | 4 | ready | T002 |
-| T009 | New plan, divided anew: inputs beside the preview; what-if, manual | 5 | waiting | T007 |
-| T010 | Nesting lab | 6 | waiting | T007 |
+| T007 | A plan: Nesting | 4 | done | T004 |
+| T008 | Free nesting | 4 | done | T002 |
+| T009 | New plan, divided anew: inputs beside the preview; what-if, manual | 5 | ready | T007 |
+| T010 | Nesting lab | 6 | ready | T007 |
 | T011 | Settings, stories, bell, round, what is new, words that are out of date | 6 | waiting | T009 |
 | T012 | The kit of before goes, `styles.css` in place of the two sheets | 6 | waiting | T010, T011 |
 
