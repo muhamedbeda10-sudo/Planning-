@@ -224,6 +224,13 @@ class Proposed(Case):
         self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(); x = self.one(); q, = x['questions']; both = q['choices'][-1]; self.assertEqual((both['of'], both['pieces']), ('together', 3))
         x = self.say(x, (q['items'][0], both['value'])); self.assertEqual((self.part(x, 200)['pieces'], x['questions']), (3, []))
 
+    def test_counted_together_is_counted_once(self):
+        """a left and a right one drawn once and counted together; the next version draws both: no row of theirs gives its count again. So too for an outline 3 mm longer"""
+        pair = [row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 200, 100, 1, 'Right')]; self.data(pair); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); q, = x['questions']; self.confirm(self.say(x, (q['items'][0], q['choices'][-1]['value'])))
+        self.new(*plate(0, 0), *plate(0, -150), text('5mm', 50, 160)); q, = self.one()['questions']; self.assertEqual((q['kind'], q['total'], q['given']), ('share', 0, 2))
+        self.data([pair[0], row('A-3', M, 5, 203, 100, 1, 'Right')]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160)); x = self.one(); q = x['questions'][0]
+        both = dict(row='A-1', pieces=2, also=['A-3']); x = self.say(x, (dict(key='part:' + self.part(x, 201.5)['key'], seen=q['items'][0]['seen']), both)); q, = x['questions']; self.assertEqual((q['kind'], self.part(x, 204.5)['pieces']), ('pieces', None))
+
     def test_two_outlines_two_rows(self):
         """the second outline takes the row that is left"""
         self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(*SHEET, *plate(0, -300, 200)); x = self.one(); self.assertEqual([(q['kind'], len(q['choices'])) for q in x['questions']], [('row', 2)] * 2)
