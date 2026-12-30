@@ -983,7 +983,7 @@ def cancel(cfg, run_id, conn=None, by='Beda (app)'):
         raise RuntimeError('This build ended at the same moment: look at its result in the builds list')
     if conn is not None:
         from . import db
-        # 'builds', not the table's name: under 'app_runs' it counts as a database edit against the file (trash.delete_run)
+        # 'builds', never 'app_runs': the way back needs it (trash.delete_run)
         db._audit(conn, by, 'builds', run_id, 'update', dict(status='running'), dict(status='cancelled'), 'app', 'build stopped on request'); conn.commit()
     return dict(run_id=run_id, status='cancelled')
 
