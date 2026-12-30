@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CirclePlus, FilterX, RefreshCw, Shapes } from "lucide-react";
+import { CirclePlus, FilterX, RefreshCw, Route, Shapes } from "lucide-react";
 import { Beside, Button, Combobox, DataTable, Empty, Facts, Failed, IconButton, Loading, Notice, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
-import { Moved } from "@/components/frame/Moved";
+import { useFrame } from "@/components/frame/actions";
 import { DeletePlan } from "@/components/pages/DeletePlan";
 import { SheetsPerDay, SetsPerDay } from "@/components/pages/PerDay";
 import { exportAs, LinkButton, Release, RELEASE } from "@/components/pages/bits";
 import { Decide } from "@/components/pages/plans/Decide";
 import { api, urls, type PlanListItem } from "@/lib/api";
-import { bytes, fromEpoch, isoMinute, num, pct, planLabel, releaseState } from "@/lib/format";
-import { dayStats, planHref, planKpis } from "@/lib/plan";
+import { bytes, fromEpoch, isoMinute, num, pct, planHref, planLabel, releaseState } from "@/lib/format";
+import { dayStats, planKpis } from "@/lib/plan";
 import { useApi, usePoll } from "@/lib/useApi";
 
 // Plans: first what wants a decision (Decide), then every plan. A plan's name opens its figures beside the list, Open opens
@@ -21,6 +21,7 @@ const SOURCE = [{ value: "app", label: "From the app" }, { value: "other", label
 type Rel = keyof typeof RELEASE;
 
 export default function Plans() {
+  const { round } = useFrame();
   const plans = useApi("plans", api.plans);
   const runs = useApi("runs", api.runStatus);
   const [src, setSrc] = useState<string | null>(null);
@@ -63,42 +64,41 @@ export default function Plans() {
   });
 
   return (
-    <Moved>
-      <Page>
-        <PageHead title="Plans" />
-        <PageBar label="Plans: search and filters" on={on}
-          filters={<>
-            <SearchInput label="Find a plan or folder" placeholder="Plan or folder" value={query} onChange={setQuery} />
-            <Combobox look="filter" steady label="Source" all="All sources" value={src} onChange={setSrc} options={SOURCE} />
-            <Combobox look="filter" steady label="Release check" all="All checks" value={rel} onChange={setRel} options={(Object.keys(RELEASE) as Rel[]).map((r) => ({ value: r, label: RELEASE[r], count: count(r) }))} />
-            {on > 0 && <Button variant="quiet" icon={<FilterX />} onClick={clear}>Clear all</Button>}
-          </>}
-          actions={<>
-            <IconButton label="Refresh" icon={<RefreshCw />} busy={plans.loading} onClick={refresh} />
-            <LinkButton href="/free-nest/" icon={<Shapes />} title="Nest any parts and quantities, get the DXF files, no plan">Free nesting</LinkButton>
-            <LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>
-          </>} />
-        {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs} />}
-        {plans.error && !!plans.data?.length && <Notice tone="warning" action={<Button onClick={plans.reload}>Try again</Button>}>The plans could not be read again, so this list may be out of date: {plans.error}</Notice>}
-        {plans.data?.length === 0 && !plans.error ? (
-          <Empty title="No plans yet" action={<LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>}>Build the first plan from the week&apos;s plan.</Empty>
-        ) : (
-          <Beside name="plans" width={460} panel={row && (
-            <SidePanel panelKey={row.path} title={planLabel(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
-              steps={{ keys: shown, now: row.path, onGo: setOpen }}
-              actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton></>}>
-              <Summary key={`${row.path}:${row.mtime}:${look}`} p={row} />
-            </SidePanel>
-          )}>
-            <DataTable name="plans-list" label="Plans" noun={{ one: "plan", other: "plans" }} rows={rows} columns={columns} rowKey={(r) => r.path} phone="cards" pageSize={50}
-              state={table} onState={setTable} onShown={setShown} openKey={open} onOpen={(r) => setOpen(r.path)} onExport={save}
-              loading={!plans.data && plans.loading} busy={!!plans.data && plans.loading}
-              error={plans.error && !plans.data?.length ? { title: "The plans could not be read", body: plans.error, onRetry: plans.reload } : undefined}
-              empty={<Empty title="No matching plans" action={<Button icon={<FilterX />} onClick={clear}>Clear all</Button>} />} />
-          </Beside>
-        )}
-      </Page>
-    </Moved>
+    <Page>
+      <PageHead title="Plans" />
+      <PageBar label="Plans: search and filters" on={on}
+        filters={<>
+          <SearchInput label="Find a plan or folder" placeholder="Plan or folder" value={query} onChange={setQuery} />
+          <Combobox look="filter" steady label="Source" all="All sources" value={src} onChange={setSrc} options={SOURCE} />
+          <Combobox look="filter" steady label="Release check" all="All checks" value={rel} onChange={setRel} options={(Object.keys(RELEASE) as Rel[]).map((r) => ({ value: r, label: RELEASE[r], count: count(r) }))} />
+          {on > 0 && <Button variant="quiet" icon={<FilterX />} onClick={clear}>Clear all</Button>}
+        </>}
+        actions={<>
+          <IconButton label="Refresh" icon={<RefreshCw />} busy={plans.loading} onClick={refresh} />
+          <IconButton label="Weekly round: demand, check, accept, nest, actual cuts" icon={<Route />} onClick={round} />
+          <LinkButton href="/free-nest/" icon={<Shapes />} title="Nest any parts and quantities, get the DXF files, no plan">Free nesting</LinkButton>
+          <LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>
+        </>} />
+      {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs} />}
+      {plans.error && !!plans.data?.length && <Notice tone="warning" action={<Button onClick={plans.reload}>Try again</Button>}>The plans could not be read again, so this list may be out of date: {plans.error}</Notice>}
+      {plans.data?.length === 0 && !plans.error ? (
+        <Empty title="No plans yet" action={<LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>}>Build the first plan from the week&apos;s plan.</Empty>
+      ) : (
+        <Beside name="plans" width={460} panel={row && (
+          <SidePanel panelKey={row.path} title={planLabel(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
+            steps={{ keys: shown, now: row.path, onGo: setOpen }}
+            actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton></>}>
+            <Summary key={`${row.path}:${row.mtime}:${look}`} p={row} />
+          </SidePanel>
+        )}>
+          <DataTable name="plans-list" label="Plans" noun={{ one: "plan", other: "plans" }} rows={rows} columns={columns} rowKey={(r) => r.path} phone="cards" pageSize={50}
+            state={table} onState={setTable} onShown={setShown} openKey={open} onOpen={(r) => setOpen(r.path)} onExport={save}
+            loading={!plans.data && plans.loading} busy={!!plans.data && plans.loading}
+            error={plans.error && !plans.data?.length ? { title: "The plans could not be read", body: plans.error, onRetry: plans.reload } : undefined}
+            empty={<Empty title="No matching plans" action={<Button icon={<FilterX />} onClick={clear}>Clear all</Button>} />} />
+        </Beside>
+      )}
+    </Page>
   );
 }
 

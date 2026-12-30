@@ -12,8 +12,8 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
-const DIRS = ["app", "components", "kit", "lib", "public"];
-const FILES = ["package.json", "package-lock.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json"];
+const DIRS = ["app", "components", "lib", "public"];
+const FILES = ["package.json", "package-lock.json", "next.config.ts", "tsconfig.json"];
 const STAMP = join(WEB, "out", ".source-hash");
 
 function walk(dir) {

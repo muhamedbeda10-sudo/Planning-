@@ -6,7 +6,7 @@ import { Button, DataTable, Empty, Failed, Figure, Figures, Loading, Notice, Sec
 import { actualKey as key, mergeActuals, recordedCut, type Meanwhile } from "@/lib/actualsMerge";
 import { api, ApiError, ASSY, type ActualRow, type Actuals as Read } from "@/lib/api";
 import { ASSY_NAME } from "@/lib/plan";
-import { useApi } from "@/lib/useApi";
+import { changed as told, useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { ASSEMBLY, LINE, useTable } from "../bits";
 
@@ -65,7 +65,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
       const r = await api.saveActuals(path, edit.map((x) => ({ model: x.model, so: x.so, mo: x.mo, assy: x.assy, cut: parse(x) as number })), data.seen);
       toast(`Actual cuts saved (${r.updated} rows). Open units: ${ASSY.map((a) => `${a} ${r.open_units[a] ?? 0}`).join(" · ")}`, "settles");
       setData(r.now); setVal(recorded(r.now)); setChanged({}); setRefused(false); setOnlyMarked(false);
-      onSaved();
+      onSaved(); told("backlog");
     } catch (e) {
       toast((e as Error).message, true);
       if (e instanceof ApiError && e.status === 409) {
