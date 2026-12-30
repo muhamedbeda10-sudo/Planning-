@@ -231,6 +231,26 @@ class Proposed(Case):
         self.data([pair[0], row('A-3', M, 5, 203, 100, 1, 'Right')]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160)); x = self.one(); q = x['questions'][0]
         both = dict(row='A-1', pieces=2, also=['A-3']); x = self.say(x, (dict(key='part:' + self.part(x, 201.5)['key'], seen=q['items'][0]['seen']), both)); q, = x['questions']; self.assertEqual((q['kind'], self.part(x, 204.5)['pieces']), ('pieces', None))
 
+    def test_no_other_row_stands_in(self):
+        """the row of an outline was counted with its neighbour: its pieces are asked, not taken from another model or another thickness"""
+        both = dict(row='A-1', pieces=2, also=['A-3']); pair = [row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 203, 100, 1, 'Right')]
+        for more in (row('B-7', OTHER, 5, 205, 100, 6, 'Lid'), row('A-7', M, 10, 205, 100, 7, 'Foot')):
+            with self.subTest(more['part_id']):
+                self.data([*pair, more]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160), *([] if more['model_id'] == OTHER else plate(1000, 0, 300)))
+                x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.say(x, (i(204.5), None), (i(201.5), both))
+                self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5).get('open')), (3, None))
+
+    def test_one_row_given_twice_is_asked_again(self):
+        """two screens: one counts both rows on an outline, the other gives the other outline one of them, or both: never more than the two rows"""
+        self.data([row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 201, 100, 1, 'Right')]); both = dict(row='A-1', pieces=2, also=['A-3']); n = 0
+        for late in (both, dict(row='A-3')):
+            for first, then in ((both, late), (late, both)):
+                n += 1; self.new(*plate(0, 0, 199), *plate(0, -150, 202), *plate(3000, 0, 300 + 10 * n), text('5mm', 50, 160)); x = self.one(); at = lambda L: next(p for p in x['parts'] if abs(p['length'] - L) < .5); i = lambda L: dict(key='part:' + at(L)['key'], seen=at(L)['seen'])
+                x = self.say(x, (i(199), None), (i(202), None)); x = self.say(x, (i(199), first), (i(202), then))
+                if first is not both: self.assertEqual((at(199)['name'], at(202)['name'], at(199)['pieces'], at(202)['pieces']), ('Right', 'Left', 1, 1)); continue          # each row once
+                self.assertIn('open', at(202)); self.refused('wait', 'confirm', dict(model=M, version=x['version'], sign=x['sign']), 409)
+                if at(202)['open'] == 'pieces': x = self.say(x, (i(202), dict(pieces=5, group='TN'))); self.assertEqual((at(202)['pieces'], at(202).get('open')), (5, None))
+
     def test_two_outlines_two_rows(self):
         """the second outline takes the row that is left"""
         self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(*SHEET, *plate(0, -300, 200)); x = self.one(); self.assertEqual([(q['kind'], len(q['choices'])) for q in x['questions']], [('row', 2)] * 2)

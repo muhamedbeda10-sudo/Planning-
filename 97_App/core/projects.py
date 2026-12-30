@@ -302,7 +302,7 @@ def _whole(n): return n is not None and n >= 1 and n == int(n)
 def _part(p, a, model, data, taken=(), alone=True, held=()):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; held: those of them that it counted together with its own, so nobody else takes them; alone: no other outline of this size is drawn"""
-    own = [r for r in data if r['model'] == model and _fits(p, r) and r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
+    here = [r for r in data if r['model'] == model and _fits(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
@@ -324,6 +324,8 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
             if alone and len({r['group'] for r in same}) == 1 and all(_whole(r['pieces']) for r in same):         # drawn once for all of them: a left and a right one, say
                 n = sum(int(r['pieces']) for r in same); choices.append(_said(same[0]) | dict(of='together', name=', '.join(r['name'] for r in same), pieces=n, value=dict(row=same[0]['id'], pieces=n, also=[r['id'] for r in same[1:]])))
             return out, dict(kind='row', choices=choices)
+        elif not same and len(own) < len(here):                                       # its row was counted with another outline: no other row stands in for it
+            if not (a.get('pieces') and a.get('group')): return out, dict(kind='pieces', choices=[])
         elif not same and len(own) == 1: row = own[0]                              # the drawing is right about the thickness; the page says that the data had another
         elif not same and own and not a.get('pieces'): return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
     if row is not None:
@@ -366,10 +368,16 @@ def _look(cfg, model, version):
     parts = [p for p in parts if p['key'] not in gone]
     for one, it in marks:
         if any(p['key'] == it['part'] for p in parts) and not said('part:' + it['part']).get('out'): ask(one, it, kind='mark')
-    taken = frozenset(i for p in parts for a in [said('part:' + p['key'])] if not a.get('out') for i in (a.get('row'), *a.get('also', ())) if i)
-    also = [(p['key'], i) for p in parts for a in [said('part:' + p['key'])] if not a.get('out') for i in a.get('also', ())]
+    of, rowed, also = {}, {}, {}                                                  # what was answered of each part; {row: the part that has it}, by itself or counted together with others
     for p in parts:
-        k = 'part:' + p['key']; a = said(k); one, q = _part(p, a, model, data, taken, not any(q is not p and _fits(p, q) for q in parts), {i for n, i in also if n != p['key']}); one['seen'] = rev(k)
+        a = of[p['key']] = dict(said('part:' + p['key'])); mine = {a.get('row'), *a.get('also', ())} - {None}
+        if a.get('out'): continue
+        if mine & set(also) or a.get('also') and mine & set(rowed):               # two outlines were given one row and one of them counts several: the later one is asked again
+            for k in ('row', 'also', *(() if answers['part:' + p['key']].get('typed') else ('pieces',))): a.pop(k, None)
+            continue
+        rowed |= dict.fromkeys(mine, p['key']); also |= dict.fromkeys(a.get('also', ()), p['key'])
+    for p in parts:
+        k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, data, set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']}); one['seen'] = rev(k)
         if a.get('out'): out.append(one); continue
         listed.append(one)
         if q is None: continue
@@ -501,7 +509,8 @@ def answer(cfg, model, version, answers):
             if a.get('seen') != was.get('rev', 0): raise RuntimeError(f"Another screen answered this first ({_words(was.get('value'))}). Nothing was saved: the page shows it now")
             v = None if a.get('value') is None else _checked(k, a['value'], found, data, model)
             if v is not None and k.startswith('part:'): v = ({x: y for x, y in (was.get('value') or {}).items() if x != 'also' or 'row' not in v}) | v
-            now[k] = dict(rev=was.get('rev', 0) + 1, at=_now(), value=v) | (dict(of=of[k]) if k in of else {})
+            typed = v is not None and 'row' not in a['value'] and ('pieces' in a['value'] or was.get('typed', False))         # the pieces are a person's own number, not that of a row
+            now[k] = dict(rev=was.get('rev', 0) + 1, at=_now(), value=v, typed=typed) | (dict(of=of[k]) if k in of else {})
         _save(_at(model, version, 'answers.json'), now)
     return one(cfg, model, version)
 
