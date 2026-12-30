@@ -1,6 +1,6 @@
 """The library of a plan made from confirmed projects (core/project_library.py; docs/tasks/README.md, T022, T023): on the repo's own
 library and projects the test writes."""
-import csv, json, os, subprocess, sys, tempfile, time, unittest
+import csv, json, os, shutil, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
@@ -80,11 +80,12 @@ class Library(Case):
         for i, to in enumerate((dict(key='other-0'), dict(material='SS'), dict(thickness=6), dict(group='TC'))): self.assertEqual(names(f'c{i}', [part(1, 400, 300)], [part(3, 400, 300, **to)]), [])
         self.assertEqual(names('d', [part(1, 400, 300), part(2, 400, 300)], [part(3, 400, 300)]), [])
 
-    def test_pieces_no_row_takes_are_counted(self):
+    def test_pieces_under_a_name_the_plan_has_not_are_said(self):
         self.project(self.old, part(1, 400, 300)); f = self.folder('p'); L.write(self.cfg, f)
-        for name, col, n in (('backlog_pieces_in.csv', 'qty_cut_ahead', (5, 3)), ('cut_already.csv', 'qty', (2, 2))):
-            with open(os.path.join(f, name), 'w') as x: x.write(f'model,{col}\n' + ''.join(f'{self.old},{k}\n' for k in n))
-        self.assertEqual([d['loose'] for d in L.drawings(f, [self.old])], [4])
+        with open(os.path.join(f, 'cut_loose.json'), 'w') as x: json.dump({self.old: 4, 'x': 3}, x)
+        self.assertEqual([d['loose'] for d in L.drawings(f, [self.old, 'x'])], [4, 0])
+        projects._use(self.old, 0); g = self.folder('q'); shutil.copy(os.path.join(f, 'cut_loose.json'), g)          # taken out of use: the plan of today's data says it too
+        self.assertEqual([(d['version'], d['use'], d['loose']) for d in L.drawings(g, [self.old])], [(None, None, 4)])
 
 
 class Engine(Case):

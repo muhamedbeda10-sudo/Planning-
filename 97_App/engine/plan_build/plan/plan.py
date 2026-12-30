@@ -329,8 +329,14 @@ for x in CA_IN:
     if not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part']))):
         _was=x['part']; x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))
         if x['part']!=_was: flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {x['pieces']} pcs cut already as {_was} are {x['part']} in this plan",0,0))
+# the pieces of a line this plan cuts, under a name it has no part of: cut again, unless the day a re-plan keeps is theirs. Counted per model for the plan's page
+_lines={_line(*k) for k in zip(L.model,L.so,L.mo,L.assy)}|{_line(pl['model'],pl['so'],pl['mo'],pl['assy']) for v in prof.values() for pl in v} if CA_IN else set()
+_loose=lambda x: _line(x['model'],x['so'],x['mo'],x['assy']) in _lines and not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part'])))
+LOOSE=collections.Counter(); _drawn=parts_source.own('projects.json')
 for x in CA_IN:
-    left=_mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
+    if _loose(x): LOOSE[x['model']]+=int(x['pieces'])
+for x in CA_IN:
+    left=int(x['pieces']) if x['model'] in _drawn and _loose(x) else _mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
     if left<int(x['pieces']): flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {int(x['pieces'])-left} pcs of {x['part']} cut already stay with the day the accepted plan keeps (ADR 0072)",0,0))
     for i in sorted(_rows.get((x['model'],x['mo'],x['assy'],canon_name(x['part'])),()),key=lambda i: L.at[i,'so']!=x['so']):
         if left<=0: break
@@ -409,6 +415,7 @@ for c in CA:
     k=(c['day'],c['model'],c['thk'])
     c['machine']=_own.get(k+(c['so'],c['mo'],c['assy'],c['part'])) or _grp.get(k) or next((b for b in BOD if MC.cuts(b,c['thk'],MS)),BOD[0])
 json.dump(CA,open('cut_ahead_applied.json','w',newline='\n'),indent=1,default=str)
+json.dump(LOOSE,open('cut_loose.json','w',newline='\n'))
 if len(MADE)<len(S):      # D184: the other days of the week plan are not written by this build
     prof,fins,load=({d:x[d] for d in MADE if d in x} for x in (prof,fins,load))
     flags=[f for f in flags if f[0] not in S or f[0] in MADE]

@@ -168,3 +168,12 @@ def test_pieces_cut_under_an_earlier_name_come_off_the_same_part(tmp_path, monke
     g = _plan(tmp_path, monkeypatch, [_piece('Wall (400×300)', 3), _piece('Old', 1, assy='CF'), _piece('Two (400×300)', 1), _piece('5mm MS 1 (400×300)', 1)], rows=[row],
               prof=dict(Sun=[dict(LINE, day='Sun', machine='Saw', part='5mm MS 2 (9×9)', size='x', units=2, qty=4)]))
     assert list(g['L'].qty) == [4] and [pl['qty'] for pl in g['prof']['Sun']] == [3] and [f[4] for f in g['flags'] if 'no row' in f[4]] == ['MO MO1: 1 pcs of Two (400×300) cut already, no row of this plan takes them (D076)']
+
+
+def test_pieces_under_a_name_the_plan_does_not_have_are_said_and_counted(tmp_path, monkeypatch):
+    """the line is in the plan, its part has another name in it: cut again. A re-plan says so too, and never that all of them stay with
+    the day it keeps. Pieces beyond the need, and those of a line that is not in the plan, are not among them"""
+    held = dict(held=1, first=1); json.dump(dict(M1=1), open(tmp_path / 'projects.json', 'w')); monkeypatch.setenv('PLAN_LIBRARY', str(tmp_path))
+    g = _plan(tmp_path, monkeypatch, [_piece('Old wall', 10, **held), _piece('Old bar', 3), _piece('Wall', 99), _piece('Lug', 2, model='M9', mo='MO9')])
+    assert dict(g['LOOSE']) == {'M1': 13}
+    assert [f[4] for f in g['flags'] if 'Old wall' in f[4]] == ['MO MO1: 10 pcs of Old wall cut already, no row of this plan takes them (D076)']

@@ -84,6 +84,8 @@ pd.DataFrame([dict(day=x['day'], model=x['model'], so=x['so'], mo=x['mo'], assy=
               for x in (json.load(open(_CAP, encoding='utf-8')) if os.path.exists(_CAP) else []) if x['day'] in O['prof']],
              columns=['day', 'model', 'so', 'mo', 'assy', 'part_id', 'qty', 'kind', 'source_plan', 'units', 'machine', 'thk_mm', 'material', 'size']).to_csv(
     os.path.join(HERE, 'cut_already.csv'), index=False, lineterminator='\n')
+_LOOSE = os.path.join(PLAN, 'cut_loose.json')      # {model: pieces cut already under a name this plan does not have}
+if os.path.exists(_LOOSE) and json.load(open(_LOOSE)): shutil.copy(_LOOSE, os.path.join(HERE, 'cut_loose.json'))
 # build record: code + input hashes (D035 same inputs -> same plan)
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('A.pkl', 'B.pkl')] + [parts_source.path(CL)]
