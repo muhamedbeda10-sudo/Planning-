@@ -9,7 +9,7 @@ export type Kind = "title" | "gap" | "defect" | "mark" | "thickness" | "no_headi
 export type Value = Record<string, unknown>;
 
 export interface Part {
-  key: string; box: Box; length: number; width: number; holes: number; solid: boolean; outline: Curve[]; inside: Curve[][];
+  key: string; box: Box; length: number; width: number; holes: number; solid: boolean; outline: Curve[]; inside: Curve[][]; /** the insides of letters */ letters?: Curve[][];
   thickness: number | null; material: string | null; pieces: number | null; group: Group | null; assembly: string; machine: Machine;
   name: string; row: string | null; basis: "" | "model" | "others" | "typed"; models?: number; /** thickness and material of the row of today's data it is */ data?: [number | null, string]; /** its thickness comes from the parts beside it: another heading stands nearer */ led?: boolean; answered: string[]; open?: Kind; seen: number;
   /** given when the list is confirmed: thickness, number and name */
@@ -207,7 +207,7 @@ export function loopPath(curves: Curve[]): string {
   }
   return out && `${out}Z`;
 }
-export const partPath = (x: Pick<Part, "outline" | "inside">) => [x.outline, ...x.inside].map(loopPath).join("");
+export const partPath = (x: Pick<Part, "outline" | "inside" | "letters">) => [x.outline, ...x.inside, ...(x.letters ?? [])].map(loopPath).join("");
 export const linePath = (l: number[]) => l.reduce((out, _, i) => (i % 2 ? out : `${out}${i ? "L" : "M"}${p(l[i], l[i + 1])}`), "");
 
 /** the box round all of them, with room, as an SVG viewBox [x, y, width, height]; `least`: no narrower than this */

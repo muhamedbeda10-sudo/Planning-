@@ -336,7 +336,7 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; held: those of them that it counted together with its own, so nobody else takes them; alone: no other outline of this size is drawn"""
     here = [r for r in data if r['model'] == model and _fits(p, r)]; odd = [] if here else [r for r in data if r['model'] == model and _sized(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
-    out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
+    out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, letters=p.get('letters', []), thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
     elsewhere = [] if own or odd else [r for r in data if r['model'] != model and _fits(p, r) and (_plain(p) or r['area'])]                # a size that no row of this model has: what other models cut it of

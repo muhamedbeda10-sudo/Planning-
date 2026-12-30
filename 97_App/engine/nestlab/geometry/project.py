@@ -42,6 +42,7 @@ FACES, TOUCH = 3, 1.0                    # this many parts that touch (mm) are t
 PLATE_ROUND, PLATE_OPEN = 0.6, 0.15      # an outline larger than every sheet is a plate, not a frame, where this share of what is in it is round holes, all of it little, and no text
 PLAIN = 'MS'                             # what a heading means that names no material (R2)
 SOLID = 1.0                              # mm: nothing may be cut deeper than this into a rectangle that a saw could cut
+LETTER = 50.0                            # mm: a loop inside a hole, no larger than this both ways, is the inside of a letter (P, R, O): a line of the part, cut with it
 CHORD = 0.01                             # mm: curves that are no line and no arc are followed this closely (R16)
 MODEL = r'\d{5}E\d{2}M\d{2}'
 LEFT = {'picture': 'a picture: joined lines with very many loose ends', 'frame': 'a frame: larger than every sheet',
@@ -143,7 +144,7 @@ def read_project(drawing: Drawing) -> Read:
     parts = [d for d in parts if d.key not in held]
     parts, gaps, marks = _marks(r, parts, gaps); left += marks
     falls = {_place_key('island', p.outline.bbox): p for d in (*parts, *(p for g in gaps for p in g.parts)) for p in d.checked.part.islands}
-    left += [Left(k, 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for k, p in falls.items()]
+    left += [Left(k, 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for k, p in falls.items() if not _letter(p)]
     others = tuple(t.text for t in texts if t.text and not any(t is h for h, _ in heads))
     model, units = _title([*others, drawing.source])
     stand = [d.box for d in parts if not d.far]
@@ -257,6 +258,9 @@ def _near(boxes: list[BBox], heads: list[tuple[Text, Stock]]) -> list[bool]:
 def _of(p: Part, r: Recognition) -> tuple[Entity, ...]:
     e = r.topology.drawing.entities
     return tuple(e[n] for n in sorted({x.entity for l in p.loops() for x in l.edges}))
+
+
+def _letter(p: Part) -> bool: x1, y1, x2, y2 = p.outline.bbox; return max(x2 - x1, y2 - y1) <= LETTER
 
 
 def _frame(p: Part, parts: list[Drawn], make, r: Recognition) -> Left:
@@ -481,7 +485,8 @@ def as_data(found: Read) -> dict:
     def part(d: Drawn) -> dict:
         m, p = d.checked.measures, d.checked.part
         return dict(key=d.key, box=box(d.box), length=round(m.box.length, 3), width=round(m.box.width, 3), area=round(m.net_area, 1), cut=round(m.cut_length, 1), holes=m.holes,
-                    islands=len(p.islands), solid=d.solid, led=d.led, far=d.far, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes])
+                    islands=len(p.islands), solid=d.solid, led=d.led, far=d.far, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes],
+                    letters=[_curves(l) for i in p.islands if _letter(i) for l in i.loops()])
 
     def drawn(lines) -> list[list]:
         """only to be looked at: [x1, y1, x2, y2, …] for each line, no finer than the eye sees it (a picture has thousands)"""

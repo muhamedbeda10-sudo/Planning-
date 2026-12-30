@@ -140,7 +140,7 @@ def shape(p):
     turn = _turn(outer, p['length'], p['width']); cos, sin = math.cos(turn), math.sin(turn); f = lambda q: (q[0] * cos - q[1] * sin, q[0] * sin + q[1] * cos)
     outer = [f(q) for q in outer]; x0, y0 = min(q[0] for q in outer), min(q[1] for q in outer); g = lambda q: [round(q[0] - x0, 3), round(q[1] - y0, 3)]      # to the box's own 0.001 mm: two frames laid edge to edge by their boxes touch
     outer = [g(q) for q in outer]; w, h = max(q[0] for q in outer), max(q[1] for q in outer)
-    return dict(drawn=True, bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
+    return dict(drawn=True, bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], letters=[[g(f(q)) for q in _points(c)] for c in p.get('letters', [])], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
 
 
 def _points(contour):

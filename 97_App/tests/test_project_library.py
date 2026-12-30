@@ -70,6 +70,15 @@ class Library(Case):
         o = L.shape(part(1, 616, 280, outline=ring((.00046, 0), (616.00049, .00049), (616.0004, 280.00048), (0, 280.0003)))); xs, ys = zip(*o['outer']); self.assertEqual((min(xs), min(ys), max(xs), max(ys)), (0, 0, *o['bbox']))
 
 
+    def test_the_inside_of_a_letter_goes_along(self):
+        """turned and moved with the part; its cut and its pierce are counted"""
+        sys.path.insert(0, os.path.join(APP, 'engine', 'plan_build', 'plan')); self.addCleanup(sys.path.pop, 0)
+        import cut_time
+        p = part(1, 400, 300, outline=ring((10, 20), (310, 20), (310, 420), (10, 420)), inside=[ring((100, 100), (140, 100), (140, 160), (100, 160))]); more = p | dict(letters=[ring((110, 120), (130, 120), (130, 140), (110, 140))])
+        a, b = L.shape(p), L.shape(more); self.assertEqual(a['letters'], []); c, = b['letters']; h, = b['holes']; self.assertEqual(b['bbox'], [400, 300])
+        for k in (0, 1): self.assertTrue(min(q[k] for q in h) < min(q[k] for q in c) and max(q[k] for q in c) < max(q[k] for q in h))
+        size = dict(L=400, W=300); self.assertEqual([round(y - x, 6) for x, y in zip(cut_time.piece(size, a), cut_time.piece(size, b))], [80, 1])
+
     def test_a_part_keeps_what_was_cut_of_it(self):
         """the names a part had in another version, by its stock, assembly and shape; never those of today's data"""
         def names(f, *two):

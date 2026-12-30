@@ -130,7 +130,7 @@ def piece(p, row, O):
     else:
         f = _xf_rigid(o, p)
     poly, circ = _shape(o, f)
-    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested)
+    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []])          # the insides of letters: lines within its holes
 
 
 def layout(bk, b, O, RW=None, left=None):
@@ -162,7 +162,7 @@ def _outside(x):
 
 def _as_nested(x, reason):
     """piece x goes to CHECK, drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
-    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1])
+    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[])
 
 
 def overlaps(pieces, hairline=0.0):
@@ -191,6 +191,7 @@ def to_dxf(bk, pieces):
     ezdxf.options.write_fixed_meta_data_for_testing = True        # no clock / random GUID in the file (deterministic)
     try:
         doc = ezdxf.new('R2004'); doc.header['$INSUNITS'] = 4; doc.header['$MEASUREMENT'] = 1
+        size = (0, 0, 0), (bk['W'], bk['H'], 0); doc.modelspace().reset_extents(*size); doc.header['$EXTMIN'], doc.header['$EXTMAX'] = size; doc.set_modelspace_vport(1.05 * bk['H'], (bk['W'] / 2, bk['H'] / 2))          # it opens on its sheet
         doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
         msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))

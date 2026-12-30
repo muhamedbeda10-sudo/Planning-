@@ -185,6 +185,16 @@ class Order(unittest.TestCase):
         self.assertLess(got.index('inner in'), max(k for k, g in enumerate(got) if g == 'frame in') + 1)
         self.assertEqual(got[4], 'inner in')
 
+    def test_the_inside_of_a_letter(self):
+        """a line within a hole, cut before it; not where another piece lies in that hole"""
+        a = Polygon(box(0, 0, 500, 500).exterior, [box(100, 100, 140, 160).exterior]); letter = dict(piece(a), letters=[list(box(110, 120, 130, 140).exterior.coords)])
+        size = lambda c: round(shapely.union_all([LineString(L.along(e)) for e in c['edges']]).length)
+        self.assertEqual([size(c) for c in L.program([letter])], [80, 200, 2000]); self.assertEqual([size(c) for c in L.program([letter, piece(box(105, 105, 125, 125))])], [80, 200, 2000])
+        self.assertEqual([c['piece'] for c in L.program([letter, piece(box(105, 105, 125, 125))])], [1, 0, 0])
+
+    def test_it_opens_on_its_sheet(self):
+        d = ezdxf.read(io.StringIO(X.to_dxf(dict(W=1220, H=2440), [(1, piece(box(3, 3, 323, 123)))]))); self.assertEqual((tuple(d.header['$EXTMIN'])[:2], tuple(d.header['$EXTMAX'])[:2]), ((0, 0), (1220, 2440)))
+
     def test_the_file_reads_back(self):
         a = Polygon(box(3, 3, 323, 123).exterior, [slot(20, 20)]); b = box(323, 3, 643, 123)
         pcs = [(1, piece(a, circles=[(200, 60, 10)])), (2, piece(b, exact=False))]

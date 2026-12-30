@@ -52,7 +52,7 @@ def _picture(p):
     x1, y1, x2, y2 = p['box']; k = 3; side = PIC * k; s = (side - 6 * k) / max(x2 - x1, y2 - y1, 1e-6)
     at = lambda q: (side / 2 + (q[0] - (x1 + x2) / 2) * s, side / 2 - (q[1] - (y1 + y2) / 2) * s)
     im = Image.new('L', (side, side), 255); d = ImageDraw.Draw(im)
-    for c in (p['outline'], *p['inside']):
+    for c in (p['outline'], *p['inside'], *p['letters']):
         pts = [at(q) for q in _points(c)]
         if len(pts) > 1: d.line(pts + pts[:1], fill=0, width=k)
     f = io.BytesIO(); im.resize((PIC, PIC), Image.LANCZOS).quantize(8).save(f, 'PNG', optimize=True); f.seek(0)
