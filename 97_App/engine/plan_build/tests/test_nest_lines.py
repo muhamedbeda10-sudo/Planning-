@@ -95,7 +95,7 @@ class Arcs(unittest.TestCase):
                 self.assertAlmostEqual(Polygon(L.ring(es)).area, 6 * 10 + math.pi * 25, delta=0.3)
 
     def test_every_drawing_of_the_library_keeps_its_shape(self):
-        # an arc stands for its chords only where it runs through their corners: no outline moves by more than a third of a mm
+        # an arc stands for its chords only where it runs through their corners: no outline moves by more than 0.4 mm
         S = json.load(open(GEO, encoding='utf-8')); arcs = 0
         for k, o in S.items():
             for r in [o['outer'], *(o.get('holes') or [])]:
