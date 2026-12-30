@@ -14,6 +14,6 @@ export function RunJob({ runId, words, onAgain }: { runId: string; words: RunWor
   const done = row?.status === "done", open = !going && row?.excel ? <LinkButton main={done} href={planHref(row.excel)}>{words.open}</LinkButton> : undefined;
   if (row?.status === "cancelled") return <Job title={`${words.name} ${runId}`} state="stopped" words={<span className="pg-words"><span>{text}</span>{onAgain && <span><Button onClick={onAgain}>Close</Button></span>}</span>} />;
   const job = <Job title={`${words.name} ${runId}`} state={going ? "running" : done ? "done" : "failed"} onRetry={onAgain}
-    words={text} result={open} />;
+    words={done || !open ? text : <span className="pg-words"><span>{text}</span><span>{open}</span></span>} result={done ? open : undefined} />;
   return going && row ? <div className="hd-stack">{job}<div><StopBuild runId={runId} nesting={row.nesting === "yes"} onStopped={again} /></div></div> : job;
 }

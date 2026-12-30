@@ -234,7 +234,7 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
         <Figure value={num(s.remnant_sheets)} label="Remnants" note={`${num(s.offcuts)} offcuts`} />
       </Figures>}
       {d.images_overwritten && <Notice tone="warning">The drawings for this day were overwritten by another day with the same first 3 letters (build naming), so they are not shown.</Notice>}
-      <div className="hd-row pg-lists">
+      <div className="hd-row">
         <Segmented label="What to list" value={list} onChange={onList} options={[
           { value: "blocks", label: `Blocks (${d.blocks.length})` },
           { value: "drawings", label: `All drawings (${drawn.length})` },

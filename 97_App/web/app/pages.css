@@ -209,10 +209,17 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-decide > li > div.hd-grow { flex: 1 1 320px; min-inline-size: 0; }
 .pg-stock { min-inline-size: 80px; }
 .pg-said { white-space: pre-wrap; overflow-wrap: anywhere; }
-.pg-away { display: inline-grid; justify-items: start; line-height: 1.3; }
+.pg-away { display: inline-grid; justify-items: end; line-height: 1.3; }
+.hd-facing-facts .pg-away { justify-items: start; }
 .pg-away > small { font-size: var(--hd-fs-note); font-weight: 400; }
 .pg-away > small[data-tone="success"] { color: var(--hd-success); }
 .pg-away > small[data-tone="danger"] { color: var(--hd-danger); }
+/* on a phone the names of two held against each other stand over their columns */
+@media (max-width: 767px) {
+  .hd-facing-heads { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hd-facing-heads > :empty { display: none; }
+  .pg-away { justify-items: start; }
+}
 
 /* a table: what every row says the same stands once above it, and a row stays one line (components/pages/bits Table) */
 .pg-lines { display: contents; }

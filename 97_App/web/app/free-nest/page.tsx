@@ -232,7 +232,7 @@ function Shown({ R }: { R: FreeResult }) {
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
         {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
-        <div className="hd-row pg-lists">
+        <div className="hd-row">
           <Segmented label="What to list" value={list} onChange={setList} options={[
             { value: "blocks", label: `Blocks (${R.blocks.length})` }, { value: "drawings", label: `All drawings (${shots.length})` }, { value: "parts", label: `Parts placed (${parts.length})` },
           ]} />

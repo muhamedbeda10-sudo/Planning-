@@ -46,7 +46,7 @@ export function Days({ plan, day, onDay }: { plan: Plan; day: string; onDay: (d:
       <div className="hd-stack">
         <DayPicker days={plan.days} value={day} onChange={onDay} sub={(d) => { const s = stats.find((x) => x.day === d); return s ? `${s.sets} sets · ${num(s.issue)} sheets` : ""; }} />
         {st && <DayFigures st={st} day={day} model={model} />}
-        <div className="hd-row pg-lists">
+        <div className="hd-row">
           <Segmented label="What to list" value={list} onChange={(v) => setList(v as List)} options={[
             { value: "parts", label: `Laser parts (${today.parts.length})` },
             { value: "finished", label: "Finished" },
