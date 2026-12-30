@@ -57,7 +57,7 @@ class BuildDays(unittest.TestCase):
         class Went(Exception): pass
         pv = {'ok': True, 'rows': [{'model': 'M', 'sets': 1}], 'weekly': {'sheet': 'WEEK-50', 'oven_days': ['2026-12-14', '2026-12-17']}}
         def start(day, days):
-            with mock.patch.object(R, 'preview', return_value=pv), mock.patch.object(R, 'pending_actuals', return_value=[]), mock.patch.object(R, 'plan_machines', side_effect=Went):
+            with mock.patch.object(R, '_demand_path', return_value='x.xlsx'), mock.patch.object(R, 'preview', return_value=pv), mock.patch.object(R, 'pending_actuals', return_value=[]), mock.patch.object(R, 'plan_machines', side_effect=Went):
                 R.start({}, 'x.xlsx', day, [], False, build_days=days)
         for days in (None, {'mode': 'week'}, {'mode': 'first', 'n': 2}):
             with self.assertRaisesRegex(ValueError, 'WEEK-50 ended on 17 Dec 2026'): start('2026-12-19', days)
