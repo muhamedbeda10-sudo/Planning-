@@ -8,7 +8,11 @@ Not seen yet: that the server really started what the first automatic release (b
 Nothing at run time (ADR 0110): separate images, Coolify applications, addresses and databases, and no calls either way. A copy of the planner's code still sits in the other app's repository (`planner/`, step 6 below); nothing is built from it while its workflow is disabled.
 
 ## What the workflow does
-`.github/workflows/image.yml` checks the screens, builds the image, checks Nestbolt and the health check, and runs every test suite inside the image. This runs on a pull request, on a push to `main` and by hand.
+`.github/workflows/image.yml` checks the screens, builds the image, checks Nestbolt and the health check, and runs every test suite inside the image (`scripts/test-planner.sh`). This runs on a pull request, on a push to `main` and by hand.
+
+**After a merge the same files are not tested again** (D240). `.github/hadi-tested.mjs` (a copy of `bin/hadi-tested.mjs` of the Hadi repository; it is changed there) asks GitHub whether both jobs passed on the pull request for exactly these files. If so, the run on `main` builds the image, checks Nestbolt and the health check, pushes and redeploys. In every other case everything runs: `main` had moved on, the merge changed a file, a run by hand or started again, no answer. So take `main` into the branch, let both jobs pass, then merge.
+
+The image on `main` is built anew from the tested files. Python, LibreOffice and the libraries come from the layers `main` keeps (`:buildcache`), which a pull request reads too, so they are the same ones; only when the base image, or `requirements.txt` in that same merge, changed in between can an unpinned library (pypdf, matplotlib, pillow) differ from the tested one. The step "Tested already?" says in the log which way it went.
 
 It pushes `atc-planner:latest` and redeploys only on `main` **and** when the repository variable `PLANNER_LIVE_HERE` is `true`. Any other value: a merge to `main` builds and tests only, and changes nothing on the server.
 
