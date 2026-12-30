@@ -148,7 +148,7 @@ class NestingLabApart(unittest.TestCase):
         lane that measures it (D234), which nothing but the bench itself reaches"""
         users = {_rel(f) for f in _files(APP, ('.py',)) if not _in_lab(f) and re.search(r'\bnestlab\b', _read(f))}
         self.assertEqual(users, {'core/nest_lab.py', 'tools/nest_bench/lab_lane.py'})
-        lane = {_rel(f) for f in _files(APP, ('.py',)) if re.search(r'^\s*(import|from)\s+lab_lane\b', _read(f), re.M)}
+        lane = {_rel(f) for f in _files(APP, ('.py',)) if re.search(r'\blab_lane\b', _read(f))}
         self.assertEqual(lane, {'tools/nest_bench/bench.py'})
 
     def test_every_lab_module_is_reached(self):
