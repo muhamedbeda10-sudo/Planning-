@@ -16,12 +16,10 @@
 #                    zero_extra is also a HARD cap on the sheets issued (Beda 03-12, audit): a block is never raised over its
 #                    plan figure (ceil of its net sheets); a layout that fits the figure is preferred; a block whose drawing
 #                    still needs more is flagged and fails the release check
-# Values: built-in default < tx_nest_rules.csv (NR29, NR30 'value') < nest_settings.json (or the file in env NEST_SETTINGS) <
-# env CUT_PATH / SHEET_LIMIT < command line --cut-path= --sheet-limit=. gap / edge / edge_min / nestbolt_seconds / seed (the
-# keys the app writes into nest_settings.json) are the library rules NR01 / NR02 / NR23 / NR22 / NR24 of tx_nest_rules.csv
-# (the release check reads them there): settings() reports them; a value in the settings file that differs from the rule
-# stops the build (a per-run override of these is not built yet, change the rule with an ADR instead) - never a plan that
-# silently ignores a setting.
+# Values: built-in default < tx_nest_rules.csv (NR29, NR30 'value') < the user's settings file (settings_file) < env
+# CUT_PATH / SHEET_LIMIT < command line --cut-path= --sheet-limit=. gap / edge / edge_min / nestbolt_seconds / seed are the
+# library rules NR01 / NR02 / NR23 / NR22 / NR24 of tx_nest_rules.csv alone (the release check reads them there): settings()
+# reports them. An older settings file holds copies of them: they are not read, so a changed rule never stops a build.
 import functools, os, sys, re, json, copy, math
 import clroot as _CLR
 
@@ -38,7 +36,11 @@ RULE_KEYS = dict(gap='NR01', edge='NR02', edge_min='NR23', nestbolt_seconds='NR2
 
 
 def settings_file():
-    return os.environ.get('NEST_SETTINGS') or os.path.join(NEST, 'nest_settings.json')
+    """the user's options: env NEST_SETTINGS, else the app's file in the data volume (core/nest_settings.py writes it), else
+    the library's own copy (an install where the app has not made its file yet)."""
+    if os.environ.get('NEST_SETTINGS'): return os.environ['NEST_SETTINGS']
+    f = os.path.join(_CLR.CL, '97_App', 'data', 'nest_settings.json')
+    return f if os.path.exists(f) else os.path.join(NEST, 'nest_settings.json')
 
 
 def settings(argv=None):
@@ -49,9 +51,9 @@ def settings(argv=None):
     P = R.set_index('parameter').value
     for k in KEYS:
         if k in P.index and str(P[k]).strip(): s[k] = str(P[k]).strip(); src[k] = 'tx_nest_rules.csv'
-    f = settings_file(); J = {}
+    f = settings_file()
     if os.path.exists(f):
-        J = json.load(open(f, encoding='utf-8'))
+        J = json.load(open(f, encoding='utf-8-sig'))
         for k in KEYS:
             if k in J and str(J[k]).strip(): s[k] = str(J[k]).strip(); src[k] = os.path.basename(f)
     for k, e in ENV.items():
@@ -66,12 +68,6 @@ def settings(argv=None):
     limit_ok(1, 1, s['sheet_limit'])                                                # validate the expression
     Rv = R.set_index('rule_id').value
     rules = {k: str(Rv[r]) for k, r in RULE_KEYS.items() if r in Rv.index}
-    for k, v in rules.items():
-        if k in J and str(J[k]).strip() not in ('', 'None'):
-            try: same = abs(float(J[k]) - float(v)) < 1e-9
-            except ValueError: same = str(J[k]).strip() == v
-            if not same: raise ValueError(f'{os.path.basename(f)}: {k} = {J[k]} but the library rule {RULE_KEYS[k]} = {v}; '
-                                          f'{k} is a library rule (tx_nest_rules.csv, changed with an ADR), not a per-run setting yet')
     return s, src, rules
 
 

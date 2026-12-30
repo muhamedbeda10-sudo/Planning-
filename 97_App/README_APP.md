@@ -76,4 +76,8 @@ office.reap ends only those a killed build left, at app start and before each bu
 ## Server for Production Control (03-12, D090)
 - HTTP/1.1 keep-alive: every reply has a Content-Length, every request body is read first, idle connections close after 60 s.
 - `GET /api/busy` -> `{run, sim, compare, redraw, day_sheet, busy}`: the stop / update scripts end the app only when `busy` is false.
+- `POST /api/run/cancel` `{run_id}` stops the build that runs, with everything it started: its row reads `cancelled`, its folder holds the mark `CANCELLED` and is no plan. Another `run_id`, or nothing running: 409. An accepted plan and the records stay as they are.
+- `GET /api/plan` lists the plan's other files in `files` (the nesting PDF, `stage_times.json`, `late.csv`, `backlog_same.csv`: those that are there), each fetched by `/api/download`.
+- A plan is nested from its own copy of the week's workbook, so the upload may be deleted after the build.
+- `GET /api/library/tables`, `GET /api/library/table?name=`: the library's tables, read only; an unknown name is 404.
 - Inside the PC frame every route change posts `{type: "planning:location", href}` to the parent (its own origin only).

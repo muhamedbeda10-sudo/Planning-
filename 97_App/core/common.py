@@ -41,6 +41,27 @@ def background(cmd):
     return ([nice, '-n', '10'] if nice else []) + list(cmd), {}
 
 
+def end_tree(p):
+    """end a background process at once, with everything it started (its solver workers, LibreOffice): it was started as a
+    group of its own (Popen start_new_session). Nothing when it has ended by itself."""
+    import signal, subprocess
+    if p is None or p.poll() is not None: return
+    if os.name == 'nt': subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
+    else:
+        try: os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError: return
+        threading.Thread(target=_bury, args=(p,), daemon=True).start()
+
+
+def _bury(p):
+    """on the server the app is process 1: what an ended process had started falls to it, and stays in the process table until it
+    is waited for. Only this group's; the process itself is left to its own Popen. Elsewhere there is nothing to wait for"""
+    p.wait()
+    try:
+        while True: os.waitpid(-p.pid, 0)
+    except ChildProcessError: pass
+
+
 def read_csv(path):
     """(columns, rows as dicts). UTF-8, BOM tolerated."""
     if not os.path.exists(path):

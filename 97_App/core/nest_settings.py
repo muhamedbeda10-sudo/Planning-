@@ -1,26 +1,26 @@
-"""Nesting settings Beda picks in the app (Beda 02-12 13:14): written to the library file
-10_TX_Library/nesting/nest_settings.json, which the ONE build reads (the TX plan thread owns the engine side; CLI flags
-override the file; values go to Build info; defaults reproduce today's results).
+"""Nesting settings Beda picks in the app (Beda 02-12 13:14), read by the ONE build (engine/plan_build/plan/nest_modes.py).
+The file is 97_App/data/nest_settings.json, in the data volume, so a saved choice outlives a release; until 30-12 it was in
+the library, inside the image, and every release lost it (REL_OLD: copied once when the new one is not there yet).
 
-The app never hard-codes the engine: keys it knows get Arabic labels and choices below; any other key found in the file
-is shown as a plain field and written back unchanged in type. Every save: backup of the previous file, audit row in the
-database (D066), atomic write. No save while a plan is being built (the build would read a half-changed setting)."""
-import datetime as dt, json, os, shutil
+It holds the user's options alone, and of those only the ones that differ from the library's value (tx_nest_rules.csv): an
+option left as the library has it goes on following the library when its rule changes. The library rules (gap, edge, search
+time, seed) are shown from tx_nest_rules.csv and never written here. Every save: backup of the previous file, audit row in
+the database (D066), atomic write. No save while a plan is being built (the build would read a half-changed setting)."""
+import csv, datetime as dt, json, os, shutil, threading
 
-REL = os.path.join('10_TX_Library', 'nesting', 'nest_settings.json')
+REL = os.path.join('97_App', 'data', 'nest_settings.json')
+REL_OLD = os.path.join('10_TX_Library', 'nesting', 'nest_settings.json')
+RULES = os.path.join('10_TX_Library', 'nesting', 'tx_nest_rules.csv')
+_LOCK = threading.Lock()      # the one copy of the old file never lands on top of a save
 
-# ADR 0073: the way a block is nested is fixed (Repeat + fill), so these two are settings no more: a value left in the
-# file is neither shown nor read, and the next save takes it out of the file
-GONE = ('nest_mode', 'repeat_extra_max')
-
-# key -> UI description. 'choices' = (value, label); value None in a text field = engine default.
+# key -> UI description. 'choices' = (value, label). rule = the row of tx_nest_rules.csv that holds an option's own value;
+# readonly = a library rule, shown and never changed here. default = used only when the rules file has no such row.
 KNOWN = {
-    'sheet_limit': dict(label='Sheet limit', type='sheet_limit', default='none', group='Method',
+    'sheet_limit': dict(label='Sheet limit', type='sheet_limit', default='none', group='Method', rule='NR30',
                         choices=[('none', 'No limit'), ('zero_extra', 'Zero extra sheets (hard cap on the issue)'), ('pct', 'Up to ...% extra')],
                         help='Zero extra = a hard cap: a block never gets more sheets than the plan calculated; a block whose drawing needs more is flagged and the release check fails.'),
-    'cut_path': dict(label='Cut path', type='choice', default='short', group='Method',      # Beda 02-12 13:23: on by default
+    'cut_path': dict(label='Cut path', type='choice', default='short', group='Method', rule='NR29',      # Beda 02-12 13:23: on by default
                      choices=[('off', 'Normal'), ('short', 'Shortest cut path')]),
-    # library rules (tx_nest_rules.csv; TX plan thread 02-12: the build stops if the file differs): shown, never changed here
     'gap': dict(label='Part gap', type='number', unit='mm', default=0, min=0, max=20, step=0.5, group='Spacing',
                 help='0 = common-line cutting (D061).', readonly='NR01'),
     'edge': dict(label='Sheet edge margin', type='number', unit='mm', default=3, min=0, max=30, step=0.5, group='Spacing', readonly='NR02'),
@@ -31,42 +31,77 @@ KNOWN = {
     'seed': dict(label='Seed', type='number', default=1, min=0, max=999999, step=1, group='Advanced',
                  help='Fixed so the same inputs give the same plan.', readonly='NR24'),
 }
+OPTIONS = [k for k, d in KNOWN.items() if not d.get('readonly')]
 
 
 def path(cfg):
     return os.path.join(cfg['library_root'], REL)
 
 
-def read(cfg):
-    p = path(cfg)
-    file_vals = {}
-    if os.path.exists(p):
-        with open(p, encoding='utf-8-sig') as f:
-            file_vals = {k: v for k, v in json.load(f).items() if k not in GONE}
-    vals = {k: d['default'] for k, d in KNOWN.items()}
-    vals.update(file_vals)
+def _load(p):
+    """{key: value} of a settings file, {} when it is not there"""
+    if not os.path.exists(p): return {}
+    with open(p, encoding='utf-8-sig') as f:
+        return json.load(f)
+
+
+def _library(cfg):
+    """the value of every known key as the library has it (tx_nest_rules.csv, else the built-in default)"""
+    with open(os.path.join(cfg['library_root'], RULES), encoding='utf-8-sig', newline='') as f:
+        rows = {r['rule_id']: (r['value'] or '').strip() for r in csv.DictReader(f)}
+    out = {}
+    for k, d in KNOWN.items():
+        v = rows.get(d.get('readonly') or d['rule'])
+        out[k] = (_number(v) if d['type'] == 'number' else v) if v else d['default']
+    return out
+
+
+def _number(v):
+    n = float(v)
+    return int(n) if n.is_integer() else n
+
+
+def _own(vals, lib):
+    """the user's options of `vals` that differ from the library's value: all that a settings file holds. Anything else in
+    an older file (copies of the library rules, notes, removed settings) is left out."""
+    return {k: vals[k] for k in OPTIONS if k in vals and str(vals[k]).strip() and vals[k] != lib[k]}
+
+
+def _write(p, out):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(out, f, indent=1, ensure_ascii=False); f.write('\n')
+    os.replace(tmp, p)
+
+
+def _file(cfg, lib):
+    """the user's options in the settings file; the file of the old place is copied to the new one when that has none
+    (the caller holds _LOCK)"""
+    p, old = path(cfg), os.path.join(cfg['library_root'], REL_OLD)
+    if not os.path.exists(p) and os.path.exists(old): _write(p, _own(_load(old), lib))
+    return _own(_load(p), lib)
+
+
+def _answer(cfg, lib, own):
     schema = []
-    vals = {k: v for k, v in vals.items() if not k.startswith('_')}   # _about / _options notes: kept in the file, not shown
-    for k, v in vals.items():
-        if k in KNOWN:
-            d = dict(KNOWN[k]); d['choices'] = [dict(value=a, label=b) for a, b in d.get('choices', [])]
-        else:      # a key the engine added that the app has no label for yet
-            d = dict(label=k, type='number' if isinstance(v, (int, float)) and not isinstance(v, bool) else
-                     'bool' if isinstance(v, bool) else 'text', default=None, group='Other')
-        if k in file_vals:      # the library file is the default (the TX plan thread sets it; Beda 02-12 13:23)
-            d['default'] = file_vals[k]
-        d['key'] = k; d['in_file'] = k in file_vals
+    for k, d in KNOWN.items():
+        d = {a: b for a, b in d.items() if a != 'rule'}
+        d.update(key=k, default=lib[k], in_file=k in own, choices=[dict(value=a, label=b) for a, b in d.get('choices', [])])
         schema.append(d)
-    return dict(file=REL.replace('\\', '/'), exists=os.path.exists(p), values=vals, schema=schema,
-                modified=dt.datetime.fromtimestamp(os.path.getmtime(p)).isoformat(timespec='seconds') if os.path.exists(p) else None)
+    p = path(cfg); there = os.path.exists(p)
+    return dict(file=REL.replace('\\', '/'), exists=there, values={**lib, **own}, schema=schema,
+                modified=dt.datetime.fromtimestamp(os.path.getmtime(p)).isoformat(timespec='seconds') if there else None)
 
 
-def _check(k, v, old):
-    d = KNOWN.get(k)
-    if d is None:      # unknown key: keep its type
-        if isinstance(old, bool): return bool(v)
-        if isinstance(old, (int, float)): return type(old)(float(v)) if isinstance(old, float) else int(float(v))
-        return str(v)
+def read(cfg):
+    with _LOCK:
+        lib = _library(cfg)
+        return _answer(cfg, lib, _file(cfg, lib))
+
+
+def _check(k, v):
+    d = KNOWN[k]
     if d['type'] == 'choice':
         if v not in [a for a, _ in d['choices']]: raise ValueError(f'{d["label"]}: value not allowed {v!r}')
         return v
@@ -78,44 +113,26 @@ def _check(k, v, old):
             if not 0 < n <= 100: raise ValueError('Extra % must be between 0 and 100')
             return f'pct:{n:g}'
         raise ValueError(f'Sheet limit: value not allowed {v!r}')
-    if d['type'] == 'number':
-        n = float(v)
-        if not d['min'] <= n <= d['max']: raise ValueError(f'{d["label"]} must be between {d["min"]} and {d["max"]}')
-        return int(n) if float(d['step']).is_integer() and n.is_integer() and k in ('seed', 'nestbolt_seconds') else n
-    return v
+    raise ValueError(f'{d["label"]}: not set here')
 
 
 def save(cfg, new_vals, actor='Beda (app)', busy=False, conn=None):
     if busy:
         raise RuntimeError('A plan is being built now; save the settings after it finishes')
-    cur = read(cfg)
-    old_file = {}
-    p = path(cfg)
-    if os.path.exists(p):
-        with open(p, encoding='utf-8-sig') as f:
-            old_file = json.load(f)
-    out = {k: v for k, v in old_file.items() if k not in GONE}
-    for k, v in (new_vals or {}).items():
-        if k.startswith('_') or k in GONE or KNOWN.get(k, {}).get('readonly'):
-            continue                # library rules (tx_nest_rules.csv) are never changed from the app
-        out[k] = _check(k, v, cur['values'].get(k))
-    for k, d in KNOWN.items():      # every editable known key written explicitly so the build sees the full set
-        if not d.get('readonly'):
-            out.setdefault(k, d['default'])
-    if out == old_file:
-        return dict(changed=False, **read(cfg))
-    if os.path.exists(p):           # backup before the change (README: no version control in this folder)
-        bdir = os.path.join(cfg['library_root'], '98_Backup', f'{dt.date.today():%Y-%m-%d}_app_settings', os.path.dirname(REL))
-        os.makedirs(bdir, exist_ok=True)
-        shutil.copy2(p, os.path.join(bdir, f'nest_settings_{dt.datetime.now():%H%M%S}.json'))
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    tmp = p + '.tmp'
-    with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(out, f, indent=1, ensure_ascii=False); f.write('\n')
-    os.replace(tmp, p)
-    if conn is not None:
-        from . import db
-        db._audit(conn, actor, 'nest_settings', REL.replace('\\', '/'), 'update' if old_file else 'insert',
-                  old_file or None, out, 'app', 'nesting settings saved in the app')
-        conn.commit()
-    return dict(changed=True, **read(cfg))
+    new = {k: _check(k, v) for k, v in (new_vals or {}).items() if k in OPTIONS}      # library rules and unknown keys: never from the app
+    with _LOCK:
+        lib = _library(cfg); old = _file(cfg, lib); out = _own({**old, **new}, lib)
+        if out == old:
+            return dict(changed=False, **_answer(cfg, lib, old))
+        p = path(cfg)
+        if os.path.exists(p):           # backup before the change (README: no version control in this folder)
+            bdir = os.path.join(cfg['library_root'], '98_Backup', f'{dt.date.today():%Y-%m-%d}_app_settings', os.path.dirname(REL))
+            os.makedirs(bdir, exist_ok=True)
+            shutil.copy2(p, os.path.join(bdir, f'nest_settings_{dt.datetime.now():%H%M%S}.json'))
+        _write(p, out)
+        if conn is not None:
+            from . import db
+            db._audit(conn, actor, 'nest_settings', REL.replace('\\', '/'), 'update' if old else 'insert',
+                      old or None, out, 'app', 'nesting settings saved in the app')
+            conn.commit()
+        return dict(changed=True, **_answer(cfg, lib, out))

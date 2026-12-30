@@ -1,12 +1,6 @@
 {
  "cut_path": "short",
  "sheet_limit": "none",
- "_about": "D072 nest settings = user options per run. Read by 97_App/engine/plan_build/plan/nest_modes.py. Order: built-in default < tx_nest_rules.csv (NR29, NR30) < this file (or the file in env NEST_SETTINGS) < env CUT_PATH / SHEET_LIMIT < command line --cut-path= --sheet-limit=. The way a block is nested is fixed (Repeat + fill, ADR 0073): nest_mode and repeat_extra_max are settings no more. Keys starting with _ are ignored.",
- "_options": "{'cut_path': ['off', 'short'], 'sheet_limit': 'none | zero_extra | pct:<n>'}",
- "_rules_in_tx_nest_rules_csv": "{'part_gap': 'NR01', 'sheet_edge': 'NR02', 'edge_min': 'NR23', 'nestbolt_seconds': 'NR22', 'hybrid_seed': 'NR24'}",
- "gap": 0.0,
- "edge": 3.0,
- "edge_min": 1.5,
- "nestbolt_seconds": 30,
- "seed": 1
+ "_about": "D072 nest settings = user options per run. Read by 97_App/engine/plan_build/plan/nest_modes.py only until the app has made its own file, 97_App/data/nest_settings.json, which it copies from this one once. Order: built-in default < tx_nest_rules.csv (NR29, NR30) < the settings file (or the file in env NEST_SETTINGS) < env CUT_PATH / SHEET_LIMIT < command line --cut-path= --sheet-limit=. The library rules (part gap, sheet edge, search time, seed) are in tx_nest_rules.csv alone.",
+ "_options": "{'cut_path': ['off', 'short'], 'sheet_limit': 'none | zero_extra | pct:<n>'}"
 }
