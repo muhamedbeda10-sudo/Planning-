@@ -1,18 +1,17 @@
-# The nest settings of a build and the one way a block is nested (ADR 0073, Beda's card 12-12: Repeat + fill only). One
-# module for the plan build (nesting.py), the rough nesting (nest_preview.py), Free nesting and the bench, so all choose the
-# same way.
-#   The mode is fixed (MODE = repeat_first, D163 + D180 + D209): the parts of K units of each unit type (same model + same
-#   parts per unit, any MO) are nested once and that nest is repeated units // K times (one cutting program); the kit size K
-#   is searched per block, the one with the fewest sheets wins (then fewest programs, then the smaller K), as the operator
-#   cuts 3 units per 3 mm sheet or 3 units on two 5 mm sheets (kit_sizes / best_kit); the units left over and the loose rows
-#   (pull-ahead rows, rows that are not whole units) go into one mixed nest. A block whose mixed hybrid nest (D060) dominates
-#   the repeat (not more sheets, not more programs, fewer of one, `dominates`) takes the hybrid. The modes hybrid,
-#   hybrid_repeat and unit_repeat_* and the allowance repeat_extra_max are gone with the methods that used them; a
-#   nest_mode / repeat_extra_max left in an old settings file or in the rules table is not read.
+# The nest settings of a build and the one way a block is nested. One module for the plan build (nesting.py), the rough nesting
+# (nest_preview.py), Free nesting and the bench, so all choose the same way.
+#   There is no nesting method to pick (ADR 0073). A block is laid in every way that fits it and one is taken by its figures
+#   (R12, choose): laid freely (the hybrid, D060, with the operator's own programs, D164); kits of K units of a unit type (same
+#   model + same parts per unit, any MO), nested once and repeated units // K times, K searched per block (D163, kit_sizes);
+#   and, with true shapes, the ways of the nesting lab (nest_ways.py): one full sheet that is repeated, kits of 1 to 3 units, all
+#   models of the block together. The fewest sheets win, then the fewest programs, then the shortest cut, then the smaller kit;
+#   one sheet more only inside sheet_limit and only for five programs or more (nestlab.produce.strategy.pick, WORTH).
+#   MODE / METHOD are the names it is written under in plans, files and jobs. A nest_mode / repeat_extra_max left in an old
+#   settings file or in the rules table is not read.
 #   cut_path         off | short. short = inside the hybrid nest (D060) the S1 run is taken when it gives the longer shared
 #                    common-line edge (gap 0, D061) = shorter net cut length and does not add a sheet. Never adds
 #                    sheets.                                                                              (default short)
-#   sheet_limit      none | zero_extra | pct:<n>: cap on the repeat layout vs the block's hybrid sheets          (default none)
+#   sheet_limit      none | zero_extra | pct:<n>: may the one sheet more for five programs be taken              (default none)
 #                    zero_extra is also a HARD cap on the sheets issued (Beda 03-12, audit): a block is never raised over its
 #                    plan figure (ceil of its net sheets); a layout that fits the figure is preferred; a block whose drawing
 #                    still needs more is flagged and fails the release check
@@ -24,7 +23,7 @@ import functools, os, sys, re, json, copy, math
 import clroot as _CLR
 
 NEST = _CLR.CL + '/10_TX_Library/nesting'
-MODE = 'repeat_first'  # the one way a block is nested (ADR 0073); written with every block's choice
+MODE = 'repeat_first'  # the name of the one way a block is nested (ADR 0073); written with every block's choice
 METHOD = 'repeat_fill' # its name in the app (Repeat + fill): the plan folder's name, the run's parameters, a Free nesting job
 KEYS = ('cut_path', 'sheet_limit')
 DEFAULTS = dict(cut_path='short', sheet_limit='none')
