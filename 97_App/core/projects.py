@@ -315,23 +315,25 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
         choices = some + [s for s, _ in likely.most_common(4) if s not in some and (bare or not said)]
         return out, dict(kind='material' if bare and not some else 'thickness' if said else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
     out['thickness'], out['material'] = stock; out['led'] = p['led'] and not a.get('thickness')
-    row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
+    shut = saw = False; row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
     if row is None:
         same = free([r for r in own if (r['thickness'], r['material']) == stock])                  # none left: it shares the count of the one that is taken
-        if len(same) == 1: row = same[0]
+        away = [r for r in here if r['id'] in held]                               # rows of its size whose count another outline has: no other row stands in for them, a person types it
+        shut = bool(away) and (not same or any((r['thickness'], r['material']) == stock for r in away))
+        if shut:
+            if not (a.get('pieces') and a.get('group')): return out, dict(kind='pieces', choices=[])
+        elif len(same) == 1: row = same[0]
         elif same and not a.get('pieces'):
             choices = [_said(r) | dict(value=dict(row=r['id'])) for r in same]
             if alone and len({r['group'] for r in same}) == 1 and all(_whole(r['pieces']) for r in same):         # drawn once for all of them: a left and a right one, say
                 n = sum(int(r['pieces']) for r in same); choices.append(_said(same[0]) | dict(of='together', name=', '.join(r['name'] for r in same), pieces=n, value=dict(row=same[0]['id'], pieces=n, also=[r['id'] for r in same[1:]])))
             return out, dict(kind='row', choices=choices)
-        elif not same and len(own) < len(here):                                       # its row was counted with another outline: no other row stands in for it
-            if not (a.get('pieces') and a.get('group')): return out, dict(kind='pieces', choices=[])
         elif not same and len(own) == 1: row = own[0]                              # the drawing is right about the thickness; the page says that the data had another
         elif not same and own and not a.get('pieces'): return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
     if row is not None:
         out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'], data=[row['thickness'], row['material']])
         saw = row['machine'] == 'saw'
-    else:
+    elif not shut:                                                                # typed, where shut: it takes no name of another part
         others = [r for r in data if r['model'] != model and _fits(p, r) and (r['thickness'], r['material']) == stock and _whole(r['pieces'])]
         by = Counter((int(r['pieces']), r['group'], r['assembly']) for r in others); saw = bool(others) and all(r['machine'] == 'saw' for r in others)
         name = Counter(r['name'] for r in others).most_common(1)[0][0] if others else ''

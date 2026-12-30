@@ -227,18 +227,18 @@ class Proposed(Case):
     def test_counted_together_is_counted_once(self):
         """a left and a right one drawn once and counted together; the next version draws both: no row of theirs gives its count again. So too for an outline 3 mm longer"""
         pair = [row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 200, 100, 1, 'Right')]; self.data(pair); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); q, = x['questions']; self.confirm(self.say(x, (q['items'][0], q['choices'][-1]['value'])))
-        self.new(*plate(0, 0), *plate(0, -150), text('5mm', 50, 160)); q, = self.one()['questions']; self.assertEqual((q['kind'], q['total'], q['given']), ('share', 0, 2))
+        self.new(*plate(0, 0), *plate(0, -150), text('5mm', 50, 160)); q, = self.one()['questions']; self.assertEqual(q['kind'], 'pieces')
         self.data([pair[0], row('A-3', M, 5, 203, 100, 1, 'Right')]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160)); x = self.one(); q = x['questions'][0]
         both = dict(row='A-1', pieces=2, also=['A-3']); x = self.say(x, (dict(key='part:' + self.part(x, 201.5)['key'], seen=q['items'][0]['seen']), both)); q, = x['questions']; self.assertEqual((q['kind'], self.part(x, 204.5)['pieces']), ('pieces', None))
 
     def test_no_other_row_stands_in(self):
         """the row of an outline was counted with its neighbour: its pieces are asked, not taken from another model or another thickness"""
         both = dict(row='A-1', pieces=2, also=['A-3']); pair = [row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 203, 100, 1, 'Right')]
-        for more in (row('B-7', OTHER, 5, 205, 100, 6, 'Lid'), row('A-7', M, 10, 205, 100, 7, 'Foot')):
+        for more in (row('A-8', M, 5, 205, 100, 6, 'Rib'), row('B-7', OTHER, 5, 205, 100, 6, 'Lid'), row('A-7', M, 10, 205, 100, 7, 'Foot')):
             with self.subTest(more['part_id']):
                 self.data([*pair, more]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160), *([] if more['model_id'] == OTHER else plate(1000, 0, 300)))
                 x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.say(x, (i(204.5), None), (i(201.5), both))
-                self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5).get('open')), (3, None))
+                self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5)['name'], self.part(x, 204.5).get('open')), (3, '', None))
 
     def test_another_row_brings_its_own_count(self):
         self.data([row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 200, 100, 1, 'Right')]); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); q, = x['questions']; k = q['items'][0]['key']
