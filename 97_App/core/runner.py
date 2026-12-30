@@ -827,7 +827,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             from .manual_plan import layout_value
             manual_days = layout_value(manual_days)
         fit = fit_value(cfg, plan_method, fit)      # ADR 0067: refused before the plan folder is made
-        if not snapshot_from and (over := week_over(pv, start_date, build_days)): raise ValueError(over)      # else it stops after the batch study, minutes later
+        if not snapshot_from and (over := week_over(pv, start_date, build_days)): raise ValueError(over.split(' Take ')[0] if replan else over)      # else it stops after the batch study, minutes later
         if snapshot_from and build_days and build_days != build_days_value(None):
             # D082: a nesting range = days the preview built (never a day the preview does not have)
             have = {d for _, d in built_days(snapshot_from)}

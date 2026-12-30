@@ -58,10 +58,10 @@ export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: bool
 /** A block's DXF files in a table: how many, and the pieces in them that must be replaced before cutting. */
 export function DxfCount({ layouts }: { layouts: NestLayout[] }) {
   const files = dxfFiles(layouts), bad = layouts.reduce((a, l) => a + checks(l), 0);
-  return bad ? <Status tone="danger">{files}, {bad} CHECK</Status> : files || "—";
+  return bad ? <Status tone="danger">{files}, {bad} to replace</Status> : files || "—";
 }
 export const dxfFiles = (layouts: NestLayout[]) => layouts.filter((l) => l.dxf).length;
-export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout. CHECK: pieces on the red CHECK layer, to be replaced in CypCut before cutting." };
+export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout. To replace: pieces on the red CHECK layer, to be put right in CypCut before cutting." };
 
 /** How many pictures are shown at once. */
 export const PAGE = 60;

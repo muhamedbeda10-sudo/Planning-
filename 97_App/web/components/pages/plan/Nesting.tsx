@@ -64,15 +64,15 @@ function Done({ path, n, onStarted, children }: { path: string; n: Made; onStart
       {!n.days.some((d) => d.blocks.some((b) => b.layout_list.some((l) => l.dxf))) && (
         <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
       )}
-      {!n.true_shapes && <Notice tone="warning">The parts were laid as rectangles, not in their true shapes, so more sheets are needed.</Notice>}
-      <Section title="Nesting of the whole plan" end={<>
+      {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
+      <Section title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
         {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}
-      </>}>
+      </span>}>
         <div className="hd-stack">
           <Figures label="Nesting totals">
             <Figure value={num(t.issue_sheets)} label="Sheets issued" note={`Net ${num(t.net_sheets, 1)}`} />
-            {t.drawn_sheets !== t.expected_sheets && <Figure value={num(t.drawn_sheets)} label="Sheets drawn" note={`${num(t.expected_sheets)} expected`} tone="warning" />}
+            {t.drawn_sheets !== t.expected_sheets && <Figure value={num(t.drawn_sheets)} label="Sheets drawn" note={`${num(t.expected_sheets)} expected`} />}
             <Figure value={pct(t.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(t.util_issued_pct)} of the issued`} tone={t.util_drawn_pct !== null && t.util_drawn_pct < 70 ? "warning" : undefined} />
             <Figure value={num(t.layouts)} label="Cutting programs" note={`In ${num(t.blocks)} blocks`} />
             <Figure value={num(t.pieces)} label="Pieces" note={`${num(t.pull_pieces)} pulled ahead, ${num(t.pull_sheets)} sheets`} />
@@ -209,7 +209,7 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
     <>
       {!only && <Figures label={`Nesting ${d.day}`}>
         <Figure value={num(s.issue_sheets)} label="Sheets issued" note={`Net ${num(s.net_sheets, 1)}`} />
-        {s.drawn_sheets !== s.expected_sheets && <Figure value={num(s.drawn_sheets)} label="Sheets drawn" note={`${num(s.expected_sheets)} expected`} tone="warning" />}
+        {s.drawn_sheets !== s.expected_sheets && <Figure value={num(s.drawn_sheets)} label="Sheets drawn" note={`${num(s.expected_sheets)} expected`} />}
         <Figure value={pct(s.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(s.util_issued_pct)} of the issued`} />
         <Figure value={num(s.pieces)} label="Pieces" note={`In ${num(s.blocks)} blocks`} />
         <Figure value={num(s.review)} label="Needs review" tone={s.review ? "warning" : undefined} />

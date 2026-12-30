@@ -85,7 +85,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
     { value: "nesting", label: "Nesting", icon: <Shapes /> },
     ...(p.app_run ? [{ value: "actuals", label: "Actual cuts", icon: <ClipboardList /> }] : []),
   ];
-  const name = [weekOf(p.name), p.days.length ? `${p.days[0]} to ${p.days.at(-1)}` : ""].filter(Boolean).join(", ") || p.name;
+  const name = [weekOf(p.name), p.days.length > 1 ? `${p.days[0]} to ${p.days.at(-1)}` : p.days[0]].filter(Boolean).join(", ") || p.name;
 
   return (
     <div className="pg-plan">

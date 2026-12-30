@@ -63,7 +63,7 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
   const pv = useApi(nest.data && !nest.data.available ? `nprev:${key}` : null, () => api.planNestPreview(p.path));
   const name = weekOf(p.name) || planLabel(p.name), blocked = releaseState(p.check) === "blocked";
   const k = plan.data ? planKpis(plan.data) : null, days = plan.data?.days ?? [];
-  const past = daysOver(days, p.mtime);
+  const past = !blocked && daysOver(days, p.mtime);
   const over = machinesOver(cap.data);
   const worst = over[0], rough = nestFigures(null, pv.data), left = cap.data ? overflowUnits(cap.data) : undefined, units = unitsTotal(left);
   const failed = [plan.error && "its figures", cap.error && "the capacity", (nest.error ?? pv.error) && "the rough nesting"].filter((x) => !!x);
@@ -71,7 +71,7 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
     <>
       <Tile size="tall" sign={<Sign name={blocked ? "gap" : "calendar"} />}
         title={blocked ? `${name} is blocked by its release check` : past ? `${name} is over and was not accepted` : `${name} can be accepted`}
-        note={[days.length > 0 && `${days[0]} to ${days.at(-1)}, ${days.length} working days`, past && "Accept it only to enter what was cut", preview && "A preview, not nested yet"].filter(Boolean).join(". ") || planLabel(p.name)}
+        note={[days.length > 0 && (days.length > 1 ? `${days[0]} to ${days.at(-1)}, ${days.length} working days` : days[0]), past && "Accept it only to enter what was cut", preview && "A preview, not nested yet"].filter(Boolean).join(". ") || planLabel(p.name)}
         figure={blocked ? { value: `${p.check.passed} of ${p.check.total}`, label: "checks passed", tone: "danger" } : { value: k ? num(k.issue) : "—", label: "sheets to issue, by the estimate" }}
         action={blocked ? <LinkButton main={first} icon={<ShieldAlert />} href={planHref(p.path, "&tab=check")}>See what failed</LinkButton> : <LinkButton main={first} icon={<FolderKanban />} href={href}>Open the plan</LinkButton>}>
         {failed.length > 0 && <Notice tone="warning">Could not be read: {failed.join(", ")}. {cap.error ? "Look at the plan before it is accepted" : "The plan's own page says why"}.</Notice>}
