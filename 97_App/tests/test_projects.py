@@ -211,7 +211,7 @@ class Store(Case):
     def test_left_out_is_not_carried_to_another_place(self):
         """a part left out stays out where it stood; one of the same shape at another place under another heading is a part"""
         self.new(); x = self.one(); self.say(x, (dict(key='part:' + self.part(x, 220)['key'], seen=0), dict(out=True)))
-        self.new(*SHEET[:-6], *plate(2000, 0, 220), text('8mm', 2050, 160)); x = self.one(); self.assertEqual((self.part(x, 220)['thickness'], x['out']), (8, []))
+        self.new(*SHEET[:-6], *plate(2000, 0, 220), text('8mm', 2050, 160)); x = self.one(); self.assertEqual((self.part(x, 220)['open'], x['out']), ('thickness', []))
 
     def test_the_file_comes_back(self):
         body = self.bytes(*SHEET); self.ok('keep', dict(id=self.upload(body)['id'], model=M)); self.assertEqual(self.call(f'projects/file?model={M}&version=1'), (200, body)); self.assertEqual(self.call('projects/file?model=../..&version=1')[0], 400)
