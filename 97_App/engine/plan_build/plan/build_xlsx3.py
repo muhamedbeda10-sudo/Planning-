@@ -61,7 +61,7 @@ def widths(ws, w):
 # ---------------- plan data ----------------
 L['mat'] = L.mat.fillna('MS HR'); L['o'] = L.mat.map(ORDER_M)
 L = L.sort_values(['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], key=lambda c: c.map({d: i for i, d in enumerate(WEEK_DAYS)}) if c.name == 'day' else c).reset_index(drop=True)
-PR = pd.DataFrame(_pr := [x for v in O['prof'].values() for x in v], columns=None if _pr else MC.PROFILE_LINE); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
+PR = pd.DataFrame(_pr := [x for v in O['prof'].values() for x in v], columns=None if _pr else MC.PROFILE_LINE); FN = pd.DataFrame(_fn := [x for v in O['fins'].values() for x in v], columns=None if _fn else MC.FIN_LINE)
 def clean_size(x):
     size = re.sub(r'^\s*\d+\.\d+\s*', '', str(x['size'])).strip()
     size = re.sub(r'\s+-\s+ready-made,\s+058 drawing.*$', ' (ready-made)', size)     # D050 print: drawing file name stays in the library

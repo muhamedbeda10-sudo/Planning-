@@ -104,7 +104,7 @@ export function Versions({ view, busy, onOpen, onUse }: { view: View; busy: bool
               <b>Version {v.version}</b>
               <span>{v.file} · {stamp(v.at)}</span>
               <Status tone={waits(v).tone}>{waits(v).text}</Status>
-              {view.use === v.version && <Status tone="info">{view.plan_reads ? "The plan reads it" : "Picked for the plan"}</Status>}
+              {view.use === v.version && <Status tone="info">{"New plans read it"}</Status>}
               {v.version === view.version && <span className="hd-muted">shown now</span>}
             </span>
             <span className="pg-q-answers">

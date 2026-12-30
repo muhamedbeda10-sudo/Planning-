@@ -15,7 +15,6 @@ from .common import DATA_DIR, background, end_tree, read_csv
 
 ROOT = os.path.join(DATA_DIR, 'projects')
 MODEL = re.compile(r'\d{5}E\d{2}M\d{2}')            # H002: nothing else becomes a folder
-PLAN_READS = False                                  # release 4 turns the plan to the confirmed lists; until then the page says that it does not
 READ_SECONDS = 180
 SAME_AREA, PLAIN = 0.03, 0.9                         # a row's area says the same within 3 %; a part that fills less of its rectangle is a shape: its size alone does not tell what it is
 FIT = 2.0                                           # mm: a drawn part and a row of today's data this close in length and width are the same size
@@ -464,7 +463,7 @@ def listed(cfg):
         v = _version(cfg, m, vs[-1]); use = _project(m).get('use')
         out.append(dict(model=m, use=use, latest=v, file=v['file'], versions=len(vs)))
     now = _READ['id']
-    return dict(projects=out, without=sorted({r['model'] for r in rows(cfg)} - {p['model'] for p in out}), reading=reading(cfg, now) if now else None, plan_reads=PLAN_READS)
+    return dict(projects=out, without=sorted({r['model'] for r in rows(cfg)} - {p['model'] for p in out}), reading=reading(cfg, now) if now else None)
 
 
 def _version(cfg, model, v):
@@ -485,7 +484,7 @@ def one(cfg, model, version=None):
     answers = _answers(model, v); said = lambda k: (answers.get(k) or {}).get('value') or {}
     aside = [dict({k: g[k] for k in ('key', 'at', 'size', 'box', 'lines')}, kind='gap', id='gap:' + g['key'], seen=(answers.get('gap:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('gap:' + g['key']).get('close'))) for g in found['gaps']]
     aside += [dict({k: g[k] for k in ('key', 'why', 'count', 'box', 'lines', 'kind')}, id='left:' + g['key'], seen=(answers.get('left:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('left:' + g['key']).get('back'))) for g in found['left_out']]
-    return dict(model=model, version=v, use=_project(model).get('use'), versions=[_version(cfg, model, n) for n in reversed(vs)], confirmed=done and done['at'], known=model in {r['model'] for r in rows(cfg)}, plan_reads=PLAN_READS,
+    return dict(model=model, version=v, use=_project(model).get('use'), versions=[_version(cfg, model, n) for n in reversed(vs)], confirmed=done and done['at'], known=model in {r['model'] for r in rows(cfg)},
                 title=dict(model=found['model'], units=found['units']), reader=found['reader'], warnings=[*found['warnings'], *_lost(_load(_at(model, v, 'version.json')))], not_read=found['not_read'], headings=found['headings'], aside=aside,
                 **{k: x[k] for k in ('parts', 'out', 'missing', 'questions', 'sign')})
 

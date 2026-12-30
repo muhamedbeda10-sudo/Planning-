@@ -24,7 +24,7 @@ class SBin(ne.Bin):
 def _part(o, L, W, key):
     """Library outline o (or None) scaled to the plan size L x W when the plan has it (same rule as nesting._xf)."""
     if o and len(o.get('outer', [])) > 2:
-        pt = NS.make_part(key, o['outer'], o.get('holes', []))
+        pt = NS.make_part(key, o['outer'], o.get('holes', []), whole=bool(o.get('drawn')))
         bw, bh = pt.poly.bounds[2], pt.poly.bounds[3]
         a, b = (max(L, W), min(L, W)); ra, rb = (max(bw, bh), min(bw, bh))
         if abs(a - ra) > 0.05 or abs(b - rb) > 0.05:    # D073: always nested at the plan size (was: only beyond the 2 % tolerance)

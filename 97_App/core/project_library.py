@@ -56,6 +56,13 @@ def sources(folder):
     except FileNotFoundError: return {}
 
 
+def drawings(folder, models):
+    """[{model, version, use}] of a plan's models: the version of the project it was made from and the one in use now, None = today's data.
+    Empty where no drawing plays a part: the plan reads none and none of its models has one in use."""
+    was, now = sources(folder), in_use()
+    return [dict(model=m, version=was.get(m), use=now.get(m)) for m in models] if any(m in was or m in now for m in models) else []
+
+
 def write(cfg, folder, like=None):
     """-> <folder>/library for the projects in use now, None when there is none. like: the plan folder whose sources it keeps (its nesting)"""
     out = os.path.join(folder, NAME)
@@ -103,9 +110,9 @@ def shape(p):
         if len(c) == 1 and c[0][0] == 'C': circles.append(c[0][1:])
         else: holes.append(_points(c))
     turn = _turn(outer, p['length'], p['width']); cos, sin = math.cos(turn), math.sin(turn); f = lambda q: (q[0] * cos - q[1] * sin, q[0] * sin + q[1] * cos)
-    outer = [f(q) for q in outer]; x0, y0 = min(q[0] for q in outer), min(q[1] for q in outer); g = lambda q: [round(q[0] - x0, 4), round(q[1] - y0, 4)]
+    outer = [f(q) for q in outer]; x0, y0 = min(q[0] for q in outer), min(q[1] for q in outer); g = lambda q: [round(q[0] - x0, 3), round(q[1] - y0, 3)]      # to the box's own 0.001 mm: two frames laid edge to edge by their boxes touch
     outer = [g(q) for q in outer]; w, h = max(q[0] for q in outer), max(q[1] for q in outer)
-    return dict(bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
+    return dict(drawn=True, bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
 
 
 def _points(contour):

@@ -29,9 +29,11 @@ export interface Question {
 export interface Version { version: number; file: string; at: string; confirmed: string | null; parts: number; open: number }
 export interface Project { model: string; use: number | null; latest: Version; file: string; versions: number }
 export interface Reading { id: string; state: "reading" | "read" | "refused" | "kept"; file: string; why: string; model?: string | null; units?: number | null; parts?: number | null; known?: boolean | null }
-export interface List { projects: Project[]; /** models of today's data that have no drawing yet */ without: string[]; reading: Reading | null; plan_reads: boolean }
+/** a model of a plan: the version of its drawing the plan was made from and the one in use now, null = today's data */
+export interface Drawing { model: string; version: number | null; use: number | null }
+export interface List { projects: Project[]; /** models of today's data that have no drawing yet */ without: string[]; reading: Reading | null }
 export interface View {
-  model: string; version: number; use: number | null; versions: Version[]; confirmed: string | null; known: boolean; plan_reads: boolean;
+  model: string; version: number; use: number | null; versions: Version[]; confirmed: string | null; known: boolean;
   title: { model: string | null; units: number | null }; warnings: string[]; not_read: [string, number][];
   headings: { text: string; at: [number, number]; stock: [number | null, string] | null }[];
   aside: Aside[]; parts: Part[]; out: Part[]; /** assemblies that nothing in the drawing belongs to */ missing: Group[]; questions: Question[]; sign: string;
@@ -44,7 +46,6 @@ export const ASSEMBLIES: { value: Group; label: string }[] = [
   { value: "TN", label: "TN Tank" }, { value: "TC", label: "TC Top cover" }, { value: "CF", label: "CF Core frame" }, { value: "CB", label: "CB Cable box" },
 ];
 export const MACHINES: { value: Machine; label: string }[] = [{ value: "laser", label: "Laser" }, { value: "saw", label: "Saw" }, { value: "none", label: "Not cut" }];
-export const PLAN_NOTE = "The plan still reads today's data for every model. It starts to read confirmed projects in a later release.";
 
 // ---------------------------------------------------------------- words
 
@@ -133,7 +134,16 @@ export function shareAnswers(q: Question, drafts: Drafts): Answer[] {
 
 // ---------------------------------------------------------------- the list and the project
 
-export const planReads = (reads: boolean, use: number | null) => (reads && use ? `Version ${use}` : "Today's data");
+export const planReads = (use: number | null) => (use ? `Version ${use}` : "Today's data");
+/** what a plan's drawings say: the models made from their drawing, those that need one, and those whose drawing changed since */
+export function drawingLines(all: Drawing[]) {
+  const from = (v: number | null) => (v ? `version ${v}` : "the old data");
+  return {
+    made: all.filter((d) => d.version).map((d) => `${d.model} (version ${d.version})`),
+    need: all.filter((d) => !d.version && !d.use).map((d) => d.model),
+    changed: all.filter((d) => d.version !== d.use).map((d) => `${d.model}: the plan was made from ${from(d.version)}, ${d.use ? `version ${d.use} is in use now` : "now it is planned from the old data"}.`),
+  };
+}
 export const waits = (v: Version): { tone: "success" | "warning" | "info"; text: string } =>
   v.confirmed ? { tone: "success", text: "Confirmed" } : v.open ? { tone: "warning", text: `${v.open} to answer` } : { tone: "info", text: "To confirm" };
 

@@ -1,5 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
-import type { Answer, List, Reading, View } from "./projects";
+import type { Answer, Drawing, List, Reading, View } from "./projects";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -67,6 +67,8 @@ export interface Plan {
   day_excel: boolean;
   /** the plan's other files that are there, each by /api/download; none on a plan read by an older server */
   files?: PlanFile[];
+  /** empty where no drawing plays a part */
+  drawings?: Drawing[];
 }
 
 // ---------------------------------------------------------------- nesting

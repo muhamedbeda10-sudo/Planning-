@@ -41,8 +41,8 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 | T019 | The cutting files of a trial | 2 | waiting (release 1; pull request 142) | T018 | A016, R10 | Opus |
 | T020 | The ways of a block, and the choice between them | 3 | ready | | A017, R11 to R14 | Opus |
 | T021 | The choice is told: the way taken and the figures of the others, on a plan and on a trial | 3 | waiting | T018, T020 | A017 | Sonnet |
-| T022 | The plan reads a confirmed project | 4 | waiting (releases 1, 2) | T015, T016, T017, T018 | A016, R15 to R17 | Opus |
-| T023 | A model known only by its drawing can be planned | 4 | waiting | T022 | A016, R18 | Opus |
+| T022 | The plan reads a confirmed project | 4 | building | T015, T016, T017 | A016, R15 to R17 | Opus |
+| T023 | A model known only by its drawing can be planned | 4 | building | T022 | A016, R18 | Opus |
 | T024 | The menu and the weekly round follow the way from the drawing to the machine; a build goes on into its nesting | 5 | waiting (releases 1 to 4) | T019, T022 | A018 | Sonnet |
 | T025 | Free nesting and Nesting lab leave the menu; every function of theirs has its place or its reason | 5 | waiting | T024 | A018, R19 | Sonnet |
 

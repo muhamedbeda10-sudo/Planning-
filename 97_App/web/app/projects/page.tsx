@@ -11,7 +11,7 @@ import { Project } from "@/components/pages/projects/Project";
 import { useUpload, type Kept } from "@/components/pages/projects/Upload";
 import { projects } from "@/lib/api";
 import { mayLeave } from "@/lib/leave";
-import { PLAN_NOTE, planReads, waits, type Project as Row } from "@/lib/projects";
+import { planReads, waits, type Project as Row } from "@/lib/projects";
 import { useApi, usePoll } from "@/lib/useApi";
 
 // Projects: a model's combined drawing, uploaded once, is kept. The list of them; a project opens beside it (?model=&version=)
@@ -66,13 +66,12 @@ function Projects() {
     );
   }
 
-  const reads = !!list.data?.plan_reads;
   const columns: Column<Row>[] = [
     { id: "model", header: "Project", pinned: true, width: 160, value: (r) => r.model, cell: (r) => <b className="pg-nowrap">{r.model}</b> },
     { id: "file", header: "Drawing", width: 150, value: (r) => `${r.file} ${r.latest.version}`, cell: (r) => <span className="pg-wrap">{r.file} <span className="hd-muted">· version {r.latest.version}</span></span> },
     { id: "parts", header: "Parts read", kind: "number", width: 90, value: (r) => r.latest.parts },
     { id: "waits", header: "Waits for", width: 130, value: (r) => waits(r.latest).text, cell: (r) => <Status tone={waits(r.latest).tone}>{waits(r.latest).text}</Status> },
-    { id: "reads", header: "Plan reads", width: 115, value: (r) => planReads(reads, r.use) },
+    { id: "reads", header: "Plan reads", width: 115, value: (r) => planReads(r.use) },
   ];
   return (
     <Page>
@@ -90,7 +89,6 @@ function Projects() {
             {body}
           </SidePanel>
         ))}>
-          {!reads && (!list.data || rows.length > 0) && <p className="hd-muted">{PLAN_NOTE}</p>}      {/* there while the list is read, so the table does not move */}
           <DataTable name="projects-list" {...table} label="Projects" noun={{ one: "project", other: "projects" }} rows={rows} columns={columns} rowKey={(r) => r.model} phone="cards"
             openKey={model} onOpen={(r) => open(r.model)} onShown={setShown} loading={!list.data && list.loading}
             error={list.error && !list.data ? { title: "The projects could not be read", body: list.error, onRetry: list.reload } : undefined}

@@ -120,6 +120,12 @@ def _cut_in_full(x, kind):
                 'Sheet size': str(x.get('size') or '').replace('x', ' x '), 'Sheets': 0})
 
 
+def _with_now(cfg, folder, res):
+    """what is looked up each time: a file may come after the Excel, a project may get a new version after the plan"""
+    from . import project_library
+    return dict(res, files=offered_files(cfg, folder), drawings=project_library.drawings(folder, res['models']))
+
+
 def read_plan(cfg, rel):
     path = os.path.join(cfg['library_root'], rel)
     if not inside(os.path.join(cfg['library_root'], '90_Plans'), path) or not os.path.exists(path):
@@ -132,7 +138,7 @@ def read_plan(cfg, rel):
     key = (path, os.stat(path).st_mtime_ns, chkf['check'], chkf['flags'], json.dumps(check), app_run)
     with _CLOCK:
         if key in _CACHE:
-            return dict(_CACHE[key], files=offered_files(cfg, folder))      # looked up each time: a file may come after the Excel
+            return _with_now(cfg, folder, _CACHE[key])
     import openpyxl
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     names = wb.sheetnames
@@ -209,4 +215,4 @@ def read_plan(cfg, rel):
     )
     with _CLOCK:
         _CACHE.clear(); _CACHE[key] = res
-    return dict(res, files=offered_files(cfg, folder))
+    return _with_now(cfg, folder, res)

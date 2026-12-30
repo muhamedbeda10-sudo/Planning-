@@ -8,7 +8,7 @@ import { ApiError, projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
 import {
-  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, many, noCount, oneOf, onMachine, partKey, partLine, PLAN_NOTE, questionOf, litOf, settled, waits,
+  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, many, noCount, oneOf, onMachine, partKey, partLine, questionOf, litOf, settled, waits,
   type Answer, type Draft, type Drafts, type Question, type View,
 } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
@@ -183,7 +183,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   );
   const actions = view.confirmed ? (
     <>
-      <span className="hd-grow pg-foot"><Status tone="success">Confirmed {stamp(view.confirmed)}</Status>{!view.plan_reads && <span className="hd-muted">{PLAN_NOTE}</span>}</span>
+      <span className="hd-grow pg-foot"><Status tone="success">Confirmed {stamp(view.confirmed)}</Status></span>
       {version === newest && (
         <Button icon={<FilePen />} busy={busy} onClick={() => quietly(async () => { const next = await projects.change(model, version, newest); onVersion(next.version); })}>Change the list</Button>
       )}
@@ -191,7 +191,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
     </>
   ) : (
     <>
-      <span className="hd-grow pg-foot"><span>{reason || machinesText(view)}</span>{!view.plan_reads && <span className="hd-muted">{PLAN_NOTE}</span>}</span>
+      <span className="hd-grow pg-foot"><span>{reason || machinesText(view)}</span></span>
       {again}
       <Button variant="main" icon={<Check />} busy={busy} disabled={!!reason}
         onClick={() => quietly(async () => { const next = await projects.confirm(model, version, view.sign); toast("Confirmed"); return next; })}>Confirm</Button>

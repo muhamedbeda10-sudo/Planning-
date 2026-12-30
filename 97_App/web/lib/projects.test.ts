@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  allOf, asideName, choiceLabel, countFrom, differed, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
+  allOf, asideName, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
   shapeLabel, shareAnswers, stocksOf, viewOf, waits, type Part, type Question, type Version, type View,
 } from "./projects.ts";
 
@@ -73,7 +73,7 @@ test("the words of a part, of what was left out and of a project in the list", (
   assert.equal(asideName({ kind: "gap", size: 0.8 } as never), "An outline that did not close, 0.8 mm open");
   assert.equal(asideName({ kind: "frame", count: 4, lines: [] } as never), "A frame around the sheet, 4 lines");
   assert.deepEqual([waits(version({ open: 2 })).text, waits(version({})).text, waits(version({ confirmed: "x" })).text], ["2 to answer", "To confirm", "Confirmed"]);
-  assert.deepEqual([planReads(false, 2), planReads(true, 2), planReads(true, 0), planReads(true, null)], ["Today's data", "Version 2", "Today's data", "Today's data"]);
+  assert.deepEqual([planReads(2), planReads(0), planReads(null)], ["Version 2", "Today's data", "Today's data"]);
 });
 
 test("where the parts are cut, and what differs from today's data", () => {
@@ -89,4 +89,11 @@ test("what a question points at, and what is left out but not asked about", () =
   assert.deepEqual(litOf({ id: "q", kind: "gap", items: [{ key: "gap:1", seen: 1 }, { key: "part:a", seen: 1, part: "a" }, { key: "title", seen: 1 }] }), ["gap:1", "a"]);
   const v = view({ aside: [{ id: "gap:1" }, { id: "frame:1" }] as View["aside"], questions: [{ id: "q", kind: "gap", items: [{ key: "gap:1", seen: 1 }] }] });
   assert.deepEqual(leftOut(v).map((a) => a.id), ["frame:1"]);
+});
+
+test("a plan says which models came from their drawing, which need one, and which changed since", () => {
+  const d = drawingLines([{ model: "A", version: 1, use: 1 }, { model: "B", version: null, use: null }, { model: "C", version: 1, use: 2 }, { model: "D", version: null, use: 1 }, { model: "E", version: 2, use: null }]);
+  assert.deepEqual(d.made, ["A (version 1)", "C (version 1)", "E (version 2)"]);
+  assert.deepEqual(d.need, ["B"]);
+  assert.deepEqual(d.changed, ["C: the plan was made from version 1, version 2 is in use now.", "D: the plan was made from the old data, version 1 is in use now.", "E: the plan was made from version 2, now it is planned from the old data."]);
 });

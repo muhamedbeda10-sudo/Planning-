@@ -8,7 +8,6 @@ import { nestLab } from "@/lib/nestLab";
 import { figure, notLaid, trialName } from "@/lib/nestLabCalc";
 import { cutsDue } from "@/lib/nextPlan";
 import { dayStats, machinesOver, overflowUnits, planKpis, unitsText, unitsTotal } from "@/lib/plan";
-import { PLAN_NOTE } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
 import type { STORIES } from "./menu";
 import { readNext } from "./next";
@@ -62,7 +61,7 @@ async function drawings(): Promise<Parts> {
   return {
     question: { title: "Which models keep their drawing, and what does each still need?", lit: [".hd-pagebar"] },
     now: { title: all.length ? `${all.length === 1 ? "One project is" : `${all.length} projects are`} kept` : "No drawing was uploaded yet", text: all.length ? `${all.length - open.length} of them confirmed.` : undefined, lit: ['[data-table="projects-list"]'] },
-    meaning: { title: asks.length ? `${asks.length === 1 ? "One waits" : `${asks.length} wait`} for answers` : open.length ? `${open.length === 1 ? "One is" : `${open.length} are`} ready to confirm` : "Nothing waits", text: list.plan_reads ? "The plan reads confirmed projects." : PLAN_NOTE, lit: ['[data-table="projects-list"]'] },
+    meaning: { title: asks.length ? `${asks.length === 1 ? "One waits" : `${asks.length} wait`} for answers` : open.length ? `${open.length === 1 ? "One is" : `${open.length} are`} ready to confirm` : "Nothing waits", text: "A new plan reads the confirmed projects.", lit: ['[data-table="projects-list"]'] },
     decide: { title: "What to do", lit: ['[data-table="projects-list"]', ".hd-pagebar"], ...decide(open.map((p) => ({
       id: p.model, figure: num(p.latest.open), says: p.latest.open ? `Answer what ${p.model} asks` : `Look at ${p.model} and confirm it`, why: p.file, tone: p.latest.open ? "warning" as const : undefined,
       href: `/projects/?model=${p.model}&version=${p.latest.version}`,

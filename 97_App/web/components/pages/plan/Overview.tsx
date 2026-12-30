@@ -5,6 +5,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { Combobox, Section, type Column } from "hadi-ui";
 import type { Plan } from "@/lib/api";
 import { dayStats } from "@/lib/plan";
+import { Drawings } from "./Drawings";
 import { SetsPerDay, SheetsPerDay } from "../PerDay";
 
 /** A figure in a cell, tinted by how much of the largest it is; a press opens its day. */
@@ -39,6 +40,7 @@ export function Overview({ plan, onDay }: { plan: Plan; onDay: (day: string) => 
   const pick = <Combobox look="filter" label="Model" all="All models" value={model} onChange={setModel} options={plan.models.map((m) => ({ value: m, label: m }))} />;
   return (
     <>
+      <Drawings all={plan.drawings} />
       <div className="pg-pair">
         <SheetsPerDay stats={all} height={230} onDay={onDay} />
         <SetsPerDay stats={stats} height={230} onDay={onDay} model={model ?? undefined} />
