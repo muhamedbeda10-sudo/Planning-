@@ -93,3 +93,9 @@ export function downloadCsv(rows: Record<string, unknown>[], columns: string[], 
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
+
+/** A plan's day as it stands in a file's name: "03-Dec Thu" -> "03-Dec_Thu". */
+export const fileDay = (day: string) => day.replace(" ", "_");
+
+/** Rows with their place in the list, for a key where a row has none of its own. */
+export const numbered = <T,>(rows: T[]) => rows.map((r, at) => ({ ...r, at }));

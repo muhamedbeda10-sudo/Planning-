@@ -10,10 +10,12 @@ let failed: { text: string; until: number } | null = null;
 
 /** Short notes (a build started, a file could not be read): the library's one message, at the foot of the page, and at the top
  *  while a window is open, clear of its buttons. A failure stays longer, and a note that comes meanwhile stands under it and does
- *  not take its place. A failure that was closed is not shown again. */
+ *  not take its place, unless the note `settles` it: what failed went through. A failure that was closed is not shown again. */
 export function useToast() {
   const show = useMessage();
-  return useCallback((text: string, bad = false) => {
+  return useCallback((text: string, kind: boolean | "settles" = false) => {
+    const bad = kind === true;
+    if (kind === "settles") failed = null;
     const now = Date.now();
     const kept = failed && failed.until > now && failed.text !== text && document.querySelector(".hd-toasts .note-bad") ? failed : null;
     if (bad) failed = { text, until: now + STAYS };

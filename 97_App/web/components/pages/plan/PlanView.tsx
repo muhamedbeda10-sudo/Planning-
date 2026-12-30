@@ -3,13 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ClipboardList, Download, FileWarning, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
-import { Failed, Figure, Figures, IconButton, Loading, PageBar, PageHead, Tabs, type Tab } from "hadi-ui";
+import { Failed, Figure, Figures, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { Moved } from "@/components/frame/Moved";
-import { Old } from "@/components/frame/Old";
-import { PlanActuals } from "@/components/plan/PlanActuals";
-import { PlanDays } from "@/components/plan/PlanDays";
-import { PlanNesting } from "@/components/plan/PlanNesting";
 import { useToast } from "@/components/Toast";
 import { api, urls, type Plan } from "@/lib/api";
 import { num, pct, releaseState } from "@/lib/format";
@@ -19,16 +15,18 @@ import { useApi } from "@/lib/useApi";
 import { LinkButton, Release } from "../bits";
 import { DeletePlan } from "../DeletePlan";
 import { Accept } from "./Accept";
+import { Actuals } from "./Actuals";
 import { Conflicts, CutAlready, Trimmed } from "./Before";
 import { Capacity, CapacityFirst, useCapacity } from "./Capacity";
 import { Checks } from "./Checks";
+import { Days } from "./Days";
 import { FitDays } from "./FitDays";
+import { Nesting, type NestRuns } from "./Nesting";
 import { Overview } from "./Overview";
 import { ReplanAction, ReplanBuild, ReplanMoves } from "./Replan";
 
 // A plan: its views and its actions in the page's first line, what must be seen before accepting or cutting above every view,
-// then the view. The release check opens from its state (D178), Actual cuts is a view of an accepted plan (ADR 0110). Days,
-// Nesting and Actual cuts are still drawn with the kit of before (Old), beside what has moved over and never inside it.
+// then the view. The release check opens from its state (D178), Actual cuts is a view of an accepted plan (ADR 0110).
 
 type TabId = "overview" | "days" | "nesting" | "actuals";
 const TABS: TabId[] = ["overview", "days", "nesting", "actuals"];
@@ -50,9 +48,10 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
 
 function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; initialTab?: string; initialDay?: string }) {
   const ping = useApi("ping", api.ping);
-  const nest = useApi(`nest:${path}`, () => api.nesting(path));                 // the Nesting view's own reads (same keys)
+  const nest = useApi(`nest:${path}`, () => api.nesting(path));                 // both for the figures and the Nesting view
   const pv = useApi(nest.data && !nest.data.available ? `nprev:${path}` : null, () => api.planNestPreview(path));   // only while not nested
   const replan = useApi(p.app_run ? `replan:${path}` : null, () => api.planReplan(path));      // ADR 0072: read once for Accept, Re-plan and what a re-plan moves
+  const cuts = useApi(p.app_run ? `act:${path}` : null, () => api.planActuals(path));      // accepted, and its actual cuts in or due
   const cap = useCapacity(path);
   const toast = useToast();
   const router = useRouter();
@@ -60,12 +59,19 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
   const [selected, setTab] = useState<TabId>((TABS.includes(initialTab as TabId) ? initialTab : "overview") as TabId);
   const [checks, setChecks] = useState(initialTab === "check");
   const [day, setDay] = useState<string | undefined>(initialDay);
-  const [nestRun, setNestRun] = useState<string | null>(null);
+  const [runs, setRuns] = useState<NestRuns>({ nest: null, batch: null });
   const [replanRun, setReplanRun] = useState<string | null>(null);
 
   const tab = !p.app_run && selected === "actuals" ? "overview" : selected;
   const k = planKpis(p), nf = nestFigures(nest.data, pv.data);
   const from = nf ? (nf.source === "nesting" ? "real nesting" : "rough nesting") : (nest.data || nest.error) && !pv.loading ? "no nesting yet" : "reading";
+  // actual cuts typed and not saved are asked about before another view takes their place
+  const [typed, setTyped] = useState(false);
+  const [confirm, question] = useConfirm();
+  const go = async (to: TabId) => {
+    if (to === tab || (typed && !(await confirm({ title: "Leave without saving?", body: "The actual cuts typed here are not saved. They are gone when you leave this view.", confirm: "Leave without saving", cancel: "Stay", danger: true })))) return;
+    setTab(to);
+  };
   const openDay = (d: string) => { setDay(d); setTab("days"); };
   const tabs: Tab[] = [
     { value: "overview", label: "Overview", icon: <LayoutGrid /> },
@@ -77,7 +83,7 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
 
   return (
     <div className="pg-plan">
-      <PageBar label="Plan: its views and actions" views={<Tabs look="filled" label="Plan sections" value={tab} onChange={(id) => setTab(id as TabId)} tabs={tabs} />}
+      <PageBar label="Plan: its views and actions" views={<Tabs look="filled" label="Plan sections" value={tab} onChange={(id) => void go(id as TabId)} tabs={tabs} />}
         actions={<>
           <button type="button" className="pg-state" onClick={() => setChecks(true)} title="Open the release check"><Release check={p.check} /></button>
           {/* a re-plan that was started stands under the bar: a second one would be a plan of its own */}
@@ -88,12 +94,12 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
           {ping.data?.open_folder && <IconButton label="Open the plan folder in Windows" icon={<FolderOpen />} onClick={() => api.openFolder(p.path).then(() => toast("Folder opened in Windows"), (e: Error) => toast(e.message, true))} />}
           <DeletePlan what={p.name} detail="This plan file, with its release check and flags (the whole folder when it holds no other plan)."
             check={() => api.deletePlanCheck(p.path)} onActuals={() => setTab("actuals")} onDelete={() => api.deletePlan(p.path)} onDone={() => router.push("/")} />
-          {p.app_run && <Accept path={p.path} releaseOk={releaseState(p.check) === "ok"} rp={replan} onAccepted={() => setTab("actuals")} />}
+          {p.app_run && <Accept path={p.path} act={cuts} releaseOk={releaseState(p.check) === "ok"} rp={replan} onAccepted={() => setTab("actuals")} />}
         </>} />
       <Moved>
         <Page>
           <PageHead named title={name} sub={p.title ?? p.name} />
-          {replanRun && <ReplanBuild runId={replanRun} />}
+          {replanRun && <ReplanBuild runId={replanRun} onAgain={() => setReplanRun(null)} />}
           {p.app_run && <Conflicts path={p.path} />}
           <Trimmed path={p.path} />
           <CutAlready rows={p.cut_already} />
@@ -116,18 +122,13 @@ function Body({ p, path, initialTab, initialDay }: { p: Plan; path: string; init
               <Capacity cap={cap} onDay={openDay} />
             </>
           )}
+          {tab === "days" && <Days plan={p} day={day && p.days.includes(day) ? day : p.days[0]} onDay={setDay} />}
+          {tab === "nesting" && <Nesting path={p.path} nest={nest} preview={pv} runs={runs} onRuns={setRuns} />}
+          {tab === "actuals" && <Actuals path={p.path} onTyped={setTyped} onSaved={cuts.reload} />}
           <Checks plan={p} open={checks} onClose={() => setChecks(false)} />
         </Page>
       </Moved>
-      {tab !== "overview" && (
-        <Old>
-          <div className="page">
-            {tab === "actuals" && <PlanActuals path={p.path} />}
-            {tab === "days" && <PlanDays plan={p} day={day && p.days.includes(day) ? day : p.days[0]} onDay={setDay} />}
-            {tab === "nesting" && <PlanNesting path={p.path} run={nestRun} onRun={setNestRun} />}
-          </div>
-        </Old>
-      )}
+      {question}
     </div>
   );
 }
