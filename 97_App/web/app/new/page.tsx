@@ -25,7 +25,7 @@ import { progressText } from "@/lib/buildRun";
 import { fitBody, fitPicksProblem, keepPicks, orderLines } from "@/lib/fitPicks";
 import { isFriday, planHref } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
-import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid } from "@/lib/planInputs";
+import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid, weekOver } from "@/lib/planInputs";
 import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
@@ -89,7 +89,7 @@ export default function NewPlan() {
   const inputsBad = !demandId ? "Pick a demand file" : preview.error && !preview.data ? "The demand file could not be read" : preview.data && !preview.data.ok ? "The demand file has errors" : fri ? "The first day cannot be a Friday"
     : !leadValid(leadDays) ? "Cutting lead: a whole number, 0 to 30 days" : !dayUnitsValid(dayUnits) ? "Units a day: whole numbers up to 1,000, at least one above 0" : fitBad;
   const blocked = inputsBad ?? (pending.length ? WAIT_FOR : null);
-  const missing = [inputsBad, !buildDaysValid(buildDays) && "Days to build: 1 to 31", pending.length > 0 && WAIT_FOR].filter(Boolean) as string[];
+  const missing = [inputsBad, !buildDaysValid(buildDays) && "Days to build: 1 to 31", !inputsBad && weekOver(preview.data?.weekly, start, buildDays), pending.length > 0 && WAIT_FOR].filter(Boolean) as string[];
   const ready = !inputsBad && !!preview.data && !!start;
   const base = { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits) };
 
@@ -163,9 +163,12 @@ export default function NewPlan() {
     : shown.is === "none" ? <Status tone="neutral">{missing[0] ?? (preview.loading ? "Reading the demand file" : planMethod === "manual" ? moved ? "The days have changed: build the preview again" : "Place the units, then build the preview" : "No preview yet")}</Status>
     : <Status tone="info">{shown.is === "waiting" ? "The preview waits" : "Working out the plan"}</Status>;
 
+  // what is left out of the plan first: it is what would be missed
+  const said = [...(preview.data?.warnings ?? [])].sort((a, b) => Number(b.includes("left out")) - Number(a.includes("left out")));
+
   return (
     <Room>
-      <PageHead title="New plan" sub="Its plan is worked out as the inputs change. Then on the plan: release check, accept, nesting, actual cuts." />
+      <PageHead named title="New plan" sub="Its plan is worked out as the inputs change. Then on the plan: release check, accept, nesting, actual cuts." />
       <PageBar label="New plan: its preview and the way on" views={<span role="status">{state}</span>}
         actions={path && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>} />
       {pending.length > 0 && <Waits pending={pending} />}
@@ -182,7 +185,7 @@ export default function NewPlan() {
           <WhatIf base={blocked ? null : body} blocked={blocked} models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
         </div>
         <div className="pg-given" role="region" aria-label="What the inputs give">
-          {!!preview.data?.warnings?.length && <div className="pg-words">{preview.data.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}</div>}
+          {!!said.length && <Notice tone="warning"><b>The demand file: {said.length === 1 ? "one thing" : `${said.length} things`} to look at</b><ul className="pg-list">{said.map((w) => <li key={w}>{w}</li>)}</ul></Notice>}
           {planMethod === "manual" && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={running && !!manualDays} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); }} />}
           {nestRun && nestRun.path !== path && <RunJob runId={nestRun.id} words={{ ...NEST_RUN, ended: "It has ended; its row stands under Builds." }} onAgain={() => setNestRun(null)} />}
           {statusErr && (shown.is === "waiting" || shown.is === "running") && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>How far the build is could not be read: {statusErr}</Notice>}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_DEFAULT, fitValid, leadValid, nestTitle } from "./planInputs.ts";
+import { weekOver, buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_DEFAULT, fitValid, leadValid, nestTitle } from "./planInputs.ts";
 
 test("an empty box is not valid, and never 0", () => {
   assert.equal(leadValid(NaN), false);
@@ -27,4 +27,13 @@ test("the day's units are sent only where they differ from 30", () => {
 
 test("a nesting keeps the name of the way it was made", () => {
   assert.deepEqual([undefined, "repeat_fill", "hybrid", "other"].map(nestTitle), ["Repeat + fill", "Repeat + fill", "Full hybrid", "other"]);
+});
+
+test("a first day after the file's last oven day is said at once, and the whole quantity is still open", () => {
+  const w = { sheet: "WEEK-50", oven_days: ["2026-12-14", "2026-12-17"] };
+  assert.match(weekOver(w, "2026-12-31", { mode: "week" })!, /^WEEK-50 ended on /);
+  assert.ok(weekOver(w, "2026-12-18", { mode: "first", n: 2 }));
+  assert.equal(weekOver(w, "2026-12-17", { mode: "week" }), null);
+  assert.equal(weekOver(w, "2026-12-31", { mode: "all" }), null);
+  assert.equal(weekOver(undefined, "2026-12-31", { mode: "week" }), null);
 });
