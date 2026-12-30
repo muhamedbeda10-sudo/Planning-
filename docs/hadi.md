@@ -1,6 +1,6 @@
 # Hadi in the planner
 Way: existing. The screens stand on the library (`hadi-ui` 0.26.3), moved from 2026-12-29 in six releases: `docs/tasks/README.md` (D230, A007). No rule, calculation or deployment changes with it. The pages to go by are the newest `skills/hadi/` of the Hadi repository.
-Agreed, gathered up to: 2026-12-30 (`01_Decisions_Log.csv` up to D236, `docs/asks.md` up to A018).
+Agreed, gathered up to: 2026-12-30 (`01_Decisions_Log.csv` up to D237, `docs/asks.md` up to A020).
 Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`. The road to a release: `docs/release.md`.
 `docs/product.md` and `docs/system.md` are not written: the move changes no feature and no rule, and what stands behind the screens is in `docs/adr/` and `00_README.md`. How the screens are divided and what stands in them: `docs/design.md`. What is tried before a release: `docs/tests.md`.
 

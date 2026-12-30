@@ -5,7 +5,7 @@ import { Loading, LyingBars, Notice, Sign, Tile, Tiles } from "hadi-ui";
 import { api, ASSY, type PendingActuals, type PlanListItem, type RunStatus } from "@/lib/api";
 import { num, pct, planHref, planLabel, releaseState, weekOf } from "@/lib/format";
 import { nestFigures } from "@/lib/nestFigures";
-import { cutsDue, isPreview, planToDecide, plansToAsk } from "@/lib/nextPlan";
+import { cutsDue, daysOver, isPreview, planToDecide, plansToAsk } from "@/lib/nextPlan";
 import { ASSY_NAME, dayStats, machinesOver, overflowUnits, planKpis, unitsText, unitsTotal } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { LinkButton } from "../bits";
@@ -63,14 +63,15 @@ function NextPlan({ p, first, preview }: { p: PlanListItem; first: boolean; prev
   const pv = useApi(nest.data && !nest.data.available ? `nprev:${key}` : null, () => api.planNestPreview(p.path));
   const name = weekOf(p.name) || planLabel(p.name), blocked = releaseState(p.check) === "blocked";
   const k = plan.data ? planKpis(plan.data) : null, days = plan.data?.days ?? [];
+  const past = !blocked && daysOver(days, p.mtime);
   const over = machinesOver(cap.data);
   const worst = over[0], rough = nestFigures(null, pv.data), left = cap.data ? overflowUnits(cap.data) : undefined, units = unitsTotal(left);
   const failed = [plan.error && "its figures", cap.error && "the capacity", (nest.error ?? pv.error) && "the rough nesting"].filter((x) => !!x);
   return (
     <>
       <Tile size="tall" sign={<Sign name={blocked ? "gap" : "calendar"} />}
-        title={blocked ? `${name} is blocked by its release check` : `${name} can be accepted`}
-        note={[days.length > 0 && `${days[0]} to ${days.at(-1)}, ${days.length} working days`, preview && "A preview, not nested yet"].filter(Boolean).join(". ") || planLabel(p.name)}
+        title={blocked ? `${name} is blocked by its release check` : past ? `${name} is over and was not accepted` : `${name} can be accepted`}
+        note={[days.length > 0 && (days.length > 1 ? `${days[0]} to ${days.at(-1)}, ${days.length} working days` : days[0]), past && "Accept it only to enter what was cut", preview && "A preview, not nested yet"].filter(Boolean).join(". ") || planLabel(p.name)}
         figure={blocked ? { value: `${p.check.passed} of ${p.check.total}`, label: "checks passed", tone: "danger" } : { value: k ? num(k.issue) : "—", label: "sheets to issue, by the estimate" }}
         action={blocked ? <LinkButton main={first} icon={<ShieldAlert />} href={planHref(p.path, "&tab=check")}>See what failed</LinkButton> : <LinkButton main={first} icon={<FolderKanban />} href={href}>Open the plan</LinkButton>}>
         {failed.length > 0 && <Notice tone="warning">Could not be read: {failed.join(", ")}. {cap.error ? "Look at the plan before it is accepted" : "The plan's own page says why"}.</Notice>}

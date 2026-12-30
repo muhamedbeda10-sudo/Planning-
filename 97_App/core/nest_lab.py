@@ -351,19 +351,19 @@ def start(cfg, configs):
 
 def again(cfg, id):
     """the same settings with the library and the decisions of now (it may become another trial). One that is done is laid again only
-    where drawings are missing: its program ended before they were made"""
+    where drawings are missing: its program ended before they were made. started = whether anything runs now"""
     with _L:
         x = lab(cfg); e = experiment(cfg, id)
-        if e['status'] in ('queued', 'running'): return dict(ids=[id])
+        if e['status'] in ('queued', 'running'): return dict(ids=[id], started=False)
         c = _config(cfg, e['config'])
         if wrong := x.check(c): raise ValueError('; '.join(wrong))
         new = x.configure(c)['id']
         if new == id and e['status'] == 'done':
-            if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id])
+            if all(p['picture'] for ps in e['programs'].values() for p in ps): return dict(ids=[id], started=False)
             if w := _nesting_now(): raise RuntimeError(w)
             shutil.copyfile(_stored(id), _made(_before(id))); x.forget(id); shutil.rmtree(os.path.join(ROOT, 'pictures', id), ignore_errors=True); x.configure(c)      # drawings of the old layout are not those of the new one
         _start(x, new)
-    return dict(ids=[new])
+    return dict(ids=[new], started=True)
 
 
 def stop(cfg, id):
@@ -375,6 +375,19 @@ def stop(cfg, id):
         if job.cancel(): _after(id)
         elif _PROC['id'] == id: end_tree(_PROC['proc'])
     return dict(ok=True)
+
+
+def take_out(cfg, id, dest):
+    """a trial leaves the list with its drawings; dest(path) = where a file or folder of it is kept (trash.delete_trial). The decisions
+    about parts and sheets do not stand on a trial: they stay"""
+    with _L:
+        x = lab(cfg); job = _JOBS.get(id); e = x.results(id); pictures = os.path.join(ROOT, 'pictures', id)
+        if (job and not job.done()) or e['status'] in ('queued', 'running'): raise RuntimeError('This trial runs or waits its turn: stop it first')
+        if os.path.exists(_stored(id)): shutil.copyfile(_stored(id), dest(_stored(id)))      # kept before it goes
+        x.forget(id)
+        if os.path.isdir(pictures): shutil.move(pictures, dest(pictures))
+        _SAID.pop(id, None); _STOPPED.discard(id)
+    return e
 
 
 def compare(cfg, ids, goals):

@@ -1,6 +1,7 @@
 # W48 TX cutting plan - Excel with ONE BOM drop-down (Summary!C5) that filters every sheet (Beda 01-12-2026).
 # Plain Excel formulas only (SUMIFS / COUNTIFS / INDEX / MATCH / CEILING) - works in Excel 2010+, Excel mobile, LibreOffice.
 import clroot as _CLR  # D059 portable paths
+import stage_clock; _CK = stage_clock.Clock(stage_clock.PARTS)      # B4: the parts of this stage of the build
 import pandas as pd, json, math, re, collections, openpyxl, os
 import nesting
 import machines as MC      # the columns of a profile line (ADR 0071)
@@ -71,7 +72,9 @@ SORTK = ['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part']
 DKEY = lambda c: c.map({d: i for i, d in enumerate(WEEK_DAYS)}) if c.name == 'day' else c
 L_base = L.copy(); L_base.to_pickle('L_base.pkl')
 nesting.PROGRESS = True                 # #377 where the nesting is, in the build log
+_CK.lap('reading the plan')
 BL, L, PULLS = nesting.build(L, pull=PULL, days=DAYS) if NEST else nesting.no_nest(L, days=DAYS)
+if NEST: _CK.lap('nesting')
 nesting.progress('drawings, DXF files and the workbook')
 # the pull ledger of a build of some days (D184): CUTS = the pieces cut on a day made (the pull rows of the day sheets); EARLY = the
 # pieces of a day made that an EARLIER day of the week plan cuts and this build does not make: not on the day sheet, flagged
@@ -297,13 +300,16 @@ def view(w, r, dsheet, n_rows, key0, cols, fmts, nkey, txtcols=('K',), mocol='E'
         rowfmt(w, r, fmts); r += 1
     if r > r0: w.conditional_formatting.add(f'A{r0}:{CL(NC)}{r - 1}', FormulaRule(formula=[f'AND($A{r0}<>"",MOD($A{r0},2)=0)'], fill=ZEBRA))
     return r0, r
+_CK.lap('data sheets')
 TABS = {} if not NEST else nesting.add_to_workbook(wb, BL, os.path.join(OUTDIR, 'nest_img'), DL, dict(B=B, N=N, RED=RED, LINK=LINKF, TOT=TOT, WARN=WARN, hdr=hdr, put=put2, widths=widths), CUTS, RM, EARLY)
+if NEST: _CK.lap('drawings')
 _dd = os.path.join(OUTDIR, 'nest_dxf')
 try:        # Beda 08-12: one cut-ready DXF per layout beside the drawings (nest_dxf.py); a failure here never stops the plan
     nest_dxf.write_all(BL, _dd, nesting.outlines(), DL)
 except Exception as _e:
     import traceback; traceback.print_exc()
     nest_dxf.write_error(_dd, nest_dxf.failed(_e))
+if NEST: _CK.lap('DXF files')
 for d in DAYS:
     w = dsheets[d]; head(w, f'{DL[d]}')
     w['A2'].font = Font(name=F, bold=True, size=13, color='1F3864')
@@ -463,3 +469,4 @@ _PA.to_csv(os.path.join('..', '..', 'pulled_ahead.csv'), index=False, linetermin
 EARLY.assign(cut_day=EARLY.to_day.map(lambda d: _DD.get(d, d)), day=EARLY.from_day.map(lambda d: _DD.get(d, d))).rename(columns={'part': 'part_id', 'pieces': 'qty'})[
     ['model', 'so', 'mo', 'assy', 'part_id', 'qty', 'day', 'cut_day']].to_csv(os.path.join('..', '..', 'cut_on_earlier_day.csv'), index=False, lineterminator=chr(10))
 print(SETS.groupby('day', sort=False).sets.sum())
+_CK.lap('day sheets and saving')

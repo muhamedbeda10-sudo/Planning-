@@ -1,4 +1,5 @@
-"""Delete what Beda does not want any more (Beda 03-12): a plan (90_Plans), an uploaded demand file or Plan Tracker.
+"""Delete what Beda does not want any more (Beda 03-12): a plan (90_Plans), an uploaded demand file or Plan Tracker, a
+free nesting, a trial of the Nesting lab (Beda 30-12).
 Nothing is erased: the file or folder is MOVED to 98_Backup/<date>_deleted/<same relative path> (README: the folder has no
 version control), one audit_log row per delete (who, what, where it went), and a build row of the app gets status
 'deleted' so the lists stop showing it. Restore = move it back by hand.
@@ -184,4 +185,30 @@ def delete_upload(cfg, kind, fid, conn=None):
         shutil.move(src, dst); moved.append(os.path.relpath(dst, cfg['library_root']).replace('\\', '/'))
     _audit(conn, 'uploads', f'{kind}/{os.path.basename(fid)}', dict(kind=kind, id=os.path.basename(fid), copies=len(moved)),
            dict(moved_to=moved), f'uploaded {kind} file deleted in the app (moved to 98_Backup)')
+    return dict(moved_to=moved)
+
+
+def delete_free_nest(cfg, jid, conn=None):
+    """a free nesting with its drawings and DXF files. No plan and no backlog stands on it"""
+    from . import free_nest, runner
+    with runner._LOCK:
+        jid, f = free_nest._folder(jid)
+        if jid == free_nest._JOB['id'] and free_nest.running(): raise RuntimeError('This free nesting is running: stop it first')
+        d = _dest(cfg, f); shutil.move(f, d)
+    return _kept(cfg, conn, 'free_nest', jid, dict(id=jid), [d], 'free nesting')
+
+
+def delete_trial(cfg, tid, conn=None):
+    """a trial of the Nesting lab with its drawings"""
+    from . import nest_lab
+    to = []
+
+    def dest(p): to.append(_dest(cfg, p)); return to[-1]
+    e = nest_lab.take_out(cfg, tid, dest)
+    return _kept(cfg, conn, 'nest_lab', tid, dict(id=tid, config=e.get('config')), to, 'trial of the Nesting lab')
+
+
+def _kept(cfg, conn, table, key, before, to, what):
+    moved = [os.path.relpath(d, cfg['library_root']).replace('\\', '/') for d in to]
+    _audit(conn, table, key, before, dict(moved_to=moved), f'{what} deleted in the app (moved to 98_Backup)')
     return dict(moved_to=moved)

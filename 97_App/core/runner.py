@@ -406,9 +406,6 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
         warns.append(f"{len(wp['undated'])} rows left out, no oven day and no balance remark: " +
                      ', '.join(f"{x['model']} ({x['mo']})" for x in wp['undated']))
     bal = [o for o in wp['orders'] if o['kind'] != 'day']
-    warns.append(f"Weekly plan {wp['sheet']}: oven loading {wp['oven_days'][0]} to {wp['oven_days'][-1]}; "
-                 f"{len(wp['orders']) - len(bal)} day orders + {len(bal)} balances from earlier weeks (cut first); "
-                 f"cutting due = oven day - {int(lead_days)} days")
     partial = [r['model'] for r in rows if r['status'] and not r['status'].startswith('COMPLETE')]
     if partial:
         warns.append(f'{len(set(partial))} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
@@ -471,6 +468,15 @@ def preview(cfg, did, sheet=None, path=None):
                 lines=[dict(model=r['model'], so=_fit(cfg).so_fixed(cfg.get('so_fix'), r['model'], r['so']), mo='', units={a: r[a] or 0 for a in ASSY}, oven_days=[], balance=False)
                        for r in rows if r['sets'] and r['in_library']],
                 default_first=[m for m in cfg.get('default_priority_first', []) if m in {r['model'] for r in rows}])
+
+
+def week_over(pv, start_date, build_days):
+    """why a plan of these inputs would have no day: the days a build makes end with the file's last oven day (scheduler.week_end_of),
+    and the first cutting day is after it. None when there is a day, or the whole quantity is asked"""
+    ovens = (pv.get('weekly') or {}).get('oven_days') or []
+    if not ovens or build_days_value(build_days)['mode'] not in ('week', 'first') or start_date <= max(ovens): return None
+    return (f"{pv['weekly']['sheet']} ended on {dt.date.fromisoformat(max(ovens)):%d %b %Y}, before the first cutting day, so no day of it is left to plan. "
+            "Take the new week's file, an earlier first day, or the whole quantity under Days to build")
 
 
 def work_days(start, n):
@@ -840,6 +846,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             from .manual_plan import layout_value
             manual_days = layout_value(manual_days)
         fit = fit_value(cfg, plan_method, fit)      # ADR 0067: refused before the plan folder is made
+        if not snapshot_from and (over := week_over(pv, start_date, build_days)): raise ValueError(over.split(' Take ')[0] if replan else over)      # else it stops after the batch study, minutes later
         if snapshot_from and build_days and build_days != build_days_value(None):
             # D082: a nesting range = days the preview built (never a day the preview does not have)
             have = {d for _, d in built_days(snapshot_from)}

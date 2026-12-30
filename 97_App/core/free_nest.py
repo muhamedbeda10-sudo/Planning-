@@ -2,8 +2,8 @@
 plan. The engine does the work (engine/plan_build/plan/free_nest.py: the plan's own rows of the parts, the plan's own
 nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log, work/, out/) and runs one at a time, in
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
-import datetime as dt, json, os, re, shutil, signal, subprocess, tempfile, threading, time
-from .common import DATA_DIR, background
+import datetime as dt, json, os, re, shutil, subprocess, tempfile, threading, time
+from .common import DATA_DIR, background, end_tree
 from . import runner
 from .library import model_ids
 
@@ -14,6 +14,7 @@ MAX_LINES, MAX_QTY, MAX_UNITS = 400, 10000, 1000
 PARTS_TIMEOUT_S, JOB_TIMEOUT_S = 120, 3 * 3600
 ASSYS = tuple(runner.ASSY)
 _JOB = dict(id=None, proc=None, started=None)
+_STOPPED = 'STOPPED'            # the mark in the folder of a job that was stopped on request
 _DONE = {}                      # (id, mtime of its result / log) -> the list's row of a finished job (it never changes)
 _PARTS = {}                     # (model, library stamp) -> parts: the plan's rows of one unit do not change between two library edits
 _PARTS_LOCK = threading.Lock()  # one reading at a time (requests come on the server's threads)
@@ -155,13 +156,30 @@ def start(cfg, lines):
         return dict(id=jid)
 
 
+def stop(jid):
+    """stop the free nesting that runs now. jid = the one meant: a stop that comes late never ends the one after it"""
+    jid, f = _folder(jid); mark = os.path.join(f, _STOPPED)
+    with runner._LOCK:
+        proc = _JOB['proc']
+        if jid != _JOB['id'] or not runner._alive(proc): raise RuntimeError('This free nesting is not running any more, so there is nothing to stop')
+        open(mark, 'w').close(); end_tree(proc)
+    proc.wait(10)
+    if os.path.exists(os.path.join(f, 'out', 'result.json')):       # it ended at the same moment: its result stands
+        os.remove(mark); raise RuntimeError('This free nesting ended at the same moment: its result is in the list')
+    return dict(ok=True)
+
+
+def lines(jid):
+    """what a job nested, as it was given: to nest it again"""
+    _, f = _folder(jid)
+    with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: return dict(lines=json.load(h)['lines'])
+
+
 def _wait(proc, lf):
     try:
         proc.wait(timeout=JOB_TIMEOUT_S)
     except subprocess.TimeoutExpired:
-        try: os.killpg(proc.pid, signal.SIGKILL) if os.name != 'nt' else proc.kill()
-        except OSError: proc.kill()
-        proc.wait()
+        end_tree(proc); proc.wait()
         lf.write(f'\nStopped after {JOB_TIMEOUT_S // 3600} hours\n')
     lf.close()
 
@@ -195,7 +213,7 @@ def _mtime(p):
 
 
 def _job(jid, f):
-    """one job as the list shows it: state running / done / failed, its lines, what it gave. A finished job is read once."""
+    """one job as the list shows it: state running / done / stopped / failed, its lines, what it gave. A finished job is read once."""
     res, lg = os.path.join(f, 'out', 'result.json'), os.path.join(f, 'job.log')
     live = jid == _JOB['id'] and running()
     key = (jid, _mtime(res), _mtime(lg))
@@ -209,6 +227,8 @@ def _job(jid, f):
     elif out['state'] == 'done':
         R = json.load(open(res, encoding='utf-8'))
         out.update(totals=R.get('totals'), seconds=R.get('seconds'), missing=len(R.get('missing') or []))
+    elif os.path.exists(os.path.join(f, _STOPPED)):
+        out.update(state='stopped')
     else:
         out['error'] = ' | '.join(x.strip() for x in log.splitlines()[-4:] if x.strip())[-400:] or 'it stopped before it began'
     if not live:

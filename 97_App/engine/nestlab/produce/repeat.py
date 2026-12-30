@@ -9,7 +9,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..place import EngineError, Job, Objective, Run, better, run, with_room
+from ..place import EngineError, Job, Objective, Run, better, run, settle, with_room
 from ..place.job import Engine
 from .programs import Order, Result, programs
 
@@ -29,14 +29,15 @@ class Search:
 
 
 def lay(job: Job, engines: Sequence[Engine], how: Search = Search()) -> Run:
-    """The best sound run of all engines. An engine that fails is passed over while another one does it."""
+    """The best sound run of all engines, each pushed together first (P5): the engines stop as soon as the sheets are the fewest and
+    leave the pieces of a half full sheet where they fell. An engine that fails is passed over while another one does it."""
     if not engines: raise ValueError('no engine is given')
     if how.least_margin is not None: job = with_room(job, how.least_margin)
     runs, why = [], []
     for e in engines:
         try: r = run(job, e, how.seed, how.budget)
         except EngineError as x: why.append(f'{e.name}: {x}'); continue
-        if r.ok: runs.append(r)
+        if r.ok: runs.append(settle(r))
         else: why.append(f'{e.name}: {"violations" if not r.valid else "pieces missing"}')
     if not runs: raise EngineError('no engine laid the job: ' + '; '.join(why))
     return better(runs, Objective(('sheets', 'material', 'cut_length')))

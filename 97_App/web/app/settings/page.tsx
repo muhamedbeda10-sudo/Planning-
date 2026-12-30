@@ -1,27 +1,22 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Newspaper, Scaling, Sun } from "lucide-react";
-import { Button, Facts, PageHead, Section, Segmented, Status, type Theme } from "hadi-ui";
+import { Button, PageHead, Section, Segmented, Status, type Theme } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useFrame } from "@/components/frame/actions";
-import { Code } from "@/components/pages/bits";
-import { api, BASE } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useSizes } from "@/lib/sizes";
 import { setTheme, useThemeChoice } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 
-const WEB_VERSION = "2.0.0";
 const TEXT = { usual: "Usual text", large: "Large text", larger: "Largest text" };
-const never = () => () => {};
 
 export default function Settings() {
   const ping = useApi("ping", api.ping);
   const theme = useThemeChoice(), sizes = useSizes(), { news, sizes: size } = useFrame();
-  const origin = useSyncExternalStore(never, () => window.location.origin + BASE, () => "");
   return (
     <Page>
-      <PageHead title="Settings" sub="How the planner looks on this browser, and which version it is" />
+      <PageHead named title="Settings" sub="How the planner looks on this browser, and which version it is" />
       <Section title="Appearance" note="Kept in this browser">
         <div className="hd-stack">
           <div className="hd-row">
@@ -36,20 +31,7 @@ export default function Settings() {
         </div>
       </Section>
       <Section title="Version" end={<Button icon={<Newspaper />} onClick={news}>What is new</Button>}>
-        <Facts items={[
-          { label: "Server", value: ping.error ? <Status tone="danger">Does not answer</Status> : ping.data ? <span className="hd-row"><Status tone="success">Running</Status><Code>{ping.data.app} v{ping.data.version}</Code></span> : "…" },
-          { label: "Screens", value: <Code>web v{WEB_VERSION} · Next.js 16 · React 19</Code> },
-          { label: "Page address", value: <span className="pg-address"><Code>{origin}</Code></span> },
-          { label: "API", value: <span className="pg-address"><Code>{origin}/api</Code></span> },
-        ]} />
-      </Section>
-      <Section title="About">
-        <ul className="pg-list">
-          <li>Plans are built only from the library and the rules; nothing is typed into a plan by hand.</li>
-          <li>The CSVs are the data; Excel files are only views of them.</li>
-          <li>No plan is delivered until its release check (<Code>release_check2.py</Code>) passes every item.</li>
-          <li>The planner keeps its own data on its server. The demand comes in by Excel, and nothing is read from or sent to Production Control.</li>
-        </ul>
+        <span className="hd-row">{ping.error ? <Status tone="danger">The planner does not answer</Status> : ping.data ? <Status tone="success">The planner is running, version {ping.data.version}</Status> : "…"}</span>
       </Section>
     </Page>
   );
