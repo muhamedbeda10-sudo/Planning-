@@ -1,4 +1,4 @@
-import { ASSY, type Assy, type Plan } from "@/lib/api";
+import { ASSY, type Assy, type Plan, type PlanCapacity } from "@/lib/api";
 
 export const ASSY_NAME: Record<string, string> = { TN: "Tank", CB: "Cable box", TC: "Top cover", CF: "Core frame" };
 
@@ -6,6 +6,9 @@ export const ASSY_NAME: Record<string, string> = { TN: "Tank", CB: "Cable box", 
 export const unitsText = (u: Partial<Record<Assy, number>> | undefined) => ASSY.filter((a) => u?.[a]).map((a) => `${a} ${u![a]}`).join(" · ");
 /** The units of every assembly together. */
 export const unitsTotal = (u: Partial<Record<Assy, number>> | null | undefined) => ASSY.reduce((s, a) => s + (u?.[a] ?? 0), 0);
+
+/** The units of each assembly that did not fit in the week. */
+export const overflowUnits = (c: Pick<PlanCapacity, "overflow">) => Object.fromEntries(ASSY.map((a) => [a, c.overflow.filter((r) => r.assy === a).reduce((n, r) => n + Number(r.units || 0), 0)])) as Record<Assy, number>;
 
 /** The day's Bodor total as the day sheet states it (its Total row). */
 export const dayIssue = (p: Plan, d: string) => {
@@ -39,4 +42,6 @@ export const splitDay = (d: string) => {
   return /^\d/.test(m[1]) ? { date: m[1], wd: m[2] } : { date: m[2], wd: m[1] };
 };
 
-export const planHref = (path: string, extra = "") => `/plans/view/?path=${encodeURIComponent(path)}${extra}`;
+/** The machines and assemblies that are over their capacity, the one that is worst first (work and no capacity at all, then the most days). */
+export const machinesOver = (c: Pick<PlanCapacity, "resources"> | null) => [...(c?.resources ?? [])].filter((r) => r.over_days > 0)
+  .sort((a, b) => Number(!!b.no_capacity) - Number(!!a.no_capacity) || b.over_days - a.over_days || (b.peak_util ?? 0) - (a.peak_util ?? 0));

@@ -1,7 +1,7 @@
 # The Nesting lab screen
 
 Status: done (D221), joined with the live planner's code (D222), on the branch only: not merged, not on the server. Checked by Claude in the browser (light, dark, phone); two code reviews, 20 findings fixed.
-Code: `97_App/core/nest_lab.py` (service), `97_App/web/app/nesting-lab/`, `web/components/nestlab/`, `web/lib/nestLab*.ts`. Address: `/planning/nesting-lab/`.
+Code: `97_App/core/nest_lab.py` (service), `97_App/web/app/nesting-lab/`, `web/components/pages/lab/`, `web/lib/nestLab*.ts`. Address: `/planning/nesting-lab/`.
 
 A trial is numbers and drawings. Nothing on this screen writes to a plan, the backlog, the library or the machines, and it gives no cutting file: no exported
 program was opened in the software of the cutting machine yet.

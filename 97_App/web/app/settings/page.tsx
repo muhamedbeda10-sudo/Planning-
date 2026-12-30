@@ -1,59 +1,56 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
-import { Info, Monitor, Moon, Palette, Server, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { Monitor, Moon, Newspaper, Scaling, Sun } from "lucide-react";
+import { Button, Facts, PageHead, Section, Segmented, Status, type Theme } from "hadi-ui";
+import { Page } from "hadi-ui/templates";
+import { useFrame } from "@/components/frame/actions";
+import { Code } from "@/components/pages/bits";
 import { api, BASE } from "@/lib/api";
+import { useSizes } from "@/lib/sizes";
+import { setTheme, useThemeChoice } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
-import { setTheme } from "@/components/ThemeToggle";
-import { Badge } from "@/components/Badge";
-import { Ltr, PageTitle, SectionCard, Segmented } from "@/components/primitives";
 
 const WEB_VERSION = "2.0.0";
-type Theme = "light" | "dark" | "system";
+const TEXT = { usual: "Usual text", large: "Large text", larger: "Largest text" };
+const never = () => () => {};
 
 export default function Settings() {
   const ping = useApi("ping", api.ping);
-  const [theme, setT] = useState<Theme>("system");
-  const [origin, setOrigin] = useState("");
-  useEffect(() => {
-    let t: Theme = "system";
-    try { const s = localStorage.getItem("theme"); if (s === "light" || s === "dark") t = s; } catch { /* storage blocked */ }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only values, read once after mount
-    setT(t);
-    setOrigin(window.location.origin + BASE);
-  }, []);
-  const pick = (t: Theme) => { setT(t); setTheme(t); };
-
-  const rows: [string, React.ReactNode][] = [
-    ["App (server)", ping.error ? <Badge tone="danger">Not running</Badge> : ping.data ? <><Badge tone="success">Running</Badge> <Ltr className="ms-2">{ping.data.app} v{ping.data.version}</Ltr></> : "…"],
-    ["Web UI", <Ltr key="w">web v{WEB_VERSION} · Next.js 16 · React 19</Ltr>],
-    ["Page address", <Ltr key="o">{origin}</Ltr>],
-    ["API", <Ltr key="a">{origin}/api</Ltr>],
-  ];
-
+  const theme = useThemeChoice(), sizes = useSizes(), { news, sizes: size } = useFrame();
+  const origin = useSyncExternalStore(never, () => window.location.origin + BASE, () => "");
   return (
-    <div className="page space-y-3 sm:space-y-4 max-w-4xl">
-      <PageTitle title="Settings" sub="Appearance and app information" />
-      <SectionCard icon={Palette} title="Appearance" description="Light, dark or same as Windows">
-        <Segmented<Theme> value={theme} onChange={pick} label="Mode" options={[
-          { value: "light", label: "Light", icon: <Sun size={14} aria-hidden />, word: "Light" },
-          { value: "dark", label: "Dark", icon: <Moon size={14} aria-hidden />, word: "Dark" },
-          { value: "system", label: "System", icon: <Monitor size={14} aria-hidden />, word: "System" },
+    <Page>
+      <PageHead title="Settings" sub="How the planner looks on this browser, and which version it is" />
+      <Section title="Appearance" note="Kept in this browser">
+        <div className="hd-stack">
+          <div className="hd-row">
+            <Segmented label="Light or dark" value={theme} onChange={(v) => setTheme(v as Theme)} options={[
+              { value: "light", label: "Light", icon: <Sun /> }, { value: "dark", label: "Dark", icon: <Moon /> }, { value: "system", label: "As the computer", icon: <Monitor /> },
+            ]} />
+          </div>
+          <div className="hd-row">
+            <Button icon={<Scaling />} onClick={size}>Size of text and rows</Button>
+            <span className="hd-muted">{TEXT[sizes.text]}, {sizes.density === "compact" ? "rows close together" : "more room between the rows"}</span>
+          </div>
+        </div>
+      </Section>
+      <Section title="Version" end={<Button icon={<Newspaper />} onClick={news}>What is new</Button>}>
+        <Facts items={[
+          { label: "Server", value: ping.error ? <Status tone="danger">Does not answer</Status> : ping.data ? <span className="hd-row"><Status tone="success">Running</Status><Code>{ping.data.app} v{ping.data.version}</Code></span> : "…" },
+          { label: "Screens", value: <Code>web v{WEB_VERSION} · Next.js 16 · React 19</Code> },
+          { label: "Page address", value: <span className="pg-address"><Code>{origin}</Code></span> },
+          { label: "API", value: <span className="pg-address"><Code>{origin}/api</Code></span> },
         ]} />
-      </SectionCard>
-      <SectionCard icon={Server} title="App">
-        <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2.5 text-sm">
-          {rows.map(([k, v]) => (<Fragment key={k}><dt className="text-muted font-semibold">{k}</dt><dd className="min-w-0 break-all">{v}</dd></Fragment>))}
-        </dl>
-      </SectionCard>
-      <SectionCard icon={Info} title="About">
-        <ul className="text-sm space-y-1.5 list-disc ps-5 leading-relaxed">
+      </Section>
+      <Section title="About">
+        <ul className="pg-list">
           <li>Plans are built only from the library and the rules; nothing is typed into a plan by hand.</li>
           <li>The CSVs are the data; Excel files are only views of them.</li>
-          <li>No plan is delivered until the release check (<Ltr>release_check2.py</Ltr>) passes all 8 items.</li>
-          <li>The app runs on this PC only (<Ltr>127.0.0.1</Ltr>) and does not talk to the internet.</li>
+          <li>No plan is delivered until its release check (<Code>release_check2.py</Code>) passes every item.</li>
+          <li>The planner keeps its own data on its server. The demand comes in by Excel, and nothing is read from or sent to Production Control.</li>
         </ul>
-      </SectionCard>
-    </div>
+      </Section>
+    </Page>
   );
 }

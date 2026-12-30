@@ -1,7 +1,8 @@
 # Hadi in the planner
-Way: existing. No page, rule, calculation or deployment was changed for Hadi. The pages to go by are the newest `skills/hadi/` of the Hadi repository (0.18.0 on 2026-12-26).
+Way: existing. The screens stand on the library (`hadi-ui` 0.26.3), moved from 2026-12-29 in six releases: `docs/tasks/README.md` (D230, A007). No rule, calculation or deployment changes with it. The pages to go by are the newest `skills/hadi/` of the Hadi repository.
+Agreed, gathered up to: 2026-12-29 (`01_Decisions_Log.csv` up to D230, `docs/asks.md` up to A008).
 Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`. The road to a release: `docs/release.md`.
-`docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/` and `docs/tests.md` are not written yet. The first large work, page or repair that needs one writes it; a small change needs none of them.
+`docs/product.md` and `docs/system.md` are not written: the move changes no feature and no rule, and what stands behind the screens is in `docs/adr/` and `00_README.md`. How the screens are divided and what stands in them: `docs/design.md`. What is tried before a release: `docs/tests.md`.
 
 ## Decisions
 | Date | Decided | Refused | Why |
@@ -14,6 +15,15 @@ Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decision
 | 2026-12-24 | Settings for a public repository (`public` is on) | The event `pull_request_target` | GitHub blocks it in public repositories since 2026-12-02. When the repository is made private: `init --public no` |
 | 2026-12-24 | `01_Decisions_Log.csv` counts as a paper (`papers`) | The CSV files of the library as papers | A row there records a decision and changes no plan; the library's files do |
 | 2026-12-26 | The check before a merge (`hadi-gate`) is taken out; the tests, the build and the independent review stay (A006, D229) | The rule on GitHub that would have required it | The owner's answer on a card in the project's conversation. Hadi itself asks for the check no longer since 0.18.0. The rows of 2026-12-24 above are settings of that check and ended with it |
+| 2026-12-29 | The whole of Hadi on all the screens, in six releases, by the plan on the card (A007, D230). ATC's logo and colours stay; the screens stay in English; the menu keeps its entries, their order and their names | The new look at once in one release; the look alone without the pieces | The owner's yes on the card. Small releases each have a way back, and the work of the day does not stop |
+| 2026-12-29 | Another page may go on showing the planner in its frame (A008) | A header that forbids it | The owner's answer on a card |
+| 2026-12-29 | Old and new pages side by side: `adopt.css` in the layer `hadi` for the frame, the old kit's styles only inside `.old`, `styles.scoped.css` in `hd-scope` for a page that has moved | `styles.css` from the first day | Agreed with the Hadi project; both extra sheets went with the last release |
+
+## Parts chosen
+Of the 22 pieces of "What every application takes".
+- **Taken, 14:** signs, the first line, states, the card that explains, the panel beside the list, the bell (a build or a nesting that ended, actual cuts that wait), the story of each page, what to know first, the round (demand, check, accept, nest, actual cuts), drawings that answer, two side by side, the size of the words, the logo alive, what is new. The size of the words, the read marks of the bell and what is new are kept in the browser: one user, and no account in the planner.
+- **In part, 2:** the assistant only where the nesting lab's copilot is (off until its key is there); what changed, only on a re-plan.
+- **Not taken, 6:** the ring of actions (few actions on few rows); who holds what (nothing passes from hand to hand); time as rows (days by model is a heat map); a page of one's own and the wall (one person, one screen); the way in (the login stands before the planner and is not its own).
 
 ## The check that was here
 `hadi-gate` judged each merge from 2026-12-24 (pull request 122, D224) to 2026-12-26. Its record stays in `docs/line/`: L001 is what was built before it, L002 to L006 what went through it. Nobody writes there any more.
