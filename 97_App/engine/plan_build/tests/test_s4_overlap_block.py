@@ -56,7 +56,7 @@ def test_check_rejects_cached_overlap():
     assert any('242 overlaps 245' in b or '245 overlaps 242' in b for b in bad), bad
     # adapter path: nest_rows reads this cached layout, turns it to the plan frame and must refuse it (never ships it)
     qty, types = block_parts(); key0 = nsa._key
-    nsa._key = lambda *a, **k: (types, qty, FIX)
+    nsa._key = lambda *a, **k: (types, qty, FIX, {k: int(k) for k in qty})      # the fixture names its parts by their rid
     try:
         cfg = HY.Cfg(gap=GAP, edge=EDGE); cfg.engine = 'hybrid'
         try:

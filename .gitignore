@@ -33,6 +33,7 @@ __pycache__/
 .DS_Store
 97_App/engine/plan_build/plan/nest_cache/
 97_App/data/nest_cache/
+97_App/data/study_cache/
 97_App/data/nest_lab/
 97_App/data/nest_settings.json
 97_App/data/api_tokens.json*
