@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Download, FileWarning, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
+import { CalendarDays, ClipboardList, Download, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
 import { Failed, Figure, Figures, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
@@ -20,7 +20,9 @@ import { Conflicts, CutAlready, Trimmed } from "./Before";
 import { Capacity, CapacityFirst, useCapacity } from "./Capacity";
 import { Checks } from "./Checks";
 import { Days } from "./Days";
+import { Files } from "./Files";
 import { FitDays } from "./FitDays";
+import { LeftOver } from "./LeftOver";
 import { Nesting, type NestRuns } from "./Nesting";
 import { Overview } from "./Overview";
 import { ReplanAction, ReplanBuild, ReplanMoves } from "./Replan";
@@ -67,7 +69,8 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
 
   const tab = !p.app_run && selected === "actuals" ? "overview" : selected;
   const k = planKpis(p), nf = nestFigures(nest.data, pv.data);
-  const from = nf ? (nf.source === "nesting" ? "real nesting" : "rough nesting") : (nest.data || nest.error) && !pv.loading ? "no nesting yet" : "reading";
+  // the nesting's own figures stand once there is one, else the estimate, each with the other beside it (#699)
+  const nested = nf?.source === "nesting" ? nf : null, rough = nf ? null : (nest.data || nest.error) && !pv.loading ? "No nesting yet" : "Reading the nesting";
   // actual cuts typed and not saved are asked about before another view takes their place
   const [typed, setTyped] = useState(false);
   const [confirm, question] = useConfirm();
@@ -82,7 +85,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
     { value: "nesting", label: "Nesting", icon: <Shapes /> },
     ...(p.app_run ? [{ value: "actuals", label: "Actual cuts", icon: <ClipboardList /> }] : []),
   ];
-  const name = [weekOf(p.name), p.days.length ? `${p.days[0]} to ${p.days.at(-1)}` : ""].filter(Boolean).join(", ") || p.name;
+  const name = [weekOf(p.name), p.days.length > 1 ? `${p.days[0]} to ${p.days.at(-1)}` : p.days[0]].filter(Boolean).join(", ") || p.name;
 
   return (
     <div className="pg-plan">
@@ -91,7 +94,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
           <button type="button" className="pg-state" onClick={() => setChecks(true)} title="Open the release check"><Release check={p.check} /></button>
           {/* a re-plan that was started stands under the bar: a second one would be a plan of its own */}
           {p.app_run && !replanRun && <ReplanAction path={p.path} rp={replan} onStarted={setReplanRun} />}
-          {p.flags_path && <LinkButton download icon={<FileWarning />} href={urls.download(p.flags_path)} title="Plan flags (Excel)">Flags</LinkButton>}
+          <Files plan={p} />
           <LinkButton download icon={<Download />} href={urls.download(p.path)} title="The plan's workshop file">Excel</LinkButton>
           {/* only where the planner runs on this computer: the server has no screen to open a folder on (open_folder_here) */}
           {ping.data?.open_folder && <IconButton label="Open the plan folder in Windows" icon={<FolderOpen />} onClick={() => api.openFolder(p.path).then(() => toast("Folder opened in Windows"), (e: Error) => toast(e.message, true))} />}
@@ -106,19 +109,18 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
         <Trimmed path={p.path} />
         <CutAlready rows={p.cut_already} />
         <ReplanMoves rp={replan.data} />
-        <Figures label="Plan figures">
-          <Figure value={k.days} label="Working days" />
-          <Figure value={num(k.sets)} label="Complete sets" />
-          <Figure value={num(k.issue)} label="Sheets, estimate" note={`Net ${num(k.net, 1)}`} />
-          <Figure value={pct(k.use)} label="Plate use, estimate" note="Net of issued" />
-          <Figure value={nf ? num(nf.sheets) : "—"} label="Sheets, nesting" note={from} />
-          <Figure value={nf ? pct(nf.use) : "—"} label="Plate use, nesting" note={from} />
-          <Figure value={k.models} label="Models" />
-          <Figure value={num(k.lines)} label="Laser lines" />
-        </Figures>
         {tab === "overview" && (
           <>
+            <Figures label="Plan figures">
+              <Figure value={k.days} label="Working days" />
+              <Figure value={num(k.sets)} label="Complete sets" />
+              <Figure value={num(nested ? nested.sheets : k.issue)} label="Sheets to issue" note={nested ? `From the nesting. The estimate was ${num(k.issue)}` : `An estimate. ${rough ?? `Rough nesting: ${num(nf!.sheets)}`}`} />
+              <Figure value={pct(nested ? nested.use : k.use)} label="Plate use" note={nested ? `From the nesting. The estimate was ${pct(k.use)}` : `An estimate. ${rough ?? `Rough nesting: ${pct(nf!.use)}`}`} />
+              <Figure value={k.models} label="Models" />
+              <Figure value={num(k.lines)} label="Laser lines" />
+            </Figures>
             <CapacityFirst cap={cap} />
+            <LeftOver plan={p} cap={cap} />
             <FitDays path={p.path} />
             <Overview plan={p} onDay={openDay} />
             <Capacity cap={cap} onDay={openDay} />

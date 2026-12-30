@@ -7,7 +7,7 @@ import { FolderKanban, Moon, Newspaper, Route, Scaling, Sun } from "lucide-react
 import { AppShell, Banner, CommandPalette, DataStamp, HadiProvider, IconButton, Sign, SizeDialog, StoryButton, ToastProvider, useNews, WhatsNew, type Command } from "hadi-ui";
 import { AskLink } from "@/components/AskLink";
 import { api, type DemandFile, type RunRow } from "@/lib/api";
-import { planHref, planLabel, weekOf } from "@/lib/format";
+import { planHref, planTitle, weekOf } from "@/lib/format";
 import { look } from "@/lib/look";
 import { NEWS, SINCE } from "@/lib/news";
 import { setSizes, USUAL, useSizes } from "@/lib/sizes";
@@ -71,7 +71,7 @@ function Search({ open, onOpen, act }: { open: boolean; onOpen: (open: boolean) 
     const go = (href: string) => void mayLeave().then((yes) => { if (yes) router.push(href); });
     return [
     ...PAGES.map((p) => ({ id: p.href, group: "Pages", label: p.label, words: p.hint, icon: p.sign, run: () => go(p.href) })),
-    ...[...(plans.data ?? [])].sort((a, b) => b.mtime - a.mtime).map((p) => ({ id: p.path, group: "Plans", label: planLabel(p.name), words: `${p.folder} ${p.name}`, icon: <FolderKanban />, run: () => go(planHref(p.path)) })),
+    ...[...(plans.data ?? [])].sort((a, b) => b.mtime - a.mtime).map((p) => ({ id: p.path, group: "Plans", label: planTitle(p.name), words: `${p.folder} ${p.name}`, icon: <FolderKanban />, run: () => go(planHref(p.path)) })),
     { id: "round", group: "Actions", label: "Weekly round", words: "Demand, check, accept, nest, actual cuts", icon: <Route />, run: act.round },
     { id: "sizes", group: "Actions", label: "Size of text and rows", words: "Larger words, more room", icon: <Scaling />, run: act.sizes },
     { id: "news", group: "Actions", label: "What is new", words: "What came out lately", icon: <Newspaper />, run: act.news },

@@ -41,8 +41,9 @@ if not _FIT and _SP.get('plan_method') != 'manual' and os.environ.get('BATCH_STU
     if os.path.exists(BK): env['NEST_BATCH_K'] = open(BK, encoding='utf-8').read()
     _PK = os.path.join(HERE, 'batch_picks.json')
     if os.path.exists(_PK): env['NEST_BATCH_PICKS'] = open(_PK, encoding='utf-8').read()      # a person's pick holds; the best K is one way of a block (R12)
-with open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), 'w', encoding='utf-8', newline='\n') as f:
-    if run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f, stage='demand and days'): sys.exit('demand failed')
+DG = os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt')
+with open(DG, 'w', encoding='utf-8', newline='\n') as f: bad = run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f, stage='demand and days')
+if bad: sys.exit('The days could not be planned: ' + (open(DG, encoding='utf-8', errors='replace').read().strip().splitlines() or ['no reason given'])[-1])      # its last line is the reason
 print(open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), encoding='utf-8').read())
 # the title's day range is known only now, from the scheduler's own report: the workshop days of the plan
 import datetime as _dt; _R = json.load(open(os.path.join(HERE, 'schedule_report.json'), encoding='utf-8')); _W = set(_R.get('workshop_days') or [x['day'] for x in _R['per_day']]); _D = [_dt.date.fromisoformat(x['date']) for x in _R['per_day'] if x['day'] in _W]

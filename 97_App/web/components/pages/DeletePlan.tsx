@@ -11,10 +11,10 @@ import { LinkButton } from "./bits";
 /** Delete, asked first. Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes it in the change history,
  *  and the window says so. `check` is asked when the window opens: what the server would refuse (an accepted plan, D223) is not
  *  offered, the window says why and leads to the plan's Actual cuts; `onActuals` opens them where that plan is the page itself. */
-export function DeletePlan({ what, thing = "plan", detail, check, onDelete, onDone, onActuals }: {
-  what: string; /** What kind of thing it is, for the window's question. */ thing?: string; detail: ReactNode; check?: () => Promise<DeleteCheck>; onDelete: () => Promise<unknown>; onDone: () => void; onActuals?: () => void;
+export function DeletePlan({ what, thing = "plan", word, detail, check, onDelete, onDone, onActuals }: {
+  what: string; /** What kind of thing it is, for the window's question. */ thing?: string; /** The button with its word, where there is room for it. */ word?: boolean; detail: ReactNode; check?: () => Promise<DeleteCheck>; onDelete: () => Promise<unknown>; onDone: () => void; onActuals?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), start = () => { setNo(null); setOpen(true); ask(); };
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [no, setNo] = useState<DeleteCheck | null>(null);      // the server's refusal
@@ -24,13 +24,13 @@ export function DeletePlan({ what, thing = "plan", detail, check, onDelete, onDo
   const close = () => setOpen(false);
   const go = async () => {
     setBusy(true);
-    try { await onDelete(); toast("Deleted (kept in 98_Backup)"); setOpen(false); onDone(); }
+    try { await onDelete(); toast("Deleted. A copy is kept in the backup"); setOpen(false); onDone(); }
     catch (e) { toast((e as Error).message, true); ask(); }
     setBusy(false);
   };
   return (
     <>
-      <IconButton label={`Delete ${what}`} icon={<Trash2 />} onClick={() => { setNo(null); setOpen(true); ask(); }} />
+      {word ? <Button icon={<Trash2 />} aria-label={`Delete ${what}`} onClick={start}>Delete</Button> : <IconButton label={`Delete ${what}`} icon={<Trash2 />} onClick={start} />}
       {no ? (
         <Dialog open={open} onClose={close} title={`This ${thing} cannot be deleted`} actions={<>
           <Button onClick={close}>Close</Button>
@@ -48,7 +48,7 @@ export function DeletePlan({ what, thing = "plan", detail, check, onDelete, onDo
           <div className="pg-words">
             <p><b>{what}</b></p>
             <p>{detail}</p>
-            <p>It is moved to <b>98_Backup/&lt;date&gt;_deleted</b> and recorded in the change history, so it can be put back by hand.</p>
+            <p>A copy is kept in the backup and the delete stands in the change history, so it can be put back on request.</p>
           </div>
         </Dialog>
       )}

@@ -1,4 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
+import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
 // relative /api/... URL: in development next dev proxies it to 127.0.0.1:8765,
@@ -43,6 +44,8 @@ export interface FinRow {
   Day: string; Machine: string; "Model (BOM)": string; MO: string | null; Assy: string; Part: string; Size: string;
   Units: number | null; Panels: number | null;
 }
+/** id: pdf, stage_times, late or backlog_same (core/plans.py PLAN_FILES) */
+export interface PlanFile { id: string; name: string; path: string; size: number }
 export interface Plan {
   app_run: boolean;
   path: string;
@@ -61,6 +64,8 @@ export interface Plan {
   check_path: string | null;
   flags_path: string | null;
   day_excel: boolean;
+  /** the plan's other files that are there, each by /api/download; none on a plan read by an older server */
+  files?: PlanFile[];
 }
 
 // ---------------------------------------------------------------- nesting
@@ -127,7 +132,7 @@ export interface RunRow {
   /** mode / per_day: every build is "auto" (ADR 0073); "sets" / "sheets" are rows of the fixed split per day, removed */
   run_id: string; created_at: string; demand_file: string; mode: "auto" | "sets" | "sheets" | string; per_day: string;
   start_date: string; priority_first: string; nesting: "yes" | "no" | string; folder: string;
-  status: "running" | "done" | "release_failed" | "failed" | string; exit_code: string; seconds: string; excel: string; release: string;
+  status: "running" | "done" | "release_failed" | "failed" | "cancelled" | string; exit_code: string; seconds: string; excel: string; release: string;
   /** why the build is not done (stopped, or the release check failed / gave no verdict) */
   error?: string;
 }
@@ -176,7 +181,7 @@ export interface FreeLine { model: string; assy: string; part: string; thk: numb
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */
 export interface FreeJob {
-  id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "failed";
+  id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "stopped" | "failed";
   progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
 }
 export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number }
@@ -393,6 +398,14 @@ export interface ActualRow {
 export interface Actuals { plan_id: string; accepted: boolean; entered: boolean; rows: ActualRow[]; totals: Record<Assy, { planned: number; in_workshop: number }>;
   /** a mark of these records: sent back with the save, which is refused (409) when they changed since */
   seen: string }
+/** what a filled file of actual cuts does, or why it is not taken (core/cut_import.py apply). ok false = nothing is written;
+ *  row null = an open row of the plan that is not in the file; cut_before null = not entered yet */
+export interface CutsReport {
+  plan_id: string; ok: boolean; stale: boolean; dry_run: boolean; applied: boolean; updated: number;
+  errors: { row: number | null; model: string; so: string; mo: string; assy: string; error: string }[];
+  rows: { model: string; so: string; mo: string; assy: string; planned_units: number; cut_before: number | null; cut: number; open_before: number; open_after: number }[];
+  units: { cut_before: number; cut: number; open_before: number; open_after: number } | null;
+}
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -484,6 +497,10 @@ export const api = {
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
   freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", { lines }),
+  /** What a free nesting nested, as it was given. */
+  freeLines: (id: string) => call<{ lines: FreeLine[] }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
+  freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),
@@ -491,6 +508,8 @@ export const api = {
   trackers: () => call<TrackerFile[]>("/api/trackers"),
   uploadTracker: (f: File) => upload<{ id: string }>("/api/tracker/upload", f),
   runStart: (b: RunStartBody) => post<{ run_id: string; folder: string }>("/api/run/start", b),
+  /** stops this build and all it started; 409 when it does not run any more */
+  runCancel: (run_id: string) => post<{ run_id: string; status: string }>("/api/run/cancel", { run_id }),
   runStatus: () => call<RunStatus>("/api/run/status"),
   simStart: (b: SimStartBody) => post<{ sim_id: string }>("/api/sim/start", b),
   simStatus: (id?: string) => call<SimStatus>(`/api/sim/status${id ? `?id=${q(id)}` : ""}`),
@@ -516,6 +535,14 @@ export const api = {
   planBatch: (path: string) => call<PlanBatch>(`/api/plan/batch?path=${q(path)}`),
   /** D211 Beda's batch sizes {model: K} (0 = back to the best): the same plan is built again with them */
   rebatch: (path: string, picks: Record<string, number>) => post<{ run_id: string; folder: string }>("/api/plan/batch", { path, picks }),
+  /** the filled file of actual cuts: a trial says what it would do, only `dryRun` false writes (E5) */
+  cutsByFile: (planId: string, f: File, dryRun: boolean) => upload<CutsReport>(`/api/plan/cuts?plan=${q(planId)}&dry_run=${dryRun}`, f),
+  /** the lines cut after their due, out of the plan's own late.csv (Plan.files) */
+  lateUnits: async (path: string) => {
+    const r = await fetch(urls.download(path), { cache: "no-store" });
+    if (!r.ok) throw new ApiError(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? r.statusText, r.status);
+    return parseLate(await r.text());
+  },
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
   saveActuals: (path: string, cuts: ActualCut[], seen: string) => post<{ updated: number; open_units: Record<Assy, number>; now: Actuals }>("/api/plan/actuals", { path, cuts, seen }),
@@ -545,6 +572,7 @@ export const api = {
 /** URLs the browser opens itself (downloads, images). */
 export const urls = {
   download: (path: string) => `${BASE}/api/download?path=${q(path)}`,
+  cutsTemplate: (planId: string) => `${BASE}/api/plan/cuts/template?plan=${q(planId)}`,
   dayExcel: (path: string, day: string) => `${BASE}/api/day_excel?path=${q(path)}&day=${q(day)}`,
   image: (path: string) => `${BASE}/api/image?path=${q(path)}`,
 };

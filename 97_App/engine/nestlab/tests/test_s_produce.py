@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.place import EngineError, InHoles, Need, Nestbolt, Rectangles, run                       # noqa: E402
 from nestlab.place import OutOfTime                                                            # noqa: E402
-from nestlab.produce import (PRESETS, Later, Offer, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, limiting, mixed, pick, produce, programs, repeated,  # noqa: E402
+from nestlab.produce import (PRESETS, Later, Offer, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, lay, limiting, mixed, pick, produce, programs, repeated,  # noqa: E402
                              search, ways)
 from nestlab.rules import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, validate               # noqa: E402
 
@@ -45,7 +45,23 @@ class Broken:
     def place(self, job, seed, budget): raise EngineError('is not there')
 
 
+class Strewn:
+    """An engine that leaves every piece somewhere on the sheet."""
+    name, version = 'strewn', '1'
+
+    def place(self, job, seed, budget):
+        from nestlab.place.job import Proposal
+        at = [Placement(55, 60), Placement(15, 20)]
+        return Proposal((tuple((n, at.pop()) for n, c in job.wanted.items() for _ in range(c)),), True)
+
+
 class Programs(unittest.TestCase):
+    def test_what_an_engine_strews_is_pushed_together(self):
+        o = order((box('a', 30, 30), 2))
+        r = lay(o.job(1), [Strewn()]).reports
+        self.assertEqual(sorted((round(p.at.x, 3), round(p.at.y, 3)) for p in r[0].layout.pieces), [(0, 0), (30, 0)])
+        self.assertTrue(r[0].valid); self.assertEqual(len(r[0].shared), 4)          # three on the edge of the sheet, one between them
+
     def test_equal_sheets_are_one_program(self):
         a = box('a', 50, 50)
         r = Result(o := order((a, 1), units=9), tuple(programs(run(o.job(9), Rectangles()))))
