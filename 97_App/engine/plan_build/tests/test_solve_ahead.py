@@ -9,7 +9,7 @@ from shapely import affinity
 from shapely.geometry import Polygon, box
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
-import nest_sparrow as NS, nest_hybrid as NH, nest_worker, nesting
+import nest_sparrow as NS, nest_hybrid as NH, nest_worker, nest_ways, nesting
 
 
 def _fill_hole_whole_grid(region, cands, avail, types, gap, step):
@@ -141,15 +141,19 @@ def test_build_asks_for_no_nest_the_look_ahead_left_out():
     import pandas as pd, nest_sparrow_adapter as nsa
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
     tmp = tempfile.mkdtemp(prefix='ahead_'); late, asked = [], set()
-    def mark(R, SW, SH, O, cfg): open(nsa.cache_path(R, SW, SH, O, cfg), 'w').close()                # the worker's solve
+    def mark(*job): open(job[1] if isinstance(job[0], str) else nsa.cache_path(*job), 'w').close()              # the worker's solve
+    def ways(path, d):                                          # the other ways of a block: solved by a worker too
+        asked.add(path)
+        if not os.path.exists(path): late.append(('ways', len(d['parts']))); open(path, 'w').close()
+        return []
     def nest_rows(R, SW, SH, O, cfg=None, engine_ver=None):
         p = nsa.cache_path(R, SW, SH, O, cfg); asked.add(p)
         if not os.path.exists(p): late.append((int(R.qty.sum()), len(R))); open(p, 'w').close()         # solved by the build itself
         return nesting._nrect(R, SW, SH, cfg.edge)
     pre = nesting._prefetch; rounds = []; said = []
     def prefetch(lib, d, groups): pre(lib, d, groups); rounds.append((len(os.listdir(tmp)), len(late)))
-    with mock.patch.multiple(nesting, ENGINE='hybrid', TRUE_SHAPES=True, _NSCFG=NS.Cfg(gap=nesting.ne.GAP, edge=nesting.ne.MARGIN),
-                             nsa=nsa, NEST_WORKERS=4, _worker=lambda q, w: _Thread(q, w, mark), _prefetch=prefetch, _LIB=[], progress=said.append, create=True), \
+    with mock.patch.multiple(nesting, ENGINE='hybrid', TRUE_SHAPES=True, _NSCFG=NH.Cfg(gap=nesting.ne.GAP, edge=nesting.ne.MARGIN),
+                             NW=mock.Mock(job=nest_ways.job, solve=ways, OutOfTime=nest_ways.OutOfTime), nsa=nsa, NEST_WORKERS=4, _worker=lambda q, w: _Thread(q, w, mark), _prefetch=prefetch, _LIB=[], progress=said.append, create=True), \
             mock.patch.object(nsa, 'CACHE', tmp), mock.patch.object(nsa, 'nest_rows', nest_rows), mock.patch.object(tempfile, 'tempdir', tmp):
         nesting._RECTS.clear(); nesting.build(L, pull=False)
     assert rounds and rounds[0][0] >= 2, rounds                 # the workers did solve nests on the first day

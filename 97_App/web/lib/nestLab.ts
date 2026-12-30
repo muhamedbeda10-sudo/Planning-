@@ -1,9 +1,10 @@
 // Typed client of the Nesting lab (97_App/core/nest_lab.py, /api/nest_lab/...). Its own file, so that lib/api.ts stays as it is.
 import { ApiError, BASE } from "@/lib/api";
 import type { Goal, TrialConfig, TrialStatus } from "@/lib/nestLabCalc";
+import type { WayFigures } from "@/lib/nestWays";
 
 export interface Overview {
-  ready: true; models: string[]; strategies: { name: string; kit: boolean; pull: boolean }[]; engines: string[]; goals: Goal[];
+  ready: true; models: string[]; engines: string[]; goals: Goal[];
   /** stock ('4mm MS') -> sheet sizes, the usual one first */
   sheets: Record<string, string[]>;
   /** sizes a person added here, by stock */
@@ -25,24 +26,28 @@ export interface Parts { model: string; parts: Part[]; waiting_for_a_person: str
 export interface Totals extends Record<Goal, number> { ok: boolean; kept_back_by: string[] }
 export interface NotLaid { stocks: string[]; parts: string[]; assemblies: string[] }
 export interface Trial {
-  id: string; status: TrialStatus; why: string | null; by: string; created: string; model: string; units: number; strategy: string;
+  id: string; status: TrialStatus; why: string | null; by: string; created: string; model: string; units: number;
+  /** the ways taken over its thicknesses */
+  ways: string[]; config: TrialConfig;
   not_laid: NotLaid; totals: Totals | null;
 }
 export interface Trials { experiments: Trial[]; older: number; running: boolean }
 
 export interface StockResult {
+  /** the way taken and every way that was tried; none on a trial made before 2026-12-30 */
+  way?: string; tried?: WayFigures[];
   sheet: string; sheets: number; programs: number; kit: number | null; rest: number; complete: number; utilisation: number;
   waste_m2: number; offcut_m2: number; cut_length: number; pierces: number; pulled: number; ok: boolean; missing: Record<string, number>;
   kept_back_by: string[]; engines: string[]; margins: number[][]; notes: string[];
 }
 export interface Program { runs: number; part: string; pieces: number; utilisation: number; picture: string | null }
 export interface TrialResult extends Trial {
-  config: TrialConfig; progress: string; by_stock: Record<string, StockResult>; programs: Record<string, Program[]>;
+  progress: string; by_stock: Record<string, StockResult>; programs: Record<string, Program[]>;
   violations: Record<string, Record<string, unknown>>;
 }
 
 export interface Comparison {
-  experiments: ({ id: string; strategy: string; not_laid: NotLaid } & Totals)[];
+  experiments: ({ id: string; config: TrialConfig; ways: string[]; not_laid: NotLaid } & Totals)[];
   against_the_first: ({ id: string } & Record<Goal, number>)[];
   best_of_each: Partial<Record<Goal, string[]>>;
   operator?: { programs: { file: string; thickness: number; material: string; sheet: string; runs: number; pieces: number; utilisation: number }[]; note: string };

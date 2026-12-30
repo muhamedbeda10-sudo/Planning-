@@ -191,7 +191,7 @@ def unsourced(text: str, history: Sequence[tuple[str, object]]) -> list[str]:
             for c, out, wrong in what:
                 if c.name == 'propose_to_a_person': continue                   # says back what the model wrote
                 known |= set(_values(_without(json.loads(out), c.input) if wrong or c.name == 'validate_configuration' else json.loads(out)))
-                if c.name == 'configure_experiment' and not wrong: known |= set(_values([c.input[k] for k in ('units', 'kit', 'seconds', 'later')])[:-1])         # the settings of a trial that is stored
+                if c.name == 'configure_experiment' and not wrong: known |= set(_values([c.input[k] for k in ('units', 'seconds', 'later')])[:-1])         # the settings of a trial that is stored
     out = []
     for n in _numbers(text):
         digits = len(n.partition('.')[2])

@@ -1,0 +1,121 @@
+# The ways of a block (R11 to R14 of docs/tasks/README.md): the one door from a plan's nesting to the nesting lab (nestlab.produce).
+# nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout and one
+# full sheet that is repeated (kits of whole units are nest_modes.search_kit's). The lab lays them and judges every
+# sheet with its validator; the plan's own check (nest_sparrow_adapter.check) judges them again here. Which way is taken is
+# nestlab.produce.strategy.pick, asked by nest_modes.choose.
+#   - A part type = the plan's own program signature (nesting._gsig: outline, L, W): two rows of one drawing are one type, so a
+#     sheet repeated over several orders stays one program. The pieces go to the rows in the order of the day sheet.
+#   - Deterministic (R13): the work is counted (Nestbolt --repeatable, a fixed budget a layout, a fixed number of tries).
+#   - Solved once: the answer lies in the nest cache under the shapes, the counts, the sheet and the rules (D035 / D058), and the
+#     worker processes solve the blocks of a day side by side.
+import clroot as _CLR
+import collections, copy, functools, glob, hashlib, json, os, pickle, sys
+from dataclasses import replace
+
+import shapely
+from shapely.geometry import Polygon
+from shapely import affinity
+
+import nest_sparrow_adapter as nsa
+
+_ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'), os.path.join(_CLR.CL, '97_App', 'engine'))
+                if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
+if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
+from nestlab.place import EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
+from nestlab.produce import Block, Search                                      # noqa: E402
+from nestlab.produce.ways import laid                                        # noqa: E402
+from nestlab.produce.strategy import WORTH, Offer, pick                       # noqa: E402
+from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
+
+BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
+
+
+def lab_files():
+    """the programs of the lab that a plan depends on (they stand in the build record too: run_thu.py)"""
+    return sorted(f for d in ('geometry', 'place', 'produce', 'rules') for f in glob.glob(os.path.join(_ENGINE, 'nestlab', d, '**', '*.py'), recursive=True))
+
+
+@functools.cache
+def _code():
+    """part of the cache key: another search, here or in the lab, is another file"""
+    h = hashlib.sha256()
+    for f in [os.path.abspath(__file__), *lab_files()]:
+        with open(f, 'rb') as g: h.update(g.read())
+    return h.hexdigest()[:16]
+
+
+def type_of(r):
+    """the part type of a block row, as nesting._gsig counts programs"""
+    return (r.outline if isinstance(r.outline, str) else '', round(float(r.L), 1), round(float(r.W), 1))
+
+
+def _polygon(outlines, r):
+    pt = nsa._part(outlines.get(r.outline) if isinstance(r.outline, str) else None, r.L, r.W, 'x')
+    holes = [h.exterior.coords for h in pt.holes] or [i.coords for i in pt.poly.interiors]
+    g = Polygon(pt.poly.exterior, holes).buffer(0)
+    return g if g.geom_type == 'Polygon' else Polygon(pt.poly.exterior)
+
+
+def job(R, SW, SH, outlines, edge, gap, seed):
+    """(cache file, plain data of the block for solve(), {name: [(rid, pieces)]})."""
+    rows = collections.OrderedDict()
+    for r in R.sort_values('rid').itertuples():
+        if int(r.qty) > 0: rows.setdefault(type_of(r), []).append(r)
+    shape = {t: _polygon(outlines, rs[0]) for t, rs in rows.items()}
+    order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
+    parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
+    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed))
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
+    path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
+    return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
+
+
+_PROFILE = []
+
+
+def _profile(edge=None, gap=None):
+    """the fixed rules of a layout (NR01 to NR03), with the edge of this block (NR02 or NR23)"""
+    if not _PROFILE: _PROFILE.append(Profile.from_rules(os.path.join(_CLR.CL, '10_TX_Library', 'nesting', 'tx_nest_rules.csv')))
+    p = _PROFILE[0]
+    return p if edge is None else replace(p, margins=Margins.all(edge), gap=gap)
+
+
+def _rules(): return _profile().hash
+
+
+def solve(path, d):
+    """the ways of a block -> [(name, kit, [([(type name, x, y, angle)], runs)])], kept in the cache file"""
+    if os.path.exists(path):
+        with open(path, 'rb') as f: return pickle.load(f)
+    import nest_hybrid as HY
+    needs = [Need(Shape.of_polygon(n, shapely.from_wkb(g)), q) for n, g, q in d['parts']]
+    b = Block(needs, Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))), _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)), Search(seed=d['seed'], budget=BUDGET))
+    got = laid(b)
+    if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
+    out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
+    os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
+    with open(tmp, 'wb') as f: pickle.dump(out, f)
+    os.replace(tmp, path)
+    return out
+
+
+def _sheet(pieces, shapes, SW, SH, edge):
+    """one sheet of the lab (long side = x) as a sheet of the plan (short side = x, no mirror), as nest_rows turns it; a piece's key =
+    its type name until sheets() gives it a row"""
+    return nsa.to_bin([(n, affinity.translate(affinity.rotate(shapely.transform(shapes[n], Placement(x, y, a).motion), 90, origin=(0, 0)), SW, 0)) for n, x, y, a in pieces], SW, SH, edge)
+
+
+def sheets(way, d, rows):
+    """the sheets of one way with every piece given to a row of the block. Raises when the plan's own check finds a fault."""
+    shapes = {n: shapely.from_wkb(g) for n, g, _ in d['parts']}
+    left = {n: [rid for rid, q in rs for _ in range(q)][::-1] for n, rs in rows.items()}
+    out = []
+    for pieces, runs in way[2]:
+        one = _sheet(pieces, shapes, d['W'], d['H'], d['edge'])
+        for _ in range(runs):
+            b = copy.deepcopy(one)
+            for p in b.placed: p.key = left[p.key].pop()
+            out.append(b)
+    bad = nsa.check(out, {rid: q for rs in rows.values() for rid, q in rs}, d['gap'], d['edge'])
+    if bad: raise RuntimeError(f'check of the way {way[0]}: {bad[0]}')
+    return out

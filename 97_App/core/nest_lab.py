@@ -296,7 +296,7 @@ def overview(cfg):
     try: x = lab(cfg)
     except (OSError, ImportError, KeyError, ValueError) as e: return dict(ready=False, why=str(e) or type(e).__name__)
     r = x.rules()
-    return dict(ready=True, models=x.models(), strategies=[dict(name=n, kit=s['rule'] != 'mixed', pull=s['pull']) for n, s in r['strategies'].items()], engines=r['engines'], goals=r['goals'],
+    return dict(ready=True, models=x.models(), engines=r['engines'], goals=r['goals'],
                 sheets={m['stock']: m['sheets'] for m in x.materials()}, added=_decisions()['sheets'], reasons=_reasons(), most_units=r['most_units'], most_seconds=r['most_seconds'], least_margin=r['least_margin'], profile=r['profiles']['factory'],
                 true_shapes='nestbolt' in r['engines'], waiting=sum(p['status'].startswith('waits') for p in x.proposals()), copilot=copilot(cfg))
 
@@ -331,7 +331,7 @@ def _config(cfg, d):
     if more := set(d) - {f.name for f in dataclasses.fields(n.Config)}: raise ValueError(f'Unknown settings: {sorted(more)}')
     for k in ('assemblies', 'stocks', 'later'):
         if d.get(k) is not None and not isinstance(d[k], list): raise ValueError(f'{k}: a list')
-    for k in ('model', 'strategy', 'sheet', 'engine', 'profile'):
+    for k in ('model', 'sheet', 'engine', 'profile'):
         if d.get(k) is not None and not isinstance(d[k], str): raise ValueError(f'{k} is a text, not {d[k]!r}')
     try: return n.Config(**{k: v for k, v in d.items() if v is not None})
     except TypeError as e: raise ValueError(f'The settings of the trial are not complete: {e}') from None
@@ -355,7 +355,9 @@ def again(cfg, id):
     with _L:
         x = lab(cfg); e = experiment(cfg, id)
         if e['status'] in ('queued', 'running'): return dict(ids=[id], started=False)
-        c = _config(cfg, e['config'])
+        d = dict(e['config'])
+        if 'strategy' in d: d = {k: v for k, v in d.items() if k not in ('strategy', 'kit', 'seconds')}      # a trial of before 2026-12-30: the way is not picked any more, and the search time was that of a whole layout
+        c = _config(cfg, d)
         if wrong := x.check(c): raise ValueError('; '.join(wrong))
         new = x.configure(c)['id']
         if new == id and e['status'] == 'done':

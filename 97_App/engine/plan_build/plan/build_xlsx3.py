@@ -401,7 +401,7 @@ for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D184)', f
               ('True-shape blocks drawn / total', f"{sum(1 for b_ in BL if b_['bins'] and b_['bins'][0].placed and getattr(b_['bins'][0].placed[0], 'geom', None) is not None)} / {len(BL)}" if NEST else 'off (Beda 02-12: no nesting in this plan)'),
               ('Nest settings (D072): ' + ' / '.join(nesting.NM.KEYS), ' / '.join(nesting.NSET[k_] for k_ in nesting.NM.KEYS)),
               ('Nest settings source', '; '.join(f"{k_}: {nesting.NSET_SRC[k_]}" for k_ in nesting.NM.KEYS)),
-              ('Repeat layouts used (blocks)', f"{sum(1 for b_ in BL if (b_.get('nest_choice') or {}).get('layout', 'hybrid') != 'hybrid')} / {len(BL)}")] + \
+              ('Laid another way than the hybrid (blocks, R12)', f"{sum(1 for b_ in BL if (b_.get('nest_choice') or {}).get('layout', 'hybrid') != 'hybrid')} / {len(BL)}")] + \
               [(f'Input: {os.path.basename(p_)}', nesting.file_hash(p_)) for p_ in INPUTS if os.path.exists(p_)]:
     put(BI, rr, [k_, v_]); rr += 1
 # D074 / D075 / D076: the day limits, week and carry-over this plan was made with (capacity.json + open-demand ledgers)

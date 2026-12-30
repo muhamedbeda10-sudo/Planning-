@@ -404,20 +404,26 @@ warn = {}         # item -> lines said under it, whatever its verdict: they neve
 #      size, issued sheets >= drawn sheets per block, no pull into a raised block
 NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index('rule_id').value
 GAP_, EDGE_ = float(NR['NR01']), float(NR['NR02'])
-EDGE_MIN_ = float(NR['NR23']) if 'NR23' in NR.index else EDGE_            # D061: 1.5 mm only for a block that needs it
+EDGE_MIN_ = float(NR['NR23']) if 'NR23' in NR.index else EDGE_            # D061 / NR23: 0.5 mm only for a block that needs it
 HAIR_ = float(NR['NR40']) if 'NR40' in NR.index else 0.0                  # operator program sheets only (nest_patterns.HAIRLINE_MM)
+def edge_needed(L, W, SW, SH, edge, edge_min, tol=0.05 + 1e-6):
+    """a block's parts (L x W) need an edge under `edge` (D061, NR23): one does not fit the sheet with it, or lies along the
+    sheet's width or length only with edge_min. tol: nest_placements.csv holds the sizes to 0.1 mm."""
+    inside = lambda s, side: s <= side - 2 * edge - tol
+    return (not all(inside(min(a, c), SW) and inside(max(a, c), SH) for a, c in zip(L, W))
+            or any(not inside(s, side) and s <= side - 2 * edge_min + tol for s in (*L, *W) for side in (SW, SH)))
 OVL_TOL_ = 0.01                                                            # D061 gap 0: touching allowed; D068: overlap <= 0.01 mm2 only (was 0.5)
 NB = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_blocks.csv'
 if NEST and os.path.exists(NP) and os.path.exists(NB):
     P_ = pd.read_csv(NP); NBk = pd.read_csv(NB); nov = 0
     BE_ = NBk.set_index('block').edge_mm.to_dict() if 'edge_mm' in NBk.columns else {}
-    for b_ in NBk.itertuples():                                            # a block below NR02 must need it (a part that does not fit with NR02)
+    for b_ in NBk.itertuples():                                            # a block below NR02 must need it (edge_needed)
         e_ = float(BE_.get(b_.block, EDGE_))
         if e_ < EDGE_MIN_ - 1e-6: res[11].append((b_.block, 'sheet edge', e_, '< NR23', EDGE_MIN_))
         if e_ < EDGE_ - 1e-6:
             gb_ = P_[P_.block == b_.block]; SW_, SH_ = [int(x) for x in str(b_.sheet).split('x')]
-            if all(min(a, c) <= SW_ - 2 * EDGE_ + 1e-6 and max(a, c) <= SH_ - 2 * EDGE_ + 1e-6 for a, c in zip(gb_.L_mm, gb_.W_mm)):
-                res[11].append((b_.block, 'sheet edge', e_, 'below NR02 but every part fits with', EDGE_))
+            if not edge_needed(gb_.L_mm, gb_.W_mm, SW_, SH_, EDGE_, EDGE_MIN_):
+                res[11].append((b_.block, 'sheet edge', e_, 'below NR02 but every part fits both ways with', EDGE_))
     for (blk, lay), g in P_.groupby(['block', 'layout']):
         SWH = [int(x) for x in g.sheet.iloc[0].split('x')]; Wd, Hd = SWH; E_ = float(BE_.get(blk, EDGE_))
         A = g[['x_mm', 'y_mm', 'w_mm', 'h_mm', 'L_mm', 'W_mm', 'plan_row']].to_numpy()

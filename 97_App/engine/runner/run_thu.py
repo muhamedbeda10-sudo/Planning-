@@ -41,6 +41,8 @@ if not _FIT and _SP.get('plan_method') != 'manual' and os.environ.get('BATCH_STU
                 os.path.join(HERE, 'batch_picks.json'), BK], out=f, stage='batch study'):
             print('batch study failed (plan is built without batches): see batch_study.log')
     if os.path.exists(BK): env['NEST_BATCH_K'] = open(BK, encoding='utf-8').read()
+    _PK = os.path.join(HERE, 'batch_picks.json')
+    if os.path.exists(_PK): env['NEST_BATCH_PICKS'] = open(_PK, encoding='utf-8').read()      # a person's pick holds; the best K is one way of a block (R12)
 DG = os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt')
 with open(DG, 'w', encoding='utf-8', newline='\n') as f: bad = run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f, stage='demand and days')
 if bad: sys.exit('The days could not be planned: ' + (open(DG, encoding='utf-8', errors='replace').read().strip().splitlines() or ['no reason given'])[-1])      # its last line is the reason
@@ -85,6 +87,7 @@ pd.DataFrame([dict(day=x['day'], model=x['model'], so=x['so'], mo=x['mo'], assy=
 # build record: code + input hashes (D035 same inputs -> same plan)
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('A.pkl', 'B.pkl')] + [os.path.join(CL, '10_TX_Library', 'tx_cut_parts.csv')]
+       + sorted(p for d in ('geometry', 'place', 'produce', 'rules') for p in glob.glob(os.path.join(CL, '97_App', 'engine', 'nestlab', d, '**', '*.py'), recursive=True))       # the ways of a block (nest_ways.py)
        + [os.path.join(HERE, 'input', 'pLAN 1.xlsx'), os.path.join(PLAN, 'sched.json')]
        + [p for p in [os.path.join(PLAN, 'sched_week.json'), BK, os.path.join(PLAN, 'machines.json')] if os.path.exists(p)]}      # D184: the plan the days made are days of; #256 the machines
 rec['fingerprint'] = json.load(open(os.path.join(PLAN, 'fingerprint.json')))

@@ -1,18 +1,17 @@
-# The nest settings of a build and the one way a block is nested (ADR 0073, Beda's card 12-12: Repeat + fill only). One
-# module for the plan build (nesting.py), the rough nesting (nest_preview.py), Free nesting and the bench, so all choose the
-# same way.
-#   The mode is fixed (MODE = repeat_first, D163 + D180 + D209): the parts of K units of each unit type (same model + same
-#   parts per unit, any MO) are nested once and that nest is repeated units // K times (one cutting program); the kit size K
-#   is searched per block, the one with the fewest sheets wins (then fewest programs, then the smaller K), as the operator
-#   cuts 3 units per 3 mm sheet or 3 units on two 5 mm sheets (kit_sizes / best_kit); the units left over and the loose rows
-#   (pull-ahead rows, rows that are not whole units) go into one mixed nest. A block whose mixed hybrid nest (D060) dominates
-#   the repeat (not more sheets, not more programs, fewer of one, `dominates`) takes the hybrid. The modes hybrid,
-#   hybrid_repeat and unit_repeat_* and the allowance repeat_extra_max are gone with the methods that used them; a
-#   nest_mode / repeat_extra_max left in an old settings file or in the rules table is not read.
+# The nest settings of a build and the one way a block is nested. One module for the plan build (nesting.py), the rough nesting
+# (nest_preview.py), Free nesting and the bench, so all choose the same way.
+#   There is no nesting method to pick (ADR 0073). A block is laid in every way that fits it and one is taken by its figures
+#   (R12, choose): laid freely (the hybrid, D060, with the operator's own programs, D164); kits of K units of a unit type (same
+#   model + same parts per unit, any MO), nested once and repeated units // K times, K searched per block (D163, kit_sizes);
+#   and, with true shapes, the ways of the nesting lab (nest_ways.py): one full sheet that is repeated, kits of 1 to 3 units, all
+#   models of the block together. The fewest sheets win, then the fewest programs, then the shortest cut, then the smaller kit;
+#   one sheet more only inside sheet_limit and only for five programs or more (nestlab.produce.strategy.pick, WORTH).
+#   MODE / METHOD are the names it is written under in plans, files and jobs. A nest_mode / repeat_extra_max left in an old
+#   settings file or in the rules table is not read.
 #   cut_path         off | short. short = inside the hybrid nest (D060) the S1 run is taken when it gives the longer shared
 #                    common-line edge (gap 0, D061) = shorter net cut length and does not add a sheet. Never adds
 #                    sheets.                                                                              (default short)
-#   sheet_limit      none | zero_extra | pct:<n>: cap on the repeat layout vs the block's hybrid sheets          (default none)
+#   sheet_limit      none | zero_extra | pct:<n>: may the one sheet more for five programs be taken              (default none)
 #                    zero_extra is also a HARD cap on the sheets issued (Beda 03-12, audit): a block is never raised over its
 #                    plan figure (ceil of its net sheets); a layout that fits the figure is preferred; a block whose drawing
 #                    still needs more is flagged and fails the release check
@@ -24,7 +23,7 @@ import functools, os, sys, re, json, copy, math
 import clroot as _CLR
 
 NEST = _CLR.CL + '/10_TX_Library/nesting'
-MODE = 'repeat_first'  # the one way a block is nested (ADR 0073); written with every block's choice
+MODE = 'repeat_first'  # the name of the one way a block is nested (ADR 0073); written with every block's choice
 METHOD = 'repeat_fill' # its name in the app (Repeat + fill): the plan folder's name, the run's parameters, a Free nesting job
 KEYS = ('cut_path', 'sheet_limit')
 DEFAULTS = dict(cut_path='short', sheet_limit='none')
@@ -171,6 +170,12 @@ def batch_k(env=None):
     return dict(_batch_json((env if env is not None else os.environ).get('NEST_BATCH_K') or ''))
 
 
+def batch_picks(env=None):
+    """the part of batch_k a person picked (env NEST_BATCH_PICKS): only a pick holds against the best way of a block (R12); the
+    study's own best K is one way of it among the others."""
+    return dict(_batch_json((env if env is not None else os.environ).get('NEST_BATCH_PICKS') or ''))
+
+
 def batch_of(t, batch):
     """D211: the batch size K of a unit type (dict model, units) when its model has one and the block holds at least one
     whole batch of it, else None (fewer units than K = the model's last part batch: today's kit size)."""
@@ -193,9 +198,9 @@ def kit_plan(rows, sheet_area, ks=REPEAT_KS, area=None, tries=KIT_TRIES, spares=
     known = loose is not None and all(t['ua'] > 0 for t in T[1:])
     kb = batch_of(T[0], batch)                                     # D211: the model's batch size, no search
     first = [kb] if kb else [k for _, k in kit_sizes(T[0]['ua'], T[0]['units'], sheet_area)][:tries]
-    # D211: every unit type of the block has its whole batch -> choose keeps that layout (the models' own choice)
+    # D211: every unit type of the block has its whole batch, picked by a person -> choose keeps that layout
     main = dict(T[0], rest=loose + sum(t['units'] * t['ua'] for t in T[1:]) if known else None, first=first,
-                batch=kb if kb and all(batch_of(t, batch) for t in T) else 0)
+                batch=kb if kb and all(batch_of(t, batch) and t['model'] in batch_picks() for t in T) else 0)
     if kb: return main, [(kmap, kb)]
     mk = [k for _, k in kit_sizes(main['ua'], main['units'], sheet_area, spares=True)] if spares else first
     return main, [(dict(kmap, **{main['model']: k}), k) for k in mk]
@@ -313,27 +318,23 @@ def cut_metrics(sheets, touch=0.1):
     return dict(pierces=int(P), gross_mm=round(G, 1), shared_mm=round(S, 1), net_mm=round(G - S, 1))
 
 
-def dominates(a, b):
-    """D209 (Beda 09-12): layout a is at least as good as b on sheets AND programs and better on one of them."""
-    return a['sheets'] <= b['sheets'] and a['programs'] <= b['programs'] and (a['sheets'] < b['sheets'] or a['programs'] < b['programs'])
+def worth():
+    """programs that one sheet is worth (R12), in the choice of a way and in the exception of R12a (nesting._pull_wide)"""
+    import nest_ways as NW                                 # the door to the lab; not at the top: the app reads this module for its settings alone
+    return rule('programs_a_sheet', NW.WORTH)
 
 
-def choose(base, cands, s):
-    """base / cands: dict(name, sheets, programs). -> (chosen dict, reason). Rules: see the header."""
-    cap = s.get('issue_cap')
-    if cap is not None and base['sheets'] > cap:          # zero_extra hard cap: a layout inside the plan's issue wins
-        fit = [c for c in cands if c['sheets'] <= cap]
-        if fit:
-            c = min(fit, key=lambda c: (c['sheets'], c['programs'], c['name']))
-            return c, f"zero_extra: {c['name']} keeps the issue {cap} ({c['sheets']} sheets; hybrid needs {base['sheets']})"
+def choose(base, cands, s, length=lambda c: 0.0):
+    """The way a block is laid (R12): base = the free layout, cands = the others, each a dict(name, sheets, programs, k = units of
+    its kit). -> (the one taken, the reason). The choice itself has one place, nestlab.produce.strategy.pick; here are the plan's
+    own words for it: the batch size a person picked for a model (D211) holds, and one sheet more is only taken inside
+    sheet_limit (NR30; zero_extra on a day that gave pieces to an earlier one, #479)."""
     if not cands: return base, ''
-    c = next((c for c in cands if c.get('batch')), None)   # D211: the models' batch sizes, chosen on all their thicknesses
-    if c and limit_ok(c['sheets'], base['sheets'], s['sheet_limit']):     # within the user's sheet_limit (D072), else as before
+    lim = s['sheet_limit']
+    c = min((c for c in cands if c.get('batch')), key=lambda c: (c['sheets'], c['programs']), default=None)
+    if c and limit_ok(c['sheets'], base['sheets'], lim):
         return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
-    ok = [c for c in cands if limit_ok(c['sheets'], base['sheets'], s['sheet_limit'])]
-    if not ok: return base, f"{MODE}: over sheet_limit {s['sheet_limit']} ({cands[0]['sheets']} vs hybrid {base['sheets']}), hybrid kept"
-    c = ok[0]                                              # the repeat layout first
-    if dominates(base, c):                                 # D180 + D209
-        return base, (f"{MODE}: hybrid {base['sheets']} sheets / {base['programs']} programs vs {c['name']} "
-                      f"{c['sheets']} / {c['programs']} (not more sheets, not more programs, one of them fewer: D180, D209)")
-    return c, f"{MODE}: {c['name']}"
+    import nest_ways as NW                                 # as in worth()
+    o, why = NW.pick([NW.Offer(c['name'], c['sheets'], c['programs'], int(c.get('k') or 0), c) for c in (base, *cands)],
+                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth())
+    return o.what, why

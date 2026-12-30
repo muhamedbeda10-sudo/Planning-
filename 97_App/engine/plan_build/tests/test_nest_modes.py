@@ -88,26 +88,25 @@ def test_compose_relabels():
 
 
 def test_choose():
-    # D180 (Beda 04-12) + D209 (09-12): the repeat layout is kept unless the hybrid is no worse on sheets and programs and
-    # better on one of them
+    # R12: the fewest sheets, then the fewest programs, then the shorter cut, then the smaller kit
     s = dict(cut_path='off', sheet_limit='none')
-    base = dict(name='hybrid', sheets=26, programs=2, net_mm=None)
-    rep = lambda sheets, programs: dict(name='unit_repeat_3', sheets=sheets, programs=programs, net_mm=None)
-    c, why = NM.choose(base, [rep(41, 4)], s)                                   # order H2: 41 sheets / 4 programs vs 26 / 2
-    assert c is base and 'D180' in why and '41' in why
-    assert NM.choose(base, [rep(41, 2)], s)[0] is base                          # same programs, fewer sheets: hybrid
-    assert NM.choose(base, [rep(41, 1)], s)[0]['name'] == 'unit_repeat_3'       # the hybrid has more programs: repeat
-    assert NM.choose(base, [rep(26, 4)], s)[0] is base                          # D209: same sheets, more programs: hybrid
-    assert NM.choose(base, [rep(26, 2)], s)[0]['name'] == 'unit_repeat_3'       # same sheets + programs: repeat
-    assert NM.choose(base, [rep(26, 1)], s)[0]['name'] == 'unit_repeat_3'       # same sheets, fewer programs: repeat
-    assert NM.choose(base, [rep(25, 9)], s)[0]['name'] == 'unit_repeat_3'       # repeat has fewer sheets: repeat
-    assert NM.choose(base, [], s) == (base, '')                                 # nothing to repeat
-    c, why = NM.choose(base, [rep(41, 1)], dict(s, sheet_limit='zero_extra'))   # sheet_limit: the repeat is over it
-    assert c is base and 'over sheet_limit' in why
-    assert NM.choose(base, [rep(41, 1), rep(26, 1)], dict(s, sheet_limit='zero_extra'))[0]['sheets'] == 26   # the first one inside it
-    # zero_extra as a hard cap on the issue: a layout inside the plan's figure wins over a hybrid that is over it
-    c, why = NM.choose(base, [rep(25, 9)], dict(s, sheet_limit='zero_extra', issue_cap=25))
-    assert c['sheets'] == 25 and why.startswith('zero_extra')
+    base = dict(name='hybrid', sheets=26, programs=9)
+    way = lambda sheets, programs, name='way', k=0: dict(name=name, sheets=sheets, programs=programs, k=k)
+    took = lambda *cands, lim='none', length=lambda c: 0.0: NM.choose(base, list(cands), dict(s, sheet_limit=lim), length)[0]
+    assert NM.choose(base, [], s) == (base, '')                                 # there is no other way
+    assert took(way(25, 13))['sheets'] == 25 and took(way(20, 40))['sheets'] == 20      # fewer sheets first
+    assert took(way(26, 9)) is base and took(way(26, 10)) is base               # what is equal stays as it is
+    assert took(way(26, 8))['programs'] == 8
+    short = took(way(26, 9, 'short'), length=lambda c: 1.0 if c['name'] == 'short' else 2.0)
+    assert short['name'] == 'short'
+    assert took(way(26, 3, 'three', 3), way(26, 3, 'two', 2))['name'] == 'two'
+    # one sheet more: only where it saves five programs, only one, and only inside sheet_limit (NR30)
+    assert took(way(27, 5)) is base and took(way(27, 4))['sheets'] == 27 and took(way(28, 1)) is base
+    assert took(way(27, 1), lim='zero_extra') is base                           # a day that gave pieces to an earlier one (#479)
+    assert took(way(27, 1), lim='pct:2') is base and took(way(27, 1), lim='pct:4')['sheets'] == 27
+    assert 'one sheet more' in NM.choose(base, [way(27, 4)], s)[1]
+    # the batch size a person picked holds (D211)
+    assert took(dict(way(30, 20, k=6), batch=6))['k'] == 6 and took(dict(way(30, 20, k=6), batch=6), lim='zero_extra') is base
 
 
 def test_cut_metrics():

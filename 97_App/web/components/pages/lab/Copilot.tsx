@@ -14,7 +14,7 @@ const STOPS: Record<string, string> = {
   refused: "The service refused this question.", broken: "Something went wrong on the way.",
 };
 const LONGEST = 3900;      // letters of a question
-const EXAMPLE = "Which way of nesting takes the fewest sheets for 30 units, with not more than 10 cutting programs?";
+const EXAMPLE = "How many sheets and cutting programs do 30 units take, and what does the free room of later units add?";
 
 /** the conversation, and the model it was last told about */
 export interface OpenTalk { id: string; model: string }

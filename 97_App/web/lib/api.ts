@@ -77,6 +77,9 @@ export interface NestBlock {
   layouts: number; util_used_pct: number; util_source: string; drawing_util_pct: number; pieces: number;
   real_outline_pct: number; edge_mm: number; review: boolean; review_text: string; pulled_in_pieces: number;
   remnant_sheets: number; offcuts: number; offcut_m2: number; images: string[]; layout_list: NestLayout[];
+  /** how the block was laid, as nest_blocks.csv says it: the way taken and its programs, every way tried (lib/nestWays.ts
+   *  parseWays), the reason, and the programs of the sheets as cut. None on a plan built before */
+  way?: string; way_programs?: number; ways?: string; choice?: string; programs_cut?: number;
 }
 export interface NestSummary {
   blocks: number; net_sheets: number; issue_sheets: number; expected_sheets: number; drawn_sheets: number; layouts: number;

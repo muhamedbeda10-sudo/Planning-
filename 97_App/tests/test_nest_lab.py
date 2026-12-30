@@ -63,7 +63,7 @@ class Case(unittest.TestCase):
     def refused(self, says, what, body=None, status=400):
         s, a = self.call('nest_lab/' + what, body); self.assertEqual(s, status, a); self.assertIn(says, a['error'])
 
-    def start(self, **c): return self.ok('start', dict(configs=[dict(model=A, units=4, strategy='operator', stocks=['4mm MS'], seconds=1) | c]))['ids'][0]
+    def start(self, **c): return self.ok('start', dict(configs=[dict(model=A, units=4, stocks=['4mm MS'], seconds=1) | c]))['ids'][0]
 
     def done(self, i):
         self.until(lambda: self.ok('experiment?id=' + i)['status'] in ('done', 'failed'))
@@ -83,7 +83,7 @@ class Decide(Case):
 
     def test_an_open_part(self):
         self.assertEqual(self.ok('parts?model=' + B)['waiting_for_a_person'], ['B-2'])
-        b = dict(configs=[dict(model=B, units=2, strategy='operator')])
+        b = dict(configs=[dict(model=B, units=2)])
         self.refused('B-2', 'start', b); self.assertEqual(self.ok('experiments')['experiments'], [])
         d = dict(model=B, part='B-2', decision='use')
         self.refused('name', 'decide_part', d); self.refused('no part', 'decide_part', d | dict(part='B-9', by='x')); self.refused('whole number', 'decide_part', d | dict(by='x', count=0))
@@ -99,7 +99,7 @@ class Decide(Case):
 
     def test_a_sheet_size(self):
         d = dict(stock='5mm MS', size='150 x 300', on=True)
-        self.refused('5mm MS', 'start', dict(configs=[dict(model=A, units=1, strategy='operator')]))
+        self.refused('5mm MS', 'start', dict(configs=[dict(model=A, units=1)]))
         self.refused('name', 'decide_sheet', d); self.refused('written', 'decide_sheet', d | dict(by='x', size='big')); self.refused('written', 'decide_sheet', d | dict(by='x', stock='steel'))
         for size in ('000x1220', '1220x099'): self.refused('100 mm', 'decide_sheet', d | dict(by='x', size=size))
         o = self.ok('decide_sheet', d | dict(by='x')); self.assertEqual((o['sheets']['5mm MS'], o['added']), (['300x150'], {'5mm MS': ['300x150']}))
@@ -164,7 +164,7 @@ class Decide(Case):
 
 class Trials(Case):
     def test_laid_compared_and_drawn(self):
-        a, b = self.ok('start', dict(configs=[dict(model=A, units=4, strategy=s, stocks=['4mm MS'], seconds=1) for s in ('operator', 'hybrid')]))['ids']
+        a, b = self.ok('start', dict(configs=[dict(model=A, units=4, stocks=['4mm MS'], seconds=1, seed=s) for s in (1, 2)]))['ids']
         x, y = self.done(a), self.done(b)
         self.assertTrue(x['totals']['ok']); self.assertEqual((x['totals']['complete'], x['not_laid']['stocks'], x['violations']), (4, ['5mm MS'], {'4mm MS': {}}))
         ps = x['programs']['4mm MS']; self.assertEqual(sum(p['runs'] for p in ps), x['totals']['sheets'])
@@ -176,19 +176,19 @@ class Trials(Case):
         self.assertEqual([len(self.ok(q)['experiments']) for q in ('experiments', 'experiments?model=' + A, 'experiments?model=' + B)], [2, 2, 0])
 
     def test_none_starts_where_one_is_wrong(self):
-        good = dict(model=A, units=4, strategy='operator', stocks=['4mm MS'])
-        for bad, says in ((dict(units=0), 'units'), (dict(strategy='magic'), 'magic'), (dict(sheet='1x1'), '1x1'), (dict(colour='red'), 'colour'), (dict(stocks='4mm MS'), 'a list')): self.refused(says, 'start', dict(configs=[good, good | bad]))
+        good = dict(model=A, units=4, stocks=['4mm MS'])
+        for bad, says in ((dict(units=0), 'units'), (dict(strategy='operator'), 'strategy'), (dict(sheet='1x1'), '1x1'), (dict(colour='red'), 'colour'), (dict(stocks='4mm MS'), 'a list')): self.refused(says, 'start', dict(configs=[good, good | bad]))
         self.refused('1 to 6', 'start', dict(configs=[good] * 7)); self.refused('1 to 6', 'start', dict(configs=[])); self.refused('not complete', 'start', dict(configs=[dict(units=1)]))
         self.assertEqual(self.ok('experiments')['experiments'], [])
 
     def test_not_while_a_plan_is_built(self):
         self.building = True
-        self.refused('plan is being built', 'start', dict(configs=[dict(model=A, units=4, strategy='operator', stocks=['4mm MS'])]), status=409)
+        self.refused('plan is being built', 'start', dict(configs=[dict(model=A, units=4, stocks=['4mm MS'])]), status=409)
 
     def test_not_while_a_free_nesting_runs(self):
         go = self.slowly(); a, b = self.start(), self.start(units=5); self.until(lambda: nest_lab._PROC['id'] == a)
         with mock.patch.object(app.free_nest, 'running', lambda: True):
-            self.refused('free nesting is running', 'start', dict(configs=[dict(model=A, units=6, strategy='operator', stocks=['4mm MS'])]), status=409)
+            self.refused('free nesting is running', 'start', dict(configs=[dict(model=A, units=6, stocks=['4mm MS'])]), status=409)
             go(); self.until(lambda: self.ok('experiment?id=' + a)['status'] == 'done'); time.sleep(0.5)
             self.assertIsNone(nest_lab._PROC['id']); self.assertEqual(self.ok('experiment?id=' + b)['status'], 'queued')
         self.done(b)
@@ -206,8 +206,7 @@ class Trials(Case):
             self.assertIsNotNone(p.poll())
         self.assertEqual({(e['status'], e['why']) for e in self.ok('experiments')['experiments']}, {('failed', 'stopped')})
         self.refused('is a text', 'stop', dict(id=[a])); self.refused('lists of texts', 'compare', dict(ids=[[a]], goals=[]))
-        self.done(self.start(kit=2, strategy='repeat_fill', seed=3))           # a kit is a number
-        self.refused('is a text', 'start', dict(configs=[dict(model=[A], units=1, strategy='operator')]))
+        self.refused('is a text', 'start', dict(configs=[dict(model=[A], units=1)]))
         self.refused('any more', 'stop', dict(id=a), status=409); self.assertFalse(self.call('busy')[1]['nest_lab'])
         self.ok('again', dict(id=a)); self.done(a)
 
@@ -298,6 +297,21 @@ class Trials(Case):
         self.assertEqual(self.call('nest_lab/experiment?id=E0000000000')[0], 400)
 
 
+class OldTrials(Case):
+    def test_a_trial_with_a_picked_way(self):
+        """a trial of before 2026-12-30 names a strategy and a kit: it opens, stands in the list, is run again the way of now, and can be deleted"""
+        id = self.start(); self.done(id); old = 'E0123456789'; path = nest_lab._stored(id)
+        with open(path, encoding='utf-8') as f: e = json.load(f)
+        e.update(id=old); e['config'].update(strategy='repeat_fill', kit=3, seconds=10.0)
+        for r in e['stocks'].values(): r.pop('way'); r.pop('tried')
+        with open(nest_lab._stored(old), 'w', encoding='utf-8') as f: json.dump(e, f)
+        self.assertEqual(self.ok('experiment?id=' + old)['ways'], ['repeat_fill']); self.assertEqual(len(self.ok('experiments')['experiments']), 2)
+        self.assertEqual({tuple(x['ways']) for x in self.ok('compare', dict(ids=[id, old], goals=['sheets']))['experiments']}, {('free',), ('repeat_fill',)})
+        new, = self.ok('again', dict(id=old))['ids']; self.assertNotIn(new, (old,)); self.assertEqual(self.done(new)['ways'], ['free'])
+        p = mock.patch.object(app, 'conn', lambda: None); p.start(); self.addCleanup(p.stop); self.until(lambda: not nest_lab.running())
+        self.ok('delete', dict(id=old)); self.assertNotIn(old, [x['id'] for x in self.ok('experiments')['experiments']])
+
+
 class Talking(Case):
     def test_off(self):
         with mock.patch.dict(os.environ, ANTHROPIC_API_KEY=''):
@@ -314,7 +328,7 @@ class Talking(Case):
         return i, self.until(lambda: not (t := self.ok('talk?id=' + i))['busy'] and t)
 
     def test_a_trial_by_words(self):
-        config = dict(model=A, units=4, strategy='operator', profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet=None, kit=None, later=[], seconds=1, seed=1)
+        config = dict(model=A, units=4, profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet=None, later=[], seconds=1, seed=1)
         run = lambda history: [('run_nesting', dict(id=nest_lab.lab(app.CFG).experiments()[0]['id'], wait_seconds=60))]
         self.on([('configure_experiment', config)], run, 'Done.', 'It takes 77 sheets.', 'It takes 77 sheets.')
         i, t = self.answer('try it'); self.assertEqual([m['role'] for m in t['messages']], ['user', 'copilot']); self.assertEqual((t['messages'][1]['text'], t['messages'][1]['stop']), ('Done.', 'end'))
