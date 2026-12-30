@@ -25,6 +25,21 @@ def _plan_files(folder, xlsx):
     return out
 
 
+# the files a plan offers beside its Excel, each when its build wrote it: id -> path in the plan folder. The PDF is the one
+# the release check prints of the whole workbook, nest drawings included; times, late.csv and backlog_same.csv are the
+# build's and the scheduler's own.
+PLAN_FILES = (('pdf', '_run/plan/ftest/pdf/*.pdf'), ('stage_times', 'stage_times.json'), ('late', 'late.csv'), ('backlog_same', 'backlog_same.csv'))
+
+
+def offered_files(cfg, folder):
+    """[{id, name, path (library-relative, for /api/download), size}] of the PLAN_FILES a plan folder has now"""
+    out = []
+    for fid, pat in PLAN_FILES:
+        for p in sorted(glob.glob(os.path.join(glob.escape(folder), *pat.split('/')))):
+            out.append(dict(id=fid, name=os.path.basename(p), path=os.path.relpath(p, cfg['library_root']).replace(os.sep, '/'), size=os.path.getsize(p)))
+    return out
+
+
 def release_ok(verdict):
     """Only the builder's affirmative verdict, including older counted reports."""
     m = re.fullmatch(r'RELEASE OK(?: \((\d+)/(\d+)\))?', (verdict or '').strip())
@@ -67,6 +82,8 @@ def list_plans(cfg):
     out = []
     for p in glob.glob(os.path.join(root, '**', 'Cutting_Plan*.xlsx'), recursive=True):
         if os.sep + '_run' in p or os.path.basename(p).startswith('~$'):
+            continue
+        if os.path.exists(os.path.join(os.path.dirname(p), 'CANCELLED')):        # runner.CANCELLED: a build stopped on request is no plan
             continue
         f = _plan_files(os.path.dirname(p), p)
         chk = parse_check(f['check'])
@@ -115,7 +132,7 @@ def read_plan(cfg, rel):
     key = (path, os.stat(path).st_mtime_ns, chkf['check'], chkf['flags'], json.dumps(check), app_run)
     with _CLOCK:
         if key in _CACHE:
-            return _CACHE[key]
+            return dict(_CACHE[key], files=offered_files(cfg, folder))      # looked up each time: a file may come after the Excel
     import openpyxl
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     names = wb.sheetnames
@@ -192,4 +209,4 @@ def read_plan(cfg, rel):
     )
     with _CLOCK:
         _CACHE.clear(); _CACHE[key] = res
-    return res
+    return dict(res, files=offered_files(cfg, folder))
