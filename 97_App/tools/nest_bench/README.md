@@ -48,7 +48,7 @@ python report.py <out_dir> orders                                # writes orders
 
 ## The 22 `cases` jobs, 30-12
 
-Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0.5 mm where a part needs it (NR23), `sheet_limit` `within:3` (NR30), at most 3 units a program (NR43). The lab ran 3 jobs at a time, the plan engine 4, from an empty cache: the seconds compare roughly.
+Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0.5 mm where a part needs it (NR23), `sheet_limit` `within:3` (NR30), at most 3 units a program (NR43); of the three only NR23 is in the plan's engine. The lab ran 3 jobs at a time, the plan engine 4, from an empty cache: the seconds compare roughly.
 
 | Job | Operator | Plan engine before 30-12 | Plan engine, A1 to A3 | Lab engine | Seconds, plan before / lab |
 |---|---|---|---|---|---|
@@ -78,6 +78,7 @@ Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0
 
 - **What each change gives, in sheets:** NR23 alone moves one job, O072 (29 to 10). NR30 alone: 474, all of it O006 (122 to 105). Both: 455. NR43 on top: 455 as well, no sheet more; one program more (O073, 1 to 2) and three weak sheets more.
 - **Programs do not fall:** 114 before, 119 after. NR30 takes a layout with fewer sheets and more programs (O006, 14 to 17), and an order cut whole never needed kits over 3 units but for O073 and O016 (a weak sheet more). The programs are where the operator is still ahead (64).
+- **On a real week the picture is another one, so NR30 and NR43 are not in the plan's engine (D235).** One plan of a week, nested whole three times with true shapes: with NR23 and NR30 the week has one sheet less and 13 % more programs, with NR43 on top one sheet less and 28 % more. The likely reason: the free room of a larger batch is filled with pieces of later days, so what the first day saves comes back on the days after it. These jobs are whole orders nested alone and cannot show that: measure a nesting rule on a whole week too.
 - **The lab engine** needs 476 sheets and 86 programs: fewer programs in O055, O069, O070 and O071, the same sheets but for O069 (43 against 41) and O072 (29: it lowers the edge only for a part that does not fit at all).
 
 ## A dense one-sheet kit like the operator's (O006), 30-12
