@@ -13,6 +13,7 @@ test("the late lines, the latest first, without the file's own total", () => {
 test("nothing late is an empty list, and a file cut off is refused and not read as none", () => {
   assert.deepEqual(parseLate(`${HEAD}TOTAL,,,,0,,,\n`), []);
   assert.throws(() => parseLate(`${HEAD}M1,S1,A,TN,2,2026-10-08,2026-12-01,3\n`));
+  assert.throws(() => parseLate(`${HEAD}M1,S1,A,TN,2,2026-10-08,2026-12-01,3\nTOTAL,,,,3,,,\n`));
   assert.throws(() => parseLate(""));
 });
 

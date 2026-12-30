@@ -16,7 +16,7 @@ import { FitPicks } from "@/components/pages/new/FitPicks";
 import { Limits } from "@/components/pages/new/Limits";
 import { Manual } from "@/components/pages/new/Manual";
 import { Method } from "@/components/pages/new/Method";
-import { NestSettings, nestValuesBad } from "@/components/pages/new/NestSettings";
+import { NestSettings } from "@/components/pages/new/NestSettings";
 import { Preview } from "@/components/pages/new/Preview";
 import { WhatIf } from "@/components/pages/new/WhatIf";
 import { FitDays } from "@/components/pages/plan/FitDays";
@@ -27,6 +27,7 @@ import { progressText } from "@/lib/buildRun";
 import { fitBody, fitPicksProblem, keepPicks, orderLines } from "@/lib/fitPicks";
 import { isFriday, planHref } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
+import { nestValuesBad } from "@/lib/nestValues";
 import { shownOf, type Started } from "@/lib/planBuild";
 import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid } from "@/lib/planInputs";
 import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
@@ -142,7 +143,7 @@ export default function NewPlan() {
     : shown.is === "failed" ? <Status tone="danger">The preview was not built</Status>
     : other ? <Status tone="info">Another build is running</Status>
     : <Status tone="neutral">{missing[0] ?? (preview.loading ? "Reading the demand file" : planMethod === "manual" && !manualDays ? moved ? "The days have changed: build the preview again" : "Place the units, then build the preview"
-      : shown.is === "changed" ? "The inputs have changed: press Build" : shown.is === "stopped" ? "The build was stopped" : "Ready to build")}</Status>;
+      : shown.is === "changed" && shown.last === "plan" ? "The inputs have changed: press Build" : shown.is === "stopped" ? "The build was stopped" : "Ready to build")}</Status>;
   // the manual plan is built from its days: its own button stands under them; this one repeats it once they are built
   const offer = planMethod !== "manual" || !!manualDays;
 
@@ -173,13 +174,14 @@ export default function NewPlan() {
           {planMethod === "manual" && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={busy || other} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); void build(bodyOf(layout)); }} />}
           {nestRun && nestRun.path !== path && <RunJob runId={nestRun.id} words={{ ...NEST_RUN, ended: "It has ended; its row stands under Builds." }} onAgain={() => setNestRun(null)} />}
           {statusErr && busy && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>How far the build is could not be read: {statusErr}</Notice>}
-          {!path && !busy && other && !nestRun && <Section title="Preview"><Job title={`Another build is running (${live!.run_id})`} state="running" words={`${progressText(live)}${progressText(live) && ". "}One plan is built at a time: Build waits until it ends or is stopped.`} /></Section>}
+          {!path && !busy && other && !nestRun && <Section title="Running now"><Job title={`Another build is running (${live!.run_id})`} state="running" words={`${progressText(live)}${progressText(live) && ". "}One plan is built at a time: Build waits until it ends or is stopped.`} /></Section>}
           {shown.is === "starting" || shown.is === "running" ? <Section title="Preview"><Job title="Working out the plan" state="running" words={<>{(ours && progressText(live)) || "A minute or more"} <span className="hd-muted">{shown.is === "running" && shown.runId}</span></>} /></Section>
             : shown.is !== "done" && shown.is !== "failed" ? (
               <>
-                {shown.is === "changed" && !missing.length && <Notice tone="info">The inputs are not those of the last preview any more, so it is not shown. {planMethod === "manual" ? "Build it again from the days above" : "Press Build for the plan of these inputs"}; with the inputs as they were it comes back.</Notice>}
+                {shown.is === "changed" && shown.last !== "nothing" && !missing.length && <Notice tone="info">{shown.last === "plan" ? "The inputs are not those of the last preview any more, so it is not shown. With the inputs as they were it comes back."
+                  : "The build that runs is of the inputs as they were. With those its preview shows here."}{other ? "" : planMethod === "manual" ? " Build it again from the days above for these." : " Press Build for the plan of these."}</Notice>}
                 {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
-                <AtFirst id={demandId} preview={preview} missing={missing} manual={planMethod === "manual"} />
+                <AtFirst id={demandId} preview={preview} missing={missing} next={other ? "Build waits until the running build ends or is stopped." : planMethod === "manual" ? "Its preview is built from the days above, with “Build the preview from this plan”." : "Press Build: it places them on the days, about a minute or more."} />
               </>
             ) : shown.is === "failed" || !path ? (
               <Section title="Preview" end={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}>
@@ -192,7 +194,7 @@ export default function NewPlan() {
                 <Section title="Nesting" note="Now, or on the plan once it is accepted">
                   <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow, settings.data?.schema ?? [])} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); }}>
                     <p className="hd-muted">The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.</p>
-                    <NestSettings settings={settings} value={nestNow} onChange={setNestVals} />
+                    <NestSettings settings={settings} value={nestNow} onChange={setNestVals} running={running} />
                   </Generate>
                 </Section>
               </>

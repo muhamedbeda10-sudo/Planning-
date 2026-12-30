@@ -56,7 +56,7 @@ export function CutsFile({ planId, typed, disabled, onApplied }: { planId: strin
     <>
       <Fold title="By an Excel file, in place of typing">
         <div className="pg-words">
-          <p className="hd-muted">Download the open rows of this plan, fill the column <b>cut</b> on every row (0 when none was cut), and upload the file. You see what it changes before anything is recorded.</p>
+          <p className="hd-muted">Download the open rows of this plan, fill the column <b>cut</b> on every row (0 when none was cut), and upload the file. You see what it changes before anything is recorded. A row that is cut in full is not in the file; it is corrected in the table.</p>
           <div className="hd-row">
             <LinkButton download icon={<Download />} href={urls.cutsTemplate(planId)} title="The open rows of this plan, to fill in">Download the rows</LinkButton>
             <Button icon={<FileSpreadsheet />} busy={busy === "trial"} disabled={disabled || busy !== null} onClick={() => input.current?.click()}>Upload the filled file</Button>
@@ -76,7 +76,7 @@ export function CutsFile({ planId, typed, disabled, onApplied }: { planId: strin
                 {typed && <Notice tone="warning">There are figures typed on the page and not saved. The file does not hold them: after Apply they are still there, and saved only when you save them.</Notice>}
                 <Figures label="Units, now and by the file">
                   <Figure value={num(changes.length)} label="Rows it changes" note={same ? `${num(same)} stay as they are` : undefined} />
-                  <Figure value={num(r.units.cut)} label="Units cut, by the file" note={`${num(r.units.cut_before)} recorded now`} />
+                  <Figure value={num(r.units.cut)} label="Units cut, by the file" note={`${num(r.units.cut_before)} recorded now in these rows`} />
                   <Figure value={num(r.units.open_after)} label="Units still open" note={`${num(r.units.open_before)} open now`} />
                 </Figures>
                 {changes.length ? <DataTable label="Rows the file changes" noun={{ one: "row", other: "rows" }} rows={changes} columns={CHANGES} rowKey={(x) => String(x.at)} phone="cards" pageSize={25} zoom={false} />

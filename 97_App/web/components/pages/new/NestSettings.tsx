@@ -1,43 +1,36 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { RotateCcw, Save } from "lucide-react";
 import { Button, Facts, Field, Fold, Loading, Select, Switch, TextInput } from "hadi-ui";
 import type { NestOption, NestSettings as Data, NestValues } from "@/lib/api";
 import type { Loaded } from "@/lib/useApi";
+import { useToast } from "@/components/Toast";
+import { api } from "@/lib/api";
+import { badNumber, badShare, nestValuesBad, PCT, shareOf, WITHIN } from "@/lib/nestValues";
 import { NumberField, Unread } from "../bits";
-
-const PCT = "pct:";
-/** "At most 1 extra sheet, or n %": the share a person may change (A2 of the efficiency plan; the server takes over 0 to 100). */
-const WITHIN = "within:";
-const shareOf = (v: unknown, mark: string) => (typeof v === "string" && v.startsWith(mark) ? Number(v.slice(mark.length)) : null);
-const badShare = (n: number) => Number.isNaN(n) || n <= 0 || n > 100;
-/** Why the number typed for a setting is not taken: the server's own limits (97_App/core/nest_settings.py). */
-const badNumber = (o: NestOption, v: unknown) => {
-  if (typeof v !== "number" || Number.isNaN(v)) return "A number";
-  const lo = o.min ?? -Infinity, hi = o.max ?? Infinity;
-  return v < lo || v > hi || (o.step === 1 && !Number.isInteger(v)) ? `${o.step === 1 ? "A whole number" : "A number"}, ${o.min} to ${o.max}` : null;
-};
-/** A box somebody left empty, or a number the server refuses: the nesting is not started with it. */
-export const nestValuesBad = (v: NestValues | null, schema: NestOption[]) => !!v && schema.some((o) => {
-  if (o.readonly || !(o.key in v)) return false;
-  const share = o.type === "sheet_limit" ? shareOf(v[o.key], PCT) ?? shareOf(v[o.key], WITHIN) : null;
-  return share !== null ? badShare(share) : o.type === "number" && !!badNumber(o, v[o.key]);
-});
 
 /** Nesting choices of a plan run (Beda 02-12 13:14 / 13:16). The schema comes from the server (97_App/core/nest_settings.py); the
  *  values start from 10_TX_Library/nesting/nest_settings.json and are written there when the nesting starts, so the build
  *  reads them and the next plan starts from the same choices. */
-export function NestSettings({ settings: s, value, onChange }: { settings: Loaded<Data>; value: NestValues | null; onChange: (v: NestValues) => void }) {
-  const data = s.data;
+export function NestSettings({ settings: s, value, onChange, running }: { settings: Loaded<Data>; value: NestValues | null; onChange: (v: NestValues) => void; /** A build runs: it reads them, so they are not changed under it. */ running: boolean }) {
+  const data = s.data, toast = useToast(), [busy, setBusy] = useState(false);
+  const keep = async () => {
+    setBusy(true);
+    try { await api.saveNestSettings(value!); s.reload(); toast("Kept: the next build and every nesting after it use them"); } catch (e) { toast((e as Error).message, true); }
+    setBusy(false);
+  };
   if (s.error && !data) return <Unread what="The nesting settings" of={s} />;
   if (!data || !value) return <Loading rows={2} label="Reading the nesting settings" />;
   const own = data.schema.filter((o) => !o.readonly), rules = data.schema.filter((o) => o.readonly);
+  const changed = own.some((o) => value[o.key] !== data.values[o.key]);
   return (
     <div className="hd-stack">
       <div className="pg-two-fields">{own.map((o) => <Option key={o.key} o={o} v={value[o.key]} onChange={(v) => onChange({ ...value, [o.key]: v })} />)}</div>
       <div className="hd-row">
         <Button variant="quiet" icon={<RotateCcw />} onClick={() => onChange(Object.fromEntries(data.schema.map((o) => [o.key, o.default ?? data.values[o.key]])))}>Defaults</Button>
-        <span className="hd-note">Kept for the next plan when the nesting starts, and recorded in the plan itself.</span>
+        {changed && <Button icon={<Save />} busy={busy} disabled={running || nestValuesBad(value, data.schema)} onClick={keep} title="Keep them without nesting now, for the next build">Keep for the next build</Button>}
+        <span className="hd-note">Kept when the nesting starts too, and recorded in the plan itself. How many units of a model one program holds was picked when this preview was built and stays in its nesting: keep a new number, then build again.</span>
       </div>
       {rules.length > 0 && (
         <Fold title="Rules of the library: spacing, search time, seed" count={rules.length}>

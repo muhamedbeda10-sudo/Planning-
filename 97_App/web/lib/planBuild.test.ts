@@ -16,6 +16,15 @@ test("nothing is shown before Build is pressed, and what was built goes with a c
   assert.deepEqual(shownOf(mine(), "a", runs), { is: "done", run: runs[0] });
 });
 
+test("with other inputs the words go by what the last build came to: only a plan is said to come back", () => {
+  const last = (s: Started, runs: RunRow[]) => { const x = shownOf(s, "b", runs); return x.is === "changed" && x.last; };
+  assert.equal(last(mine(), [row("R1", "done")]), "plan");
+  assert.equal(last(mine(), [row("R1", "running")]), "running");
+  assert.equal(last(mine({ runId: null }), []), "running");
+  assert.equal(last(mine(), [row("R1", "cancelled")]), "nothing");
+  assert.equal(last(mine({ error: "refused" }), []), "nothing");
+});
+
 test("from the press to its end: started, running, then its plan, stopped, or why it failed", () => {
   assert.equal(shownOf(mine({ runId: null }), "a", []).is, "starting");
   assert.deepEqual(shownOf(mine(), "a", []), { is: "running", runId: "R1" });      // the list was read before it began

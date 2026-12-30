@@ -121,7 +121,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
         ) : data.entered
           ? <Notice tone="success">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Notice>
           : <Notice tone="warning">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Notice>}
-        {edit.length > 0 && <CutsFile planId={data.plan_id} typed={typed} disabled={busy} onApplied={fromFile} />}
+        {edit.some((r) => r.status === "open") && <CutsFile planId={data.plan_id} typed={typed} disabled={busy} onApplied={fromFile} />}
         <Figures label="Open units after the actual cuts">
           {ASSY.map((a) => <Figure key={a} value={open[a]} label={`${ASSY_NAME[a]} (${a}) open`} note={`of ${data.totals[a]?.planned ?? 0} planned`} />)}
         </Figures>
@@ -145,7 +145,7 @@ function State({ r, other, now, busy, onUse }: { r: ActualRow; other?: Meanwhile
       {r.editable && !!r.carried_units && <span className="hd-muted">{r.carried_units} taken by {r.carried_to_plan}</span>}
       {other && (
         <div>
-          {other.was !== other.now && <p><b>Other screen: {other.was || "empty"} → {other.now || "empty"}</b></p>}
+          {other.was !== other.now && <p><b>Recorded meanwhile: {other.was || "empty"} → {other.now || "empty"}</b></p>}
           {other.taken && <p>A later plan took units of it{r.editable ? "" : ": it cannot be corrected here any more"}</p>}
           {other.typed !== null && <p>You typed: {other.typed || "empty"}</p>}
           {other.typed !== null && r.editable && now !== other.now && <Button disabled={busy} onClick={() => onUse(other.now)}>Use {other.now || "empty"}</Button>}

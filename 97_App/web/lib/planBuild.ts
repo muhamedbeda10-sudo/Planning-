@@ -5,14 +5,19 @@ import type { RunRow } from "./api";
 
 /** The build the page started. `row` is its row as the list of builds last had it. */
 export interface Started { key: string; runId: string | null; error: string | null; row?: RunRow }
-export type Shown = { is: "none" | "changed" | "starting" | "stopped" } | { is: "running"; runId: string } | { is: "done"; run: RunRow } | { is: "failed"; error: string };
+/** `changed`: the inputs are others than those of the last build; `last` = what that one is, for the words beside it: a plan that comes
+ *  back with its inputs, a build that still runs, or nothing to come back to. */
+export type Shown = { is: "none" | "starting" | "stopped" } | { is: "changed"; last: "plan" | "running" | "nothing" } | { is: "running"; runId: string } | { is: "done"; run: RunRow } | { is: "failed"; error: string };
 
 /** The list holds this many builds: an older one leaves it without being deleted (runner.status). */
 const LISTED = 30;
 
 export function shownOf(started: Started | null, key: string | null, runs: readonly RunRow[] | null): Shown {
   if (!started) return { is: "none" };
-  if (started.key !== key) return { is: "changed" };
+  if (started.key !== key) {
+    const was = shownOf(started, started.key, runs).is;
+    return { is: "changed", last: was === "done" ? "plan" : was === "running" || was === "starting" ? "running" : "nothing" };
+  }
   if (started.error) return { is: "failed", error: started.error };
   if (!started.runId) return { is: "starting" };
   const listed = runs?.find((r) => r.run_id === started.runId), was = started.row;

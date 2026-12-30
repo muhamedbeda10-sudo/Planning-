@@ -45,11 +45,11 @@ export function LeftOver({ plan, cap }: { plan: Plan; cap: Loaded<PlanCapacity> 
   const see = (what: "late" | "outside") => <Button icon={<List />} aria-pressed={open === what} onClick={() => setOpen(open === what ? null : what)}>See the orders</Button>;
   return (
     <Beside name="plan-left-over" width={620} panel={open === "late" && lates?.length ? (
-      <SidePanel panelKey="late" title={`${num(nLate)} units are cut late`} sub="By line, the latest first" onClose={shut}>
+      <SidePanel panelKey="late" title={nLate === 1 ? "One unit is cut late" : `${num(nLate)} units are cut late`} sub="By line, the latest first" onClose={shut}>
         <DataTable name="plan-late" {...lateTable} label="Units cut late" noun={{ one: "line", other: "lines" }} rows={lates} columns={LATE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("late_units", LATE)} />
       </SidePanel>
     ) : open === "outside" && outs?.length ? (
-      <SidePanel panelKey="outside" title={`${num(nOut)} units outside the week`} sub="Not in the workshop file" onClose={shut}>
+      <SidePanel panelKey="outside" title={nOut === 1 ? "One unit outside the week" : `${num(nOut)} units outside the week`} sub="Not in the workshop file" onClose={shut}>
         <p className="hd-muted">They stay open on this plan. After its actual cuts are entered they are the next plan&apos;s backlog.</p>
         <DataTable name="plan-outside" {...outsideTable} label="Units outside the week" noun={{ one: "row", other: "rows" }} rows={outs} columns={OUTSIDE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("outside_the_week", OUTSIDE)} />
       </SidePanel>
@@ -59,13 +59,13 @@ export function LeftOver({ plan, cap }: { plan: Plan; cap: Loaded<PlanCapacity> 
           <Tile sign={<Sign name="gap" />} title="The late units are not known" figure={{ value: "—", label: "units cut late" }}
             note={late.error ? `Their list could not be read: ${late.error}` : "This plan was built before its late units were listed; a new build lists them"} action={late.error ? <Button onClick={late.reload}>Try again</Button> : undefined} />
         ) : (
-          <Tile sign={<Sign name="calendar" />} title={`${num(nLate)} units are cut after their due`} note={`The latest by ${num(lates![0].days_late)} working days, in ${num(lates!.length)} rows`}
+          <Tile sign={<Sign name="calendar" />} title={nLate === 1 ? "One unit is cut after its due" : `${num(nLate)} units are cut after their due`} note={`The latest by ${num(lates![0].days_late)} working ${lates![0].days_late === 1 ? "day" : "days"}, in ${num(lates!.length)} ${lates!.length === 1 ? "row" : "rows"}`}
             figure={{ value: num(nLate), label: "units cut late", tone: "danger" }} action={see("late")} />
         ))}
         {nOut !== 0 && (nOut === null ? (
           <Tile sign={<Sign name="gap" />} title="The units outside the week are not known" figure={{ value: "—", label: "units left over" }} note={`They could not be read: ${cap.error}`} action={<Button onClick={cap.reload}>Try again</Button>} />
         ) : (
-          <Tile sign={<Sign name="gap" />} title={`${num(nOut)} units do not fit in the week`} note={`Not in the workshop file: ${unitsText(overflowUnits(cap.data!)).replaceAll(" · ", ", ")}`}
+          <Tile sign={<Sign name="gap" />} title={nOut === 1 ? "One unit does not fit in the week" : `${num(nOut)} units do not fit in the week`} note={`Not in the workshop file: ${unitsText(overflowUnits(cap.data!)).replaceAll(" · ", ", ")}`}
             figure={{ value: num(nOut), label: "units left over", tone: "warning" }} action={see("outside")} />
         ))}
       </Tiles>

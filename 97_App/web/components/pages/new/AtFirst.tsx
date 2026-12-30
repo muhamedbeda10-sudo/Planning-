@@ -17,14 +17,13 @@ const COLUMNS: Column<Row>[] = [
 
 /** Before a plan is built: what is still missing, and what the demand file holds (F1). It is read from the workbook alone, in a
  *  second, and changes with the file and the week sheet; the days are the build's work. */
-export function AtFirst({ id, preview, missing, manual }: { id: string; preview: Loaded<DemandPreview>; missing: string[]; manual: boolean }) {
+export function AtFirst({ id, preview, missing, next }: { id: string; preview: Loaded<DemandPreview>; missing: string[]; /** What to do now that nothing is missing. */ next: string }) {
   const table = useTable(), p = preview.data;
   if (id && preview.loading && !p) return <Section title="Preview"><Loading rows={6} label="Reading the demand file" /></Section>;
   const lines = p?.lines ?? [], w = p?.weekly, out = w ? w.undated.length + w.not_in_library.length : (p?.rows ?? []).filter((r) => !r.in_library).length;
-  const next = missing.length ? null : manual ? "Its preview is built from the days above, with “Build the preview from this plan”." : "Press Build: it places them on the days, about a minute or more.";
   if (!p?.rows) return <Section title="Preview"><Empty title="The plan stands here once the inputs are complete">{missing.map((m) => <span key={m} className="pg-line">{m}</span>)}</Empty></Section>;
   return (
-    <Section title="What the demand holds" note={next ?? undefined}>
+    <Section title="What the demand holds" note={missing.length ? undefined : next}>
       <div className="hd-stack">
         {missing.length > 0 && <Empty title="The plan is built once the inputs are complete">{missing.map((m) => <span key={m} className="pg-line">{m}</span>)}</Empty>}
         <Figures label="What the demand file holds">

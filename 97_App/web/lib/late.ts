@@ -17,13 +17,15 @@ export function parseCsv(text: string): Record<string, string>[] {
   return body.filter((l) => l.length > 1 || l[0] !== "").map((l) => Object.fromEntries(names.map((h, i) => [h, l[i] ?? ""])));
 }
 
-/** The late lines of the file, the latest first. Its last row is a total and no line. A file without its columns is refused: the
+/** The late lines of the file, the latest first. Its last row is a total and no line. A file that is cut off or does not add up to it is refused: the
  *  card shows a dash then, never 0. */
 export function parseLate(text: string): LateRow[] {
   const rows = parseCsv(text), total = rows.at(-1);
   if (!total || total.model !== "TOTAL" || !("days_late" in total)) throw new Error("The list of late units is not whole");
-  return rows.slice(0, -1).map((r) => ({ model: r.model, so: r.so, mo: r.mo, assy: r.assy, units: Number(r.units), due: r.due, planned: r.planned, days_late: Number(r.days_late) }))
+  const lines = rows.slice(0, -1).map((r) => ({ model: r.model, so: r.so, mo: r.mo, assy: r.assy, units: Number(r.units), due: r.due, planned: r.planned, days_late: Number(r.days_late) }))
     .sort((a, b) => b.days_late - a.days_late);
+  if (unitsOf(lines) !== Number(total.units)) throw new Error("The list of late units does not add up to its own total");
+  return lines;
 }
 
 /** How many units a list holds: the card's figure and its list go by the same rows. */
