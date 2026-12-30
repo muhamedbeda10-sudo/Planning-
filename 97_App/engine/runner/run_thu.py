@@ -11,15 +11,23 @@ env = dict(os.environ, CL_ROOT=CL, PLAN_VER=VER, PLAN_OUT=os.path.join(RUN, 'out
 shutil.rmtree(RUN, ignore_errors=True); os.makedirs(PLAN, exist_ok=True); os.makedirs(env['PLAN_OUT'], exist_ok=True)
 for f in ('A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), RUN)
 for f in glob.glob(os.path.join(SRC, 'plan', '*.py')): shutil.copy(f, PLAN)
+# B4: the clock of the build -> stage_times.json beside the plan (stage_clock.py); a stage ends where CK.lap names it
+env['NEST_COUNT'] = os.path.join(RUN, 'nest_count.log')
+# B2: the app's data folder keeps the batch study of each model (study_cache.py); a build that is not the app's (no such folder) keeps none
+if 'STUDY_CACHE' not in env and os.path.isdir(_D := os.path.join(os.path.dirname(os.path.dirname(SRC)), 'data')): env['STUDY_CACHE'] = os.path.join(_D, 'study_cache')
+sys.path.insert(0, PLAN)
+import stage_clock
+CK = stage_clock.Clock(os.path.join(HERE, 'stage_times.json'), env['NEST_COUNT'], 'stages', T0); CK.lap('copying the build code')
 
 
-def run(args, cwd=PLAN, out=None):
-    t = time.time(); r = subprocess.run([PY] + args, cwd=cwd, env=env, stdout=out or subprocess.DEVNULL, stderr=subprocess.STDOUT if out else None)
-    print(f'  [{" ".join(args)} {time.time() - t:.0f} s] exit {r.returncode}', flush=True); return r.returncode
+def run(args, *, stage, cwd=PLAN, out=None):
+    r = subprocess.run([PY] + args, cwd=cwd, env=env, stdout=out or subprocess.DEVNULL, stderr=subprocess.STDOUT if out else None)
+    CK.lap(stage, parts=stage_clock.take_parts(PLAN))
+    print(f'  [{" ".join(args)} {CK.laps[-1]["seconds"]:.0f} s] exit {r.returncode}', flush=True); return r.returncode
 
 
-if run([os.path.join(HERE, 'make_demand.py'), 'rates'], cwd=HERE): sys.exit('demand (rates) failed')
-if run(['plan.py']): sys.exit('plan.py (rates) failed')                     # sheets per unit per block for the day grouping
+if run([os.path.join(HERE, 'make_demand.py'), 'rates'], cwd=HERE, stage='demand, first pass'): sys.exit('demand (rates) failed')
+if run(['plan.py'], stage='plan rows, first pass'): sys.exit('plan.py (rates) failed')                     # sheets per unit per block for the day grouping
 shutil.copy(os.path.join(PLAN, 'L.pkl'), os.path.join(PLAN, 'L_rates.pkl'))   # D081: the rough nesting preview needs the rates rows
 BK = os.path.join(HERE, 'batch_k.json')
 if os.path.exists(BK): os.remove(BK)                                          # never an older run's batch sizes
@@ -29,33 +37,34 @@ if not _FIT and _SP.get('plan_method') != 'manual' and os.environ.get('BATCH_STU
     # D211 batch per model (scheduler plans; a manual plan, D190, keeps Beda's own days and a fit_nesting plan, ADR 0067, moves whole BoMs by sheets a day): the options of every model's batch size K on all its thicknesses, Beda's pick
     # (batch_picks.json) else the best K -> batch_k.json: the scheduler puts whole batches on a day, the nesting cuts kits of K
     with open(os.path.join(HERE, 'batch_study.log'), 'w', encoding='utf-8', newline='\n') as f:
-        if run(['batch_study.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'batch_study.json'),
-                os.path.join(HERE, 'batch_picks.json'), BK], out=f):
+        if run(['study_cache.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'batch_study.json'),
+                os.path.join(HERE, 'batch_picks.json'), BK], out=f, stage='batch study'):
             print('batch study failed (plan is built without batches): see batch_study.log')
     if os.path.exists(BK): env['NEST_BATCH_K'] = open(BK, encoding='utf-8').read()
 DG = os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt')
-with open(DG, 'w', encoding='utf-8', newline='\n') as f: bad = run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f)
+with open(DG, 'w', encoding='utf-8', newline='\n') as f: bad = run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f, stage='demand and days')
 if bad: sys.exit('The days could not be planned: ' + (open(DG, encoding='utf-8', errors='replace').read().strip().splitlines() or ['no reason given'])[-1])      # its last line is the reason
 print(open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), encoding='utf-8').read())
 # the title's day range is known only now, from the scheduler's own report: the workshop days of the plan
 import datetime as _dt; _R = json.load(open(os.path.join(HERE, 'schedule_report.json'), encoding='utf-8')); _W = set(_R.get('workshop_days') or [x['day'] for x in _R['per_day']]); _D = [_dt.date.fromisoformat(x['date']) for x in _R['per_day'] if x['day'] in _W]
 env['PLAN_DAYTXT'] = f'{_D[0]:%a %d-%b-%Y}' + (f' to {_D[-1]:%a %d-%b-%Y}' if len(_D) > 1 else '')
-if run(['plan.py']): sys.exit('plan.py failed')
+if run(['plan.py'], stage='plan rows'): sys.exit('plan.py failed')
 # D081 preview build: fast rough nesting per expected sheet (no drawing). ADR 0067: a fit_nesting plan's days are checked
 # on it for the operator's own nesting (plan_fit, the warning before Accept), so that plan gets it with its nesting too
 if os.environ.get('NEST', '0') != '1' or _FIT:
     with open(os.path.join(HERE, 'nest_preview.log'), 'w', encoding='utf-8', newline='\n') as f:
         if run(['nest_preview.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'),
-                os.path.join(HERE, 'nest_preview.json')], out=f):
+                os.path.join(HERE, 'nest_preview.json')], out=f, stage='rough nesting'):
             print('rough nesting preview failed (plan is still built): see nest_preview.log')
     print(open(os.path.join(HERE, 'nest_preview.log'), encoding='utf-8', errors='replace').read().strip()[-400:])
 print('step: the workbook' + (' and its nesting' if os.environ.get('NEST', '0') == '1' else ''), flush=True)   # #377 the badge's progress
-if run(['build_xlsx3.py']): sys.exit('build_xlsx3 failed')
-sys.path.insert(0, PLAN); os.environ.update(env)
+if run(['build_xlsx3.py'], stage='workbook and nesting' if os.environ.get('NEST', '0') == '1' else 'workbook'): sys.exit('build_xlsx3 failed')
+os.environ.update(env)
 import office
 print('step: recalculating the workbook', flush=True)
 lo = os.path.join(PLAN, 'lo'); office.recalc([os.path.join(PLAN, 'raw_plan.xlsx')], lo)
 XL = os.path.join(HERE, f'Cutting_Plan_TX_{NAME}_{VER}.xlsx'); shutil.copy(os.path.join(lo, 'raw_plan.xlsx'), XL)
+CK.lap('recalculating the workbook')
 import pandas as pd
 O = json.load(open(os.path.join(PLAN, 'other.json'), encoding='utf-8'))
 pd.DataFrame(O['flags'], columns=['day', 'model', 'assy', 'thk_mm', 'flag', 'drawing_sheets', 'erp_sheets']).drop_duplicates(
@@ -80,11 +89,12 @@ rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 
        + [p for p in [os.path.join(PLAN, 'sched_week.json'), BK, os.path.join(PLAN, 'machines.json')] if os.path.exists(p)]}      # D184: the plan the days made are days of; #256 the machines
 rec['fingerprint'] = json.load(open(os.path.join(PLAN, 'fingerprint.json')))
 json.dump(rec, open(os.path.join(HERE, f'{NAME}_{VER}_build_record.json'), 'w', newline='\n'), indent=1)
+CK.lap('flags and build record')
 with open(os.path.join(HERE, f'{NAME}_{VER}_release_check.txt'), 'w', encoding='utf-8', newline='\n') as f:
-    print('step: release check', flush=True); run(['release_check2.py', XL], out=f)
-try: print('  release check seconds:', open(os.path.join(PLAN, 'release_check_times.json'), encoding='utf-8').read().replace('\n', ''), flush=True)
-except OSError: pass          # where the check's time went; a check that stopped early wrote none
+    print('step: release check', flush=True); run(['release_check2.py', XL], out=f, stage='release check')
+print('  release check seconds:', ', '.join(f"{x['part']} {x['seconds']:g}" for x in CK.laps[-1].get('parts', [])), flush=True)     # where the check's time went
 for line in open(os.path.join(HERE, f'{NAME}_{VER}_release_check.txt'), encoding='utf-8', errors='replace'):
     if re.match(r'^[0-9]+\.|RELEASE|sheets issued|(INFO )?(Pieces|Fingerprints)|Traceback|Error', line): print(line.rstrip())
+CK.lap('reading the verdict'); CK.write(done=True)
 print('Excel ->', XL, f'TOTAL {time.time() - T0:.0f} s')
 
