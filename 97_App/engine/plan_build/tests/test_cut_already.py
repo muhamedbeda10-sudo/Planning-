@@ -145,7 +145,7 @@ def test_release_item_4_reads_a_profile_line_with_its_pieces_cut_already(tmp_pat
 
 
 def test_the_older_rows_pieces_come_off_the_line_of_the_same_mo(tmp_path, monkeypatch):
-    """D230: the backlog has the order as S1, this week's sheet as S-1: the pieces cut for it come off the new line, a re-plan's
+    """By the MO: the backlog has the order as S1, this week's sheet as S-1: the pieces cut for it come off the new line, a re-plan's
     (units the accepted plan keeps) by what a unit of that line takes"""
     rows = dict(WALLS, so='S-1')
     g = _plan(tmp_path, monkeypatch, [_piece('Wall', 10)], rows=rows, prof={})

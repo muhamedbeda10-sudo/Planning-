@@ -289,7 +289,7 @@ _pname=lambda p: re.sub(r'\s+PCs$','',str(p).strip())      # a profile line's pa
 _mat=lambda v: v if isinstance(v,str) and v else 'MS HR'   # a row with no material is mild steel (build_xlsx3)
 _rows={}                                                     # an order's item's part -> its rows, in day order
 for i,k in zip(L.index,zip(L.model,L.mo,L.assy,L.part)) if CA_IN else (): _rows.setdefault(k,[]).append(i)
-_line=lambda m,so,mo,a: (m,so if str(mo or '').strip() in ('','-') else '',mo,a)      # an order line: its MO, whatever its SO's text (D230)
+_line=lambda m,so,mo,a: (m,so if str(mo or '').strip() in ('','-') else '',mo,a)      # an order line: its MO, whatever its SO's text
 _unit={}                                                     # ADR 0072: an order line's part -> [pieces, units] this plan cuts of it
 if any(x.get('held') for x in CA_IN):
     for k,p,q,n in zip(zip(L.model,L.so,L.mo,L.assy),L.part,L.qty,L.units): u=_unit.setdefault(_line(*k)+(p,),[0,0]); u[0]+=q; u[1]+=n

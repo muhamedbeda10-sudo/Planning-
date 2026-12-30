@@ -171,7 +171,7 @@ class Backlog(unittest.TestCase):
         backlog.set_actuals(self.c, plan, [dict(zip(backlog.KEY, tuple(r)), cut=0) for r in rows])
 
     def test_the_same_mo_under_another_so_is_one_line(self):
-        # C1 (D230): the sales order written S-1 this week and S1 in the backlog: 4 units planned, not 8; the old row is closed
+        # the sales order written S-1 this week and S1 in the backlog: 4 units planned, not 8; the old row is closed
         # by the new plan, so the week after does not bring it back
         backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(TN=0, TC=0, CF=3))
         orders, info, r, d2 = self.next_plan('P2', [('M1', 'S-1', 'MO1', {'TN': 4, 'TC': 4}, 'day')])

@@ -1,4 +1,4 @@
-# D230: what a build reads of the backlog, and the files it leaves about it (open_demand.py, make_demand.py)
+# What a build reads of the backlog, and the files it leaves about it (open_demand.py, make_demand.py)
 #   by the MO          a backlog row and a workbook line are one line by model + MO + assembly, whatever the sales order's text
 #   pieces             pieces cut ahead under the old sales order are of a line this plan cuts
 #   same units         the open rows the workbook lists with the same units are planned once and named in backlog_same.csv
@@ -93,7 +93,7 @@ def test_a_replan_knows_its_lines_by_the_mo_too(tmp_path):
 
 
 def test_the_lines_planned_once_are_listed_and_change_nothing(tmp_path):
-    # C2: a line of the week with the backlog's own units and no balance remark: the same units (as before), and now named
+    # a line of the week with the backlog's own units and no balance remark: the same units (as before), and now named
     _files(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S1', 'MO1', 'CB', 5), _row('S3', 'MO3', 'TN', 2, 'P2', model='M3')])
     wbk = [_order('S1', 'MO1', {'CF': 5, 'CB': 4}), _order('S3', 'MO3', {'TN': 2}, 'balance wk49', 'M3')]
     orders, _, info = OD.backlog(str(tmp_path), wbk, D0)
