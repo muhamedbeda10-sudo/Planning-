@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { Compass } from "lucide-react";
 import { EmptyState } from "@/components/primitives";
+import { Old } from "@/components/frame/Old";
 
-export default function NotFound() {
+export default function Page() { return <Old><NotFound /></Old>; }
+
+function NotFound() {
   return (
     <div className="page">
       <div className="card">

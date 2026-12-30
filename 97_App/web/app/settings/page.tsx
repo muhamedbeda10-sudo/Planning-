@@ -4,14 +4,17 @@ import { Fragment, useEffect, useState } from "react";
 import { Info, Monitor, Moon, Palette, Server, Sun } from "lucide-react";
 import { api, BASE } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-import { setTheme } from "@/components/ThemeToggle";
+import type { Theme } from "hadi-ui";
+import { setTheme } from "@/lib/theme";
 import { Badge } from "@/components/Badge";
 import { Ltr, PageTitle, SectionCard, Segmented } from "@/components/primitives";
+import { Old } from "@/components/frame/Old";
 
 const WEB_VERSION = "2.0.0";
-type Theme = "light" | "dark" | "system";
 
-export default function Settings() {
+export default function Page() { return <Old><Settings /></Old>; }
+
+function Settings() {
   const ping = useApi("ping", api.ping);
   const [theme, setT] = useState<Theme>("system");
   const [origin, setOrigin] = useState("");

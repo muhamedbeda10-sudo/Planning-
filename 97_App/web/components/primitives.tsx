@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import { AlertTriangle, CircleCheck, Info, OctagonAlert } from "lucide-react";
-import { LiftedBar } from "@/components/LiftedBar";
+import { PageBar } from "hadi-ui";
 
 // The small shared pieces every screen is built from are the app's (kit/components/primitives, copied: ADR 0038).
-// The planner's own: a message in a coloured box (Alert), the page's head (PageTitle, its bar lifted into
-// Production-Control's top bar) and a code kept left-to-right (Ltr).
+// The planner's own: a message in a coloured box (Alert), the page's head (PageTitle, over the library's PageBar) and a
+// code kept left-to-right (Ltr).
 export * from "@kit/components/primitives";
 
 const ALERT_ICON = { ok: CircleCheck, warn: AlertTriangle, bad: OctagonAlert, info: Info } as const;
@@ -35,19 +35,14 @@ export function PageSection({ title, description, end, children }: { title: Reac
   );
 }
 
-/** The screen's head (Production-Control rule: a page shows no name of its own, the sidebar and the top bar say
- *  where you are): the <h1> for screen readers, then ONE bar with the page's actions at its end. From a laptop up the
- *  bar moves into the top bar while it fits there on one line (components/LiftedBar). */
-export function PageTitle({ title, sub, actions, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+/** The screen's head: the <h1> for screen readers (the menu says where you are), then the page's one bar: its controls, then
+ *  its actions at the end. The bar is the library's, so the day of the data and the search stand at one place on every page. */
+export function PageTitle({ title, sub, actions, children }: { title: string; sub?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <>
       <h1 className="sr-only">{title}</h1>
-      {(children || actions) && (
-        <LiftedBar className="page-bar" title={typeof sub === "string" ? sub : undefined}>
-          {children}
-          {actions && <div className="actions">{actions}</div>}
-        </LiftedBar>
-      )}
+      <PageBar label={title} views={children ? <div className="page-bar" title={typeof sub === "string" ? sub : undefined}>{children}</div> : undefined}
+        actions={actions ? <div className="page-bar">{actions}</div> : undefined} />
     </>
   );
 }

@@ -475,9 +475,7 @@ export type NestValues = Record<string, string | number | boolean>;
 export interface NestSettings { file: string; exists: boolean; modified: string | null; values: NestValues; schema: NestOption[]; changed?: boolean }
 
 export const api = {
-  /** main_app: served inside Production Control (D084) */
-  ping: () => call<{ app: string; version: string; main_app?: boolean; open_folder?: boolean }>("/api/ping"),
-  mainApp: () => call<{ configured: boolean; url: string | null; ok: boolean | null; error: string | null; checked: string | null }>("/api/main-app"),
+  ping: () => call<{ app: string; version: string; open_folder?: boolean }>("/api/ping"),
   plans: () => call<PlanListItem[]>("/api/plans"),
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
@@ -521,6 +519,8 @@ export const api = {
   planCapacity: (path: string) => call<PlanCapacity>(`/api/plan/capacity?path=${q(path)}`),
   planActuals: (path: string) => call<Actuals>(`/api/plan/actuals?path=${q(path)}`),
   saveActuals: (path: string, cuts: ActualCut[], seen: string) => post<{ updated: number; open_units: Record<Assy, number>; now: Actuals }>("/api/plan/actuals", { path, cuts, seen }),
+  /** would an accept of this plan go through now (the accept's own checks, read only)? */
+  acceptCheck: (path: string) => call<{ ok: boolean; reason: string | null }>(`/api/plan/accept_check?path=${q(path)}`),
   /** Beda accepts a nested RELEASE OK plan: its open units become backlog for the next plan. 400 = not acceptable
    *  (preview, not built by the app, release not OK), 409 = already accepted; both carry a message. */
   acceptPlan: (path: string) => post<{ recorded: number; carried: number; workbook: number; conflicts: number; pieces: number }>("/api/plan/accept", { path }),

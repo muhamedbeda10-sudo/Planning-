@@ -10,6 +10,18 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
+/** What is being asked right now, by key: two parts of a page that open together and read the same thing ask once. */
+const asked = new Map<string, Promise<unknown>>();
+const once = <T>(key: string, load: () => Promise<T>) => {
+  const going = asked.get(key) as Promise<T> | undefined;
+  if (going) return going;
+  const p = load();
+  asked.set(key, p);
+  const done = () => { if (asked.get(key) === p) asked.delete(key); };
+  p.then(done, done);
+  return p;
+};
+
 /** Load once (and again whenever `key` changes); `reload()` fetches again and
  *  keeps the old data on screen meanwhile. A null key loads nothing. */
 export function useApi<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
@@ -26,7 +38,8 @@ export function useApi<T>(key: string | null, load: () => Promise<T>): Loaded<T>
   useEffect(() => {
     if (key === null) return;
     let live = true;
-    loadRef.current().then(
+    // asked again (reload) is always a new request: the one on its way may be older than what was just saved
+    (tick ? loadRef.current() : once(key, () => loadRef.current())).then(
       (data) => { if (live) setState({ key, data, error: null, loading: false }); },
       (e: unknown) => { if (live) setState((s) => ({ ...s, key, error: e instanceof Error ? e.message : String(e), loading: false })); },
     );
@@ -37,8 +50,17 @@ export function useApi<T>(key: string | null, load: () => Promise<T>): Loaded<T>
     setState((s) => ({ ...s, loading: s.key !== null }));
     setTick((t) => t + 1);
   }, []);
+  useEffect(() => {
+    const on = (e: Event) => { if (key !== null && (e as CustomEvent<string>).detail === key) reload(); };
+    window.addEventListener(CHANGED, on);
+    return () => window.removeEventListener(CHANGED, on);
+  }, [key, reload]);
   return { data: state.data, error: state.error, loading: state.loading, reload };
 }
+
+const CHANGED = "planner:changed";
+/** What stands under `key` was changed: everything on the page that shows it asks again (the picker and the frame's day of the data). */
+export const changed = (key: string) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: key }));
 
 /** Run `fn` every `ms` while `on`; the first call right away. */
 export function usePoll(fn: () => void, ms: number, on: boolean) {

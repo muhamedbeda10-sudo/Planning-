@@ -21,20 +21,12 @@ const TITLE = "Days for the operator's nesting";
 const FLAG: Record<PlanFitDay["flags"][number], string> = { low_use: "Low sheet use", over_limit: "Over the sheets a day" };
 
 
-/** The days of a Fit-the-nesting plan that would nest badly, in the engine's words ([] = none, or another method);
- *  read only while `on` (the Accept dialog is open). `loading` holds the Accept until they are read; `error` = the
- *  read failed (said in the dialog, the plan can still be accepted). */
-export function useFitWarnings(path: string, on: boolean): { warnings: string[]; loading: boolean; error: string | null } {
-  const f = useApi(on ? `fit:${path}` : null, () => api.planFit(path));
-  return { warnings: f.data?.warnings ?? [], loading: f.loading, error: f.error };
-}
-
-/** The days that would nest badly, in the engine's words; `after` = what follows the count (the Accept dialog's). */
-export function NestWarnings({ warnings, after }: { warnings: string[]; after?: string }) {
+/** The days that would nest badly, in the engine's words. */
+function NestWarnings({ warnings }: { warnings: string[] }) {
   if (!warnings.length) return null;
   return (
     <Alert tone="warn">
-      <b>{warnings.length === 1 ? "One day would nest badly." : `${warnings.length} days would nest badly.`}</b>{after && ` ${after}`}
+      <b>{warnings.length === 1 ? "One day would nest badly." : `${warnings.length} days would nest badly.`}</b>
       <ul className="list-disc ps-5 mt-1">{warnings.map((w) => <li key={w}><Ltr>{w}</Ltr></li>)}</ul>
     </Alert>
   );
