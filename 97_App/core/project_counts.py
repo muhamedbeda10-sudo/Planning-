@@ -40,7 +40,7 @@ def template(cfg, model=None):
         said = lambda p: (answers.get('part:' + p['key']) or {}).get('value') or {}
         for n, p in enumerate(sorted([*parts, *gone], key=lambda p: (p['key'] in off, p['thickness'] or 0, -p['length'], -p['width'])), 1):
             out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=_now(p, {})['machine'],
-                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=_now(p, said(p))['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{'' if p['key'] in off else p['pieces'] or ''}/{p['group'] or ''}", picture=p))
+                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=_now(p, said(p))['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{'' if p['key'] in off else p['pieces'] or ''}/{p['group'] or ''}/{p['thickness'] or ''}", picture=p))
     if not out: raise FileNotFoundError('No project waits for its counts: upload a drawing first')
     return out
 
@@ -116,9 +116,9 @@ def _filled(x):
 
 
 def _seen(x):
-    """(the part's answer the file was made on, the count and the assembly that stood in its row then)"""
-    a = (_text(x['seen']).split('/') + ['', ''])[:3]
-    return _units(a[0]), _units(a[1]) if a[1] else None, a[2]
+    """(the part's answer the file was made on, the count, the assembly and the thickness that stood in its row then)"""
+    a = (_text(x['seen']).split('/') + ['', '', ''])[:4]
+    return _units(a[0]), _units(a[1]) if a[1] else None, a[2], _number(a[3])
 
 
 def _wanted(v, p, out, said):
@@ -177,7 +177,8 @@ def apply(cfg, body, dry_run=True):
                 p = b['parts'].get(key) or b['gone'].get(key)
                 if p is None: raise ValueError('the project has no such part any more: download the counts again')
                 was = b['answers'].get('part:' + key) or {}
-                v = _filled(x); b['said'].append((i, key, dict(v))); rev, count, group = _seen(x); now = _now(p, was.get('value') or {})
+                v = _filled(x); b['said'].append((i, key, dict(v))); rev, count, group, thick = _seen(x); now = _now(p, was.get('value') or {})
+                if thick and v.get('thickness') == thick and now['thickness'] != thick and rev == was.get('rev', 0): raise ValueError("today's data says another thickness now than when the file was made: download the counts again")
                 if count and v.get('pieces') == count and key not in b['gone'] and not (was.get('value') or {}).get('pieces') and not _apart({k: v[k] for k in ('thickness', 'material') if k in v}, now):
                     # today's count of a part that stays what it is: nobody typed it, so it is not written, and stays a question once several parts share it
                     if now['pieces'] not in (None, count): raise ValueError(f"today's data says {now['pieces']} pieces now, and {count} when the file was made: download the counts again")

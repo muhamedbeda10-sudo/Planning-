@@ -96,6 +96,7 @@ class Counts(Base):
     def test_the_data_changed_since_the_file_was_made(self):
         self.data([row('S', M2, 5, 333, 100, 4)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); f = self.file(lambda r: None)
         self.data([row('S', M2, 5, 333, 100, 5)]); s, a = self.send(f); self.assertEqual(s, 400); self.assertIn('download the counts again', a['error']); self.assertEqual(self.one(model=M2)['parts'][0]['pieces'], 5)
+        f = self.file(lambda r: None); self.data([row('S', M2, 8, 333, 100, 7)]); s, a = self.send(f); self.assertEqual(s, 400, a); self.assertIn('another thickness now', a['error'])
 
     def test_taken_out_on_the_page_meanwhile(self):
         self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); x = self.one(model=M2); plain = self.file(lambda r: None); old = [self.file(lambda r, v=v: v) for v in (dict(pieces=3, assembly='TN'), dict(name='Side'))]
