@@ -1,7 +1,7 @@
 """The build as the app runs it (runner.start), with a stand-in for the engine's script: a build is stopped on request with
 everything it started (POST /api/run/cancel), and a plan is built again from its own copies, not from the upload.
 The stand-in run_thu.py says who runs, then waits for the file `go` beside the demand folder and ends as a good build."""
-import json, os, shutil, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import datetime as dt, json, os, shutil, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from http.server import ThreadingHTTPServer
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,7 +68,7 @@ class Builds(unittest.TestCase):
         with open(p, 'rb') as f: return runner.save_upload(name, f.read())
 
     def start(self, **kw):
-        r = runner.start(self.cfg, self.did, '2026-12-05', [], False, **kw); time.sleep(1.1)      # run ids are by the second
+        r = runner.start(self.cfg, self.did, '2026-12-05', [], False, **kw)
         return r['run_id'], os.path.join(self.root, r['folder'])
 
     def finish(self):
@@ -114,9 +114,25 @@ class Builds(unittest.TestCase):
         """its Excel can be there already, without its release check"""
         rid, folder = self.start(); self.pids(folder); time.sleep(0.2); runner.cancel(self.cfg, rid, self.c); rel = self.excel(rid)
         self.assertIsNotNone(rel); self.assertEqual(plans.list_plans(self.cfg), [])
-        with self.assertRaisesRegex(ValueError, 'release check is not OK'): runner.accept_plan(self.cfg, rel, self.c)
+        with self.assertRaisesRegex(ValueError, 'stopped before it was finished'): runner.accept_plan(self.cfg, rel, self.c)
         with self.assertRaisesRegex(ValueError, 'stopped before it was finished'): runner.nest_existing(self.cfg, rel, self.c)
+        ck = os.path.join(folder, os.path.basename(rel).replace('Cutting_Plan_TX_', '').replace('.xlsx', '_release_check.txt'))
+        with open(ck, 'w') as f: f.write('RELEASE OK (1/1)\n')             # stopped in its last moment: the verdict is there too
+        with self.assertRaisesRegex(ValueError, 'stopped before it was finished'): runner.accept_plan(self.cfg, rel, self.c)
+        self.assertFalse(backlog.is_accepted(self.c, rid))
         trash.delete_run(self.cfg, rid, self.c); self.assertEqual(self.row(rid)['status'], 'deleted')
+
+    def test_started_again_within_the_same_second(self):
+        class Still(dt.datetime):
+            @classmethod
+            def now(cls, tz=None): return cls(2026, 12, 5, 8, 0, 0)
+        other = self.upload('OTHER.xlsx')
+        with mock.patch.object(runner.dt, 'datetime', Still):
+            seen = [self.start()]; self.pids(seen[0][1]); runner.cancel(self.cfg, seen[0][0], self.c)
+            seen.append(self.start()); self.pids(seen[1][1]); runner.cancel(self.cfg, seen[1][0], self.c)       # the same file
+            self.did = other; seen.append(self.start()); self.pids(seen[2][1]); self.finish()                    # another one
+        self.assertEqual([x[0] for x in seen], ['R20261205-080000', 'R20261205-080001', 'R20261205-080002'])
+        self.assertEqual([self.row(x[0])['status'] for x in seen], ['cancelled', 'cancelled', 'done'])
 
     def test_only_the_build_that_was_meant(self):
         r1, f1 = self.start(); self.pids(f1); runner.cancel(self.cfg, r1, self.c)
@@ -144,7 +160,7 @@ class Builds(unittest.TestCase):
         runner.cancel(self.cfg, n['run_id'], self.c)
         self.assertEqual([p for p in pids if alive(p)], []); self.assertEqual(now(), was)
         self.assertEqual(runner.nests_of(self.cfg, rid), []); self.assertTrue(backlog.is_accepted(self.c, rid))
-        time.sleep(1.1); n = runner.nest_existing(self.cfg, rel, self.c); self.pids(os.path.join(self.root, n['folder'])); self.finish()      # and it can be nested again
+        n = runner.nest_existing(self.cfg, rel, self.c); self.pids(os.path.join(self.root, n['folder'])); self.finish()      # and it can be nested again
         self.assertEqual([x[0] for x in runner.nests_of(self.cfg, rid)], [n['run_id']])
 
     def test_the_app_ends_and_starts_again(self):
@@ -155,6 +171,18 @@ class Builds(unittest.TestCase):
         with mock.patch.dict(runner._STATE, run_id=None): runner.close_cut_builds(self.cfg)
         self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('failed', runner.CUT_BUILD))
 
+    def test_stopped_and_the_app_ends_before_its_row_is_closed(self):
+        rid, folder = self.start(); self.pids(folder); runner.cancel(self.cfg, rid, self.c)
+        runner.update_row(runner.RUNS_CSV, runner.RUN_COLS, 'run_id', rid, dict(status='running', error=''))
+        with mock.patch.dict(runner._STATE, run_id=None): runner.close_cut_builds(self.cfg)
+        self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('cancelled', runner.CANCEL_TEXT))
+
+    def test_the_app_ends_its_build_when_it_ends(self):
+        with mock.patch.object(app.ThreadingHTTPServer, 'serve_forever', side_effect=SystemExit), mock.patch.object(runner, 'close') as end, \
+                mock.patch.object(app.signal, 'signal'), mock.patch.object(app, 'db_sync', return_value={}), mock.patch.object(sys, 'argv', ['app.py', '--no-browser']), mock.patch.dict(os.environ, ATC_PORT='0'):
+            with self.assertRaises(SystemExit): app.main()
+        end.assert_called_once_with()
+
     # ---- a plan is built again from its own copies
     def test_nesting_after_the_upload_was_deleted(self):
         rid, folder = self.start(); self.pids(folder); self.finish(); rel = self.excel(rid)
@@ -164,7 +192,37 @@ class Builds(unittest.TestCase):
         n = runner.nest_existing(self.cfg, rel, self.c); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
         self.assertEqual(self.row(n['run_id'])['status'], 'done')
         with open(os.path.join(nf, 'input', 'WEEK.xlsx'), 'rb') as f: self.assertEqual(f.read(), sent)
-        time.sleep(1.1); self.assertEqual(runner.list_demand(self.cfg), [])
+        self.assertEqual(runner.list_demand(self.cfg), [])
+
+    def test_a_weeks_workbook_after_the_upload_was_deleted(self):
+        """the factory's own file: its days are read from the workbook again, not only from the runner's table"""
+        import openpyxl
+        wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'WEEK-49'; ws['A1'] = '05/12/2026 TO 11/12/2026'; ws['A2'] = 'OVEN LOADING DATE'
+        ws.cell(2, 7, 9)                                          # Wed 9 December
+        for j, a in enumerate(runner.ASSY): ws.cell(3, 7 + j, a)
+        m = '12345E16M15'; self.w('10_TX_Library/tx_models.csv', f'model_id,status\n{m},COMPLETE\n')
+        ws.append([m, 'S1', 'MO1', None, None, 8, 2, 2, 2, 2]); p = os.path.join(self.root, 'w.xlsx'); wb.save(p)
+        with open(p, 'rb') as f: sent = f.read()
+        self.did = runner.save_upload('WEEK 49.xlsx', sent); self.assertTrue(runner.is_weekly(self.cfg, self.did))
+        rid, folder = self.start(); self.pids(folder); self.finish(); trash.delete_upload(self.cfg, 'demand', self.did, self.c)
+        n = runner.nest_existing(self.cfg, self.excel(rid), self.c); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
+        self.assertEqual(self.row(n['run_id'])['status'], 'done')
+        with open(os.path.join(nf, 'input', 'weekly_plan.xlsx'), 'rb') as f: self.assertEqual(f.read(), sent)
+        self.assertEqual(self.units(nf), [(m, 2)]); self.assertEqual(self.units(nf), self.units(folder))
+
+    def test_a_file_with_a_finished_row(self):
+        import pandas as pd
+        p = os.path.join(self.root, 'x.xlsx'); self.w('10_TX_Library/tx_models.csv', 'model_id,status\nM1,COMPLETE\nM2,COMPLETE\n')
+        pd.DataFrame([dict(Bom=m, SO='S1', CF=u, TC=None, TN=None, CB=None) for m, u in (('M1', 2), ('M2', None))]).to_excel(p, index=False)
+        with open(p, 'rb') as f: self.did = runner.save_upload('TWO.xlsx', f.read())
+        rid, folder = self.start(); self.pids(folder); self.finish(); trash.delete_upload(self.cfg, 'demand', self.did, self.c)
+        n = runner.nest_existing(self.cfg, self.excel(rid), self.c); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
+        self.assertEqual(self.units(nf), [('M1', 2)])
+
+    def units(self, folder):
+        """the models and CF units of the table the engine reads"""
+        import pandas as pd
+        return [(r.Bom, int(r.CF)) for r in pd.read_excel(os.path.join(folder, 'input', 'pLAN 1.xlsx')).itertuples()]
 
     def test_its_plan_tracker_too(self):
         with open(os.path.join(self.root, 'x.xlsx'), 'rb') as f: tid = runner.save_tracker(self.cfg, 'tracker.xlsx', f.read())

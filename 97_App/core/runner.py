@@ -859,8 +859,12 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         orig = os.path.basename(did).split('__', 1)[-1]
         stem = plan_stem(orig)
         now = dt.datetime.now()
-        run_id = 'R' + now.strftime('%Y%m%d-%H%M%S')
-        folder = os.path.join(cfg['library_root'], '90_Plans', f"TX_APP_{now:%Y-%m-%d_%H%M%S}_{stem}")
+        taken = {r['run_id'] for r in read_csv(RUNS_CSV)[1]}
+        while True:         # an id is a second: a build started in the second of one that was stopped takes the next free one
+            run_id = 'R' + now.strftime('%Y%m%d-%H%M%S')
+            folder = os.path.join(cfg['library_root'], '90_Plans', f"TX_APP_{now:%Y-%m-%d_%H%M%S}_{stem}")
+            if run_id not in taken and not os.path.exists(folder): break
+            now += dt.timedelta(seconds=1)
         os.makedirs(os.path.join(folder, 'input'))
         shutil.copy(src, os.path.join(folder, 'input', orig))           # as received
         _write_demand(did, pv, os.path.join(folder, 'input', 'pLAN 1.xlsx'), src)           # the runner reads input/pLAN 1.xlsx
@@ -1095,6 +1099,8 @@ def _accept_guards(xl, folder, p):
     the week sheet is known else None)"""
     if _fixed_split(p):
         raise ValueError('Only a plan built by the scheduler (auto) can be accepted')
+    if is_cancelled(folder):        # stopped in its last moment, its Excel and its RELEASE OK can be there
+        raise ValueError('This build was stopped before it was finished, so it is no plan. Build it again')
     m = re.fullmatch(r'Cutting_Plan_TX_(.+)\.xlsx', os.path.basename(xl))
     ck = os.path.join(folder, f'{m.group(1)}_release_check.txt') if m else ''
     rel_line = parse_check(ck)['verdict'] or ''
