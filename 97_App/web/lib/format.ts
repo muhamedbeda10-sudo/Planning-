@@ -25,10 +25,13 @@ export const stamp = (iso: string | null | undefined) => {
   return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
+const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** epoch seconds -> "2026-12-02 15:10", which sorts and filters by date */
+export const isoMinute = (s: number) => { const d = new Date(s * 1000); return `${localIso(d)} ${hm(d)}`; };
 /** epoch seconds -> "02-Dec-2026 15:10" */
 export const fromEpoch = (s: number) => {
   const d = new Date(s * 1000);
-  return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })}-${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-US", { month: "short" })}-${d.getFullYear()} ${hm(d)}`;
 };
 
 export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -90,3 +93,6 @@ export function downloadCsv(rows: Record<string, unknown>[], columns: string[], 
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
+
+/** A plan's day as it stands in a file's name: "03-Dec Thu" -> "03-Dec_Thu". */
+export const fileDay = (day: string) => day.replace(" ", "_");

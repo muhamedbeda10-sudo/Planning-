@@ -12,10 +12,10 @@ import { planHref } from "@/lib/plan";
 /** Delete with a confirm (Beda 03-12). Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes
  *  an audit row, so the dialog says where it goes.
  *  check: asked when the dialog opens. What the server would refuse (an accepted plan, D223) is not offered: the dialog
- *  says why and leads to the plan's Actual cuts; onActuals opens them where that plan is the page itself. */
-export function DeleteButton({ what, detail, onDelete, onDone, check, onActuals, label = "Delete", iconOnly = false, className = "", disabled }: {
+ *  says why and leads to the plan's Actual cuts. */
+export function DeleteButton({ what, detail, onDelete, onDone, check }: {
   what: ReactNode; detail?: ReactNode; onDelete: () => Promise<unknown>; onDone?: () => void;
-  check?: () => Promise<DeleteCheck>; onActuals?: () => void; label?: string; iconOnly?: boolean; className?: string; disabled?: boolean;
+  check?: () => Promise<DeleteCheck>;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,13 +34,13 @@ export function DeleteButton({ what, detail, onDelete, onDone, check, onActuals,
   };
   return (
     <>
-      <button type="button" className={`btn btn-sm btn-danger ${className}`} disabled={disabled} title={typeof what === "string" ? `Delete ${what}` : "Delete"}
-        aria-label={iconOnly ? (typeof what === "string" ? `Delete ${what}` : "Delete") : undefined}
+      <button type="button" className="btn btn-sm btn-danger" title={typeof what === "string" ? `Delete ${what}` : "Delete"}
+        aria-label={typeof what === "string" ? `Delete ${what}` : "Delete"}
         onClick={(e) => { e.stopPropagation(); show(); }}>
-        <Trash2 size={14} aria-hidden />{!iconOnly && label}
+        <Trash2 size={14} aria-hidden />
       </button>
-      {/* The dialog is a portal, so its clicks still bubble to the React parents: in a plan row of the Plans list, Delete
-          also opened the plan being deleted (Beda 14-12: its cards failed, its file gone). None of them leaves this span. */}
+      {/* The dialog is a portal, so its clicks still bubble to the React parents: in a row that opens something, Delete
+          also opened what was being deleted (Beda 14-12). None of them leaves this span. */}
       {open && <span className="contents" onClick={(e) => e.stopPropagation()}>
         {no ? <Modal key="no" title="This plan cannot be deleted" icon={Lock} width="max-w-md" onClose={close}>
           <div className="space-y-2 text-sm">
@@ -49,9 +49,7 @@ export function DeleteButton({ what, detail, onDelete, onDone, check, onActuals,
           </div>
           <ModalActions>
             <Button onClick={close}>Close</Button>
-            {no.actuals && (onActuals
-              ? <Button variant="primary" icon={<ClipboardList size={15} aria-hidden />} onClick={() => { close(); onActuals(); }}>Open Actual cuts</Button>
-              : <Link className="btn btn-primary" href={planHref(no.actuals, "&tab=actuals")} onClick={close}><ClipboardList size={15} aria-hidden />Open Actual cuts</Link>)}
+            {no.actuals && <Link className="btn btn-primary" href={planHref(no.actuals, "&tab=actuals")} onClick={close}><ClipboardList size={15} aria-hidden />Open Actual cuts</Link>}
           </ModalActions>
         </Modal> : <Modal key="ask" title="Delete?" icon={Trash2} tone="danger" width="max-w-md" busy={busy} onClose={close}>
           <div className="space-y-2 text-sm">

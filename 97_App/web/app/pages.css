@@ -1,0 +1,71 @@
+/* The planner's own styles for the pages that have moved over to the library (components/pages): only what hadi-ui has no
+   component for, in its colours and sizes (var(--hd-*)). */
+
+/* a plan stands on the page's first line (its bar), then what has moved over, then what has not: the same edge for all */
+.pg-plan { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.pg-plan { --main-pad-x: var(--hd-gutter); }
+.pg-plan > .hd-pagebar { padding-block: 6px; padding-inline-start: var(--hd-gutter); min-block-size: 54px; }
+@media (max-width: 1023px) { .pg-plan > .hd-pagebar { padding-inline-end: var(--hd-gutter); } }
+@media (max-width: 640px) { .hd-pagebar-actions .hd-btn-icon { flex: 0 0 auto; } }
+/* the bar, and the windows its buttons open, stand outside .hd-scope, where alone the library sizes a sign */
+:is(.pg-plan > .hd-pagebar, .hd-dialog) svg.lucide { inline-size: 1.15em; block-size: 1.15em; flex: none; stroke-width: 1.75; }
+.pg-plan .hd-page { padding-block: var(--hd-space-4); }
+.pg-plan > .hd-scope:not(:last-child) .hd-page { padding-block-end: var(--hd-space-3); }
+.pg-plan > .old > .page { padding-top: 0 !important; }
+
+/* a link that stands as a button is no word in a line */
+a.hd-btn, a.hd-btn:hover { text-decoration: none; }
+
+/* a state that opens its reason (the release check) */
+.pg-state { border-radius: var(--hd-radius-control); padding: 6px 8px; cursor: pointer; }
+.pg-state:hover { background: var(--hd-quiet); text-decoration: underline; }
+
+/* words in a window or a fold, a line of room between them */
+.pg-words { display: grid; gap: var(--hd-space-3); overflow-wrap: anywhere; }
+.pg-list { list-style: disc; padding-inline-start: 1.25em; margin-block-start: 4px; }
+.pg-code { unicode-bidi: isolate; }
+
+/* the release check, item by item */
+.pg-checks { display: grid; }
+.pg-checks > li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--hd-space-3); align-items: start; padding-block: var(--hd-space-3); border-block-start: 1px solid var(--hd-border); }
+.pg-checks > li[data-bad] { background: var(--hd-danger-tint); padding-inline: var(--hd-space-2); }
+.pg-checks pre { white-space: pre-wrap; font: inherit; color: var(--hd-muted); margin-block-start: 4px; }
+
+/* two drawings beside each other where there is room */
+.pg-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--hd-space-6); }
+
+/* a figure in a table, tinted by how much of the largest it is */
+.pg-heat { display: inline-block; min-inline-size: 58px; padding: 3px 8px; border-radius: var(--hd-radius-badge); text-align: end; font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--hd-success-fill) var(--share), transparent); }
+.pg-heat:hover { outline: 1px solid var(--hd-brand); }
+.pg-heat[data-tone="near"] { background: var(--hd-warning-tint); color: var(--hd-warning); }
+.pg-heat[data-tone="over"] { background: var(--hd-danger-tint); color: var(--hd-danger); }
+
+/* what a link leads to, or the keys go to, stands clear of the page's first line */
+.pg-at { scroll-margin-block-start: 110px; }
+/* (a table that scrolls in its own box keeps the library's own rule: it is in a later layer) */
+@layer base { @media (min-width: 1024px) { .hd-main :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *) { scroll-margin-block: 100px 24px; } }
+  /* nor under the bar that saves, which stands on the phone's menu */
+  .hd-main:has(.hd-savebar) :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *, .hd-savebar *) { scroll-margin-block-end: 90px; }
+  @media (max-width: 900px) { .hd-main:has(.hd-savebar) :is(a, button, input, [tabindex]):not(.hd-pagebar *, .hd-savebar *) { scroll-margin-block-end: 220px; } }
+}
+
+/* the days of a plan, one button each */
+.pg-days { display: flex; flex-wrap: wrap; gap: var(--hd-space-2); }
+.pg-days > button { display: grid; justify-items: center; gap: 2px; min-inline-size: 96px; padding: 6px 12px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: var(--hd-surface); color: var(--hd-text); cursor: pointer; }
+.pg-days > button:hover { border-color: var(--hd-brand); }
+.pg-days > button > small { color: var(--hd-muted); }
+.pg-days > button[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); box-shadow: inset 0 -3px 0 var(--hd-brand); }
+@media (max-width: 640px) { .pg-days { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; } .pg-days > button { flex: none; } }
+.pg-cut.hd-input { inline-size: 84px; text-align: end; font-weight: 700; }
+@media (pointer: fine) { .pg-cut.hd-input { min-block-size: 30px; } }
+/* the workshop file's units stand in an empty box as a hint, never to be taken for a figure that was entered */
+.pg-cut.hd-input::placeholder { color: var(--hd-muted); opacity: 0.65; font-weight: 400; font-style: italic; }
+.hd-savebar .hd-status { white-space: normal; }
+.pg-next { margin-block-start: var(--hd-space-2); }
+@media (max-width: 640px) { .pg-lists .hd-segmented { flex-wrap: wrap; } }
+/* a long list that scrolls in a box of its own */
+@media (min-width: 1024px) { .pg-box { display: flex; flex-direction: column; block-size: max(420px, calc(100dvh - 130px)); } }
+/* the bar that saves stands on the menu at the foot of a phone, and a message stands clear of it (inside .hd-scope the library's
+   own rule for this does not reach: it starts from the frame) */
+.hd-shell[data-small]:has(> .hd-bottom) .hd-savebar { inset-block-end: var(--hd-bottom-size, 57px); }
+@media (min-width: 901px) { .hd-root:has(.hd-savebar):not(:has(.hd-dialog, .modal-box)) .hd-toasts { inset-block-end: 72px; } }

@@ -49,7 +49,7 @@ export function DemandPicker({ value, onChange }: { value: string; onChange: (id
           {(list.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name} · {d.received.replace("_", " ")} · {bytes(d.size)}{(d.copies ?? 1) > 1 ? ` · uploaded ${d.copies}×` : ""}</option>)}
         </select>
       </Field>
-      {value && <DeleteButton what={value.split("__").pop()!} detail="The uploaded demand file (and any identical copies of it)." iconOnly
+      {value && <DeleteButton what={value.split("__").pop()!} detail="The uploaded demand file (and any identical copies of it)."
         onDelete={() => api.deleteUpload("demand", value)} onDone={() => { onChange(""); changed("demand"); }} />}
       {list.error && <Alert tone="bad">{list.error}</Alert>}
     </div>
@@ -117,7 +117,7 @@ export function TrackerPicker({ value, onChange }: { value: string; onChange: (i
           {(list.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name} · {t.received.replace("_", " ")}{(t.copies ?? 1) > 1 ? ` · uploaded ${t.copies}×` : ""}</option>)}
         </select>
       </Field>
-      {value && <DeleteButton what={value.split("__").pop()!} detail="The uploaded Plan Tracker (and any identical copies of it)." iconOnly
+      {value && <DeleteButton what={value.split("__").pop()!} detail="The uploaded Plan Tracker (and any identical copies of it)."
         onDelete={() => api.deleteUpload("tracker", value)} onDone={() => { onChange(""); list.reload(); }} />}
       <UploadButtonSecondary onFile={up} busy={busy} />
     </div>

@@ -16,8 +16,11 @@ import { useToast } from "@/components/Toast";
 import { nestLab, type Overview, type OverviewAnswer } from "@/lib/nestLab";
 import type { Goal } from "@/lib/nestLabCalc";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
+import { Old } from "@/components/frame/Old";
 
-export default function NestingLab() {
+export default function Page() { return <Old><NestingLab /></Old>; }
+
+function NestingLab() {
   const { data, error, loading, reload } = useApi<OverviewAnswer>("nestlab", nestLab.overview);
   if (data?.ready) return <Lab o={data} onOverview={reload} />;
   return (
