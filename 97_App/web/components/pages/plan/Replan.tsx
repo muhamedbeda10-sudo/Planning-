@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { CalendarSync } from "lucide-react";
-import { Button, DataTable, Dialog, Figure, Figures, Job, Link, Notice, Section, Status, type Column, type Tone } from "hadi-ui";
+import { Button, DataTable, Dialog, Figure, Figures, Link, Notice, Section, Status, type Column, type Tone } from "hadi-ui";
 import { api, type PlanReplan, type ReplanDay, type ReplanLine, type ReplanOf } from "@/lib/api";
-import { useBuildRun, type RunWords } from "@/lib/buildRun";
+import type { RunWords } from "@/lib/buildRun";
 import { isoDay } from "@/lib/format";
 import { planHref, unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { ASSEMBLY, Code, exportAs, LINE, LinkButton, useTable } from "../bits";
+import { ASSEMBLY, Code, exportAs, LINE, useTable } from "../bits";
+import { RunJob } from "../RunJob";
 
 // ADR 0072 (#518) a re-plan of an accepted plan of the method Fit the nesting: the plan keeps the day being cut and the days
 // before it, a new plan is built for what it has not cut. Three pieces of the plan page: the action on the accepted plan, the
@@ -22,11 +23,7 @@ const RUN: RunWords = {
 };
 
 /** The build of a re-plan, under the page's first line while it runs and after it: its new plan, or why it stopped. */
-export function ReplanBuild({ runId }: { runId: string }) {
-  const { going, row, text } = useBuildRun(runId, RUN);
-  return <Job title={`${RUN.name} ${runId}`} state={going ? "running" : !row || row.status === "done" ? "done" : "failed"} words={text}
-    result={!going && row?.excel ? <LinkButton main href={planHref(row.excel)}>{RUN.open}</LinkButton> : undefined} />;
-}
+export const ReplanBuild = ({ runId, onAgain }: { runId: string; onAgain: () => void }) => <RunJob runId={runId} words={RUN} onAgain={onAgain} />;
 
 /** "Re-plan" on an accepted Fit-the-nesting plan (nothing on any other plan). A plan that cannot be planned again now says why in
  *  the window. */

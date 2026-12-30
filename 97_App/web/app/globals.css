@@ -183,15 +183,6 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--meter-color); transition: width 0.4s ease; }
 .meter-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--foreground); }
 
-/* the day picker: one chip a day */
-.day-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.day-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); line-height: 1.2; transition: border-color 0.12s, background-color 0.12s, transform 0.12s; }
-.day-chip:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-.day-chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-light); color: var(--brand-ink); box-shadow: inset 0 -2px 0 var(--brand); }
-.day-chip .d { font-size: var(--fs-body); font-weight: 700; }
-.day-chip .s { font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
-.day-chip[aria-pressed="true"] .s { color: var(--brand-ink); }
-
 /* option cards: a choice among a few, with a line each */
 .option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); cursor: pointer; text-align: start; transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
 .option:hover { border-color: var(--border-strong); background: var(--surface-2); }
@@ -220,7 +211,6 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .thumb { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: var(--r-md); border: 1px solid var(--border); background: #fff; overflow: hidden; transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s; }
 .thumb:hover { border-color: var(--brand); box-shadow: var(--shadow-md); transform: translateY(-1px); }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
-.thumb-cap { position: absolute; inset-inline: 0; bottom: 0; padding: 3px 6px; font-size: 10.5px; font-weight: 600; color: #fff; background: linear-gradient(0deg, rgb(0 0 0 / 0.65), transparent); text-align: start; }
 .lightbox-img { max-width: 100%; max-height: calc(92dvh - 120px); margin-inline: auto; background: #fff; border-radius: var(--r-md); object-fit: contain; }
 
 /* ---------------------------------------------------------------- log */
