@@ -1,17 +1,25 @@
+@layer theme, base, hadi, components, utilities;
 @import "tailwindcss";
-/* the app's design tokens, copied (ADR 0038; scripts/planner-copy.mjs) */
+/* the library (hadi-ui): the frame, and what the old pages take of it. Its colours are ATC's (lib/look.ts) */
+@import "hadi-ui/fonts.css";
+@import "hadi-ui/adopt.css" layer(hadi);
+/* and what a page that has moved over takes of it besides: plain elements too, inside `.hd-scope` alone (components/frame/Moved) */
+@import "hadi-ui/styles.scoped.css";
+/* the colours and sizes of the kit of before */
 @import "./tokens.css";
-/* the kit components' styles, copied from the app (ADR 0038; scripts/planner-copy.mjs) */
+/* the styles of its components */
 @import "./kit.css";
+/* the few of the pages that have moved over to the library */
+@import "./pages.css";
 
-/* Dark mode follows the class on <html> (components/ThemeToggle), not the media query. */
+/* Dark mode follows the class on <html> (lib/theme), not the media query. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* this app's own page padding and fill, and the few tokens Production-Control sets outside its token blocks */
 :root {
-  /* main's own padding (app/layout.tsx) and the height of a page that takes the window (.page-fill): one figure, so the two cannot drift */
-  --main-pad-y: 0.75rem;
-  --page-fill: calc(100dvh - var(--bar-h) - 2 * var(--main-pad-y));
+  --font-sans-latin: "Archivo Variable", Archivo;   /* the library's letters */
+  /* the room round a page of the kit of before (.old) */
+  --main-pad-y: 0.75rem; --main-pad-x: 12px;
 
   --row-hover: #f0f3f7;
   --page-accent: var(--brand); --page-tint: var(--brand-light); --page-ink: var(--brand-ink);
@@ -21,7 +29,7 @@
   --log-bg: #0f151c; --log-fg: #cfe3d6;
   accent-color: var(--brand-fill);
 }
-@media (min-width: 640px) { :root { --main-pad-y: 1rem; } }
+@media (min-width: 640px) { :root { --main-pad-y: 1rem; --main-pad-x: 20px; } }
 
 html.dark {
   --row-hover: #252c35;
@@ -33,125 +41,68 @@ html.dark {
 }
 
 @layer base {
-  * { border-color: var(--border); }
-  table > tbody > tr > td { vertical-align: middle; }
+  :where(.old, .old *) { border-color: var(--border); }
+  :where(.old) table > tbody > tr > td { vertical-align: middle; }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans-latin), "Segoe UI", system-ui, sans-serif;   /* Production-Control's font (Inter) */
+  font-family: var(--font-sans-latin), "Segoe UI", system-ui, sans-serif;
   font-size: var(--fs-md);
 }
-html, body { overflow-x: clip; }
+/* on body alone: with it on html too, a window that stops the page's scroll (body) would move the frame's sticky parts away */
+body { overflow-x: clip; }
 
-/* ---------------------------------------------------------------- shell */
-/* D088 inside Production-Control's own frame (an iframe there): its sidebar and top bar are the frame, so the planner
-   shows only the page (html.embedded is set before paint, components/AppNav EMBED_INIT_SCRIPT) */
-html.embedded { --bar-h: 0px; }
-html.embedded.has-side { --side-w: 0px; }
-html.embedded :is(.app-side, .app-top, .drawer) { display: none !important; }
-html.embedded.has-side body { padding-inline-start: 0; }
-/* the frame sits in Production-Control's own page padding: one margin, not two (2px keeps a focus ring whole) */
-html.embedded { --main-pad-y: 2px; }
-html.embedded main { padding-inline: 2px; }
-/* the page's bar is drawn by the framing page (components/LiftedBar FramedBar): out of sight here from the first
-   paint, unless the framing page cannot draw it (data-alone) */
-html.embedded [data-bar]:not([data-alone]) { display: none !important; }
-@media (min-width: 1024px) {
-  html.has-side { --side-w: var(--side-mini); }
-  html.has-side body { padding-inline-start: var(--side-w); }
+/* ---------------------------------------------------------------- the frame */
+/* shown inside another page's frame (html.embedded, set before paint: lib/embed.ts): that page is the frame, so the menu is
+   left out and the planner shows the page and its own bar */
+html.embedded :is(.hd-side, .hd-smallbar, .hd-bottom, .hd-corner) { display: none; }
+html.embedded .hd-shell { grid-template-columns: minmax(0, 1fr); }
+html.embedded .hd-main .hd-pagebar:not([data-inside]) { padding-inline-end: 0; }
+html.embedded .hd-main { padding-block-end: 0; }
+html.embedded { --main-pad-y: 2px; --main-pad-x: 2px; }
+/* the day of the data keeps its place while it is read */
+.stamp-wait { min-width: 156px; }
+/* the page is sent out as on a desk: on a small screen its menu waits until the page has woken up and knows how wide it is */
+@media screen and (max-width: 1023px) {
+  .hd-shell:not([data-small]) > .hd-side { display: none; }
+  html:not(.embedded) .hd-shell:not([data-small]) { grid-template-columns: minmax(0, 1fr); padding-block-start: 81px; }
 }
-.app-side {
-  position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 31;
-  width: var(--side-mini); display: none; flex-direction: column; overflow: hidden;
-  background: var(--nav-bg); color: var(--nav-fg);
-  border-inline-end: 1px solid var(--nav-border);
-  transition: width 0.18s ease, box-shadow 0.18s ease;
-}
-.app-side[data-open] { width: var(--side-open); box-shadow: 8px 0 32px rgb(0 0 0 / 0.28); }
-@media (min-width: 1024px) { html.has-side .app-side { display: flex; } }
-.side-brand { flex: none; display: flex; align-items: center; gap: 10px; height: var(--bar-h); padding: 0 18px; border-bottom: 1px solid var(--nav-border); overflow: hidden; }
-.side-brand:focus-visible { outline: 2px solid var(--nav-active); outline-offset: -2px; }
-.side-logo-full { height: 22px; width: auto; flex: none; }
-.side-logo-mark { display: none; height: 16px; width: auto; flex: none; }
-.side-nav { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 10px 12px; width: var(--side-open); scrollbar-color: #2e3946 transparent; }
-.side-label { padding: 16px 10px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--nav-dim); white-space: nowrap; }
-.side-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.side-item {
-  position: relative; display: flex; align-items: center; gap: 13px; width: 100%; height: 38px;
-  padding: 0 13px; border-radius: 6px; font-size: 13.5px; font-weight: 550; text-align: start;
-  color: var(--nav-fg); white-space: nowrap; transition: background-color 0.12s ease, color 0.12s ease;
-}
-.side-item:hover { background: var(--nav-hover); color: #fff; }
-.side-item:focus-visible { outline: 2px solid var(--nav-active); outline-offset: -2px; }
-.side-item-on, .side-item-on:hover { background: var(--nav-on); color: #fff; }
-.side-item-on::before { content: ""; position: absolute; inset-inline-start: -10px; top: 8px; bottom: 8px; width: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: var(--nav-active); }
-.side-icon { flex: none; opacity: 0.9; }
-.side-item-on .side-icon { color: var(--nav-active); opacity: 1; }
-.side-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.side-foot { flex: none; padding: 8px 10px 12px; border-top: 1px solid var(--nav-border); width: var(--side-open); }
-.app-side:not([data-open]) .side-brand { justify-content: center; padding: 0; }
-.app-side:not([data-open]) .side-logo-full { display: none; }
-.app-side:not([data-open]) .side-logo-mark { display: block; }
-.app-side:not([data-open]) :is(.side-nav, .side-foot) { width: var(--side-mini); scrollbar-width: none; }
-.app-side:not([data-open]) .side-text { display: none; }
-.app-side:not([data-open]) .side-label { height: 1px; margin: 12px 4px; padding: 0; overflow: hidden; color: transparent; background: var(--nav-border); }
-
-.app-top {
-  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--sp-3);
-  height: var(--bar-h); padding: 0 var(--sp-5);
-  background: var(--surface); color: var(--foreground); border-bottom: 1px solid var(--border);
-}
-@media (min-width: 1024px) { .app-top .top-menu { display: none; } }
-.top-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted); }
-.top-icon:hover { background: var(--surface-2); color: var(--foreground); }
-.top-crumb { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-md); }
-.top-crumb b { font-weight: 700; }
-.top-status { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
-.top-status .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--muted); }
-.top-status.on .dot { background: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent); animation: pulse 1.6s ease-in-out infinite; }
-.top-status.ok .dot { background: var(--ok-fg); }
-.top-status.bad .dot { background: var(--bad-fg); }
-@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 0%, transparent); } }
-
-/* the page's bar, moved up into the top bar when it fits the row (components/LiftedBar, Production-Control .top-slot):
-   one line, no margin of its own. Below a laptop there is no slot: the bar stays over the page. */
-.top-slot { display: none; }
-@media (min-width: 1024px) { .top-slot { display: flex; flex: 1 1 0; min-width: 0; align-items: center; height: 100%; } }
-.top-slot > * { display: flex !important; flex-wrap: nowrap; align-items: center; flex: 1 1 auto; min-width: max-content; margin: 0 !important; padding: 0; }
-.top-slot .btn { padding: 0.3rem 0.7rem; font-size: var(--fs-body); }
-.top-slot .ctl { height: 30px; }
-.top-slot .actions { flex-wrap: nowrap; }
-/* the page's name shows only while the top bar has room for it: a bar lifted into the slot takes its place (the sidebar's lit link says where you are) */
-@media (min-width: 1024px) { .app-top:has(.top-slot > *) .top-crumb { display: none; } }
-
-/* the phone / small-laptop drawer */
-/* the app's Drawer (kit) places it; here its width and the sidebar's colours */
-.drawer-panel { inset-inline-start: 0; width: min(280px, 85vw); background: var(--nav-bg); color: var(--nav-fg); padding: 8px 10px; animation: aipop-in 0.2s ease-out; }
+/* the logo goes home */
+.home-link { display: inline-flex; border-radius: var(--hd-radius-control); }
+.home-link img { width: auto; height: 26px; max-width: none; }
+.hd-side:not([data-narrow]) .home-link img { width: 150px; height: auto; }
+/* the logo of the look that is on, before the page has woken up too */
+.dark .light-only, :root:not(.dark) .dark-only { display: none; }
+/* the page is sent out light: in the dark it is not shown until it has woken up, or it would flash */
+@media screen { html.dark .hd-root[data-theme="light"] { visibility: hidden; } }
+/* a note over a window of the kit of before stands at the top too, clear of the window's buttons (the library knows its own windows) */
+.hd-root:has(.modal-box) .hd-toasts { inset-block: max(var(--hd-space-5), env(safe-area-inset-top)) auto; max-inline-size: calc(100vw - 92px); }
+.note-lines { display: grid; gap: 4px; }
+.note-bad { display: flex; gap: 8px; font-weight: 600; }
+.note-bad > svg { flex: none; margin-block-start: 2px; }
 
 /* ---------------------------------------------------------------- page */
 .page { max-width: 1680px; margin-inline: auto; }
-/* a page that takes the window (the library): its bars, then a sheet that fills what they leave (DataGrid fill) */
-.page-fill { display: flex; flex-direction: column; height: var(--page-fill); min-height: 26rem; }
 
 /* ---------------------------------------------------------------- tables */
-main table { font-size: var(--fs-body); font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
-main table thead tr { background: var(--th-bg); color: var(--th-fg); }
-main table thead th {
+div:where(.old) table { font-size: var(--fs-body); font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
+div:where(.old) table thead tr { background: var(--th-bg); color: var(--th-fg); }
+div:where(.old) table thead th {
   font-size: var(--fs-sm); line-height: 1.3; letter-spacing: 0.01em; font-weight: 650; color: var(--th-fg);
   border-bottom: 1px solid var(--th-rule); padding: 8px; white-space: nowrap; text-align: center; vertical-align: middle;
   background: var(--th-bg);
 }
-main table tbody tr:has(> td):hover { background-color: var(--row-hover); }
-main table tbody td { border-bottom: 1px solid var(--border); padding: 5px 8px; text-align: center; }
-main table tbody tr:last-child td { border-bottom: none; }
-main table > tfoot > tr { font-weight: 700; }
-main table > tfoot > tr > :is(td, th) { height: 36px; padding: 5px 8px; background-color: var(--surface-2); border-top: 1px solid var(--border-strong); text-align: center; }
-main table td.start, main table th.start { text-align: start; }
+div:where(.old) table tbody tr:has(> td):hover { background-color: var(--row-hover); }
+div:where(.old) table tbody td { border-bottom: 1px solid var(--border); padding: 5px 8px; text-align: center; }
+div:where(.old) table tbody tr:last-child td { border-bottom: none; }
+div:where(.old) table > tfoot > tr { font-weight: 700; }
+div:where(.old) table > tfoot > tr > :is(td, th) { height: 36px; padding: 5px 8px; background-color: var(--surface-2); border-top: 1px solid var(--border-strong); text-align: center; }
+div:where(.old) table td.start, div:where(.old) table th.start { text-align: start; }
 /* a band inside the body that groups the rows under it (a Bodor block) */
-main table tbody tr.band > td { background: color-mix(in srgb, var(--brand-light) 60%, var(--surface)); color: var(--brand-ink); font-weight: 700; text-align: start; border-bottom-color: color-mix(in srgb, var(--brand) 30%, var(--border)); }
-main table tbody tr.subtotal > td { background: var(--surface-2); font-weight: 700; }
+div:where(.old) table tbody tr.band > td { background: color-mix(in srgb, var(--brand-light) 60%, var(--surface)); color: var(--brand-ink); font-weight: 700; text-align: start; border-bottom-color: color-mix(in srgb, var(--brand) 30%, var(--border)); }
+div:where(.old) table tbody tr.subtotal > td { background: var(--surface-2); font-weight: 700; }
 
 .dt { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: auto; box-shadow: var(--shadow-sm); scroll-behavior: smooth; overscroll-behavior-x: contain; }
 .dt > table { width: 100%; }
@@ -177,14 +128,14 @@ main table tbody tr.subtotal > td { background: var(--surface-2); font-weight: 7
 .dt > table > tbody > tr:hover > td.pin { background: var(--row-hover); }
 
 /* ---------------------------------------------------------------- controls */
-main input:where([type="text"], [type="number"], [type="date"], [type="search"]), main select, main textarea {
+div:where(.old) input:where([type="text"], [type="number"], [type="date"], [type="search"]), div:where(.old) select, div:where(.old) textarea {
   background: var(--surface); color: var(--foreground);
   border: 1px solid var(--border-strong); border-radius: var(--r-sm);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-main input:where([type="text"], [type="number"], [type="date"], [type="search"]):hover, main select:hover, main textarea:hover { border-color: color-mix(in srgb, var(--brand) 55%, var(--border-strong)); }
-main input:where([type="text"], [type="number"], [type="date"], [type="search"]):focus, main select:focus, main textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
-main input:where([type="text"], [type="number"], [type="date"], [type="search"]):disabled, main select:disabled { opacity: 0.6; cursor: not-allowed; }
+div:where(.old) input:where([type="text"], [type="number"], [type="date"], [type="search"]):hover, div:where(.old) select:hover, div:where(.old) textarea:hover { border-color: color-mix(in srgb, var(--brand) 55%, var(--border-strong)); }
+div:where(.old) input:where([type="text"], [type="number"], [type="date"], [type="search"]):focus, div:where(.old) select:focus, div:where(.old) textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
+div:where(.old) input:where([type="text"], [type="number"], [type="date"], [type="search"]):disabled, div:where(.old) select:disabled { opacity: 0.6; cursor: not-allowed; }
 .ctl { height: 32px; padding: 0 var(--sp-2); font-size: var(--fs-body); font-weight: 550; }
 select.ctl { padding-inline-end: 1.6rem; }
 .ctl-sm { height: 28px; font-size: var(--fs-sm); padding: 0 6px; }
@@ -196,24 +147,24 @@ td > .ctl { margin-block: -2px; }
 .search-box > input { padding-inline-start: 30px !important; }
 
 @layer components {
-  input:where([type="checkbox"], [type="radio"]) {
+  :where(.old) input:where([type="checkbox"], [type="radio"]) {
     appearance: none; flex: none; display: inline-grid; place-content: center; width: 16px; height: 16px; vertical-align: -3px;
     background: var(--surface); border: 1.5px solid var(--muted); border-radius: 4px; cursor: pointer;
   }
-  input:where([type="radio"]) { border-radius: 999px; }
-  input:where([type="checkbox"], [type="radio"])::before { content: ""; width: 10px; height: 10px; background: #fff; transform: scale(0); transition: transform 0.12s ease; }
-  input:where([type="checkbox"])::before { clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
-  input:where([type="radio"])::before { width: 6px; height: 6px; border-radius: 999px; }
-  input:where([type="checkbox"], [type="radio"]):hover:not(:disabled) { border-color: var(--brand); }
-  input:where([type="checkbox"], [type="radio"]):checked { background: var(--brand-fill); border-color: var(--brand-fill); }
-  input:where([type="checkbox"], [type="radio"]):checked::before { transform: scale(1); }
-  input:where([type="checkbox"], [type="radio"]):focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+  :where(.old) input:where([type="radio"]) { border-radius: 999px; }
+  :where(.old) input:where([type="checkbox"], [type="radio"])::before { content: ""; width: 10px; height: 10px; background: #fff; transform: scale(0); transition: transform 0.12s ease; }
+  :where(.old) input:where([type="checkbox"])::before { clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+  :where(.old) input:where([type="radio"])::before { width: 6px; height: 6px; border-radius: 999px; }
+  :where(.old) input:where([type="checkbox"], [type="radio"]):hover:not(:disabled) { border-color: var(--brand); }
+  :where(.old) input:where([type="checkbox"], [type="radio"]):checked { background: var(--brand-fill); border-color: var(--brand-fill); }
+  :where(.old) input:where([type="checkbox"], [type="radio"]):checked::before { transform: scale(1); }
+  :where(.old) input:where([type="checkbox"], [type="radio"]):focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
 }
 input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .btn-lg { padding: 0.6rem 1.2rem; font-size: var(--fs-md); }
 
-:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 1px; border-radius: 4px; }
-* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+:where(.old) :focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 1px; border-radius: 4px; }
+:where(.old, .old *) { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
 /* numbers, codes and day labels: kept isolated left-to-right */
 .ltr { direction: ltr; unicode-bidi: isolate; }
@@ -275,11 +226,6 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 /* ---------------------------------------------------------------- log */
 .log { background: var(--log-bg); color: var(--log-fg); font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: 12px; line-height: 1.55; border-radius: var(--r-md); padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; direction: ltr; text-align: left; border: 1px solid var(--border); }
 
-/* ---------------------------------------------------------------- toast */
-.toast-stack { position: fixed; bottom: 16px; inset-inline-end: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); }
-.toast { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); border-inline-start: 3px solid var(--brand); box-shadow: var(--shadow-lg); font-size: var(--fs-body); animation: aipop-in 0.2s ease-out; }
-.toast-bad { border-inline-start-color: var(--bad-fg); }
-
 /* ---------------------------------------------------------------- skeleton */
 .skel { border-radius: 4px; background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: skel 1.2s ease-in-out infinite; }
 @keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -298,20 +244,15 @@ input[type="range"] { accent-color: var(--brand-fill); width: 100%; }
 .page-section-head > h2 { margin: 0; }
 .page-section-desc { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-section-end { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: var(--sp-3); }
-.page-bar .actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 /* tabs in the bar (a plan's): they give way and scroll before the bar's actions wrap */
 .page-bar > .tab-strip { flex: 0 1 auto; min-width: 0; }
-.top-slot .tab-strip { box-shadow: none; }
 
 /* objectives compared side by side: the best value of each row */
-main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: color-mix(in srgb, var(--ok-bg) 70%, transparent) !important; }
+div:where(.old) table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: color-mix(in srgb, var(--ok-bg) 70%, transparent) !important; }
 .cmp-table tbody th { padding: 5px 8px; font-size: var(--fs-sm); white-space: nowrap; border-bottom: 1px solid var(--border); }
 
 @media (max-width: 639px) {
-  .page-bar { margin-bottom: 8px; }
-  .page-bar .actions { margin-inline-start: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .page-bar .actions .btn { flex: 1 0 auto; justify-content: center; padding: 0.4rem 0.6rem; font-size: 12.5px; }
   .cmp-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .search-box { flex: 1 1 10rem; }
   .option { padding: 8px 10px; gap: 8px; }
@@ -336,15 +277,6 @@ main table td.cmp-best { color: var(--ok-fg); font-weight: 750; background: colo
   table.dt-cards > tbody > tr > td:first-child::before { display: none; }
   table.dt-cards > tbody > tr > td[colspan] { grid-column: 1 / -1; align-items: stretch; }
 }
-
-/* capacity planner (app/capacity): load against capacity — the bar is the load, the tick 100 % of capacity */
-.cap-bar { position: relative; display: block; flex: 1 1 auto; min-width: 6rem; height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-.cap-bar-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; }
-.cap-bar-mark { position: absolute; inset-block: -2px; width: 2px; background: var(--foreground); opacity: 0.65; }
-.cap-bn { --cap-tint: color-mix(in srgb, var(--info-bg) 60%, var(--surface)); }
-.cap-bn.cap-hot { --cap-tint: color-mix(in srgb, var(--bad-bg) 55%, var(--surface)); }
-@media (min-width: 640px) { main table tbody tr.cap-bn > td { background: var(--cap-tint) !important; } }
-@media (max-width: 639px) { main table.dt-cards > tbody > tr.cap-bn { background: var(--cap-tint) !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -372,32 +304,16 @@ html.embedded .page { max-width: none; }
   border: 1px solid var(--border);
   box-shadow: var(--panel-shadow);
 }
-.plan-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.plan-summary h2 { color: var(--foreground); font-size: 15px; font-weight: 620; }
-.plan-summary > div { max-width: 100%; }
-.plan-list .dt tbody tr:focus-within { background: var(--row-hover); }
-.plan-list .dt .pill, .plan-summary .pill {
-  border: 0;
-  font-size: 12px;
-  text-transform: none;
-  letter-spacing: 0;
-  border-radius: 20px;
-  padding: 4px 10px;
+/* a page of the kit of before inside the library's frame: its own room round the page, and its bar in the page's first line */
+.old { padding: 0 var(--main-pad-x) var(--main-pad-y); color: var(--foreground); }
+@media (min-width: 1024px) {
+  .old .hd-pagebar { min-height: 48px; padding-block: 6px; }
+  .old .hd-pagebar .search-box { flex: none; width: 11rem; }
+  .old > .page:not(:has(.hd-pagebar)) { padding-top: 52px; }
+  /* a page's first line stays in sight while a long page scrolls (a plan's tabs, Excel, Accept), the search beside it */
+  .hd-main .hd-pagebar:not([data-inside]) { position: sticky; inset-block-start: 0; z-index: 20; background: var(--hd-bg); }
+  .hd-shell[data-corner] .hd-corner { position: sticky; z-index: 21; inline-size: max-content; margin: 6px 16px -42px auto; }
 }
-.plan-list .dt a { color: var(--foreground); }
-.plan-list .dt a:hover { color: var(--brand-ink); }
-.plan-list .dt a, .plan-folder { overflow-wrap: anywhere; white-space: normal; }
-.plan-list .page-bar .search-box { max-width: 100%; }
-@media (min-width: 640px) {
-  .plan-list .dt > table thead th { height: 40px; background: var(--surface-2); }
-  .plan-list .dt > table tbody td { padding-block: 9px; font-size: 13px; }
-  .plan-list .dt > table tr > :first-child { padding-inline-start: 16px; max-width: 42vw; }
-  .plan-list .dt > table tr > :last-child { width: 54px; }
-  .plan-list .dt > table tbody tr { background: var(--surface); }
-}
-@media (max-width: 639px) {
-  .plan-summary > div { flex-basis: 100%; }
-  .plan-list .dt-cards td:first-child { min-width: 0; }
-  .planning-space .plan-list .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .plan-list .kpi-strip > .kpi:last-child { grid-column: 1 / -1; }
-}
+/* the line breaks by its own room (the menu may be wide, a plan may have more actions), never one thing over another; before it
+   breaks, the tabs' signs go */
+@media (min-width: 1024px) { @container (max-width: 1250px) { .old .tab > svg { display: none; } } }

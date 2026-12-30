@@ -16,8 +16,11 @@ import { useToast } from "@/components/Toast";
 import { nestLab, type Overview, type OverviewAnswer } from "@/lib/nestLab";
 import type { Goal } from "@/lib/nestLabCalc";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
+import { Old } from "@/components/frame/Old";
 
-export default function NestingLab() {
+export default function Page() { return <Old><NestingLab /></Old>; }
+
+function NestingLab() {
   const { data, error, loading, reload } = useApi<OverviewAnswer>("nestlab", nestLab.overview);
   if (data?.ready) return <Lab o={data} onOverview={reload} />;
   return (
@@ -82,7 +85,7 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
             : <SectionCard icon={FlaskConical} title="New trial"><TableSkeleton rows={3} cols={4} /></SectionCard>}
           {list.error && <Alert tone="bad">{list.error}</Alert>}
           {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
-          <div ref={below} className="scroll-mt-16">
+          <div ref={below} className="scroll-mt-24">
             {comparing && picked.length > 1 && <CompareCard ids={picked} goals={goalsOn} all={o.goals} onGoals={setGoals} onClose={() => setComparing(false)} />}
             {!comparing && open && shown && <TrialView id={open} mark={shown.status} onAgain={again} />}
           </div>

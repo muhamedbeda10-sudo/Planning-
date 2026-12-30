@@ -27,11 +27,14 @@ import type { Layout } from "@/lib/manual";
 import { WhatIfCard } from "@/components/planner/WhatIfCard";
 import { CapacitySummary } from "@/components/plan/PlanCapacity";
 import { GenerateNesting } from "@/components/plan/PlanExtras";
+import { Old } from "@/components/frame/Old";
 
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
 
-export default function NewPlan() {
+export default function Page() { return <Old><NewPlan /></Old>; }
+
+function NewPlan() {
   const [demandId, setDemandId] = useState("");
   const [sheet, setSheet] = useState(""); // weekly plan workbook: WEEK-nn sheet ("" = newest)
   const pickDemand = (id: string) => { setDemandId(id); setSheet(""); };
@@ -153,7 +156,7 @@ export default function NewPlan() {
     { key: "excel", label: "", noFilter: true, render: (r) => (
       <span className="inline-flex items-center gap-1">
         {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
-        {r.status !== "running" && <DeleteButton iconOnly what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
+        {r.status !== "running" && <DeleteButton what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
           check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
       </span>
     ) },
@@ -238,7 +241,7 @@ export default function NewPlan() {
         </SectionCard>
       )}
 
-      <div id="what-if" className="scroll-mt-16">
+      <div id="what-if" className="scroll-mt-24">
       <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? WAIT_FOR : null)}
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>

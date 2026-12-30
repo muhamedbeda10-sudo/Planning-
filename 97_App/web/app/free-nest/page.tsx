@@ -13,11 +13,14 @@ import { Meter, utilColor } from "@/components/Meter";
 import { Alert, Button, EmptyState, Field, FormError, IconButton, Input, Kpi, KpiStrip, Ltr, PageSection, PageTitle, SectionCard, Select } from "@/components/primitives";
 import { nestTitle } from "@/components/planner/Methods";
 import { DxfLink, ShotLightbox, ShotThumbs, type Shot } from "@/components/plan/NestShots";
+import { Old } from "@/components/frame/Old";
 
 // Free nesting (#378, ADR 0039): Bodor parts and quantities nested without a weekly plan, with the plan's own rows of each
 // part and the plan's own nest; the drawings and the DXF files come out as on a plan's Nesting tab. Transformers only:
 // the library holds the TX models' parts (LV and MB have no cutting library in the planner).
-export default function FreeNesting() {
+export default function Page() { return <Old><FreeNesting /></Old>; }
+
+function FreeNesting() {
   const [lines, setLines] = useStored<FreeLine[]>("free-nest-lines", []);
   const jobs = useApi("free-jobs", api.freeJobs);
   const running = !!jobs.data?.running;
