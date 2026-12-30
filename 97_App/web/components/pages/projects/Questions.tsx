@@ -76,6 +76,14 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
       const can = view.aside.some((a) => a.id === q.items[0].key && a.can);
       return <Answers>{can && button("Cut it as drawn", { back: true })}{button("Leave it out", { out: true })}</Answers>;
     }
+    case "mark":
+      return (
+        <>
+          {facts}
+          <p className="hd-muted">They are not cut. If they should be, close them in the drawing and upload that.</p>
+          <Answers>{button("They are only marks", { out: true })}</Answers>
+        </>
+      );
     case "thickness":
       return <>{facts}<Answers>{choices}</Answers></>;
     case "no_heading":
@@ -176,7 +184,7 @@ function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { 
           );
         })}
       </ul>
-      {all.length > 0 && typed !== q.total && <p className="hd-muted">Together {typed}; today&apos;s data has {q.total}.</p>}
+      {all.length > 0 && typed !== q.total && <p className="hd-muted">Together {typed + (q.whole! - q.total!)}; today&apos;s data has {q.whole}.</p>}
       <p className="hd-muted">An outline that is no part: type 0.</p>
       <Answers><Button type="submit" icon={<Save />} variant="main" disabled={busy || !all.length}>Save</Button></Answers>
     </form>

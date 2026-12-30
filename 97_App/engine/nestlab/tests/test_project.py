@@ -82,6 +82,24 @@ class Project(Base):
         x = self.go(*box(0, 0, 400, 100), *plate(0, 200), *path((0, 400), (400, 400), (400, 480), (380, 500), (0, 500)), text('5mm', 50, 600))
         self.assertEqual(sorted((p.box[1], p.solid) for p in x.parts), [(0, True), (200, False), (400, False)])
 
+    def test_solid_by_how_deep(self):
+        """1 mm at the edge of a large plate is drawing; a notch, a cut corner, a slot or a line on it is a cut"""
+        def one(*edge, more=()): p, = self.go(*path((0, 0), (2400, 0), *edge, (0, 900)), *more, text('5mm', 50, 1000)).parts; return p
+        whole = ((2400, 900),); self.assertTrue(one(*whole).solid); self.assertTrue(one((2400, 899.5), (2399.5, 900)).solid)
+        for edge in (((2400, 883), (2383, 883), (2383, 900)), ((2400, 880), (2380, 900)), ((2400, 450), (2390, 450), (2390, 450.3), (2400, 450.3), (2400, 900))): self.assertFalse(one(*edge).solid, edge)
+        for more in ([Line((100, 100), (300, 100))], [Line((1000, 0), (1000, 900))], [Line((1000, 0), (1000, 300)), Line((1000, 300), (1040, 300)), Line((1040, 300), (1040, 0))]):
+            x = self.go(*box(0, 0, 2400, 900), *more, text('5mm', 50, 1000)); p, = x.parts; self.assertEqual((p.solid, [(l.kind, l.on) for l in x.left_out]), (False, [('mark', p.key)]), more)
+
+    def test_drawn_twice_is_no_mark(self):
+        x = self.go(*box(0, 0, 400, 100), Line((50, 0), (300, 0)), text('5mm', 50, 200)); p, = x.parts; self.assertEqual((p.solid, x.left_out), (True, ()))
+
+    def test_island(self):
+        x = self.go(*box(0, 0, 500, 300), *box(100, 100, 200, 100), *box(150, 120, 60, 40), text('5mm', 50, 400)); one, = x.left_out; self.assertEqual((one.kind, len(one.parts), len(x.parts)), ('island', 1, 1))
+
+    def test_led_by_its_neighbours(self):
+        """another heading is nearer, the outline beside it leads to the one above: taken, and said"""
+        x = self.go(*plate(0, 0), text('8mm', 50, 140), *plate(0, -130), text('3mm', 225, -230)); self.assertEqual([(str(p.stock), p.led) for p in x.parts], [('8mm MS', False), ('8mm MS', True)])
+
     def test_title(self):
         for texts, source, want in ((['PLATES 12345E11M11 - 7U'], 't.dxf', ('12345E11M11', 7)), ([], '12345E11M11 rev2.dxf', ('12345E11M11', None)), (['912345E11M11'], 't.dxf', (None, None))):
             x = self.go(*plate(0, 0), *[text(t, 0, 900) for t in texts], source=source); self.assertEqual((x.model, x.units), want)

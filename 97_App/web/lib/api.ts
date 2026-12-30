@@ -559,7 +559,8 @@ export const projects = {
   confirm: (model: string, version: number, sign: string) => post<View>("/api/projects/confirm", { model, version, sign }),
   /** version 0 = today's data again; seen: the one the page showed as in use */
   use: (model: string, version: number, seen: number | null) => post<View>("/api/projects/use", { model, version, seen }),
-  change: (model: string, version: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version }),
+  /** a confirmed or an earlier version as a new one; `newest`: the newest version the page knows */
+  change: (model: string, version: number, newest: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version, newest }),
   file: (model: string, version: number) => `${BASE}/api/projects/file?model=${q(model)}&version=${version}`,
 };
 

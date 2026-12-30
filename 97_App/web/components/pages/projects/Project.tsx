@@ -8,7 +8,7 @@ import { ApiError, projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
 import {
-  asideName, drawingRemarks, leftOut, machinesText, MACHINES, many, oneOf, onMachine, partKey, partLine, PLAN_NOTE, questionOf, litOf, settled, waits,
+  asideName, drawingRemarks, leftOut, machinesText, MACHINES, led, many, oneOf, onMachine, partKey, partLine, PLAN_NOTE, questionOf, litOf, settled, waits,
   type Answer, type Draft, type Drafts, type Question, type View,
 } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
@@ -117,7 +117,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
 
   // ------------------------------------------------------------ the whole
   const open = view.questions.length, done = settled(view).length, newest = view.versions[0].version, now = view.versions.find((v) => v.version === version)!;
-  const saw = onMachine(view, "saw");
+  const saw = onMachine(view, "saw"), byNeighbours = led(view);
   const out = leftOut(view).length + view.out.length, remarks = drawingRemarks(view);
   const body = (
     <div className="pg-project">
@@ -130,10 +130,16 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
           <Drawing view={view} lit={lit} closer={closer} onPick={pick} />
           <Legend view={view} />
           {picked}
+          {byNeighbours.length > 0 && (
+            <div className="pg-picked-part">
+              <span className="hd-grow">{many(byNeighbours.length, "part")} took the thickness of the parts beside {byNeighbours.length > 1 ? "them" : "it"}: another heading stands nearer.</span>
+              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts whose thickness comes from their neighbours" onClick={() => show(byNeighbours.map((p) => p.key))}>Show them</Button>
+            </div>
+          )}
           {saw.length > 0 && (
             <div className="pg-picked-part">
               <span className="hd-grow">{many(saw.length, "part")} on the saw: solid rectangles go there by themselves.{!view.confirmed && " Press one to give it to the laser."}</span>
-              <Button variant="quiet" icon={<Focus />} onClick={() => show(saw.map((p) => p.key))}>Show them</Button>
+              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts on the saw" onClick={() => show(saw.map((p) => p.key))}>Show them</Button>
             </div>
           )}
         </div>
@@ -159,17 +165,23 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   );
 
   const reason = open ? `Confirm once the ${open === 1 ? "question is" : `${open} questions are`} answered.`
-    : version !== newest ? `Version ${newest} is newer: confirm that one.` : !view.parts.length && !view.kept.length ? "No part is left in this list." : "";
+    : version !== newest ? `Version ${newest} is newer: confirm that one, or use this drawing again.` : !view.parts.length && !view.kept.length ? "No part is left in this list." : "";
+  // the drawing of an earlier version, right after all: a new version with that one's answers
+  const again = version !== newest && (
+    <Button icon={<FilePen />} busy={busy} onClick={() => quietly(async () => { const next = await projects.change(model, version, newest); onVersion(next.version); })}>Use this drawing again</Button>
+  );
   const actions = view.confirmed ? (
     <>
       <span className="hd-grow pg-foot"><Status tone="success">Confirmed {stamp(view.confirmed)}</Status>{!view.plan_reads && <span className="hd-muted">{PLAN_NOTE}</span>}</span>
       {version === newest && (
-        <Button icon={<FilePen />} busy={busy} onClick={() => quietly(async () => { const next = await projects.change(model, version); onVersion(next.version); })}>Change the list</Button>
+        <Button icon={<FilePen />} busy={busy} onClick={() => quietly(async () => { const next = await projects.change(model, version, newest); onVersion(next.version); })}>Change the list</Button>
       )}
+      {again}
     </>
   ) : (
     <>
       <span className="hd-grow pg-foot"><span>{reason || machinesText(view)}</span>{!view.plan_reads && <span className="hd-muted">{PLAN_NOTE}</span>}</span>
+      {again}
       <Button variant="main" icon={<Check />} busy={busy} disabled={!!reason}
         onClick={() => quietly(async () => { const next = await projects.confirm(model, version, view.sign); toast("Confirmed"); return next; })}>Confirm</Button>
     </>

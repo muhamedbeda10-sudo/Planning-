@@ -8,7 +8,7 @@ APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [APP, os.path.join(APP, 'engine'), os.path.join(APP, 'engine', 'nestlab', 'tests')]
 import app  # noqa: E402
 from core import projects, runner  # noqa: E402
-from nestlab.geometry import write_dxf  # noqa: E402
+from nestlab.geometry import Line, write_dxf  # noqa: E402
 from test_g2_topology import drawing  # noqa: E402
 from test_g3_parts import box  # noqa: E402
 from test_g7_grouping import plate, text  # noqa: E402
@@ -134,7 +134,7 @@ class Store(Case):
 
     def test_wrong_answers(self):
         self.new(); x = self.one(); k = 'part:' + self.part(x, 200)['key']; send = lambda k, v: dict(model=M, version=1, answers=[dict(key=k, seen=0, value=v)])
-        for v in (dict(pieces=0), dict(pieces=1.5), dict(pieces=True), dict(thickness=5), dict(thickness=-1, material='MS'), dict(thickness=5, material='wood'), dict(group='XX'), dict(machine='axe'), dict(row='B-1'), dict(other=1), {}, 5): self.refused('', 'answer', send(k, v))
+        for v in (dict(pieces=0), dict(pieces=float('inf')), dict(pieces=1.5), dict(pieces=True), dict(thickness=5), dict(thickness=-1, material='MS'), dict(thickness=5, material='wood'), dict(group='XX'), dict(machine='axe'), dict(row='B-1'), dict(other=1), {}, 5): self.refused('', 'answer', send(k, v))
         for bad in ('part:nothing', 'gap:nothing', 'row:B-1', 'title:x', 'x'): self.refused('No such question', 'answer', send(bad, dict(keep=True)))
         self.refused('version', 'answer', send(k, dict(pieces=2)) | dict(version='1')); self.assertEqual(self.one()['parts'], x['parts'])
 
@@ -156,9 +156,41 @@ class Store(Case):
         was, now = ({p['length']: p['label'] for p in v['parts']} for v in (self.one(1), z)); self.assertEqual([now[n] for n in (200, 210, 220, 240)], [was[n] for n in (200, 210, 220, 240)]); self.assertEqual((was[250], now[260], now[250]), ('3mm MS 3', '3mm MS 4', '5mm MS 3'))
 
     def test_change_a_confirmed_list(self):
-        self.new(); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('change', dict(model=M, version=1)), dict(model=M, version=2)); y = self.one()
+        self.new(); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('change', dict(model=M, version=1, newest=1)), dict(model=M, version=2)); y = self.one()
         self.assertEqual((y['version'], y['use'], y['questions']), (2, 1, [])); self.say(y, (dict(key='part:' + self.part(y, 200)['key'], seen=0), dict(pieces=9))); self.assertEqual((self.part(self.one(), 200)['pieces'], self.part(self.one(1), 200)['pieces']), (9, 2))
-        self.assertEqual(self.ok('change', dict(model=M, version=2))['version'], 2)
+        self.assertEqual(self.ok('change', dict(model=M, version=2, newest=2))['version'], 2); self.refused('already', 'change', dict(model=M, version=1, newest=1), 409)
+
+    def test_an_earlier_drawing_again(self):
+        """the right file, a wrong one, the right one again: it is taken up again with its own answers, and can be confirmed"""
+        body = self.bytes(*SHEET); keep = lambda b: self.ok('keep', dict(id=self.upload(b)['id'], model=M)); keep(body); x = self.one(); self.say(x, (dict(key='part:' + self.part(x, 200)['key'], seen=0), dict(pieces=9))); x = self.one()
+        keep(self.bytes(*plate(0, 0, 777), text('5mm', 50, 160))); self.refused('newer', 'confirm', dict(model=M, version=1, sign=x['sign']), 409)
+        self.assertEqual(keep(body), dict(model=M, version=3, same=False)); y = self.one(); self.assertEqual(self.part(y, 200)['pieces'], 9); self.assertTrue(self.confirm(y)['confirmed'])
+        self.assertEqual(self.ok('change', dict(model=M, version=2, newest=3))['version'], 4); self.assertTrue(self.part(self.one(), 777))
+
+    def test_kept_twice(self):
+        """the press on Save that is sent again gets the version it made"""
+        id = self.upload(self.bytes(*SHEET))['id']; a, b = (self.ok('keep', dict(id=id, model=M)) for _ in range(2)); self.assertEqual((a, len(self.one()['versions'])), (b, 1)); self.assertEqual(self.ok('reading?id=' + id)['state'], 'kept')
+
+    def test_alike_parts_moved(self):
+        """two of one shape under two headings, one given to the laser, the drawing moved: the choice and the numbers stay. Moved so that
+        nothing tells two answered ones apart: it is said"""
+        two = lambda x=0, y=0: [*box(x, y, 400, 100), text('5mm', x + 50, y + 160), *box(x + 1000, y, 400, 100), text('3mm', x + 1050, y + 160)]
+        self.new(*two()); x = self.settle(self.one()); p = next(p for p in x['parts'] if p['thickness'] == 5); x = self.say(x, (dict(key='part:' + p['key'], seen=p['seen']), dict(machine='laser'))); self.confirm(x)
+        self.new(*two(1000, 40)); y = self.one(); on = lambda x: {p['thickness']: (p['machine'], p['pieces']) for p in x['parts']}; self.assertEqual((on(y), y['warnings']), (on(x), [])); self.assertEqual([p['label'] for p in self.confirm(y)['parts']], ['5mm MS 1', '3mm MS 1'])
+        self.new(*box(0, 0, 400, 100), *box(0, -300, 400, 100), text('5mm', 50, 160), model=OTHER); z = self.settle(self.one(model=OTHER)); self.say(z, (dict(key='part:' + z['parts'][0]['key'], seen=z['parts'][0]['seen']), dict(machine='laser')))
+        self.new(*box(700, 0, 400, 100), *box(0, -900, 400, 100), text('5mm', 50, 160), model=OTHER); self.assertIn('2 parts moved', self.one(model=OTHER)['warnings'][-1])
+
+    def test_another_heading_keeps_the_machine(self):
+        self.new(*box(0, 0, 400, 100), text('5mm', 50, 160)); x = self.one(); self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(machine='laser', pieces=3, group='TN')))
+        self.new(*box(0, 0, 400, 100), text('3mm', 50, 160)); y = self.one(); p, = y['parts']; self.assertEqual((p['machine'], p['pieces'], y['questions'][0]['kind']), ('laser', None, 'pieces'))
+
+    def test_a_gap_that_grew_is_asked_again(self):
+        self.new(*SHEET, *gapped(0.3, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.say(x, (q['items'][0], dict(close=True)))
+        self.new(*SHEET, *gapped(0.3, 0, -600), text('n', 0, 900)); self.assertEqual(self.ask(self.one(), 'gap'), []); self.new(*SHEET, *gapped(0.4, 0, -600)); self.assertEqual(len(self.ask(self.one(), 'gap')), 1)
+
+    def test_the_reader_gets_no_keys(self):
+        with mock.patch.dict(os.environ, ANTHROPIC_API_KEY='secret', PLANNING_SHARED_KEY=''), mock.patch.object(projects.subprocess, 'Popen', side_effect=OSError('seen')) as p: self.upload(self.bytes(*SHEET))
+        env = p.call_args[1]['env']; self.assertEqual([k for k in env if k.startswith('ANTHROPIC') or k == 'PLANNING_SHARED_KEY'], []); self.assertIn('.incoming', env['TMPDIR'])         # what a stopped reading leaves goes with the upload
 
     def test_back_to_todays_data(self):
         self.new(); self.assertIsNone(self.one()['use']); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('use', dict(model=M, version=0, seen=1))['use'], 0); self.assertEqual(self.ok('use', dict(model=M, version=1, seen=0))['use'], 1)
@@ -223,6 +255,18 @@ class Proposed(Case):
 
     def test_the_title_names_another_model(self):
         self.new(*SHEET, text(OTHER + ' - 7U', 0, 900)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['named'], x['title']['units']), ('title', OTHER, 7)); self.assertEqual(self.say(x, (q['items'][0], dict(ok=True)))['questions'], [])
+        self.new(*SHEET, text(OTHER + ' - 9U', 0, 900)); self.assertEqual(self.one()['questions'], []); self.new(*SHEET, text('99999E11M11', 0, 900)); q, = self.one()['questions']; self.assertEqual((q['kind'], q['named']), ('title', '99999E11M11'))
+
+    def test_one_size_at_an_edge_of_rounding(self):
+        """400.4 and 400.6 are one size, as they are for today's data: the count is asked about, not given twice; a typed one is taken off it"""
+        self.data([*DATA, row('B-9', OTHER, 5, 400.5, 100, 4)]); self.new(*SHEET, *plate(0, -300, 400.4), *plate(0, -450, 400.6)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['total'], q['each'], len(q['items'])), ('share', 4, 2, 2))
+        y = self.say(x, (q['items'][0], dict(pieces=3))); q, = y['questions']; self.assertEqual((q['total'], q['whole'], q['each'], q['outlines']), (1, 4, 1, 1)); self.assertEqual(self.say(y, (q['items'][0], dict(out=True)))['questions'], [])
+
+    def test_lines_on_a_part(self):
+        """a slot whose lines do not close is asked about, and such a part is not for the saw"""
+        self.data([*DATA, row('A-9', M, 5, 600, 300, 1)]); self.new(*SHEET, *box(0, -500, 600, 300), Line((100, -400), (300, -400)), Line((300, -400), (300, -300))); x = self.one(); q, = x['questions']
+        self.assertEqual((q['kind'], q['items'][0]['part'], self.part(x, 600)['machine']), ('mark', self.part(x, 600)['key'], 'laser')); self.refused('Nothing in this', 'answer', dict(model=M, version=1, answers=[dict(key=q['items'][0]['key'], seen=0, value=dict(back=True))]))
+        self.assertEqual(self.say(x, (q['items'][0], dict(out=True)))['questions'], [])
 
     def test_saw_or_laser(self):
         """a solid rectangle goes to the saw whatever its size, with nothing asked; a person gives one back to the laser, and that stays"""

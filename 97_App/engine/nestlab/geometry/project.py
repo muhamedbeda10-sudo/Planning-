@@ -10,7 +10,8 @@ It adds to G1 to G7 what such a drawing holds beside its parts (docs/tasks/READM
   a straight line of that length is added, nothing is moved. Only a person decides to use it;
 - a part stands under a thickness where the heading above it in its column and nearness agree; else both are given. Nearness is
   read twice, straight to a heading and from outline to outline up to a heading (G7), and one of the two is enough: in a long
-  column the heading at its top is not the nearest one, but its outlines lead to it.
+  column the heading at its top is not the nearest one, but its outlines lead to it. `led` says that only the second did;
+- lines drawn on a part that close no outline are no cut: they are listed with the part they lie on, and such a part is not `solid`.
 Nothing here is a quantity. The same file gives the same list, in the same order."""
 from __future__ import annotations
 import hashlib
@@ -37,10 +38,13 @@ MAX_CLOSE = 0.5                          # mm: a gap up to this may be closed by
 MAX_GAP = 25.0                           # mm: a wider opening is no gap in an outline, the lines are just loose
 LEAST_OUTLINE = 10.0                     # mm: lines smaller than this both ways are no outline with a gap
 PLAIN = 'MS'                             # what a heading means that names no material (R2)
+SOLID = 1.0                              # mm: nothing may be cut deeper than this into a rectangle that a saw could cut
 CHORD = 0.01                             # mm: curves that are no line and no arc are followed this closely (R16)
 MODEL = r'\d{5}E\d{2}M\d{2}'
 LEFT = {'picture': 'a picture: joined lines with very many loose ends', 'frame': 'a frame: larger than every sheet',
-        'open': 'lines that close no outline', 'small': 'an outline smaller than any part', 'defect': 'an outline that cannot be cut as it is drawn'}
+        'open': 'lines that close no outline', 'small': 'an outline smaller than any part', 'defect': 'an outline that cannot be cut as it is drawn',
+        'mark': 'lines on a part that close no outline: a mark, or a cut that was not drawn to its end', 'pitch': 'the circle that holes stand on',
+        'island': 'an outline inside a hole: it falls out with it'}
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +55,8 @@ class Drawn:
     column: Stock | None                 # the heading above it in its column
     nearest: Stock | None                # the heading it stands nearest to; `column` where nearness agrees with it
     notes: tuple[str, ...] = ()          # codes of parts.FINDINGS: what a person may want to look at
+    led: bool = False                    # another heading stands nearer: only its neighbours say that `column` is right
+    marked: bool = False                 # lines that close no outline lie on it: listed as a `mark`
 
     @property
     def stock(self) -> Stock | None:
@@ -63,8 +69,11 @@ class Drawn:
     @property
     def solid(self) -> bool:
         """a rectangle with nothing cut in it, inside or at its edges: a saw could cut it as well"""
-        m, p = self.checked.measures, self.checked.part
-        return not p.holes and m.box.length * m.box.width - m.outer_area <= 0.05 * m.perimeter
+        p = self.checked.part
+        if p.holes or self.marked or {'open_line', 'divided', 'dashed'} & set(self.notes): return False
+        own = polygon(p.outline, CHORD); box = shapely.minimum_rotated_rectangle(own)
+        far = lambda a, b: max(shapely.distance(shapely.points(shapely.get_coordinates(a)), b.exterior))
+        return bool(far(own, box) <= SOLID and far(box, own) <= SOLID)
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +100,7 @@ class Left:
     parts: tuple[Drawn, ...] = ()        # what it gives if a person takes it back
     without: tuple[str, ...] = ()        # keys of parts that stand inside it and go when it is taken back
     why: str = ''                        # defect: a key of measures.DEFECTS
+    on: str = ''                         # mark: the key of the part it lies on
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +131,8 @@ def read_project(drawing: Drawing) -> Read:
     left += [Left(_place_key('small', p.outline.bbox), 'small', p.outline.bbox, _of(p, r), *_sound(p, parts, make, r)) for p in r.small]
     gaps, loose, held = _gaps(drawing, r, parts, make)
     parts = [d for d in parts if d.key not in held]
+    left += [Left(_place_key('island', p.outline.bbox), 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for d in parts for p in d.checked.part.islands]
+    on = {x.on for x in loose}; parts = [replace(d, marked=True) if d.key in on else d for d in parts]
     others = tuple(t.text for t in texts if t.text and not any(t is h for h, _ in heads))
     model, units = _title([*others, drawing.source])
     return Read(drawing, tuple(parts), tuple(sorted(gaps, key=lambda g: g.key)), tuple(sorted(left + loose, key=lambda x: (x.kind, x.key))),
@@ -222,7 +234,7 @@ def _picture(drawing: Drawing, c: list[Entity], make) -> Left:
 def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[list[Gap], list[Left], set[str]]:
     """every loose end whose nearest other loose end lies within MAX_GAP; the rest of the loose lines is listed. The last one:
     keys of the parts inside an outline that does not close: they are its holes, and no parts"""
-    t, gaps, loose, held = r.topology, [], [], set()
+    t, gaps, loose, held, marks = r.topology, [], [], set(), defaultdict(list)
     entities = t.drawing.entities
     shapes = [(d, polygon(d.checked.part.outline, t.snap_tol)) for d in parts]
     used = {e.entity for p in (*r.parts, *r.small) for l in p.loops() for e in l.edges}
@@ -236,6 +248,14 @@ def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[l
     def top(i):
         while of[i] != i: i = of[i]
         return i
+
+    def spare(lines, box):
+        """lines that make no outline: on a part, lying over an edge that is cut anyway, or loose"""
+        drawn = shapely.union_all([_line(e) for e in lines])
+        near = [(d, s) for d, s in shapes if s.intersects(shapely.box(*box))]
+        for d, s in near:
+            if drawn.intersection(s.buffer(-0.1)).length > 0.5: marks[d.key] += lines; return
+        if not any(drawn.within(s.boundary.buffer(0.1)) for _, s in near): loose.append(Left(_place_key('open', box), 'open', box, lines))
     for _, i, j in pairs: of[top(tips[i][0])] = top(tips[j][0])
     for g in sorted({top(n) for n in range(len(chains))}):
         members = [n for n in range(len(chains)) if top(n) == g]
@@ -243,8 +263,7 @@ def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[l
         ids = sorted({e.entity for n in members for e in chains[n].edges})
         lines = tuple(entities[n] for n in ids); box = union_bbox(map(bbox, lines))
         if len(mine) != len(members) or max(box[2] - box[0], box[3] - box[1]) < LEAST_OUTLINE or max(d for d, *_ in mine) > 0.1 * sum(chains[n].length for n in members):
-            if not _on_a_part(box, shapes): loose.append(Left(_place_key('open', box), 'open', box, lines))
-            continue
+            spare(lines, box); continue
         d, a, b = max(mine)
         got, without = (), ()
         inside, key = _holder(box, shapes), _place_key('gap', box)
@@ -257,7 +276,15 @@ def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[l
         gaps.append(Gap(key, a, b, d, box, lines + tuple(e for p in holds for e in _of(p.checked.part, r)), got, without))
     for x in networks:
         ids = sorted({e.entity for e in x.edges}); lines = tuple(entities[n] for n in ids); box = union_bbox(map(bbox, lines))
-        if not _on_a_part(box, shapes): loose.append(Left(_place_key('open', box), 'open', box, lines))
+        spare(lines, box)
+    seen = used | {e.entity for group in (t.chains, t.networks) for x in group for e in x.edges}
+    round_holes = {m.edge.entity for m in r.marks if m.kind == 'pitch_circle'} - seen
+    for n in sorted(round_holes): b = bbox(entities[n]); loose.append(Left(_place_key('pitch', b), 'pitch', b, (entities[n],)))
+    seen |= round_holes
+    for c in _clusters([e for n, e in enumerate(entities) if n not in seen and not isinstance(e, Text)]): spare(tuple(c), union_bbox(map(bbox, c)))       # closed with an edge of a part, but no contour of its own
+    for k, lines in marks.items():
+        box = union_bbox(map(bbox, lines)); long = sum(shapely.length(_line(e)) for e in lines)
+        loose.append(Left(f"{_place_key('mark', box)}{len(lines)}-{long:.0f}", 'mark', box, tuple(lines), on=k))
     return gaps, loose, held
 
 
@@ -266,9 +293,8 @@ def _holder(box: BBox, shapes) -> Drawn | None:
     return shapes[min(around)[1]][0] if around else None
 
 
-def _on_a_part(box: BBox, shapes) -> bool:
-    """a bend line or a mark on a part: the part's own notes say so"""
-    return any(s.intersects(shapely.box(*box)) for _, s in shapes)
+def _line(e: Entity) -> shapely.Geometry:
+    return shapely.union_all([shapely.LineString(pts) for seg, _ in directed_segments_of(e) if len(pts := polyline(seg, 0.05)) > 1])
 
 
 def _closed(drawing: Drawing, closed: tuple[Entity, ...], r: Recognition, make, inside: Drawn | None) -> Drawn | None:
@@ -293,7 +319,7 @@ def _drawn(r: Recognition, heads: list[tuple[Text, Stock]], around: Sequence[BBo
     out = []
     for c, b, p in zip(good, boxes, led):
         column, nearest = _column(b, heads), _nearest(b, heads)
-        out.append(Drawn(_shape_key(c, r.topology.snap_tol), c, column, column if p.stock == column else nearest, c.part.findings))
+        out.append(Drawn(_shape_key(c, r.topology.snap_tol), c, column, column if p.stock == column else nearest, c.part.findings, p.stock == column != nearest))
     return out, bad
 
 
@@ -377,7 +403,7 @@ def as_data(found: Read) -> dict:
     def part(d: Drawn) -> dict:
         m, p = d.checked.measures, d.checked.part
         return dict(key=d.key, box=box(d.box), length=round(m.box.length, 3), width=round(m.box.width, 3), area=round(m.net_area, 1), cut=round(m.cut_length, 1), holes=m.holes,
-                    islands=len(p.islands), solid=d.solid, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes])
+                    islands=len(p.islands), solid=d.solid, led=d.led, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes])
 
     def drawn(lines) -> list[list]:
         """only to be looked at: [x1, y1, x2, y2, …] for each line, no finer than the eye sees it (a picture has thousands)"""
@@ -395,4 +421,4 @@ def as_data(found: Read) -> dict:
                 headings=[dict(text=h.text, at=[round(v, 1) for v in h.point], stock=stock(h.stock)) for h in found.headings], texts=list(found.texts)[:50],
                 parts=[part(p) for p in found.parts],
                 gaps=[dict(key=g.key, at=[round(v, 3) for v in g.a], size=round(g.size, 3), box=box(g.box), lines=drawn(g.lines), parts=[part(p) for p in g.parts], without=list(g.without)) for g in found.gaps],
-                left_out=[dict(key=x.key, kind=x.kind, why=x.why, count=len(x.lines), box=box(x.box), lines=drawn(x.lines), parts=[part(p) for p in x.parts], without=list(x.without)) for x in found.left_out])
+                left_out=[dict(key=x.key, kind=x.kind, why=x.why, on=x.on, count=len(x.lines), box=box(x.box), lines=drawn(x.lines), parts=[part(p) for p in x.parts], without=list(x.without)) for x in found.left_out])

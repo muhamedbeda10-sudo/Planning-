@@ -35,6 +35,7 @@ function Projects() {
     list.reload();
     void mayLeave().then((yes) => { if (yes) at(k.model, k.version); });
   };
+  usePoll(list.reload, 5000, !!list.data?.reading, false);
   const upload = useUpload(list.data?.reading, kept);
 
   // an address that names a project without its version gets the version that was opened

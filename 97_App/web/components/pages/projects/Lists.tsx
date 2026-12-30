@@ -23,12 +23,13 @@ export function Settled({ view, busy, send, say, lit, onShow }: Props & { lit: s
   const table = useTable();
   const parts = settled(view), edit = editable(view);
   const change = (p: Part, value: Value) => send(oneOf(partKey(p), value));
+  const stock = (p: Part) => <>{stockText(p.thickness, p.material)}{p.led && <span className="hd-muted"> by its neighbours</span>}</>;
   const assembly = (p: Part) => ASSEMBLIES.find((a) => a.value === p.group)?.label ?? "—";
   const machine = (p: Part) => MACHINES.find((m) => m.value === p.machine)!.label;
   const columns: Column<Part>[] = [
     { id: "part", header: "Part", pinned: true, width: 150, value: partName, cell: (p) => <b className="pg-wrap">{partName(p)}</b> },
     { id: "stock", header: "Thickness", width: 120, value: (p) => p.thickness,
-      cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{stockText(p.thickness, p.material)}</EditCell> : stockText(p.thickness, p.material)) },
+      cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{stock(p)}</EditCell> : stock(p)) },
     { id: "size", header: "Size", width: 130, value: (p) => p.length, cell: (p) => sizeText(p.length, p.width) },
     { id: "pieces", header: "Pieces a unit", kind: "number", width: 100, value: (p) => p.pieces,
       cell: (p) => (edit ? <EditCell label={`Pieces a unit, ${partName(p)}`} kind="number" value={p.pieces} check={count} disabled={busy} onSave={(v) => change(p, { pieces: Number(v) })} /> : p.pieces) },

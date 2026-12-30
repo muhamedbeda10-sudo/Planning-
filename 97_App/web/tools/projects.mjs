@@ -117,6 +117,7 @@ const ANSWER = {
   gap: async (card) => ((await card.getByRole("button", { name: "Close it" }).count()) ? card.getByRole("button", { name: "Close it" }) : card.getByRole("button", { name: "Leave it out" })),
   defect: (card) => card.getByRole("button", { name: "Leave it out" }),
   thickness: (card) => card.getByRole("button", { name: /^8 mm MS/ }),
+  mark: (card) => card.getByRole("button", { name: "They are only marks" }),
   material: (card) => typeThickness(card),
   no_heading: (card) => typeThickness(card),
   row: (card) => card.getByRole("button", { name: /^Drawn once for both: 4 pieces/ }),
@@ -234,12 +235,13 @@ const tests = {
     await page.getByText("Reading the drawing…").waitFor();
     await page.unroute("**/api/projects/reading?*", busy);
     await page.getByRole("dialog", { name: "Keep this drawing" }).waitFor();
-    // and a screen that did not send it picks up what the list says is being read
+    // a screen that did not send it is told, and is asked nothing
     const id = await page.evaluate(() => sessionStorage.getItem("projects-upload"));
     const other = await screen(t, "");
     await other.route("**/api/projects/list", async (route) => { const r = await route.fetch(); await route.fulfill({ json: { ...(await r.json()), reading: { id, state: "reading", file: "walls.dxf", why: "" } } }); });
     await other.reload();
-    await other.getByRole("dialog", { name: "Keep this drawing" }).waitFor();
+    await other.getByText("Another screen's drawing is being read").waitFor();
+    assert.equal(await other.getByRole("dialog").count() + (await button(other, "Stop").count()), 0);
     await button(page, "Save").click();
     await page.getByText("Nothing needs an answer.").waitFor();
   },

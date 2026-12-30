@@ -22,7 +22,7 @@ export type Kept = { model: string; version: number; same: boolean };
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** `running`: the reading the list says is under way (undefined while the list is not read). */
+/** `running`: the reading the list says is under way. Only the tab that sent a file asks for its model and can stop it. */
 export function useUpload(running: Reading | null | undefined, onKept: (kept: Kept) => void) {
   const [step, setStep] = useState<Step>(null);
   const [model, setModel] = useState("");
@@ -38,6 +38,7 @@ export function useUpload(running: Reading | null | undefined, onKept: (kept: Ke
     projects.reading(id).then((r) => {
       if (now.current !== id) return;
       if (r.state === "refused") { forget(); setStep({ at: "refused", why: r.why }); return; }
+      if (r.state === "kept") { forget(); setStep(null); return; }      // saved before the reload
       remember(id);
       if (r.state === "reading") setStep({ at: "reading", id, file: r.file });
       else { setModel(r.model ?? ""); setWrong(""); setStep({ at: "keep", id, reading: r }); }
@@ -46,13 +47,12 @@ export function useUpload(running: Reading | null | undefined, onKept: (kept: Ke
     });
   }, []);
 
-  // after a reload: the one this tab sent, else the one the server says it is reading
+  // after a reload: the one this tab sent
   useEffect(() => {
     let id: string | null = null;
     try { id = sessionStorage.getItem(KEPT); } catch { /* storage blocked */ }
     if (id) check(id);
   }, [check]);
-  useEffect(() => { if (running && !now.current) check(running.id); }, [running, check]);
   usePoll(() => { if (now.current) check(now.current); }, 1500, step?.at === "reading" && !!step.id, false);
 
   const send = async (f: File) => {
@@ -85,6 +85,7 @@ export function useUpload(running: Reading | null | undefined, onKept: (kept: Ke
     button: another("Upload drawing"),
     status: (
       <>
+        {!step && running && <Notice tone="info">Another screen&apos;s drawing is being read: {running.file}. Upload yours after it.</Notice>}
         {step?.at === "reading" && (
           <Notice tone="info" action={step.id ? <Button onClick={drop}>Stop</Button> : undefined}>
             <b>Reading the drawing…</b> {step.file}. This can take up to 3 minutes.
