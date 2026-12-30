@@ -38,6 +38,8 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
 ## Audit fixes 03-12 (ATC_Planner_Full_Audit.pdf)
 - Workshop file = the days up to the week end only; what does not fit is `overflow.csv` (shown on Capacity / Actual cuts).
 - Backlog = planned - ACTUAL cut (db migration 0003 `actual_at`); acceptance is one transaction (a retry works).
+- Actual cuts by a file (`core/cut_import.py`): `template` = the accepted plan's open rows with an empty `cut`, `apply` = the filled file, whole or not at all
+  (a dry run first; a file older than the records is refused). The same records as typing them.
 - What-if: capacity rows in units per assembly are used (0 = no cutting); it takes the same backlog as a build.
 - What-if laser down (ADR 0056): a set whose plate no laser up cuts waits for another day; each laser's sheets and hours per day
   (before / after, hours provisional) and, ticked, a rough Repeat + fill nesting (`engine/plan_build/plan/laser_days.py`).

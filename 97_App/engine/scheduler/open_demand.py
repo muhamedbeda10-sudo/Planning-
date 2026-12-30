@@ -10,6 +10,12 @@
 #                           older plan) for backlog units -> not cut again (part_id = the plan's part label, as written in
 #                           pulled_ahead.csv)
 # Rules
+#   0 a line is known by its MO (same_line): an MO with one sales order in the backlog and one in the workbook is one line, whatever
+#     the two texts (S1, S-1, X9). With more than one on a side, a row belongs to the workbook's line of the same text but for spaces
+#     and signs; a row with none is a line of its own, planned beside the workbook's as ever. Rows of one assembly of an MO planned
+#     under two sales orders are named in backlog_conflicts.csv (not those of the plan a re-plan plans again): if they are one order,
+#     Beda closes one there before Accept and builds the plan again. The sales order is kept as written and shown. A line with no MO
+#     ('' or '-') is known by its sales order alone.
 #   1 a backlog row is added only when the workbook does not list the same model + SO + MO + assembly (any workbook row:
 #     day quantity or balance remark); TN and TC of one SO/MO go together (if the workbook lists one of the pair, both
 #     count as listed). Listed with different units -> backlog_conflicts.csv, the WORKBOOK value is used; equal -> no
@@ -41,13 +47,15 @@
 #     units_held / qty_sure (the app's contract): passed on to plan.py, which knows the pieces one unit takes.
 # Outputs: balance_trimmed.csv (plan_id, model, so, mo, assy, file_balance, app_open, used, note; always written, header
 # only when none); backlog_conflicts.csv (plan_id, model, so, mo, assy, backlog_units, workbook_units, note; always written, header
-# only when none); pulled_ahead.csv (model, so, mo, assy, part_id, qty_cut_ahead, qty_needed, cut_day, from_day) is written by
+# only when none); backlog_same.csv (plan_id, model, so, mo, assy, units: the open rows the workbook lists with the same units,
+# or a balance cut down to them: planned once, as the workbook's; for information, nothing to choose; not the rows of the plan a re-plan plans again; always written, header only when none); pulled_ahead.csv (model, so, mo, assy, part_id, qty_cut_ahead, qty_needed, cut_day, from_day) is written by
 # build_xlsx3.py from the pull-ahead ledger; the app records both after RELEASE OK.
-import csv, datetime as dt, os
+import csv, datetime as dt, os, re
 from collections import defaultdict
 
 ASSY = ['CF', 'TC', 'TN', 'CB']
 CONFLICT_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'backlog_units', 'workbook_units', 'note']     # app contract 03-12
+SAME_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'units']
 TRIM_COLS = ['plan_id', 'model', 'so', 'mo', 'assy', 'file_balance', 'app_open', 'used', 'note']           # D186
 
 
@@ -55,6 +63,40 @@ def _rows(path):
     if not os.path.exists(path): return []
     with open(path, encoding='utf-8-sig', newline='') as f:
         return [{k: (v or '').strip() for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+def _mo(v):
+    """an MO as a key: '' and '-' both mean none"""
+    v = str(v or '').strip()
+    return '' if v == '-' else v
+
+
+def _ok(o, a): return o['model'], o['so'], _mo(o.get('mo')), a
+
+
+def _plain(so): return re.sub(r'[\W_]+', '', str(so)).casefold()          # S1, S-1 and 's 1' are one text
+
+
+def same_line(rows, orders):
+    """rule 0 -> {(model, so, mo, assy) of a backlog row: the sales order its line has in the workbook, its own when it has none}"""
+    listed, open_ = defaultdict(dict), defaultdict(set)     # {model + MO: {sales order: its assemblies}}, {model + MO: the backlog's sales orders}
+    for o in orders:
+        a = set(o['open']); listed[(o['model'], _mo(o.get('mo')))].setdefault(o['so'], set()).update(a | {'TN', 'TC'} if a & {'TN', 'TC'} else a)
+    for r in rows: open_[(r['model'], _mo(r['mo']))].add(_plain(r['so']))
+    # a re-planned plan was made of this very workbook: what it holds under another sales order stood beside the workbook's line
+    again = {(r['model'], _mo(r['mo'])) for r in rows if (r.get('kind') or '').startswith(REPLAN)}
+    line = {}
+    for r in rows:
+        so, k = r['so'], (r['model'], _mo(r['mo'])); wb = listed[k] if k[1] else {}
+        one = k not in again and len(open_[k]) == 1 == len({_plain(x) for x in wb})
+        at = [x for x in wb if r['assy'] in wb[x] and (one or _plain(x) == _plain(so))]
+        line[(k[0], so, k[1], r['assy'])] = so if so in at or not at else at[0]
+    return line
+
+
+def _own(r):
+    """a backlog row as the app holds it: its plan, sales order and MO as they are written there"""
+    return dict(plan_id=_pid(r), model=r['model'], so=r['so'], mo=r['mo'], assy=r['assy'])
 
 
 def _date(s):
@@ -90,7 +132,7 @@ def _take(orders, excess, order):
     for i in order:
         o = out[i]
         for a in list(o['open']):
-            k = (o['model'], o['so'], str(o.get('mo') or ''), a); x = min(excess.get(k, 0), o['open'][a])
+            k = _ok(o, a); x = min(excess.get(k, 0), o['open'][a])
             if x <= 0: continue
             if o is orders[i]: o = out[i] = dict(o, open=dict(o['open']))
             o['open'][a] -= x; excess[k] -= x
@@ -109,33 +151,32 @@ def _trim_first(orders, excess):
     return _take(orders, excess, sorted(range(len(orders)), key=lambda i: (not _bal(orders[i]), orders[i].get('due_given') or dt.date.max, i)))
 
 
-def _replan(orders, rows, others):
+def _replan(orders, rows, others, key):
     """rule 4 -> (orders cut down to the units the open rows hold, the rows to add as backlog rows, the other plans' rows
-    left to rules 1 - 2, conflict rows, info). rows = the re-planned plans' rows; others = every other plan's rows."""
-    key = lambda r: (r['model'], r['so'], r['mo'], r['assy'])
+    left to rules 1 - 2, conflict rows, info). key(row) = its line (rule 0). rows = the re-planned plans' rows; others = every other plan's rows."""
     mine, plans, theirs, tplans, wb = defaultdict(int), defaultdict(list), defaultdict(int), defaultdict(list), defaultdict(int)
     for o in orders:
-        for a, n in o['open'].items(): wb[(o['model'], o['so'], str(o.get('mo') or ''), a)] += n
+        for a, n in o['open'].items(): wb[_ok(o, a)] += n
     for r in rows:
         k = key(r); mine[k] += max(0, _n(r.get('open_units')))
-        if _pid(r) not in plans[k]: plans[k].append(_pid(r))
+        if _own(r) not in plans[k]: plans[k].append(_own(r))
     for r in others:                         # a listed line's units another plan left open: after the re-planned plans'
         k = key(r)
         if k not in wb: continue
         theirs[k] += max(0, _n(r.get('open_units')))
-        if _pid(r) not in tplans[k]: tplans[k].append(_pid(r))
+        if _own(r) not in tplans[k]: tplans[k].append(_own(r))
     room = {k: max(0, n - mine.get(k, 0)) for k, n in wb.items()}          # what the re-planned plans leave of the line
     held = {k: mine.get(k, 0) + theirs.get(k, 0) for k in wb}               # the units the open rows hold of it
     excess = {k: n - held[k] for k, n in wb.items() if n > held[k]}
     info = dict(rows=len(rows), cut_down_units={a: sum(n for k, n in excess.items() if k[3] == a) for a in ASSY},
                 not_held_units={a: sum(n for k, n in wb.items() if k[3] == a and k not in mine and not theirs.get(k)) for a in ASSY},
                 listed=sum(1 for k, n in mine.items() if n > 0 and k in wb and n <= wb[k]) + sum(1 for k, n in theirs.items() if 0 < n <= room[k]))
-    conflicts = [dict(plan_id=pid, model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=wb[k],
+    conflicts = [dict(row, backlog_units=n, workbook_units=wb[k],
                       note='the re-planned plan holds more units than the workbook lists: workbook units used; stays open in the app until Beda chooses')
-                 for k, n in mine.items() if k in wb and n > wb[k] for pid in plans[k]]
-    conflicts += [dict(plan_id=pid, model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=room[k],
+                 for k, n in mine.items() if k in wb and n > wb[k] for row in plans[k]]
+    conflicts += [dict(row, backlog_units=n, workbook_units=room[k],
                        note='more units than the workbook leaves this plan after the re-planned plan: workbook units used; stays open in the app until Beda chooses')
-                  for k, n in theirs.items() if n > room[k] for pid in tplans[k]]
+                  for k, n in theirs.items() if n > room[k] for row in tplans[k]]
     rest = [dict(r, kind='backlog ' + _pid(r)) for r in rows if key(r) not in wb]
     return _trim_first(orders, excess), rest, [r for r in others if key(r) not in wb], conflicts, info
 
@@ -143,61 +184,75 @@ def _replan(orders, rows, others):
 def backlog(here, orders, start):
     """-> (backlog orders + orders, cut_ahead, info). orders = the week's own demand (workbook)."""
     B = _rows(os.path.join(here, 'backlog_in.csv'))
+    line = same_line(B, orders)                                      # rule 0
+    ident = lambda r: (r['model'], r['so'], _mo(r['mo']), r['assy'])
+    def key(r): m, so, mo, a = k = ident(r); return m, line.get(k, so), mo, a
     RP = [r for r in B if (r.get('kind') or '').startswith(REPLAN)]      # ADR 0072: the rows of the plan(s) a re-plan plans again
     own, rconf, rinfo = [], [], None
     if RP:
-        orders, own, B, rconf, rinfo = _replan(orders, RP, [r for r in B if not (r.get('kind') or '').startswith(REPLAN)])
+        orders, own, B, rconf, rinfo = _replan(orders, RP, [r for r in B if not (r.get('kind') or '').startswith(REPLAN)], key)
     wb, bal = defaultdict(int), defaultdict(int)
     for o in orders:
         for a, n in o['open'].items():
-            k = (o['model'], o['so'], str(o.get('mo') or ''), a); wb[k] += n
+            k = _ok(o, a); wb[k] += n
             if _bal(o): bal[k] += n
     pair = {k[:3] for k in wb if k[3] in ('TN', 'TC')}
-    app, plans = defaultdict(int), defaultdict(list)     # D186: the app's open units of a balance line, all its rows together
+    app, held = defaultdict(int), defaultdict(list)      # D186: the app's open units of a balance line, all its rows together
     for r in B:
-        k = (r['model'], r['so'], r['mo'], r['assy'])
-        if k not in bal: continue
-        app[k] += max(0, int(float(r.get('open_units') or 0)))
-        pid = _pid(r)
-        if pid not in plans[k]: plans[k].append(pid)
+        if key(r) in bal: app[key(r)] += max(0, _n(r.get('open_units'))); held[key(r)].append(_own(r))
     excess = {k: bal[k] - n for k, n in app.items() if bal[k] > n}
-    trims = [dict(plan_id=' '.join(plans[k]), model=k[0], so=k[1], mo=k[2], assy=k[3], file_balance=bal[k], app_open=app[k], used=app[k],
-                  note='balance larger than the open units (cut after the workbook was issued): the smaller used') for k in excess]
-    add, conflicts, same = {}, list(rconf), rinfo['listed'] if rinfo else 0
+    trims = [dict(held[k][0], plan_id=' '.join(dict.fromkeys(x['plan_id'] for x in held[k])), file_balance=bal[k], app_open=app[k], used=app[k],
+                  note='balance larger than the open units (cut after the workbook was issued): the smaller used' +
+                       ''.join(f'; the open units are under the sales order {x}' for x in dict.fromkeys(x['so'] for x in held[k]) if _plain(x) != _plain(k[1]))) for k in excess]
+    add, conflicts, same, sos = {}, list(rconf), [], defaultdict(dict)
+    # the conflict rows that belong to a line under another sales order: they keep their pieces until the choice
+    kept = {(c['plan_id'], *ident(c)) for c in rconf if key(c)[1] != c['so']}
     for i, r in enumerate(own + B):
-        k = (r['model'], r['so'], r['mo'], r['assy']); n = int(float(r.get('open_units') or 0))
+        k = key(r); n = _n(r.get('open_units'))
         if r['assy'] not in ASSY or n <= 0: continue
         # a re-planned plan's own line the workbook does not list (i < len(own)) is added as it was (rule 4)
         if i >= len(own) and (k in wb or (k[3] in ('TN', 'TC') and k[:3] in pair)):
             w = bal.get(k, wb.get(k, 0))        # D185: the workbook's unfinished units are its balance
-            if w != n and k not in excess:         # D186: a balance cut down to the app's units is no conflict
-                conflicts.append(dict(plan_id=_pid(r), model=k[0], so=k[1], mo=k[2], assy=k[3], backlog_units=n, workbook_units=w,
-                                      note='workbook units used for this build; stays open in the app until Beda chooses'))
-            else: same += 1
+            if w == n or k in excess:      # D186: a balance cut down to the app's units is no conflict
+                same.append(dict(_own(r), units=n)); continue
+            if k[1] != r['so']: kept.add((_pid(r), *ident(r)))
+            conflicts.append(dict(_own(r), backlog_units=n, workbook_units=w,
+                                  note=(f'the workbook has this MO under the sales order {k[1]}: ' if k[1] != r['so'] else '') +
+                                       'workbook units used for this build; stays open in the app until Beda chooses'))
             continue
         kind = r.get('kind') or 'backlog'
-        o = add.setdefault((kind, k[0], k[1], k[2]), dict(model=k[0], so=k[1], mo=k[2], open={}, src='backlog', row=0,
-                                                           due_given=_date(r.get('due')) or start, kind=kind))
+        o = add.setdefault((kind, r['model'], r['so'], r['mo']), dict(model=r['model'], so=r['so'], mo=r['mo'], open={}, src='backlog', row=0,
+                                                                      due_given=_date(r.get('due')) or start, kind=kind))
         o['open'][k[3]] = o['open'].get(k[3], 0) + n
         d = _date(r.get('due'))
         if d and d < o['due_given']: o['due_given'] = d
+        if k[2]: sos[(k[0], k[2], k[3])].setdefault(r['so'], []).append((i, r, n))
+    for (m, mo, a), x in sos.items():       # rule 0: one MO, two sales orders, planned side by side
+        others = list(dict.fromkeys([*x, *(w[1] for w in wb if (w[0], w[2], w[3]) == (m, mo, a))]))
+        for so, rs in x.items() if len(others) > 1 else ():
+            conflicts += [dict(_own(r), backlog_units=n, workbook_units=0,
+                               note=f"this MO is planned under the sales order {', '.join(y for y in others if y != so)} too, and these units beside it. If they are "
+                                    'one order, choose Workbook on one of the rows (not on both) before Accept and build the plan again') for i, r, n in rs if i >= len(own)]
+    _write(os.path.join(here, 'backlog_same.csv'), SAME_COLS, same)
     _write(os.path.join(here, 'backlog_conflicts.csv'), CONFLICT_COLS, conflicts)
     _write(os.path.join(here, 'balance_trimmed.csv'), TRIM_COLS, trims)
     if excess: orders = _trim(orders, excess)
     bo = list(add.values())                 # file order = oldest plan first (app), kept
     # ADR 0071: the lines this plan cuts, the backlog's and the workbook's own (after D186 cut a balance down)
-    live = {(o['model'], o['so'], str(o.get('mo') or ''), a) for o in bo + orders for a in o['open']}
+    live = {_ok(o, a) for o in bo + orders for a in o['open']}
     cut_ahead = []
     for p in _rows(os.path.join(here, 'backlog_pieces_in.csv')):
+        # a row left open for the choice because of its sales order keeps its pieces: the plan that takes its units takes them off
+        if (p.get('source_plan', ''), *ident(p)) in kept: continue
         q = int(float(p.get('qty_cut_ahead') or 0))
         more = {k: _n(p.get(c)) for k, c in (('first', 'units_first'), ('held', 'units_held'), ('sure', 'qty_sure')) if _n(p.get(c)) > 0}   # rule 4
         if q > 0 or more.get('sure'):
             cut_ahead.append(dict(model=p['model'], so=p['so'], mo=p['mo'], assy=p['assy'], part=p['part_id'], pieces=q,
                                   source_plan=p.get('source_plan', ''), **more))
     cut_ahead.sort(key=lambda x: (x['model'], x['so'], x['mo'], x['assy'], x['part']))
-    planned = lambda x: (x['model'], x['so'], x['mo'], x['assy']) in live
+    planned = lambda x: key(x) in live
     info = dict(backlog_rows=len(B), added_units={a: sum(o['open'].get(a, 0) for o in bo) for a in ASSY},
-                listed_in_workbook_same=same, conflicts=len(conflicts),
+                listed_in_workbook_same=len(same) + (rinfo['listed'] if rinfo else 0), conflicts=len(conflicts),
                 balance_trimmed=len(trims), balance_trimmed_units={a: sum(t['file_balance'] - t['used'] for t in trims if t['assy'] == a) for a in ASSY},
                 cut_ahead_pieces=sum(x['pieces'] for x in cut_ahead if planned(x)),
                 cut_ahead_not_planned=sum(x['pieces'] for x in cut_ahead if not planned(x)),

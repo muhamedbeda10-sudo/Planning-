@@ -225,6 +225,13 @@ class Builds(unittest.TestCase):
         import pandas as pd
         return [(r.Bom, int(r.CF)) for r in pd.read_excel(os.path.join(folder, 'input', 'pLAN 1.xlsx')).itertuples()]
 
+    def test_a_build_says_who_asked_for_it(self):
+        """a token's name (/api/v1/) stays with its plan"""
+        rid, folder = self.start(by='claude'); self.pids(folder); self.finish()
+        n = runner.nest_existing(self.cfg, self.excel(rid), self.c, by='claude'); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
+        for f in (folder, nf):
+            with open(os.path.join(f, 'app_run_params.json'), encoding='utf-8') as x: self.assertEqual(json.load(x)['by'], 'claude')
+
     def test_its_plan_tracker_too(self):
         with open(os.path.join(self.root, 'x.xlsx'), 'rb') as f: tid = runner.save_tracker(self.cfg, 'tracker.xlsx', f.read())
         rid, folder = self.start(tracker_id=tid); self.pids(folder); self.finish()
