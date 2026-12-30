@@ -155,6 +155,85 @@ class Backlog(unittest.TestCase):
         self.assertEqual(sorted((b['plan_id'], b['assy'], b['open_units']) for b in backlog.open_rows(self.c)),
                          [('P2', 'CF', 2), ('P2', 'TC', 12), ('P2', 'TN', 12)])      # 3 + 9 once, nothing left on P1
 
+    def next_plan(self, name, wbk):
+        """the next week's build and accept: the engine reads the store's backlog against the workbook's orders wbk = [(model,
+        so, mo, {assy: units}, kind)] -> (orders the plan cuts, info, the accept's answer, the plan's folder)"""
+        import datetime as dt, open_demand as OD
+        d = tempfile.mkdtemp(); backlog.write_input(self.c, d)
+        orders, ca, info = OD.backlog(d, [dict(model=m, so=s, mo=mo, open=op, due_given=dt.date(2026, 12, 12), kind=kind, src='weekly plan', row=1)
+                                          for m, s, mo, op, kind in wbk], dt.date(2026, 12, 12))
+        _w(os.path.join(d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\n' + ''.join(
+            f"{o['model']},{o['so']},{o['mo']},{a},{n},{o['src']},,{o['kind']}\n" for o in orders for a, n in o['open'].items()))
+        return orders, dict(info, cut_ahead=ca), backlog.after_release(self.c, name, d), d
+
+    def cut_none(self, plan):
+        rows = self.c.execute('SELECT model, so, mo, assy FROM open_demand WHERE plan_id=?', (plan,)).fetchall()
+        backlog.set_actuals(self.c, plan, [dict(zip(backlog.KEY, tuple(r)), cut=0) for r in rows])
+
+    def test_the_same_mo_under_another_so_is_one_line(self):
+        # the sales order written S-1 this week and S1 in the backlog: 4 units planned, not 8; the old row is closed
+        # by the new plan, so the week after does not bring it back
+        backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(TN=0, TC=0, CF=3))
+        orders, info, r, d2 = self.next_plan('P2', [('M1', 'S-1', 'MO1', {'TN': 4, 'TC': 4}, 'day')])
+        self.assertEqual([(o['so'], o['kind'], o['open']) for o in orders], [('S-1', 'day', {'TN': 4, 'TC': 4})])
+        self.assertEqual((info['conflicts'], r['workbook'], r['carried'], r['conflicts']), (0, 2, 0, 0))
+        self.assertEqual({tuple(x) for x in self.c.execute("SELECT status, carried_to_plan FROM open_demand WHERE plan_id='P1' AND model='M1'")}, {('closed', 'P2')})
+        self.cut_none('P2')
+        orders, _, r, _ = self.next_plan('P3', [])                                       # the week after: P2's 4 + 4, once
+        self.assertEqual([(o['so'], o['kind'], o['open']) for o in orders], [('S-1', 'backlog P2', {'TC': 4, 'TN': 4})])
+        self.assertEqual((r['carried'], r['workbook']), (2, 0))
+
+    def test_a_balance_under_another_so_is_cut_down_to_the_open_units(self):
+        backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(CF=2))       # M2 CF 1 open, M1 closed
+        orders, info, r, _ = self.next_plan('P2', [('M2', 'S-2', 'MO2', {'CF': 3}, 'balance wk49'), ('M1', 'S-1', 'MO1', {'TN': 4}, 'balance wk49')])
+        self.assertEqual([(o['so'], o['open']) for o in orders], [('S-2', {'CF': 1})])    # M1's balance was cut since: 0
+        self.assertEqual((info['conflicts'], info['balance_trimmed'], r['workbook']), (0, 2, 1))
+
+    def test_a_line_with_no_mo_is_known_by_its_so(self):
+        for none in ('-', ''):
+            with self.subTest(mo=none):
+                self.setUp()
+                _w(os.path.join(self.d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\n' + ''.join(
+                    f'M1,{s},{none},CF,{n},demand,,\n' for s, n in (('S1', 5), ('S2', 3))))
+                backlog.record_plan(self.c, 'P1', self.d); self.cut_none('P1')
+                orders, info, r, _ = self.next_plan('P2', [('M1', 'S1', none, {'CF': 5}, 'day'), ('M1', 'S-2', none, {'CF': 3}, 'day')])
+                self.assertEqual([(o['so'], o['kind'], o['open']['CF']) for o in orders], [('S2', 'backlog P1', 3), ('S1', 'day', 5), ('S-2', 'day', 3)])
+                self.assertEqual((info['conflicts'], r['workbook'], r['carried']), (0, 1, 1))
+
+    def two_sales_orders(self):
+        _w(os.path.join(self.d, 'demand_all.csv'), 'model,so,mo,assy,open_units,source,due,kind\nM1,S1,MO1,CF,5,weekly plan,,day\nM1,S2,MO1,CF,5,weekly plan,,day\n')
+        backlog.record_plan(self.c, 'P1', self.d); self.cut_none('P1')
+
+    def test_one_mo_open_under_two_sales_orders_is_planned_and_named(self):
+        # not in the workbook: both are planned (nothing is lost), both named; the choice before Accept leaves one out
+        self.two_sales_orders(); d = tempfile.mkdtemp()
+        orders, info, r, d2 = self.next_plan('P2', [])
+        self.assertEqual([(o['so'], o['open']) for o in orders], [('S1', {'CF': 5}), ('S2', {'CF': 5})])
+        self.assertEqual([(x['plan_id'], x['so'], x['backlog_units'], x['workbook_units']) for x in backlog.conflicts(d2)], [('P1', 'S1', '5', '0'), ('P1', 'S2', '5', '0')])
+        self.assertEqual((info['conflicts'], r['carried'], r['conflicts']), (2, 2, 0))     # taken by P2: not open a second time
+        self.cut_none('P2'); backlog.write_input(self.c, d)
+        backlog.resolve(self.c, 'P2', 'M1', 'S2', 'MO1', 'CF', 'backlog'); self.assertIsNone(backlog.accept_refusal(self.c, 'P3', d))      # they are two: go on
+        backlog.resolve(self.c, 'P2', 'M1', 'S2', 'MO1', 'CF', 'workbook')
+        self.assertIn('build the plan again', backlog.accept_refusal(self.c, 'P3', d))
+        orders, info, _, _ = self.next_plan('P3', [])
+        self.assertEqual(([(o['so'], o['open']) for o in orders], info['conflicts']), ([('S1', {'CF': 5})], 0))
+
+    def test_two_sales_orders_the_workbook_lists_stay_two_lines(self):
+        self.two_sales_orders()
+        orders, info, r, _ = self.next_plan('P2', [('M1', 'S1', 'MO1', {'CF': 5}, 'balance wk49'), ('M1', 'S2', 'MO1', {'CF': 5}, 'day')])
+        self.assertEqual((sum(o['open']['CF'] for o in orders), info['conflicts'], r['workbook'], r['conflicts']), (10, 0, 2, 0))
+        self.assertEqual({b['plan_id'] for b in backlog.open_rows(self.c)}, set())        # P1 is settled, P2 waits for its cuts
+
+    def test_a_conflict_under_another_so_keeps_its_pieces(self):
+        # the row stays open for the choice: its pieces come off when its units are planned, not now and again then
+        backlog.record_plan(self.c, 'P1', self.d); backlog.set_actuals(self.c, 'P1', self.cuts(CF=0))
+        self.c.execute(backlog._PIECE_SQL, ('P1', 'M2', 'S2', 'MO2', 'CF', 'Wall', 12, 8, None, 'pulled_ahead.csv'))
+        _, info, r, _ = self.next_plan('P2', [('M2', 'S-2', 'MO2', {'CF': 1}, 'day')])
+        self.assertEqual((info['cut_ahead'], r['conflicts']), ([], 1))
+        self.cut_none('P2'); backlog.resolve(self.c, 'P2', 'M2', 'S-2', 'MO2', 'CF', 'workbook')
+        orders, info, _, _ = self.next_plan('P3', [])
+        self.assertEqual(([o['open'] for o in orders], [x['pieces'] for x in info['cut_ahead']]), ([{'CF': 3}], [8]))
+
     def test_balance_larger_than_open_takes_the_smaller(self):
         # D186 (Beda 04-12, card): units cut after the next week's file was issued -> its balance is larger than the app's
         # open units. The plan takes the smaller (the app's), the difference is listed in balance_trimmed.csv, no conflict,

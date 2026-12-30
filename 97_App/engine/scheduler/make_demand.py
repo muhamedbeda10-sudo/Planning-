@@ -1,7 +1,7 @@
 # Scheduler entry for the demand-file runner (run_thu.py calls "make_demand.py rates" then "make_demand.py").
 # Copied by the app into a plan folder <CL>/90_Plans/<plan>/ next to run_thu.py; reads sched_params.json
-# from that folder and writes the plan: _run/plan/sched.json, sets_plan.csv, demand_days.csv, demand_all.csv and
-# schedule_report.json (the score's measures, KPIs per day, late units).
+# from that folder and writes the plan: _run/plan/sched.json, sets_plan.csv, demand_days.csv, demand_all.csv, overflow.csv,
+# late.csv and schedule_report.json (the score's measures, KPIs per day, late units).
 # D074 (D035 same inputs = same plan): the scheduler code is PINNED in the plan folder (_scheduler/, copied from
 # 99_Scripts/tx/scheduler on the folder's first run), so a later code change cannot change a re-run of this folder; the
 # code + input hashes are written to schedule_report.json 'inputs' (fingerprint) for every run.
@@ -94,6 +94,21 @@ def not_built(rep, DATE, built):
     return [dict(model=m, so=so, mo=mo, assy=a, demand=c, units=n) for (m, so, mo, a, c), n in sorted(acc.items())]
 
 
+LATE_COLS = ['model', 'so', 'mo', 'assy', 'units', 'due', 'planned', 'days_late']
+
+
+def late_list(rep, DATE):
+    """late.csv: the units the plan cuts after their cutting due (the report's `late`, one entry a unit), the units of one
+    line with the same due and the same planned day as one row, in the plan's order; the last row is the total. days_late =
+    the report's working days. A unit planned past the week end is late too when its due is before that day."""
+    acc = {}
+    for r in rep.get('late') or []:              # a scheduler pinned by an older preview names no MO (D035: its own code)
+        k = (r['model'], r['so'], r.get('mo') or '', r['assy'], str(r['due']), str(DATE.get(r['day'], r['day'])), int(r['late_days']))
+        acc[k] = acc.get(k, 0) + 1
+    out = [dict(zip(LATE_COLS, k[:4] + (n,) + k[4:])) for k, n in acc.items()]
+    return out + [dict(dict.fromkeys(LATE_COLS, ''), model='TOTAL', units=sum(r['units'] for r in out))]
+
+
 def main():
     P = json.load(open(os.path.join(HERE, 'sched_params.json'), encoding='utf-8-sig'))
     RUNPLAN = os.path.join(HERE, '_run', 'plan')
@@ -165,6 +180,7 @@ def main():
     over = not_built(rep, DATE, inweek)
     pd.DataFrame(over, columns=['model', 'so', 'mo', 'assy', 'demand', 'units']).to_csv(
         os.path.join(HERE, 'overflow.csv'), index=False, lineterminator='\n')
+    pd.DataFrame(late_list(rep, DATE), columns=LATE_COLS).to_csv(os.path.join(HERE, 'late.csv'), index=False, lineterminator='\n')
     rep['build_days'] = BD
     json.dump({d: rep['sched'][d] for d in inweek}, open(os.path.join(RUNPLAN, 'sched.json'), 'w', newline='\n'), indent=1)
     # ADR 0056: the lasers down per plan day, for the day's laser share in plan.py (no file = every laser up)
