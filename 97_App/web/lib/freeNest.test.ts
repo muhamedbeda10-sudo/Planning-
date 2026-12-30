@@ -1,8 +1,8 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, countValue, MAX_UNITS, partLine, unitLines } from "./freeNest.ts";
-import type { FreePart } from "./api.ts";
+import { addLines, countValue, isBest, MAX_UNITS, partLine, trialGroups, unitLines } from "./freeNest.ts";
+import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
 const P = [part("Front cover", 1), part("Gland plate", 2)];
@@ -24,4 +24,13 @@ test("the same part twice is one line: pieces and whole units added, loose piece
 test("pieces and units typed by hand: whole numbers 1 to the limit", () => {
   assert.deepEqual(["4", "0", "2.5", "", " ", "abc", "10001", "10000"].map((v) => countValue(v)), [4, null, null, null, null, null, null, 10000]);
   assert.deepEqual(["1000", "1001"].map((v) => countValue(v, MAX_UNITS)), [1000, null]);
+});
+
+test("trials of the same parts stand together, and only whole ones are compared", () => {
+  const job = (id: string, same: string, sheets: number, more: Partial<FreeJob> = {}) => ({ id, same, what: "M · 2 units", state: "done", totals: { sheets, layouts: 3, pieces: 10, placed: 10, use_pct: sheets }, ...more }) as FreeJob;
+  const all = [job("a", "x", 9), job("b", "x", 8), job("c", "x", 5, { missing: 1 }), job("d", "y", 2)];
+  assert.deepEqual(trialGroups(all), { a: "M · 2 units", b: "M · 2 units", c: "M · 2 units", d: "M · 2 units (other parts, 2)" });
+  assert.deepEqual(all.map((j) => isBest(j, all, "sheets")), [false, true, false, false]);
+  assert.deepEqual(all.map((j) => isBest(j, all, "use_pct")), [true, false, false, false]);
+  assert.ok(!all.some((j) => isBest(j, all, "layouts") || isBest(j, all, "cut_m")));      // equal, or not measured: nothing is marked
 });

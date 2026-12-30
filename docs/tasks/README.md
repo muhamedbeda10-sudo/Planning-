@@ -37,8 +37,8 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 | T015 | The store of projects: the file, its list, the answers, the versions | 1 | done | T014 | A016, R6, R7 | Opus |
 | T016 | What the drawing does not say is proposed from today's data | 1 | done | T015 | A016, R8, R9 | Opus |
 | T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | done | T015, T016 | A016, A018 | Sonnet |
-| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | waiting (release 1; pull request 142) | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
-| T019 | The cutting files of a trial | 2 | waiting (release 1; pull request 142) | T018 | A016, R10 | Opus |
+| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | building: projects are laid and the trials compared on Free nesting; two side by side, R23 and the page's name are left | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
+| T019 | The cutting files of a trial | 2 | building | T018 | A016, R10 | Opus |
 | T020 | The ways of a block, and the choice between them | 3 | ready | | A017, R11 to R14 | Opus |
 | T021 | The choice is told: the way taken and the figures of the others, on a plan and on a trial | 3 | waiting | T018, T020 | A017 | Sonnet |
 | T022 | The plan reads a confirmed project | 4 | building | T015, T016, T017 | A016, R15 to R17 | Opus |

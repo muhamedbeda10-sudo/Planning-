@@ -54,6 +54,7 @@ class FreeNest(unittest.TestCase):
         want = sum(x['qty'] for x in lines[:-1])
         self.assertEqual((R['totals']['pieces'], R['totals']['placed']), (want, want))
         self.assertEqual(len(R['blocks']), 1)
+        self.assertEqual(R['totals']['use_pct'], R['blocks'][0]['util_pct']); self.assertGreaterEqual(R['totals']['pierces'], want); self.assertGreater(R['totals']['cut_m'], 1)
         self.assertEqual([m['part'] for m in R['missing']], ['Not a part'])
         for b in R['blocks']:
             for l in b['layouts']:

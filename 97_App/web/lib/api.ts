@@ -189,8 +189,10 @@ export interface FreeLine { model: string; assy: string; part: string; thk: numb
 export interface FreeJob {
   id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "stopped" | "failed";
   progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
+  /** what it nests, in words; the project versions its parts come from; the same parts and numbers have one key */
+  what: string; versions: Record<string, number>; same: string;
 }
-export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number }
+export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number; /** plate used, metres to cut, pierces: from 12-30 on */ use_pct?: number; cut_m?: number; pierces?: number }
 /** #398 where the free space of the job's sheets is filled from: this week's plan (nearest due date first) or nowhere */
 export type FreeFill = "week" | "none";
 export interface FreeBlock {

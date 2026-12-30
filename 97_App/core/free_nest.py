@@ -2,7 +2,7 @@
 plan. The engine does the work (engine/plan_build/plan/free_nest.py: the plan's own rows of the parts, the plan's own
 nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log, work/, out/) and runs one at a time, in
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
-import datetime as dt, json, os, re, shutil, subprocess, tempfile, threading, time
+import datetime as dt, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
 from .common import DATA_DIR, background, end_tree
 from . import project_library, runner
 from .library import model_ids
@@ -214,6 +214,21 @@ def _mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else 0
 
 
+def _said(lines):
+    """what a job nests, in words: '12345E11M11 · 7 units, 3 loose lines'"""
+    out = []
+    for m in dict.fromkeys(x['model'] for x in lines):
+        mine = [x for x in lines if x['model'] == m]; units = {int(x.get('units') or 0) for x in mine} - {0}; loose = sum(not x.get('units') for x in mine)
+        said = [f"{n} unit{'s'[:n != 1]}" for n in sorted(units)] + ([f"{loose} loose line{'s'[:loose != 1]}"] if loose else [])
+        out.append(m + ' · ' + ', '.join(said))
+    return '; '.join(sorted(out))
+
+
+def _same(lines):
+    """the same parts in the same numbers give the same key, in whatever order they were put in"""
+    return hashlib.sha256(json.dumps(sorted([*_line_key(x), int(x['qty'])] for x in lines), default=str).encode()).hexdigest()[:12]
+
+
 def _job(jid, f):
     """one job as the list shows it: state running / done / stopped / failed, its lines, what it gave. A finished job is read once."""
     res, lg = os.path.join(f, 'out', 'result.json'), os.path.join(f, 'job.log')
@@ -223,7 +238,7 @@ def _job(jid, f):
     J = json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))
     log = _tail(lg)
     out = dict(id=jid, created=J.get('created'), method=J['method'], lines=len(J['lines']), pieces=sum(int(x['qty']) for x in J['lines']),
-               models=sorted({x['model'] for x in J['lines']}), state='running' if live else 'done' if os.path.exists(res) else 'failed')
+               models=sorted({x['model'] for x in J['lines']}), what=_said(J['lines']), versions={m: v for m, v in project_library.sources(f).items() if any(x['model'] == m for x in J['lines'])}, same=_same(J['lines']), state='running' if live else 'done' if os.path.exists(res) else 'failed')
     if live:
         out.update(progress=runner.progress(log), elapsed_s=int(time.time() - _JOB['started']))
     elif out['state'] == 'done':
