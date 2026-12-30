@@ -13,6 +13,8 @@ for f in ('A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), RUN)
 for f in glob.glob(os.path.join(SRC, 'plan', '*.py')): shutil.copy(f, PLAN)
 # B4: the clock of the build -> stage_times.json beside the plan (stage_clock.py); a stage ends where CK.lap names it
 env['NEST_COUNT'] = os.path.join(RUN, 'nest_count.log')
+# B2: the app's data folder keeps the batch study of each model (study_cache.py); a build that is not the app's (no such folder) keeps none
+if 'STUDY_CACHE' not in env and os.path.isdir(_D := os.path.join(os.path.dirname(os.path.dirname(SRC)), 'data')): env['STUDY_CACHE'] = os.path.join(_D, 'study_cache')
 sys.path.insert(0, PLAN)
 import stage_clock
 CK = stage_clock.Clock(os.path.join(HERE, 'stage_times.json'), env['NEST_COUNT'], 'stages', T0); CK.lap('copying the build code')
@@ -35,7 +37,7 @@ if not _FIT and _SP.get('plan_method') != 'manual' and os.environ.get('BATCH_STU
     # D211 batch per model (scheduler plans; a manual plan, D190, keeps Beda's own days and a fit_nesting plan, ADR 0067, moves whole BoMs by sheets a day): the options of every model's batch size K on all its thicknesses, Beda's pick
     # (batch_picks.json) else the best K -> batch_k.json: the scheduler puts whole batches on a day, the nesting cuts kits of K
     with open(os.path.join(HERE, 'batch_study.log'), 'w', encoding='utf-8', newline='\n') as f:
-        if run(['batch_study.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'batch_study.json'),
+        if run(['study_cache.py', os.path.join(PLAN, 'L_rates.pkl'), os.path.join(PLAN, 'sched.json'), os.path.join(HERE, 'batch_study.json'),
                 os.path.join(HERE, 'batch_picks.json'), BK], out=f, stage='batch study'):
             print('batch study failed (plan is built without batches): see batch_study.log')
     if os.path.exists(BK): env['NEST_BATCH_K'] = open(BK, encoding='utf-8').read()
