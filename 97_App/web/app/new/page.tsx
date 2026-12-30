@@ -186,7 +186,7 @@ export default function NewPlan() {
         : "The build that runs is of the inputs as they were. With those its preview shows here."}{other || !complete ? "" : manualOn ? " Build it again from the days below for these." : " Press Build for the plan of these."}</Notice>}
       {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
       <Look preview={preview.data} cap={onPreview ? capacity : null} onDay={(d) => router.push(planHref(path!, `&tab=days&day=${encodeURIComponent(d)}`))} />
-      {manualOn && demandId && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={busy || other} built={onPreview} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); void build(bodyOf(layout)); }} />}
+      {manualOn && demandId && <Manual base={pending.length ? null : manualBase} blocked={blocked} stopped={missing.length > 0} building={busy || other} built={onPreview} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); void build(bodyOf(layout)); }} />}
       <div className="pg-result">
       {busy ? <Steps title={title} runId={shown.is === "running" ? shown.runId : null} live={ours ? live : null} took={lastTook(status?.runs)} onLog={openLog} />
         : shown.is === "failed" || (shown.is === "done" && !path) ? (

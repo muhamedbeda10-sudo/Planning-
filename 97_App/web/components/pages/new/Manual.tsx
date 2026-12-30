@@ -41,8 +41,8 @@ const TITLE = "Placed by hand";
 const Frame = ({ children }: { children: ReactNode }) =>
   <Section title={TITLE} note="You place the units on the days. Hard rules stop the build; late units and backlog that is not first are warnings.">{children}</Section>;
 
-export function Manual({ base, blocked, onLayout, onBuild, building, built }: {
-  base: ManualStartBody | null; blocked: string | null; /** The days as they stand on the board, told at each change. */ onLayout: (layout: Layout) => void; onBuild: (layout: Layout) => void; building: boolean;
+export function Manual({ base, blocked, stopped, onLayout, onBuild, building, built }: {
+  base: ManualStartBody | null; blocked: string | null; /** Something the page says in red stops a build of any layout. */ stopped: boolean; /** The days as they stand on the board, told at each change. */ onLayout: (layout: Layout) => void; onBuild: (layout: Layout) => void; building: boolean;
   /** Its preview stands: the plan is then the one main answer of the page. */ built: boolean;
 }) {
   const key = base ? JSON.stringify(base) : null;
@@ -95,10 +95,10 @@ export function Manual({ base, blocked, onLayout, onBuild, building, built }: {
   );
   if (st?.error) return <Frame><Failed title="The editor could not be prepared" onRetry={start}><span className="pg-log" dir="ltr">{st.error}</span></Failed></Frame>;
   if (!session.data) return <Frame>{session.error ? <Failed title="The days could not be read" onRetry={session.reload}>{session.error}</Failed> : <Loading rows={6} label="Planning the week for the editor" />}</Frame>;
-  return <Frame><Editor key={id} s={session.data} onLayout={onLayout} onBuild={onBuild} building={building} built={built} /></Frame>;
+  return <Frame><Editor key={id} s={session.data} onLayout={onLayout} onBuild={onBuild} building={building} stopped={stopped} built={built} /></Frame>;
 }
 
-function Editor({ s, onLayout, onBuild, building, built }: { s: ManualSession; onLayout: (l: Layout) => void; onBuild: (l: Layout) => void; building: boolean; built: boolean }) {
+function Editor({ s, onLayout, onBuild, building, stopped, built }: { s: ManualSession; onLayout: (l: Layout) => void; onBuild: (l: Layout) => void; building: boolean; stopped: boolean; built: boolean }) {
   const toast = useToast();
   const [layout, setLayout] = useState<Layout>(s.draft?.layout ?? s.methods[s.best].layout);
   useEffect(() => { onLayout(layout); }, [layout, onLayout]);
@@ -178,7 +178,7 @@ function Editor({ s, onLayout, onBuild, building, built }: { s: ManualSession; o
   const localErrs = local.over.length + local.tnTc.size + (local.missing ? 1 : 0) + (local.extra ? 1 : 0);
   const errors = localErrs + (fresh && !fresh.ok ? fresh.errors : 0);
   const warnings = (fresh?.issues ?? []).filter((i) => i.level === "warning");
-  const canBuild = !building && !!fresh && fresh.ok && !localErrs;
+  const canBuild = !building && !stopped && !!fresh && fresh.ok && !localErrs;
   const warned = (rule: string) => num(warnings.filter((w) => w.rule === rule).reduce((n, w) => n + (w.units ?? 0), 0));
 
   return (
