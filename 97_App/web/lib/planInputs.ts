@@ -8,22 +8,23 @@ import { ASSYS } from "./manual.ts";
 
 export interface MethodWords<T extends string> { id: T; title: string; hint: string }
 
-/** the automatic plan (ADR 0073: Batch by model is the one way to plan; the manual editor starts from it) */
+/** the automatic plan (ADR 0073: Batch by model, on the screens "One model at a time", is the one way to plan; the manual
+ *  editor starts from it). The titles are the screens' words; what is sent and what the files hold keep the ids. */
 export const PLAN_METHODS: MethodWords<AutoPlanMethod>[] = [
-  { id: "by_model", title: "Batch by model", hint: "One model's sets together, packed full days (default)" },
+  { id: "by_model", title: "One model at a time", hint: "One model's sets together, packed full days (the usual)" },
 ];
 
-/** ADR 0067 (Beda 12-12): Batch by model and Fit the nesting, the methods a comparison plans side by side. Fit the nesting
- *  is Batch by model's plan made for the operator's nesting: its days are the only ones that may pass the 30 units. */
+/** ADR 0067 (Beda 12-12): the two methods a comparison plans side by side. "By sheets a day" (Fit the nesting) is the other's
+ *  plan made for the operator's nesting: its days are the only ones that may pass the 30 units. */
 export const COMPARE_METHODS: MethodWords<ComparePlanMethod>[] = [
   ...PLAN_METHODS,
-  { id: "fit_nesting", title: "Fit the nesting", hint: "Batch by model, then each day is held to the sheets a day and a light day cuts whole later BoMs ahead (those units go over the 30 a day); a heavy BoM is split between the lasers by units" },
+  { id: "fit_nesting", title: "By sheets a day", hint: "One model at a time, then each day is held to the sheets a day and a light day cuts whole later BoMs ahead (those units go over the 30 a day); a heavy BoM is split between the lasers by units" },
 ];
 
 /** D190: Beda places the units on the days himself; the engine checks it and builds it like any plan */
 export const PICK_METHODS: MethodWords<PlanMethod>[] = [
   ...COMPARE_METHODS,
-  { id: "manual", title: "Manual", hint: "You place the units on the days; the engine checks the rules and compares with Batch by model" },
+  { id: "manual", title: "I place them by hand", hint: "You place the units on the days; the engine checks the rules and compares with One model at a time" },
 ];
 
 /** ADR 0073: the one way to nest (the engine's nest_modes.METHOD). A plan or a free nesting made before in a way that is
@@ -48,7 +49,7 @@ export const leadValid = (days: number) => whole(days, [0, 30]);
 export function weekOver(weekly: { sheet: string; oven_days: string[] } | undefined, start: string, days: BuildDays): string | null {
   const last = weekly?.oven_days.at(-1);
   if (!weekly || !last || !start || start <= last || (days.mode !== "week" && days.mode !== "first")) return null;
-  return `${weekly.sheet} ended on ${isoDay(last)}, before the first cutting day: take the new week's file, an earlier first day, or “The whole quantity” under Days to build`;
+  return `${weekly.sheet} ended on ${isoDay(last)}, before the first cutting day: take the new week's file, an earlier first day, or “The whole quantity” under More, Days to build`;
 }
 export const buildDaysValid = (v: BuildDays) => v.mode !== "first" || whole(v.n, [1, 31]);
 

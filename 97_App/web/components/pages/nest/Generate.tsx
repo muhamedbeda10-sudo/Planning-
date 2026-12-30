@@ -2,14 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import { Shapes } from "lucide-react";
-import { Button, Notice } from "hadi-ui";
+import { Button } from "hadi-ui";
 import { api, type NestValues } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { useToast } from "@/components/Toast";
 import { RunJob } from "../RunJob";
 
-export const NEST_RUN: RunWords = {
-  name: "Nesting", ended: "This nesting has ended; its result is on New plan.", made: "Nesting made a new plan",
+const NEST_RUN: RunWords = {
+  name: "Nesting", ended: "This nesting has ended; its row stands under Earlier builds on New plan.", made: "Nesting made a new plan",
   madeBadly: "The nested plan was made", stopped: "Nesting stopped", open: "Open the nested plan",
 };
 
@@ -17,9 +17,9 @@ export const NEST_RUN: RunWords = {
  *  by the app, built before today, or already nested: that message is shown as it is. D082: all the plan's days or only the
  *  chosen ones; D184: each nested day is that day of the week plan (its pull-ahead too), so the nesting walks the week up to
  *  the last day chosen (lighter only for the first days). */
-export function Generate({ path, asNotice, children, days, values = null, bad, run, onRun }: {
-  path: string; /** Stands as something the page says first. */ asNotice?: boolean; /** Why there is no nesting, and what can be set before it. */ children: ReactNode; days: { day: string; date: string }[];
-  /** The nesting settings of New plan; a plan's own page goes by the ones that are kept. */ values?: NestValues | null; /** They cannot be sent. */ bad?: boolean;
+export function Generate({ path, children, days, values = null, bad, run, onRun }: {
+  path: string; /** What it does, and what can be set before it. */ children: ReactNode; days: { day: string; date: string }[];
+  /** The nesting settings typed beside it; none = the ones that are kept. */ values?: NestValues | null; /** They cannot be sent. */ bad?: boolean;
   /** The run this started, kept by the page: it is forgotten with the view otherwise. */
   run: string | null; onRun: (runId: string | null) => void;
 }) {
@@ -38,7 +38,7 @@ export function Generate({ path, asNotice, children, days, values = null, bad, r
     setBusy(false);
   };
   const toggle = (d: string) => setPicked((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
-  const body = (
+  return (
     <div className="pg-words">
       {children}
       {days.length > 1 && (
@@ -47,10 +47,9 @@ export function Generate({ path, asNotice, children, days, values = null, bad, r
           {days.map((d) => <button key={d.date} type="button" aria-pressed={picked.includes(d.date)} onClick={() => toggle(d.date)} title={`Nest ${d.day} (${d.date}); pick several for a range`}><b>{d.day}</b></button>)}
         </div>
       )}
-      <div><Button variant={asNotice ? "main" : undefined} icon={<Shapes />} busy={busy} disabled={bad} onClick={go} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
+      <div><Button variant="main" icon={<Shapes />} busy={busy} disabled={bad} onClick={go} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
         Generate nesting{some ? ` (${picked.length} day${picked.length > 1 ? "s" : ""})` : ""}
       </Button></div>
     </div>
   );
-  return asNotice ? <Notice tone="warning">{body}</Notice> : body;
 }

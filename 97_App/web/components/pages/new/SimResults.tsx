@@ -1,11 +1,11 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
-import { Chart, DataTable, Figure, Figures, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
+import { Chart, Figure, Figures, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
 import type { SimKpis, SimLaserPlan, SimLasers, SimLate, SimMoved, SimNotCut, SimPlan, SimResult } from "@/lib/api";
 import { num, numbered, signed } from "@/lib/format";
 import { completeSets } from "@/lib/simFigures";
-import { ASSEMBLY, Code, Delta, exportAs, useFind, useTable } from "../bits";
+import { ASSEMBLY, Code, Delta, exportAs, useFind, useTable, Table } from "../bits";
 
 type Better = "more" | "less";
 const FIGURES: { key: Exclude<keyof SimKpis, "laser_down" | "sets"> | "complete_sets"; label: string; better: Better; digits?: number; note?: string }[] = [
@@ -75,10 +75,10 @@ export const SimResults = memo(function SimResults({ result, simId }: { result: 
       {result.lasers && <Lasers lasers={result.lasers} order={dateOf} simId={simId} />}
       <Section level={3} title="Late units" note={`${num(scenario.late.length)} with the change, ${num(base.late.length)} without`}
         end={<Segmented label="Which plan" value={lateOf} onChange={(v) => setLateOf(v as typeof lateOf)} options={[{ value: "scenario", label: "What-if" }, { value: "base", label: "Base" }]} />}>
-        <DataTable {...lateTable} label="Late units" noun={{ one: "unit", other: "units" }} rows={findLate.rows} columns={LATE} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" toolbar={findLate.box} none={late.length ? undefined : "No late units."} onExport={exportAs(`${simId}_late_${lateOf}`, LATE)} />
+        <Table {...lateTable} label="Late units" noun={{ one: "unit", other: "units" }} rows={findLate.rows} all={late} columns={LATE} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" toolbar={findLate.box} none={late.length ? undefined : "No late units."} onExport={exportAs(`${simId}_late_${lateOf}`, LATE)} />
       </Section>
       <Section level={3} title="Moved" note="Units cut on another day than without the change">
-        <DataTable {...movedTable} label="Moved units" noun={{ one: "row", other: "rows" }} rows={findMoved.rows} columns={MOVED} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" toolbar={findMoved.box} none={moved.length ? undefined : "Nothing moved: the change left the cutting order as it is."} onExport={exportAs(`${simId}_moved`, MOVED)} />
+        <Table {...movedTable} label="Moved units" noun={{ one: "row", other: "rows" }} rows={findMoved.rows} all={moved} columns={MOVED} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" toolbar={findMoved.box} none={moved.length ? undefined : "Nothing moved: the change left the cutting order as it is."} onExport={exportAs(`${simId}_moved`, MOVED)} />
       </Section>
       <p className="hd-note">Worked out in {num(result.seconds, 1)} s · <Code>{simId}</Code> · seed <Code>{base.seed}</Code></p>
     </div>
@@ -141,12 +141,12 @@ function Lasers({ lasers, order, simId }: { lasers: SimLasers; order: (day: stri
     <Section level={3} title="Lasers, day by day" note={timed ? "The hours are provisional: from the laser parameters, checked on one timed sheet. They limit nothing." : "No hours: the planning library has no laser parameters, so the lasers share by sheets."}>
       <div className="hd-stack">
         {nested && <p><b>Nested with Repeat + fill</b> (rectangles; the true-shape nest is Generate nesting): {[nest("base", base), nest("what-if", scenario)].filter(Boolean).join(" · ")}</p>}
-        <DataTable {...table} label="Lasers, day by day" noun={{ one: "row", other: "rows" }} rows={work(base, scenario, order)} columns={columns} rowKey={(r) => r.key} pageSize={30} phone="cards" onExport={exportAs(`${simId}_lasers`, columns)}
+        <Table {...table} label="Lasers, day by day" noun={{ one: "row", other: "rows" }} rows={work(base, scenario, order)} columns={columns} keep={["laser", "bSheets", "sSheets", "bHours", "sHours", "sPcs", "bNest", "sNest"]} rowKey={(r) => r.key} pageSize={30} phone="cards" onExport={exportAs(`${simId}_lasers`, columns)}
           note={timed && notes ? <>Hours: cut length and pierces by the laser parameters × each laser&apos;s speed ({Object.entries(notes.speed_pct).map(([m, p]) => `${m} ${num(p, 0)}%`).join(" · ")}){handling.some(([, h]) => h > 0) ? <>, and sheet handling ({handling.map(([m, h]) => `${m} ${num(h, 1)} min`).join(" · ")} a 1220 x 2440 sheet)</> : ", with no sheet handling"}.{notes.estimated.length > 0 && <> Estimated from a nearby row: {notes.estimated.join(", ")}.</>}</> : undefined} />
         {notCut.length > 0 && (
           <>
             <Notice tone="warning">These plates have no laser to cut them on their day.</Notice>
-            <DataTable {...cutTable} label="Not cut" noun={{ one: "row", other: "rows" }} rows={notCut} columns={cut} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" onExport={exportAs(`${simId}_not_cut`, cut)} />
+            <Table {...cutTable} label="Not cut" noun={{ one: "row", other: "rows" }} rows={notCut} columns={cut} rowKey={(r) => String(r.at)} pageSize={25} phone="cards" onExport={exportAs(`${simId}_not_cut`, cut)} />
           </>
         )}
       </div>

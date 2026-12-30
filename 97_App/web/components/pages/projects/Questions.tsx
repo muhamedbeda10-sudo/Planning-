@@ -119,7 +119,7 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
       return (
         <>
           {q.items.length > 1 && <Answers>{button("Keep all", { keep: true })}{button("Leave all out", { keep: false })}</Answers>}
-          <ul className="pg-lines">
+          <ul className="pg-list">
             {q.items.map((i) => (
               <li key={i.key}>
                 <span>{rowName(i.row!)}{i.row!.pieces ? ` · ${i.row!.pieces} a unit` : ""}</span>
@@ -172,7 +172,7 @@ function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { 
   const typed = all.reduce((n, a) => n + Number(a.value?.pieces ?? 0), 0);
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (all.length && !busy) onAnswer(all, q.items.map((i) => i.key)); }} className="hd-stack">
-      <ul className="pg-lines">
+      <ul className="pg-list">
         {q.items.map((i, n) => {
           const name = `Outline ${n + 1}: ${partLine(part(i.part!)!)}`, draft = drafts[i.key]?.pieces;
           return (

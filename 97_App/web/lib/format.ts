@@ -69,8 +69,8 @@ export const shortMo = (mo: string | null | undefined) =>
 /** "Cutting_Plan_TX_pLAN1_30sets_v1.xlsx" -> "pLAN1_30sets_v1" */
 export const planLabel = (name: string) => name.replace(/^Cutting_Plan_(?:W48_)?(?:TX_)?/, "").replace(/\.xlsx$/i, "");
 
-const METHOD: Record<string, string> = { by_model: "Batch by model", fit_nesting: "Fit the nesting", manual: "Manual" };
-/** The plan's name as a person says it: "Week 49 · Batch by model · nested"; a name made another way stays as it is. */
+const METHOD: Record<string, string> = { by_model: "One model at a time", fit_nesting: "By sheets a day", manual: "Placed by hand" };
+/** The plan's name as a person says it: "Week 49 · One model at a time · nested"; a name made another way stays as it is. */
 export function planTitle(name: string) {
   const label = planLabel(name), m = /^(.+?)_(by_model|fit_nesting|manual)(?:-repeat_fill)?((?:_(?:replan|all|d\d+|\d+d\d{4}))*)(_nest)?(?:_v(\d+))?$/.exec(label);
   if (!m) return label;

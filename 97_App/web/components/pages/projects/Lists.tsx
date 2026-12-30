@@ -49,7 +49,7 @@ export const hasDifferences = (v: View) => differed(v).length + v.kept.length + 
 export function Differences({ view, busy, say }: Props) {
   const rows = [...view.kept.map((r) => ({ r, keep: true })), ...view.left_rows.map((r) => ({ r, keep: false }))];
   return (
-    <ul className="pg-lines">
+    <ul className="pg-list">
       {differed(view).map((p) => <li key={p.key}><span>{partName(p)}: {stockText(p.thickness, p.material)}; today&apos;s data has {stockText(...p.data!)}</span></li>)}
       {rows.map(({ r, keep }) => (
         <li key={r.id}>
@@ -65,7 +65,7 @@ const back = (a: Aside): Value => (a.kind === "gap" ? { close: true } : { back: 
 export function LeftOut({ view, busy, say, onShow }: Props & { onShow: (id: string) => void }) {
   const edit = editable(view);
   return (
-    <ul className="pg-lines">
+    <ul className="pg-list">
       {leftOut(view).map((a) => (
         <li key={a.id}>
           <span>{asideName(a)}{a.taken ? ": taken back" : ""}</span>
@@ -100,7 +100,7 @@ export function Versions({ view, busy, onOpen, onUse }: { view: View; busy: bool
   };
   return (
     <>
-      <ul className="pg-lines">
+      <ul className="pg-list">
         {view.versions.map((v) => (
           <li key={v.version}>
             <span className="pg-facts">
