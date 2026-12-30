@@ -4,18 +4,22 @@
 #     Y = long side (sheet y). No text in the file (a laser could cut it); what is on each sheet is in index.csv.
 #   * Layers: CUT = parts drawn from their DRAWING geometry (10_TX_Library/geometry, 'geo:' outlines matched with High
 #     confidence, D042 index) at their true size,
-#     only turned and moved to where the nest placed them (no stretch); holes as true CIRCLEs. CHECK (red) = a piece whose
+#     only turned and moved to where the nest placed them (no stretch). CHECK (red) = a piece whose
 #     exact shape is not sure (Beda's card 12:56Z): no drawing outline (rectangle stand-in), outline learned from a CypNest
 #     program, drawing geometry of Medium confidence, drawing size not the plan size (the nest stretched it, D073), placed
 #     shape that does not match the drawing, or a piece that would overlap another / leave the sheet. It is drawn as the nest placed it and the file name gets
 #     _CHECK, so the operator replaces it in CypCut. SHEET (grey) = the sheet outline, not a cut.
-#   * Lead-in, kerf compensation and cut order are NOT in the file: CypCut adds them per machine and material.
+#   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
+#     CIRCLEs; an edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
+#     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
+#   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
 import csv, io, math, os, re, zipfile
 from collections import Counter
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
+import nest_lines
 
 SIZE_TOL_MM = 0.5        # drawing bbox vs plan L x W: within this the drawing is cut as drawn (else CHECK)
 MATCH_MM = 1.0           # drawing outline placed over the nested shape: max Hausdorff distance (nest outlines are simplified 0.2 mm)
@@ -171,14 +175,16 @@ def overlaps(pieces, hairline=0.0):
     return out
 
 
-def _ring(msp, coords, layer):
-    pts = [(round(x, 4), round(y, 4)) for x, y in coords]
-    if len(pts) > 1 and pts[0] == pts[-1]: pts = pts[:-1]
-    if len(pts) > 2: msp.add_lwpolyline(pts, close=True, dxfattribs=dict(layer=layer))
+def _line(msp, edges, closed, layer):
+    """edges [(start, end, bulge)] as one polyline, its arcs true arcs"""
+    pts = [(round(p[0], 4), round(p[1], 4), round(b, 9)) for p, _, b in edges]
+    if not closed: pts.append((round(edges[-1][1][0], 4), round(edges[-1][1][1], 4), 0.0))
+    msp.add_lwpolyline(pts, format='xyb', close=closed, dxfattribs=dict(layer=layer))
 
 
 def to_dxf(bk, pieces):
-    """-> DXF text of one layout: SHEET frame, CUT / CHECK contours (outer + holes as closed polylines, holes as circles)."""
+    """-> DXF text of one layout: SHEET frame, then the CUT / CHECK lines in cutting order (nest_lines.program): holes as circles,
+    arcs as arcs, an edge two pieces share once."""
     import ezdxf
     keep = ezdxf.options.write_fixed_meta_data_for_testing
     ezdxf.options.write_fixed_meta_data_for_testing = True        # no clock / random GUID in the file (deterministic)
@@ -186,14 +192,12 @@ def to_dxf(bk, pieces):
         doc = ezdxf.new('R2004'); doc.header['$INSUNITS'] = 4; doc.header['$MEASUREMENT'] = 1
         doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
         msp = doc.modelspace()
-        _ring(msp, [(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], L_SHEET)
-        for _, x in pieces:
-            lay = L_CUT if x['exact'] else L_CHECK
-            for g in (x['poly'].geoms if hasattr(x['poly'], 'geoms') else [x['poly']]):
-                _ring(msp, g.exterior.coords, lay)
-                for h in g.interiors: _ring(msp, h.coords, lay)
-            for cx, cy, r in x['circles']:
-                msp.add_circle((round(cx, 4), round(cy, 4)), round(r, 4), dxfattribs=dict(layer=lay))
+        msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))
+        for c in nest_lines.program([x for _, x in pieces]):
+            lay = L_CUT if pieces[c['piece']][1]['exact'] else L_CHECK
+            if c['kind'] == 'line': _line(msp, c['edges'], c['closed'], lay); continue
+            cx, cy, r = c['circle']
+            msp.add_circle((round(cx, 4), round(cy, 4)), round(r, 4), dxfattribs=dict(layer=lay))
         s = io.StringIO(); doc.write(s); return s.getvalue()
     finally:
         ezdxf.options.write_fixed_meta_data_for_testing = keep
