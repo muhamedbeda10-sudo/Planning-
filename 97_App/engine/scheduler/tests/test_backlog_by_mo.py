@@ -1,0 +1,134 @@
+# D230: what a build reads of the backlog, and the files it leaves about it (open_demand.py, make_demand.py)
+#   by the MO          a backlog row and a workbook line are one line by model + MO + assembly, whatever the sales order's text
+#   pieces             pieces cut ahead under the old sales order are of a line this plan cuts
+#   same units         the open rows the workbook lists with the same units are planned once and named in backlog_same.csv
+#   late.csv           the report's late units, a row per line + due + planned day, and their total
+#   python -m pytest engine/scheduler/tests/test_backlog_by_mo.py
+import csv, datetime as dt, importlib.util, json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+import open_demand as OD
+import scheduler as S
+
+D0 = dt.date(2026, 12, 14)
+
+
+def _order(so, mo, open_, kind='day', model='M1'):
+    return dict(model=model, so=so, mo=mo, open=dict(open_), due_given=D0, kind=kind, src='weekly', row=1)
+
+
+def _files(t, rows, pieces=()):
+    for name, cols, body in (('backlog_in.csv', ['model', 'so', 'mo', 'assy', 'open_units', 'source', 'due', 'kind'], rows),
+                             ('backlog_pieces_in.csv', ['model', 'so', 'mo', 'assy', 'part_id', 'qty_cut_ahead', 'source_plan'], pieces)):
+        with open(os.path.join(t, name), 'w', newline='', encoding='utf-8') as f: csv.writer(f).writerows([cols, *body])
+
+
+def _row(so, mo, a, n, plan='P1', kind='backlog', model='M1'): return [model, so, mo, a, n, 'backlog', '2026-12-10', f'{kind} {plan}']
+
+
+def _csv(t, name): return list(csv.DictReader(open(os.path.join(t, name), encoding='utf-8')))
+
+
+def _got(orders): return [(o['so'], o['kind'], o['open']) for o in orders]
+
+
+def test_one_mo_under_two_sales_orders_is_planned_once(tmp_path):
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 5)], [['M1', 'S1', 'MO1', 'CF', 'PX', 6, 'P1']])
+    orders, cut, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 5})], D0)
+    assert _got(orders) == [('S-1', 'day', {'CF': 5})]                        # 5, not 10
+    assert info['conflicts'] == 0 and info['listed_in_workbook_same'] == 1
+    assert (info['cut_ahead_pieces'], info['cut_ahead_not_planned']) == (6, 0) and cut[0]['mo'] == 'MO1'
+
+
+def test_other_units_under_another_sales_order_are_the_rows_own_conflict(tmp_path):
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 5)])
+    orders, _, _ = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 3})], D0)
+    assert _got(orders) == [('S-1', 'day', {'CF': 3})]
+    assert [(c['plan_id'], c['so'], c['mo'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('P1', 'S1', 'MO1', '5', '3')]
+
+
+def test_another_mo_of_the_same_sales_order_is_another_line(tmp_path):
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 5)])
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO2', {'CF': 5})], D0)
+    assert _got(orders) == [('S1', 'backlog P1', {'CF': 5}), ('S1', 'day', {'CF': 5})] and info['conflicts'] == 0
+
+
+def test_a_line_with_no_mo_is_known_by_its_sales_order(tmp_path):
+    for a, b in (('', ''), ('-', '-'), ('-', '')):                             # the app keeps '-', a demand file gives none
+        _files(tmp_path, [_row('S1', a, 'CF', 5), _row('S2', a, 'CF', 4)])
+        orders, _, info = OD.backlog(str(tmp_path), [_order('S1', b, {'CF': 5}), _order('S-2', b, {'CF': 4})], D0)
+        assert _got(orders) == [('S2', 'backlog P1', {'CF': 4}), ('S1', 'day', {'CF': 5}), ('S-2', 'day', {'CF': 4})], (a, b)
+        assert info['conflicts'] == 0
+
+
+def test_two_open_rows_of_one_mo_against_the_workbook(tmp_path):
+    two = [_row('S1', 'MO1', 'CF', 5), _row('S-1', 'MO1', 'CF', 3, 'P2')]
+    _files(tmp_path, two)
+    # their units together are the workbook's: nothing is in doubt
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5}), _order('S-1', 'MO1', {'CF': 3})], D0)
+    assert sum(o['open']['CF'] for o in orders) == 8 and info['conflicts'] == 0 and len(_csv(tmp_path, 'backlog_same.csv')) == 2
+    # a balance larger than them is cut down to the two together (D186)
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 10}, 'balance wk49')], D0)
+    assert _got(orders) == [('S1', 'balance wk49', {'CF': 8})] and info['conflicts'] == 0
+    assert [(r['plan_id'], r['app_open']) for r in _csv(tmp_path, 'balance_trimmed.csv')] == [('P1 P2', '8')]
+    # one of them equal to the workbook, the other over it: both are named, the workbook's units are planned
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5})], D0)
+    assert _got(orders) == [('S1', 'day', {'CF': 5})]
+    assert [(c['plan_id'], c['so'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('P1', 'S1', '5', '5'), ('P2', 'S-1', '3', '5')]
+
+
+def test_two_open_rows_of_one_mo_the_workbook_does_not_list(tmp_path):
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S-1', 'MO1', 'CF', 3, 'P2'), _row('S1', 'MO1', 'CF', 2, 'P3')])
+    orders, _, info = OD.backlog(str(tmp_path), [], D0)
+    assert _got(orders) == [('S1', 'backlog P1', {'CF': 5}), ('S1', 'backlog P3', {'CF': 2})]
+    assert [(c['plan_id'], c['so'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('P2', 'S-1', '3', '7')]
+
+
+def test_a_replan_knows_its_lines_by_the_mo_too(tmp_path):
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 4, 'PA', 'replan')])
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 9})], D0)
+    assert _got(orders) == [('S-1', 'day', {'CF': 4})] and info['conflicts'] == 0 and info['replan']['listed'] == 1
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 9, 'PA', 'replan')])
+    OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 4})], D0)
+    assert [(c['plan_id'], c['so']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('PA', 'S1')]      # the row as the app holds it
+
+
+def test_the_lines_planned_once_are_listed_and_change_nothing(tmp_path):
+    # C2: a line of the week with the backlog's own units and no balance remark: the same units (as before), and now named
+    _files(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S1', 'MO1', 'CB', 5), _row('S3', 'MO3', 'TN', 2, 'P2', model='M3')])
+    wbk = [_order('S1', 'MO1', {'CF': 5, 'CB': 4}), _order('S3', 'MO3', {'TN': 2}, 'balance wk49', 'M3')]
+    orders, _, info = OD.backlog(str(tmp_path), wbk, D0)
+    assert orders == wbk                                                       # the plan's demand is the workbook's
+    assert _csv(tmp_path, 'backlog_same.csv') == [dict(plan_id='P1', model='M1', so='S1', mo='MO1', assy='CF', units='5'),
+                                                  dict(plan_id='P2', model='M3', so='S3', mo='MO3', assy='TN', units='2')]
+    assert [c['assy'] for c in _csv(tmp_path, 'backlog_conflicts.csv')] == ['CB']      # never in the file that waits for a choice
+    _files(tmp_path, []); OD.backlog(str(tmp_path), wbk, D0)
+    assert _csv(tmp_path, 'backlog_same.csv') == []                            # written with its header when there is none
+
+
+def _make_demand(tmp_path):
+    """make_demand.py as a plan folder holds it: its scheduler folder is there already (its first run copies it)"""
+    import shutil
+    (tmp_path / '_scheduler').mkdir()
+    f = tmp_path / 'make_demand.py'; shutil.copy(os.path.join(os.path.dirname(HERE), 'make_demand.py'), f)
+    spec = importlib.util.spec_from_file_location('make_demand_late', f); m = importlib.util.module_from_spec(spec)
+    was = list(sys.path)
+    try: spec.loader.exec_module(m)
+    finally: sys.path[:] = was
+    return m
+
+
+def test_the_late_units_are_a_list_with_a_total(tmp_path):
+    MD = _make_demand(tmp_path)
+    # two units a day of one assembly: 5 units due on the first day, 3 of them late
+    orders = [_order('S1', 'MO1', {'CF': 5})]
+    sets = S.make_sets(orders, {}); P = S.Problem(sets, S.set_vectors(sets, {}), D0, per_day_units={'default': 2}, method=S.PLAN_METHODS[0])
+    days = S.method_plan(P, lambda *a: None)['days']
+    rep = S.report(P, days, orders, P.objectives(days), lambda m, s: '-'); DATE = {x['day']: x['date'] for x in rep['per_day']}
+    assert len(rep['late']) == 3 and {r['mo'] for r in rep['late']} == {'MO1'}
+    rows = MD.late_list(rep, DATE)
+    assert rows == [dict(model='M1', so='S1', mo='MO1', assy='CF', units=2, due='2026-12-14', planned='2026-12-15', days_late=1),
+                    dict(model='M1', so='S1', mo='MO1', assy='CF', units=1, due='2026-12-14', planned='2026-12-16', days_late=2),
+                    dict(model='TOTAL', so='', mo='', assy='', units=3, due='', planned='', days_late='')]
+    old = [{k: v for k, v in r.items() if k != 'mo'} for r in rep['late']]       # a scheduler pinned by an older preview names no MO
+    assert [r['mo'] for r in MD.late_list(dict(late=old), DATE)] == ['', '', '']
+    assert MD.late_list({}, DATE) == [dict(rows[-1], units=0)]
