@@ -61,7 +61,7 @@ export function DxfCount({ layouts }: { layouts: NestLayout[] }) {
   return bad ? <Status tone="danger">{files}, {bad} CHECK</Status> : files || "—";
 }
 export const dxfFiles = (layouts: NestLayout[]) => layouts.filter((l) => l.dxf).length;
-export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout. CHECK: pieces on the red CHECK layer, to be replaced in CypCut before cutting." };
+export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout: true arcs, and an edge two parts share is one line. CHECK: pieces on the red CHECK layer, to be replaced in CypCut before cutting." };
 
 /** How many pictures are shown at once. */
 export const PAGE = 60;
