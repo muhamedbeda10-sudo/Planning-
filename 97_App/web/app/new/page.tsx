@@ -167,7 +167,7 @@ export default function NewPlan() {
         }
         actions={<>
           {live?.run_id && <StopBuild key={live.run_id} runId={live.run_id} nesting={liveRow?.nesting === "yes"} onStopped={loadStatus} />}
-          {offer && <Button busy={busy} variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!key || other || !status} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{busy ? "Building" : path ? "Build again" : "Build"}</Button>}
+          {offer && <Button busy={busy} variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!busy && (!key || other || !status)} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{busy ? "Building" : path ? "Build again" : "Build"}</Button>}
           {onPreview && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>}
         </>} />
       <span role="status" className="hd-sr">{state}</span>

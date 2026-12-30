@@ -139,7 +139,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
 /** Where a row stands, and what changed on it on another screen since this one read it. */
 function State({ r, other, now, busy, onUse }: { r: ActualRow; other?: Meanwhile; now: string; busy: boolean; onUse: (v: string) => void }) {
   return (
-    <div className={other ? "pg-words" : "pg-one"}>
+    <div className={other || r.carried_units ? "pg-words" : "pg-one"}>
       {!r.editable ? <Status tone="neutral">{r.status === "carried" ? `Taken by ${r.carried_to_plan}` : "Closed by workbook"}</Status>
         : r.entered ? <Status tone="success">Entered</Status> : <Status tone="warning">To enter</Status>}
       {r.editable && !!r.carried_units && <span className="hd-muted">{r.carried_units} taken by {r.carried_to_plan}</span>}

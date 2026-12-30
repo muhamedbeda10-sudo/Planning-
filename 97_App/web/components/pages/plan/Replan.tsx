@@ -108,7 +108,7 @@ const LINES: Column<ReplanLine>[] = [
   { id: "after", header: "This plan", width: 190, value: (r) => cutsText(r.after) },
   { id: "units", header: "Units ±", kind: "number", width: 90, value: (r) => r.units_after - r.units_before },
   { id: "change", header: "Change", width: 300, value: (r) => changes(r).map((c) => CHANGE[c].text).join(" · "),
-    cell: (r) => <span className="hd-row">{changes(r).map((c) => <Status key={c} tone={CHANGE[c].tone}>{CHANGE[c].text}</Status>)}</span> },
+    cell: (r) => <span className="hd-row pg-wrap">{changes(r).map((c) => <Status key={c} tone={CHANGE[c].tone}>{CHANGE[c].text}</Status>)}</span> },
 ];
 
 function Moved({ rp }: { rp: ReplanOf }) {

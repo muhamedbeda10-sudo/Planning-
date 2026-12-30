@@ -44,7 +44,7 @@ export function Look({ preview, cap, onDay }: {
     const m = over[0], hours = m.unit === "h";
     alerts.push({ key: "over", tone: "danger", see: () => setOpen("over"),
       title: m.no_capacity ? `${m.name} has work and no capacity` : `${m.name} is over its ${hours ? "hours" : "capacity"} on ${m.over_days} of ${c!.days.length} ${c!.days.length === 1 ? "day" : "days"}`,
-      sub: [m.peak_day && !m.no_capacity && `Worst: ${m.peak_day}, ${pct(m.peak_util === null ? null : 100 * m.peak_util, 0)}`,
+      sub: [m.peak_day && !m.no_capacity && `Worst: ${m.peak_day}, ${pct(m.peak_util === null ? null : 100 * m.peak_util, (m.peak_util ?? 0) < 1.005 ? 1 : 0)}`,
         over.length > 1 && `Also over: ${over.slice(1).map((r) => r.name).join(", ")}`].filter(Boolean).join(". ") || "See its days" });
   }
   if (cap?.error && !c) alerts.push({ key: "cap", tone: "warning", title: "The capacity could not be worked out", sub: cap.error, act: <Button busy={cap.loading} onClick={cap.reload}>Try again</Button> });
