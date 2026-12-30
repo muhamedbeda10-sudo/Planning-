@@ -121,6 +121,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* what needs a look, beside each other where there is room */
 .pg-alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--hd-space-3); }
 .pg-alerts > li { display: grid; }
+.pg-alerts .hd-notice { border: 1px solid var(--hd-border); border-inline-start: 4px solid var(--tone); background: var(--hd-surface); }
 .pg-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-6); }
 .pg-card { display: grid; gap: var(--hd-space-3); padding: var(--hd-space-5); border: 1px solid var(--hd-border); border-radius: var(--hd-radius-block); background: var(--hd-surface); }
 .pg-card > h2 { font-size: var(--hd-fs-heading); }

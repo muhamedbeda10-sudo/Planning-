@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { List } from "lucide-react";
 import { Button, Fold, Notice, type Column } from "hadi-ui";
 import type { DemandPreview, PlanCapacity } from "@/lib/api";
 import { num, numbered, pct } from "@/lib/format";
@@ -66,7 +65,7 @@ export function Look({ preview, cap, onDay }: {
         <ul className="pg-alerts" aria-label="What needs a look">
           {alerts.slice(0, 3).map((a) => (
             <li key={a.key}>
-              <Notice tone={a.tone} action={a.act ?? (a.see && <Button variant="quiet" icon={<List />} onClick={a.see} aria-label={`${a.title}. See them`}>See</Button>)}>
+              <Notice tone={a.tone} action={a.act ?? (a.see && <Button variant="quiet" onClick={a.see} aria-label={`${a.title}. See them`}>See</Button>)}>
                 <b>{a.title}</b><span className="pg-line hd-muted">{a.sub}</span>
               </Notice>
             </li>
