@@ -1,0 +1,14 @@
+/** What came out, for the window "What is new" (components/frame): it opens once by itself, and again from Settings. The newest
+ *  first; an `id` is never used again. */
+export interface NewsLine { id: string; date: string; title: string; body: string; page: string }
+
+/** Who opens the planner for the first time is told nothing that is older than this. */
+export const SINCE = "2026-12-28";
+export const NEWS: NewsLine[] = [
+  { id: "look-lab", date: "2026-12-30", page: "/nesting-lab/", title: "Two trials stand beside each other", body: "Tick two trials of the Nesting lab and compare them: each figure with its bar, the better one in green." },
+  { id: "bell-story", date: "2026-12-30", page: "/", title: "The bell, the story and the weekly round", body: "The bell tells which build or nesting ended and which actual cuts wait. The book beside it tells how the page stands today. The weekly round leads from the demand to the actual cuts." },
+  { id: "look-new", date: "2026-12-30", page: "/new/", title: "New plan shows its result beside the inputs", body: "The inputs stay in sight on the left while the plan they give stands beside them. A result that is out of date says so." },
+  { id: "look-nest", date: "2026-12-30", page: "/free-nest/", title: "Drawings open large, with the arrow keys", body: "A drawing fills the window, can be made larger, and the arrow keys lead to the next one." },
+  { id: "look-days", date: "2026-12-30", page: "/", title: "One list for a day", body: "Laser parts, finished units, sheets, profiles and fins of a day stand in one list with a switch, and a part opens beside it." },
+  { id: "look-plans", date: "2026-12-30", page: "/", title: "Plans begins with what wants a decision", body: "The plan that waits for its actual cuts, the plan that can be accepted, and what speaks against it stand first." },
+];

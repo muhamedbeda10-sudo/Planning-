@@ -8,7 +8,7 @@ import { THEME_INIT_SCRIPT } from "@/lib/themeInit";
 
 export const metadata: Metadata = {
   title: "Cutting Planning · ATC",
-  description: "ATC — Transformer steel cutting planning (local)",
+  description: "ATC — Transformer steel cutting planning",
   applicationName: "ATC Cutting Planning",
 };
 

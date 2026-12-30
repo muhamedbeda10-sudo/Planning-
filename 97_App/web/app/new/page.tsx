@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ScrollText } from "lucide-react";
 import { Button, Combobox, Empty, Failed, Field, Job, Loading, Notice, PageBar, PageHead, Section, Status } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
-import { Moved } from "@/components/frame/Moved";
 import { DateField, LinkButton, NumberField, Unread } from "@/components/pages/bits";
 import { DeletePlan } from "@/components/pages/DeletePlan";
 import { Generate, NEST_RUN } from "@/components/pages/nest/Generate";
@@ -24,10 +23,9 @@ import { RunJob } from "@/components/pages/RunJob";
 import { api, ApiError, type BuildDays, type DemandPreview, type NestValues, type PendingActuals, type PlanMethod, type RunStatus, type Scenario } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
 import { fitBody, fitPicksProblem, keepPicks, orderLines } from "@/lib/fitPicks";
-import { isFriday } from "@/lib/format";
+import { isFriday, planHref } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
 import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid } from "@/lib/planInputs";
-import { planHref } from "@/lib/plan";
 import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
@@ -136,7 +134,7 @@ export default function NewPlan() {
   const listed = auto?.runId ? status?.runs.find((r) => r.run_id === auto.runId) : undefined;
   const [seen, setSeen] = useState(listed);
   if (listed && seen !== listed) setSeen(listed);
-  const was = seen?.run_id === auto?.runId ? seen : undefined, row = listed ?? (was && was.status !== "running" && was.created_at < (status!.runs.at(-1)?.created_at ?? "") ? was : undefined);
+  const was = seen?.run_id === auto?.runId ? seen : undefined, row = listed ?? (was && was.status !== "running" && status!.runs.length >= 30 && was.created_at < (status!.runs.at(-1)?.created_at ?? "") ? was : undefined);
   const shown: Shown = !auto || auto.key !== autoKey ? { is: "none" }
     : auto.error ? { is: "failed", error: auto.error }
     : !auto.runId ? { is: "waiting", why: running ? `Another build is running${progressText(status) && ` (${progressText(status)})`}. The preview starts when it ends.` : "It starts in a moment." }
@@ -166,59 +164,57 @@ export default function NewPlan() {
     : <Status tone="info">{shown.is === "waiting" ? "The preview waits" : "Working out the plan"}</Status>;
 
   return (
-    <Moved>
-      <Room>
-        <PageHead title="New plan" sub="Its plan is worked out as the inputs change. Then on the plan: release check, accept, nesting, actual cuts." />
-        <PageBar label="New plan: its preview and the way on" views={<span role="status">{state}</span>}
-          actions={path && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>} />
-        {pending.length > 0 && <Waits pending={pending} />}
-        {backlog.data?.live_error && <Notice tone="warning">{backlog.data.live_error}</Notice>}
-        <div className="pg-new">
-          <div className="pg-inputs" role="region" aria-label="Inputs of the plan">
-            <Demand id={demandId} onPick={pickDemand} sheet={sheet} onSheet={setSheet} preview={preview} />
-            <Dates preview={preview.data} reading={!!demandId && preview.loading && !preview.data} tracker={trackerId} onTracker={setTrackerId} start={start} onStart={setStart} friday={fri} lead={leadDays} onLead={setLeadDays} />
-            <Method value={planMethod} onChange={setPlanMethod} fit={fit} onFit={setFit} days={buildDays} onDays={setBuildDays} blocked={inputsBad}
-              compare={ready ? (picks) => ({ ...base, ...(fitValid(fit) ? { fit: fitBody(fit, picks) } : {}) }) : null} />
-            {fitOn && preview.data && <FitPicks lines={lines} value={fit} onChange={setFit} />}
-            <Limits units={dayUnits} onUnits={setDayUnits} models={preview.data ? (preview.data.rows ?? []).filter((r) => r.sets > 0 && r.in_library).map((r) => r.model) : null} first={first} onFirst={setFirst} />
-            <Backlog backlog={backlog} />
-            <WhatIf base={blocked ? null : body} blocked={blocked} models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
-          </div>
-          <div className="pg-given" role="region" aria-label="What the inputs give">
-            {!!preview.data?.warnings?.length && <div className="pg-words">{preview.data.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}</div>}
-            {planMethod === "manual" && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={running && !!manualDays} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); }} />}
-            {nestRun && nestRun.path !== path && <RunJob runId={nestRun.id} words={{ ...NEST_RUN, ended: "It has ended; its row stands under Builds." }} onAgain={() => setNestRun(null)} />}
-            {statusErr && (shown.is === "waiting" || shown.is === "running") && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>How far the build is could not be read: {statusErr}</Notice>}
-            {shown.is === "none" ? (
-              <Section title="Preview">
-                {demandId && preview.loading ? <Loading rows={6} label="Reading the demand file" />
-                  : planMethod === "manual" && !missing.length ? <p className="hd-muted">{moved ? "The days above have changed since the last preview: build it again with" : "It is built from the days above, with"} “Build the preview from this plan”.</p>
-                  : <Empty title={missing.length ? "The plan stands here once the inputs are complete" : "The plan stands here"}>{missing.map((m) => <span key={m} className="pg-line">{m}</span>)}</Empty>}
-              </Section>
-            ) : shown.is === "waiting" ? <Section title="Preview"><Job title="The preview waits" state="running" words={shown.why} /></Section>
-              : shown.is === "running" ? <Section title="Preview"><Job title="Working out the plan" state="running" words={<>{progressText(live) || "About a minute"} <span className="hd-muted">{shown.runId}</span></>} /></Section>
-              : shown.is === "failed" || !path ? (
-                <Section title="Preview" end={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}>
-                  <Failed title="The preview was not built" onRetry={previewAgain}><span className="pg-log">{shown.is === "failed" ? shown.error : "It made no plan file."}</span></Failed>
-                </Section>
-              ) : (
-                <>
-                  <Preview key={path} run={shown.run} path={path} />
-                  <FitDays path={path} />
-                  <Section title="Nesting" note="Now, or on the plan once it is accepted">
-                    <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow)} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); }}>
-                      <p className="hd-muted">The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.</p>
-                      <NestSettings settings={settings} value={nestNow} onChange={setNestVals} />
-                    </Generate>
-                  </Section>
-                </>
-              )}
-          </div>
+    <Room>
+      <PageHead title="New plan" sub="Its plan is worked out as the inputs change. Then on the plan: release check, accept, nesting, actual cuts." />
+      <PageBar label="New plan: its preview and the way on" views={<span role="status">{state}</span>}
+        actions={path && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>} />
+      {pending.length > 0 && <Waits pending={pending} />}
+      {backlog.data?.live_error && <Notice tone="warning">{backlog.data.live_error}</Notice>}
+      <div className="pg-new">
+        <div className="pg-inputs" role="region" aria-label="Inputs of the plan">
+          <Demand id={demandId} onPick={pickDemand} sheet={sheet} onSheet={setSheet} preview={preview} />
+          <Dates preview={preview.data} reading={!!demandId && preview.loading && !preview.data} tracker={trackerId} onTracker={setTrackerId} start={start} onStart={setStart} friday={fri} lead={leadDays} onLead={setLeadDays} />
+          <Method value={planMethod} onChange={setPlanMethod} fit={fit} onFit={setFit} days={buildDays} onDays={setBuildDays} blocked={inputsBad}
+            compare={ready ? (picks) => ({ ...base, ...(fitValid(fit) ? { fit: fitBody(fit, picks) } : {}) }) : null} />
+          {fitOn && preview.data && <FitPicks lines={lines} value={fit} onChange={setFit} />}
+          <Limits units={dayUnits} onUnits={setDayUnits} models={preview.data ? (preview.data.rows ?? []).filter((r) => r.sets > 0 && r.in_library).map((r) => r.model) : null} first={first} onFirst={setFirst} />
+          <Backlog backlog={backlog} />
+          <WhatIf base={blocked ? null : body} blocked={blocked} models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
         </div>
-        {path && <Rough key={path} path={path} preview={rough} />}
-        <Builds status={status} error={statusErr} onRetry={loadStatus} seeLog={seeLog} />
-      </Room>
-    </Moved>
+        <div className="pg-given" role="region" aria-label="What the inputs give">
+          {!!preview.data?.warnings?.length && <div className="pg-words">{preview.data.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}</div>}
+          {planMethod === "manual" && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={running && !!manualDays} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); }} />}
+          {nestRun && nestRun.path !== path && <RunJob runId={nestRun.id} words={{ ...NEST_RUN, ended: "It has ended; its row stands under Builds." }} onAgain={() => setNestRun(null)} />}
+          {statusErr && (shown.is === "waiting" || shown.is === "running") && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>How far the build is could not be read: {statusErr}</Notice>}
+          {shown.is === "none" ? (
+            <Section title="Preview">
+              {demandId && preview.loading ? <Loading rows={6} label="Reading the demand file" />
+                : planMethod === "manual" && !missing.length ? <p className="hd-muted">{moved ? "The days above have changed since the last preview: build it again with" : "It is built from the days above, with"} “Build the preview from this plan”.</p>
+                : <Empty title={missing.length ? "The plan stands here once the inputs are complete" : "The plan stands here"}>{missing.map((m) => <span key={m} className="pg-line">{m}</span>)}</Empty>}
+            </Section>
+          ) : shown.is === "waiting" ? <Section title="Preview"><Job title="The preview waits" state="running" words={shown.why} /></Section>
+            : shown.is === "running" ? <Section title="Preview"><Job title="Working out the plan" state="running" words={<>{progressText(live) || "About a minute"} <span className="hd-muted">{shown.runId}</span></>} /></Section>
+            : shown.is === "failed" || !path ? (
+              <Section title="Preview" end={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}>
+                <Failed title="The preview was not built" onRetry={previewAgain}><span className="pg-log">{shown.is === "failed" ? shown.error : "It made no plan file."}</span></Failed>
+              </Section>
+            ) : (
+              <>
+                <Preview key={path} run={shown.run} path={path} />
+                <FitDays path={path} />
+                <Section title="Nesting" note="Now, or on the plan once it is accepted">
+                  <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow)} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); }}>
+                    <p className="hd-muted">The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.</p>
+                    <NestSettings settings={settings} value={nestNow} onChange={setNestVals} />
+                  </Generate>
+                </Section>
+              </>
+            )}
+        </div>
+      </div>
+      {path && <Rough key={path} path={path} preview={rough} />}
+      <Builds status={status} error={statusErr} onRetry={loadStatus} seeLog={seeLog} />
+    </Room>
   );
 }
 

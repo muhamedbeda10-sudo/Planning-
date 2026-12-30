@@ -1,5 +1,5 @@
 # Hadi in the planner
-Way: existing. The screens are moving to the library (`hadi-ui` 0.26.3) since 2026-12-29, in six releases: `docs/tasks/README.md` (D230, A007). No rule, calculation or deployment changes with it. The pages to go by are the newest `skills/hadi/` of the Hadi repository.
+Way: existing. The screens stand on the library (`hadi-ui` 0.26.3), moved from 2026-12-29 in six releases: `docs/tasks/README.md` (D230, A007). No rule, calculation or deployment changes with it. The pages to go by are the newest `skills/hadi/` of the Hadi repository.
 Agreed, gathered up to: 2026-12-29 (`01_Decisions_Log.csv` up to D230, `docs/asks.md` up to A008).
 Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`. The road to a release: `docs/release.md`.
 `docs/product.md` and `docs/system.md` are not written: the move changes no feature and no rule, and what stands behind the screens is in `docs/adr/` and `00_README.md`. How the screens are divided and what stands in them: `docs/design.md`. What is tried before a release: `docs/tests.md`.
@@ -17,7 +17,7 @@ Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decision
 | 2026-12-26 | The check before a merge (`hadi-gate`) is taken out; the tests, the build and the independent review stay (A006, D229) | The rule on GitHub that would have required it | The owner's answer on a card in the project's conversation. Hadi itself asks for the check no longer since 0.18.0. The rows of 2026-12-24 above are settings of that check and ended with it |
 | 2026-12-29 | The whole of Hadi on all the screens, in six releases, by the plan on the card (A007, D230). ATC's logo and colours stay; the screens stay in English; the menu keeps its entries, their order and their names | The new look at once in one release; the look alone without the pieces | The owner's yes on the card. Small releases each have a way back, and the work of the day does not stop |
 | 2026-12-29 | Another page may go on showing the planner in its frame (A008) | A header that forbids it | The owner's answer on a card |
-| 2026-12-29 | Old and new pages side by side: `adopt.css` in the layer `hadi` for the frame, the old kit's styles only inside `.old`, `styles.scoped.css` in `hd-scope` for a page that has moved | `styles.css` from the first day | Agreed with the Hadi project; both extra sheets go with the last release |
+| 2026-12-29 | Old and new pages side by side: `adopt.css` in the layer `hadi` for the frame, the old kit's styles only inside `.old`, `styles.scoped.css` in `hd-scope` for a page that has moved | `styles.css` from the first day | Agreed with the Hadi project; both extra sheets went with the last release |
 
 ## Parts chosen
 Of the 22 pieces of "What every application takes".

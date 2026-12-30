@@ -63,7 +63,7 @@ async function call<T>(what: string, body?: unknown): Promise<T> {
     r = await fetch(`${BASE}/api/nest_lab/${what}`, body === undefined ? { cache: "no-store" }
       : { cache: "no-store", method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch {
-    throw new ApiError("The app server is not running or not responding", 0);
+    throw new ApiError("The planner does not answer. Try again in a moment", 0);
   }
   const j: unknown = await r.json().catch(() => null);
   if (!r.ok) throw new ApiError(j && typeof j === "object" && "error" in j ? String(j.error) : r.statusText || `HTTP ${r.status}`, r.status);

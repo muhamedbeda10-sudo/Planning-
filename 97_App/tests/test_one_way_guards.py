@@ -55,7 +55,7 @@ class OneWayToNest(unittest.TestCase):
     def test_no_removed_switch_comes_back(self):
         """a removed switch of the nesting (environment name, methods table, picker) is named nowhere in the planner's code"""
         pat = re.compile(r'\b(' + '|'.join(REMOVED) + r')\b')
-        hits = [f'{_rel(f)}: {m.group(1)}' for f in _files(APP, ('.py', '.ts', '.tsx')) if '/web/kit/' not in f.replace(os.sep, '/')
+        hits = [f'{_rel(f)}: {m.group(1)}' for f in _files(APP, ('.py', '.ts', '.tsx'))
                 for m in [pat.search(_read(f))] if m]
         self.assertEqual(hits, [])
 

@@ -4,14 +4,12 @@ import { memo, useMemo, useState } from "react";
 import { FileDown, PackagePlus, Plus, Shapes, Trash2, X } from "lucide-react";
 import { Beside, Button, Combobox, DataTable, Empty, Failed, Field, Figure, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
-import { durationText } from "@kit/lib/domain/format";
 import { progressText } from "@/lib/buildRun";
-import { Moved } from "@/components/frame/Moved";
 import { Code, exportAs, LinkButton, Stale, useTable } from "@/components/pages/bits";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "@/components/pages/nest/Drawings";
 import { nestTitle } from "@/lib/planInputs";
 import { api, urls, type FreeBlock, type FreeJob, type FreeLine, type FreeResult } from "@/lib/api";
-import { num, pct, stamp } from "@/lib/format";
+import { durationText, num, pct, stamp } from "@/lib/format";
 import { addLines, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, unitLines } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
@@ -34,26 +32,24 @@ export default function FreeNesting() {
   };
 
   return (
-    <Moved>
-      <Room>
-        <PageHead title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
-        <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
-          end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
-            Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
-          </Button>}>
-          <div className="hd-stack">
-            {err && <Notice tone="danger">{err}</Notice>}
-            <AddParts onAdd={(more) => setLines(addLines(lines, more))} />
-            <Lines lines={lines} onChange={setLines} />
-          </div>
-        </Section>
-        <Section title="Free nestings" note="The last 20, newest first. One runs at a time, in the background, and not while a plan is built.">
-          {jobs.error && jobs.data && <Stale what="The free nestings" of={jobs} />}
-          <Jobs jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={shown} onOpen={setOpen} />
-        </Section>
-        {job?.state === "done" && <Result key={job.id} id={job.id} />}
-      </Room>
-    </Moved>
+    <Room>
+      <PageHead title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
+      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
+        end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
+          Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
+        </Button>}>
+        <div className="hd-stack">
+          {err && <Notice tone="danger">{err}</Notice>}
+          <AddParts onAdd={(more) => setLines(addLines(lines, more))} />
+          <Lines lines={lines} onChange={setLines} />
+        </div>
+      </Section>
+      <Section title="Free nestings" note="The last 20, newest first. One runs at a time, in the background, and not while a plan is built.">
+        {jobs.error && jobs.data && <Stale what="The free nestings" of={jobs} />}
+        <Jobs jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={shown} onOpen={setOpen} />
+      </Section>
+      {job?.state === "done" && <Result key={job.id} id={job.id} />}
+    </Room>
   );
 }
 
