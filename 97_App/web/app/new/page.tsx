@@ -179,7 +179,7 @@ export default function NewPlan() {
             : shown.is !== "done" && shown.is !== "failed" ? (
               <>
                 {shown.is === "changed" && shown.last !== "nothing" && !missing.length && <Notice tone="info">{shown.last === "plan" ? "The inputs are not those of the last preview any more, so it is not shown. With the inputs as they were it comes back."
-                  : "The build that runs is of the inputs as they were. With those its preview shows here."}{other ? "" : planMethod === "manual" ? " Build it again from the days above for these." : " Press Build for the plan of these."}</Notice>}
+                  : "The build that runs is of the inputs as they were. With those its preview shows here."}{other || !complete ? "" : planMethod === "manual" ? " Build it again from the days above for these." : " Press Build for the plan of these."}</Notice>}
                 {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
                 <AtFirst id={demandId} preview={preview} missing={missing} next={other ? "Build waits until the running build ends or is stopped." : planMethod === "manual" ? "Its preview is built from the days above, with “Build the preview from this plan”." : "Press Build: it places them on the days, about a minute or more."} />
               </>
@@ -192,7 +192,7 @@ export default function NewPlan() {
                 <Preview key={path} run={shown.run} path={path} />
                 <FitDays path={path} />
                 <Section title="Nesting" note="Now, or on the plan once it is accepted">
-                  <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow, settings.data?.schema ?? [])} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); }}>
+                  <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow, settings.data?.schema ?? [])} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); settings.reload(); }}>
                     <p className="hd-muted">The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.</p>
                     <NestSettings settings={settings} value={nestNow} onChange={setNestVals} running={running} />
                   </Generate>
