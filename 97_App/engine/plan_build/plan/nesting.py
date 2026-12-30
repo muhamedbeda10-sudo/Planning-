@@ -322,11 +322,10 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
     U, usrc = lib.util(mt, t, sz)
     lays = [_lay(lib, d, R, SW, SH, e, fast) for e in _edges(R, SW, SH)]
-    alone = None; x, bins, choice = min(lays, key=lambda y: len(y['base']['bins'])), None, None      # NR23: a tie keeps the usual edge (the first)
+    x, bins, choice = min(lays, key=lambda y: len(y['base']['bins'])), None, None      # NR23: a tie keeps the usual edge (the first)
     if fast or not NM_KS: bins = x['base']['bins']
     else:
-        c, choice = _choose(lays, no_extra); x, bins = c['lay'], c['bins']; free = x['base']
-        if free['sheets'] == c['sheets'] and free['programs'] > c['programs'] and not c.get('batch'): alone = free      # _pull_wide may ask for it
+        c, choice = _choose(lays, no_extra); x, bins = c['lay'], c['bins']
     flags = lambda y: '; '.join(filter(None, [y['note'], y['flag'], y['merged'] if choice is None or choice['layout'] == 'hybrid' else '']))
     note = '; '.join(filter(None, [flags(x)] + [f"with the sheet edge {y['edge']:g} mm: {y['note']}" for y in lays if y is not x and y['fallback']]))
     if choice and choice['extra']: note = (note + '; ' if note else '') + choice['note']
@@ -336,7 +335,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
         why = f"{len(bins)} sheets, {n0} with {ne.MARGIN:g} mm: a part lies across the sheet only with this edge (NR23)" if x is not lays[0] else \
               f'a part does not fit with {ne.MARGIN:g} mm (D061)'
         note = (note + '; ' if note else '') + f"sheet edge {x['edge']:g} mm (NR23): {why}"
-    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice, alone=alone))
+    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice))
 
 
 def _lay(lib, d, R, SW, SH, edge, fast=False):
@@ -824,48 +823,25 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
             for (dd, mch, sz_), blk in X[X.day.isin(_horizon(days, di)) & (X.mat == mt) & ((X.thk - t).abs() < 1e-6) & (X.qty > 0)].groupby(['day', 'machine', 'size'], sort=True):
                 b_ = _nest(lib, dd, mch, mt, t, sz_, blk, fast=True); c[sz_] += max(b_['issue'], len(b_['bins']))
             return c
-        def tried(runs, free=()):                         # a pull on copies -> what it changes, or None: it is kept only if no size of the source days' sheets
-            # to issue (incl. D039 drawn) goes up
-            Wc, grp, loadc, ledc = W.copy(), copy.deepcopy([dbl[i] for i in ix]), dict(load), []
-            for k in free: _laid_free(grp[k])
-            nxt2 = _pull_key(d, di, days, mt, t, sz, grp, Wc, lib, STD, loadc, ledc, nxt, runs)
-            if not ledc: return None
+        cut = lambda bs: sum(len(same_program(b_)) for b_ in bs)
+        # transactional: pull on copies, keep only if the source days' sheets to issue (incl. D039 drawn) do not go up. First the
+        # pieces that every run of a program takes (R12a). Then the exchange rate of R12 applied to R12a: one run of a repeated
+        # program may take more than the other runs and be a program of its own, when the later days save a sheet for fewer
+        # programs than one sheet is worth
+        for one_run in (False, True):
+            grp = [dbl[i] for i in ix]
+            if one_run and all(len(g) == 1 for b_ in grp for g in same_program(b_)): break
+            Wc, grpc, loadc, ledc = W.copy(), copy.deepcopy(grp), dict(load), []
+            nxt2 = _pull_key(d, di, days, mt, t, sz, grpc, Wc, lib, STD, loadc, ledc, nxt, one_run)
+            if not ledc: continue
             if (mt, t) not in c0s: c0s[(mt, t)] = cost(W)
             c0, c1 = c0s[(mt, t)], cost(Wc)
-            if any(v > c0[k] for k, v in c1.items()): return None
-            return sum(c0.values()) - sum(c1.values()), cut(grp) - programs, Wc, grp, loadc, ledc, nxt2, c1
-        cut = lambda bs: sum(len(same_program(b_)) for b_ in bs)
-        # First the pieces that every run of a program takes (R12a). Then the price of R12 applied to R12a: single runs of repeated
-        # programs may take more and be programs of their own, when the later days save a sheet for fewer programs than one sheet is
-        # worth. One, two, four or all of the programs give a run; the best trade is kept, and it is asked again until none is left
-        runs = 0
-        while True:
-            programs = cut([dbl[i] for i in ix])
-            if not runs:                         # a block may also be laid freely, in as many sheets: its programs differ, so each sheet takes other pieces
-                more = [k for k, i in enumerate(ix) if dbl[i].get('alone')]; got = tried(0); value = lambda x: x[0] * NM.worth() - x[1] if x else 0
-                for free in dict.fromkeys([*((k,) for k in more), *([tuple(more)] if more else [])]):
-                    x = tried(0, free)
-                    if value(x) > value(got): got = x
-            else:
-                many = sum(len(g) > 1 for i in ix for g in same_program(dbl[i])); got = None
-                for n in sorted({min(k, many) for k in (1, 2, 4, many)} - {0}):
-                    x = tried(n)
-                    if x and x[0] * NM.worth() > x[1] and (got is None or x[0] * NM.worth() - x[1] > got[0] * NM.worth() - got[1]): got = x
-            if got:
-                _, _, W, grp, loadc, ledc, nxt, c1 = got; c0s[(mt, t)] = c1
-                for i, b_ in zip(ix, grp): dbl[i] = b_
-                load.clear(); load.update(loadc); ledger.extend(ledc)
-            elif runs: break
-            runs = 1
+            if any(v > c0[k] for k, v in c1.items()): continue
+            if one_run and (sum(c0.values()) - sum(c1.values())) * NM.worth() <= cut(grpc) - cut(grp): continue
+            W = Wc; c0s[(mt, t)] = c1
+            for i, b_ in zip(ix, grpc): dbl[i] = b_
+            load.clear(); load.update(loadc); ledger.extend(ledc); nxt = nxt2
     return nxt, W
-
-
-def _laid_free(bk):
-    """the block with its free layout in place of the one with fewer programs (see _pull_wide)"""
-    a, c = bk['alone'], bk['nest_choice']; was = c['layout']
-    bk.update(bins=copy.deepcopy(a['bins']), alone=None, nest_choice=dict(c, layout=a['name'], programs=a['programs'],
-              note=f"{a['name']}: {a['sheets']} sheets, {a['programs']} programs; {was} has fewer programs, but no room that later days can use, and they save sheets this way (R12a)"))
-    _finish(bk)
 
 
 def _area(sz):
@@ -898,14 +874,10 @@ def same_program(bk):
     return list(g.values())
 
 
-def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=0):
-    """one_run = how many repeated programs, the emptiest first, give their last run for pieces that the other runs do not take (the
-    exception of R12a, see _pull_wide); a sheet that is a program of its own by now takes them first: there a piece costs no program"""
-    own = {}
-    if one_run:
-        own = {id(bk): {g[0]: True for g in same_program(bk) if len(g) == 1} for bk in grp}
-        many = sorted((bk['bins'][g[0]].used() / (bk['W'] * bk['H']), n, g[-1]) for n, bk in enumerate(grp) for g in same_program(bk) if len(g) > 1)
-        for _, n, i in many[:one_run]: own[id(grp[n])][i] = False
+def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=False):
+    """one_run: only the last run of each program takes pieces (the exception of R12a, see _pull_wide): the same run for all of them,
+    and first the sheets that are a program of their own by now, where a piece costs no program"""
+    own = {id(bk): {g[-1]: len(g) == 1 for g in same_program(bk)} for bk in grp} if one_run else {}
     if True:
         models = set(m for b_ in grp for m in b_['rows'][b_['rows'].pull_from == ''].model)
         # #432 (ADR 0044): pieces of the same material + thk on ANY sheet size (a piece that fits this sheet's free space)
