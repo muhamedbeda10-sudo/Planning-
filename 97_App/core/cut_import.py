@@ -8,12 +8,13 @@ rule (backlog.set_actuals), another way in.
   and the report names each. A file made before the records changed (typed on the screen, another file, units taken by a
   later plan) is refused, as the screen's save is. dry_run (the default) says what the file would do and writes nothing.
 A row cut in full is closed and in no template any more: it is corrected on the screen."""
-import io, re
+import io, re, zipfile
 from . import backlog
 
 COLS = ('plan_id', *backlog.KEY, 'planned_units', 'cut', 'seen')
 SHEET = 'Actual cuts'
 MAX_ROWS = 20000            # far over any plan: a sheet with rows without end is not read to its end
+MAX_FILE, MAX_OPEN = 1024 * 1024, 20 * 1024 * 1024          # bytes, as sent and unpacked: a plan's file is some 20 KB, and a small one can unpack without end
 STALE = 'The actual cuts of this plan changed after this file was made: download it again and fill the new one'
 
 
@@ -76,6 +77,12 @@ def read_file(file):
     not such a file. A row with every cell empty is no row."""
     import openpyxl
     src = io.BytesIO(file) if isinstance(file, (bytes, bytearray)) else file
+    try:
+        with zipfile.ZipFile(src) as z: size = sum(i.file_size for i in z.infolist())
+        if hasattr(src, 'seek'): src.seek(0)
+    except Exception as e:
+        raise ValueError('This is not an Excel file (.xlsx) of the actual cuts') from e
+    if size > MAX_OPEN: raise ValueError('This Excel file is far larger than the one that was downloaded: fill the file as it was downloaded')
     try:
         wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
     except Exception as e:

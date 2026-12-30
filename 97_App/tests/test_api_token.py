@@ -41,7 +41,7 @@ class Door(unittest.TestCase):
             h = {**({'Authorization': f'Bearer {token}'} if token else {}), **headers}
             c.request(method, '/planning/api/' + path, None if body is None else json.dumps(body) if isinstance(body, (dict, list)) else body, h); r = c.getresponse(); raw = r.read()
             try: return r.status, json.loads(raw), r.headers
-            except ValueError: return r.status, raw.decode(), r.headers
+            except ValueError: return r.status, raw.decode('utf-8', 'replace'), r.headers
         finally: c.close()
 
     def audit(self): return [(r['actor'], r['row_key'], json.loads(r['after_json'])['taken']) for r in self.c.execute("SELECT * FROM audit_log WHERE table_name='api_calls' ORDER BY id")]
@@ -127,7 +127,7 @@ class Door(unittest.TestCase):
         get, post = src[src.index('def do_GET'):src.index('def do_HEAD')], src[src.index('def do_POST'):src.index('def _err')]
         there = {(m, r) for m, part in (('GET', get), ('POST', post)) for r in re.findall(r"'/api/([a-z_/]+)'", part)}
         self.assertEqual(api_token.RUN - there, set())
-        self.assertEqual({p for m, p in api_token.RUN if m == 'POST'}, {'demand/upload', 'run/start', 'plan/nest'}); self.assertEqual({m for m, _ in api_token.READ}, {'GET'})
+        self.assertEqual({p for m, p in api_token.RUN if m == 'POST'}, {'demand/upload', 'run/start', 'plan/nest', 'plan/cuts'}); self.assertEqual({m for m, _ in api_token.READ}, {'GET'})
 
     def test_a_run_token_builds_and_leaves_the_settings(self):
         with mock.patch.object(runner, 'save_upload', return_value='id') as up, mock.patch.object(runner, 'start', return_value=dict(run_id='R1')) as go, \
@@ -150,6 +150,17 @@ class Door(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, 'settings of its own'): runner.nest_existing(app.CFG, '90_Plans/A/p.xlsx', by='claude')
                     go.assert_not_called(); runner.nest_existing(app.CFG, '90_Plans/A/p.xlsx'); self.assertEqual(go.call_args.kwargs['nest_vals'], own)       # the screen's button as before
+
+    def test_a_token_only_tries_the_cut_file(self):
+        with mock.patch.object(app.cut_import, 'apply', return_value=dict(ok=True, dry_run=True)) as apply, mock.patch.object(app.cut_import, 'template', return_value=[]):
+            for q in ('', '&dry_run=false', '&dry_run=', '&dry_run=True', '&dry_run=true&dry_run=false', '&dry_run=false&dry_run=true', '&dry_run=1', '&dry_run=true;x', '&dry%5Frun=false'):
+                for tok in (self.run_, self.read): self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1' + q, tok, b'PK')[0], 403, q)
+                api_token._HITS.clear()
+            apply.assert_not_called(); self.assertEqual({x[2] for x in self.audit()}, {False})
+            self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1&dry_run=true', self.read, b'PK')[0], 403); apply.assert_not_called()
+            self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1&dry_run=true', self.run_, b'PK')[0], 200)
+            self.assertEqual((apply.call_args.args[1:], apply.call_args.kwargs), (('P1', b'PK'), dict(dry_run=True)))
+            self.assertEqual([self.ask('GET', 'v1/plan/cuts/template?plan=P1', t)[0] for t in (self.read, self.run_)], [403, 200])
 
     # ---- how often, and what is written
     def test_sixty_calls_a_minute(self):

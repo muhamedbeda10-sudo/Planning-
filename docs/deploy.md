@@ -58,7 +58,7 @@ A later release that adds a migration changes that: its own note must say whethe
 It works without anything else. Its copilot stays off until the package `anthropic` is in the image and `ANTHROPIC_API_KEY` is set in Coolify.
 
 ## The door for a program (`/api/v1/`, D233)
-A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
+A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, writing actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
 
 **Status: the code is there, the address is not open.** The login page still answers every call from outside before the planner sees it, and no token exists until one is made. The owner said yes to opening it on 2026-12-30: `/api/v1/` alone, a call without a good token refused, no accept and no delete by a token. The two steps below come after the release that holds the door is on the server (a version without the door knows no such address and answers 404).
 
@@ -66,6 +66,6 @@ A program (a Claude session) reads the plans, uploads a week's workbook, starts 
 2. **A token is made** in the container (Coolify > `atc-planner` > Terminal):
    `cd /app/97_App && python -m core.api_token make <name> run --days 90` (or `read`). Its text is shown once: it goes into the settings of whoever calls, never into a repository or a conversation. Where `PLANNING_SHARED_KEY` is set, the caller sends it too (`X-Planning-Key`). `list` shows the names, scopes and last days; `close <name>` ends one at once, without a restart.
 
-The cut file (its template and its trial, for a `run` token) is not in the list yet: it comes with the routes of that file (E5); its apply stays the owner's.
+Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing the cuts stays the owner's.
 
 Closed again: remove the file of step 1, or `close` every token; either is enough. The file of the tokens (`97_App/data/api_tokens.json`, in the data volume) holds their sha256 only.
