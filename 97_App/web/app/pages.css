@@ -43,4 +43,29 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* what a link leads to, or the keys go to, stands clear of the page's first line */
 .pg-at { scroll-margin-block-start: 110px; }
 /* (a table that scrolls in its own box keeps the library's own rule: it is in a later layer) */
-@layer base { @media (min-width: 1024px) { .hd-main :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *) { scroll-margin-block: 100px 24px; } } }
+@layer base { @media (min-width: 1024px) { .hd-main :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *) { scroll-margin-block: 100px 24px; } }
+  /* nor under the bar that saves, which stands on the phone's menu */
+  .hd-main:has(.hd-savebar) :is(a, button, input, select, textarea, summary, [tabindex]):not(.hd-pagebar *, .hd-savebar *) { scroll-margin-block-end: 90px; }
+  @media (max-width: 900px) { .hd-main:has(.hd-savebar) :is(a, button, input, [tabindex]):not(.hd-pagebar *, .hd-savebar *) { scroll-margin-block-end: 220px; } }
+}
+
+/* the days of a plan, one button each */
+.pg-days { display: flex; flex-wrap: wrap; gap: var(--hd-space-2); }
+.pg-days > button { display: grid; justify-items: center; gap: 2px; min-inline-size: 96px; padding: 6px 12px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: var(--hd-surface); color: var(--hd-text); cursor: pointer; }
+.pg-days > button:hover { border-color: var(--hd-brand); }
+.pg-days > button > small { color: var(--hd-muted); }
+.pg-days > button[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); box-shadow: inset 0 -3px 0 var(--hd-brand); }
+@media (max-width: 640px) { .pg-days { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; } .pg-days > button { flex: none; } }
+.pg-cut.hd-input { inline-size: 84px; text-align: end; font-weight: 700; }
+@media (pointer: fine) { .pg-cut.hd-input { min-block-size: 30px; } }
+/* the workshop file's units stand in an empty box as a hint, never to be taken for a figure that was entered */
+.pg-cut.hd-input::placeholder { color: var(--hd-muted); opacity: 0.65; font-weight: 400; font-style: italic; }
+.hd-savebar .hd-status { white-space: normal; }
+.pg-next { margin-block-start: var(--hd-space-2); }
+@media (max-width: 640px) { .pg-lists .hd-segmented { flex-wrap: wrap; } }
+/* a long list that scrolls in a box of its own */
+@media (min-width: 1024px) { .pg-box { display: flex; flex-direction: column; block-size: max(420px, calc(100dvh - 130px)); } }
+/* the bar that saves stands on the menu at the foot of a phone, and a message stands clear of it (inside .hd-scope the library's
+   own rule for this does not reach: it starts from the frame) */
+.hd-shell[data-small]:has(> .hd-bottom) .hd-savebar { inset-block-end: var(--hd-bottom-size, 57px); }
+@media (min-width: 901px) { .hd-root:has(.hd-savebar):not(:has(.hd-dialog, .modal-box)) .hd-toasts { inset-block-end: 72px; } }

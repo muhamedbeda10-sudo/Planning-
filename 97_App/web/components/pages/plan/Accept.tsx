@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { Button, Dialog, Notice, Status } from "hadi-ui";
-import { api, type PlanReplan } from "@/lib/api";
+import { api, type Actuals, type PlanReplan } from "@/lib/api";
 import { isoDay } from "@/lib/format";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
@@ -13,13 +13,12 @@ import { BadDays } from "./FitDays";
 /** Shown on a plan that passed release, nested or not (#429, ADR 0046: the plan first, its nesting after, day by day). Accepting
  *  records the plan's open units as backlog for the next plan (server: 400 + message when it can't be accepted, 409 when it is
  *  already). Once accepted: the state, and whether its actual cuts are in. */
-export function Accept({ path, releaseOk, rp, onAccepted }: {
-  path: string; releaseOk: boolean;
+export function Accept({ path, act, releaseOk, rp, onAccepted }: {
+  path: string; act: Loaded<Actuals>; releaseOk: boolean;
   /** ADR 0072: the plan's re-plan side as the plan page read it: a re-plan's Accept says what it takes over. */
   rp: Loaded<PlanReplan>;
   onAccepted: () => void;
 }) {
-  const act = useApi(`act:${path}`, () => api.planActuals(path));
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
