@@ -43,6 +43,15 @@ class BuildDays(unittest.TestCase):
                    'workshop_days': ['05-Dec Sat', '12-Dec Sat'], 'plan_all': True}, open(os.path.join(d, 'schedule_report.json'), 'w'))
         self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-12']}, ['2026-12-05']), {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
 
+    def test_a_week_that_is_over(self):
+        # the build would find no day, after minutes of batch study (seen live 30-12)
+        pv = {'weekly': {'sheet': 'WEEK-50', 'oven_days': ['2026-12-14', '2026-12-17']}}
+        for days in (None, {'mode': 'week'}, {'mode': 'first', 'n': 2}):
+            self.assertIn('WEEK-50 ended on 17 Dec 2026', R.week_over(pv, '2026-12-18', days))
+            self.assertIsNone(R.week_over(pv, '2026-12-17', days))
+        for days in ({'mode': 'all'}, {'mode': 'dates', 'dates': ['2026-12-31']}): self.assertIsNone(R.week_over(pv, '2026-12-31', days))
+        self.assertIsNone(R.week_over({'rows': []}, '2026-12-31', None))       # a file without a week sheet
+
 
 if __name__ == '__main__':
     unittest.main()

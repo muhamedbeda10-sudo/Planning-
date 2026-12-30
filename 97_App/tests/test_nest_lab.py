@@ -282,6 +282,17 @@ class Trials(Case):
         with mock.patch.dict(os.environ, ANTHROPIC_API_KEY='secret-1'), mock.patch.object(nest_lab.subprocess, 'Popen', popen): self.done(self.start())
         self.assertNotIn('secret-1', seen.values())
 
+    def test_deleted(self):
+        a, b = self.start(), self.start(units=2); self.done(a); self.done(b); self.until(lambda: not nest_lab.running())
+        p = mock.patch.object(app, 'conn', lambda: None); p.start(); self.addCleanup(p.stop)
+        s, moved = self.call('nest_lab/delete', dict(id=a)); self.assertEqual(s, 200, moved)
+        self.assertEqual([e['id'] for e in self.ok('experiments')['experiments']], [b])
+        kept = [os.path.join(app.CFG['library_root'], m) for m in moved['moved_to']]
+        self.assertEqual([os.path.isfile(kept[0]), os.path.isdir(kept[1]), len(kept)], [True, True, 2]); self.assertFalse(os.path.exists(nest_lab._stored(a)))
+        self.assertNotEqual(self.call('nest_lab/delete', dict(id=a))[0], 200)
+        self.assertEqual(self.start(), a); self.done(a)               # the same settings are laid anew
+        self.refused('stop it first', 'delete', dict(id=self.start(units=3, seconds=20)), 409)
+
     def test_unknown(self):
         self.assertEqual(self.call('nest_lab/nothing')[0], 404); self.assertEqual(self.call('nest_lab/nothing', {})[0], 404); self.assertEqual(self.call('nest_lab/start', [1])[0], 400)
         self.assertEqual(self.call('nest_lab/experiment?id=E0000000000')[0], 400)

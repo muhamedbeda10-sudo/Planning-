@@ -87,7 +87,7 @@ export default function Plans() {
         <Beside name="plans" width={460} panel={row && (
           <SidePanel panelKey={row.path} title={planLabel(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
             steps={{ keys: shown, now: row.path, onGo: setOpen }}
-            actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton></>}>
+            actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton><Delete key={row.path} p={row} word onDone={() => { setOpen(null); plans.reload(); }} /></>}>
             <Summary key={`${row.path}:${row.mtime}:${look}`} p={row} />
           </SidePanel>
         )}>
@@ -102,8 +102,8 @@ export default function Plans() {
   );
 }
 
-const Delete = ({ p, onDone }: { p: PlanListItem; onDone: () => void }) => (
-  <DeletePlan what={planLabel(p.name)} detail={<>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
+const Delete = ({ p, word, onDone }: { p: PlanListItem; word?: boolean; onDone: () => void }) => (
+  <DeletePlan word={word} what={planLabel(p.name)} detail={<>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
     check={() => api.deletePlanCheck(p.path)} onDelete={() => api.deletePlan(p.path)} onDone={onDone} />
 );
 

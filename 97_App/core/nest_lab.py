@@ -385,6 +385,19 @@ def stop(cfg, id):
     return dict(ok=True)
 
 
+def take_out(cfg, id, dest):
+    """a trial leaves the list with its drawings; dest(path) = where a file or folder of it is kept (trash.delete_trial). The decisions
+    about parts and sheets do not stand on a trial: they stay"""
+    with _L:
+        x = lab(cfg); job = _JOBS.get(id); e = x.results(id); pictures = os.path.join(ROOT, 'pictures', id)
+        if (job and not job.done()) or e['status'] in ('queued', 'running'): raise RuntimeError('This trial runs or waits its turn: stop it first')
+        if os.path.exists(_stored(id)): shutil.copyfile(_stored(id), dest(_stored(id)))      # kept before it goes
+        x.forget(id)
+        if os.path.isdir(pictures): shutil.move(pictures, dest(pictures))
+        _SAID.pop(id, None); _STOPPED.discard(id)
+    return e
+
+
 def compare(cfg, ids, goals):
     x = lab(cfg)
     if not isinstance(ids, list) or not isinstance(goals, list) or not all(isinstance(i, str) for i in ids + goals): raise ValueError('ids and goals are lists of texts')

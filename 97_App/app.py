@@ -281,6 +281,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.parts(CFG, q.get('model')))
             if u.path == '/api/free_nest/jobs':
                 return self._send(200, free_nest.jobs())
+            if u.path == '/api/free_nest/lines':
+                return self._send(200, free_nest.lines(q.get('id')))
             if u.path == '/api/free_nest/result':
                 return self._send(200, free_nest.result(CFG, q.get('id')))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)
@@ -412,6 +414,12 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
                 b = self._nest_body('method')
                 return self._send(200, free_nest.start(CFG, b.get('lines')))
+            if u.path == '/api/free_nest/stop':
+                return self._send(200, free_nest.stop(self._json()['id']))
+            if u.path == '/api/free_nest/delete':
+                return self._send(200, trash.delete_free_nest(CFG, self._json()['id'], conn()))
+            if u.path == '/api/nest_lab/delete':
+                return self._send(200, trash.delete_trial(CFG, str(self._json()['id']), conn()))
             if u.path == '/api/plan/dxf':           # #376 the DXF files of a plan nested before the export, from its nesting files
                 return self._send(200, nesting.make_dxf(CFG, self._json()['path']))
             if u.path == '/api/backlog/resolve':    # Beda chooses on a workbook-vs-backlog conflict

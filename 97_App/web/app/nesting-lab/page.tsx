@@ -45,7 +45,9 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
   usePoll(list.reload, 3000, !!list.data?.running);
   usePoll(list.reload, 5000, tab === "trials" && !!talk);      // the copilot starts trials as well
   const toast = useToast();
-  const again = (id: string) => void nestLab.again(id).then((r) => { list.reload(); choose(picked.filter((x) => x !== id)); if (open === id) setOpen(r.ids[0]); }, (e) => toast(errorText(e), true));
+  const again = (id: string) => void nestLab.again(id).then((r) => {
+    if (r.ids[0] === id && list.data?.experiments.find((t) => t.id === id)?.status === "done") { toast("Nothing it stands on has changed since: its result would be the same"); return; }
+    list.reload(); choose(picked.filter((x) => x !== id)); if (open === id) setOpen(r.ids[0]); }, (e) => toast(errorText(e), true));
 
   const pick = (m: string) => { setModel(m); setOpen(null); setPicked([]); setComparing(false); };
   const choose = (ids: string[]) => { setPicked(ids); if (ids.length < 2) setComparing(false); };
@@ -75,7 +77,8 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
           {parts.data ? <TrialForm key={model} o={o} parts={parts.data} onParts={() => setTab("parts")} onStarted={list.reload} />
             : <Section title="New trial">{parts.error ? <Failed title="The parts of this model could not be read" onRetry={parts.reload}>{parts.error}</Failed> : <Loading rows={5} label="Reading the parts of this model" />}</Section>}
           {list.error && (list.data ? <Stale what="The trials" of={list} /> : <Unread what="The trials" of={list} />)}
-          {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload} />}
+          {list.data && <TrialList list={list.data} picked={picked} onPicked={choose} open={open} onAgain={again} onOpen={(id) => { setComparing(false); setOpen(id); }} onChange={list.reload}
+            onDeleted={(id) => { if (open === id) setOpen(null); choose(picked.filter((x) => x !== id)); list.reload(); }} />}
           <div ref={below} className="pg-at">
             {comparing && picked.length > 1 && <Compare ids={picked} goals={goalsOn} all={o.goals} onGoals={setGoals} onClose={() => setComparing(false)} />}
             {!comparing && open && shown && <TrialView id={open} mark={shown.status} onAgain={again} />}

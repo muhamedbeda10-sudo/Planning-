@@ -25,7 +25,7 @@ import { progressText } from "@/lib/buildRun";
 import { fitBody, fitPicksProblem, keepPicks, orderLines } from "@/lib/fitPicks";
 import { isFriday, planHref } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
-import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid } from "@/lib/planInputs";
+import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid, weekOver } from "@/lib/planInputs";
 import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
@@ -89,7 +89,7 @@ export default function NewPlan() {
   const inputsBad = !demandId ? "Pick a demand file" : preview.error && !preview.data ? "The demand file could not be read" : preview.data && !preview.data.ok ? "The demand file has errors" : fri ? "The first day cannot be a Friday"
     : !leadValid(leadDays) ? "Cutting lead: a whole number, 0 to 30 days" : !dayUnitsValid(dayUnits) ? "Units a day: whole numbers up to 1,000, at least one above 0" : fitBad;
   const blocked = inputsBad ?? (pending.length ? WAIT_FOR : null);
-  const missing = [inputsBad, !buildDaysValid(buildDays) && "Days to build: 1 to 31", pending.length > 0 && WAIT_FOR].filter(Boolean) as string[];
+  const missing = [inputsBad, !buildDaysValid(buildDays) && "Days to build: 1 to 31", !inputsBad && weekOver(preview.data?.weekly, start, buildDays), pending.length > 0 && WAIT_FOR].filter(Boolean) as string[];
   const ready = !inputsBad && !!preview.data && !!start;
   const base = { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits) };
 

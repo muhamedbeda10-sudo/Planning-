@@ -458,6 +458,15 @@ def preview(cfg, did, sheet=None):
                 default_first=[m for m in cfg.get('default_priority_first', []) if m in {r['model'] for r in rows}])
 
 
+def week_over(pv, start_date, build_days):
+    """why a plan of these inputs would have no day: the days a build makes end with the file's last oven day (scheduler.week_end_of),
+    and the first cutting day is after it. None when there is a day, or the whole quantity is asked"""
+    ovens = (pv.get('weekly') or {}).get('oven_days') or []
+    if not ovens or build_days_value(build_days)['mode'] not in ('week', 'first') or start_date <= max(ovens): return None
+    return (f"{pv['weekly']['sheet']} ended on {dt.date.fromisoformat(max(ovens)):%d %b %Y}, before the first cutting day, so no day of it is left to plan. "
+            "Take the new week's file, an earlier first day, or the whole quantity under Days to build")
+
+
 def work_days(start, n):
     out, d = [], start
     while len(out) < n:
@@ -821,6 +830,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             from .manual_plan import layout_value
             manual_days = layout_value(manual_days)
         fit = fit_value(cfg, plan_method, fit)      # ADR 0067: refused before the plan folder is made
+        if not snapshot_from and (over := week_over(pv, start_date, build_days)): raise ValueError(over)      # else it stops after the batch study, minutes later
         if snapshot_from and build_days and build_days != build_days_value(None):
             # D082: a nesting range = days the preview built (never a day the preview does not have)
             have = {d for _, d in built_days(snapshot_from)}

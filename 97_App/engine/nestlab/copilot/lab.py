@@ -62,6 +62,9 @@ class Approved:
     most_units: int = 1000
 
 
+LAYING = 'settled'                       # how layouts are made; a new word where that changes, so a trial of before is not taken for one of now
+
+
 @dataclass(frozen=True)
 class Config:
     model: str
@@ -344,7 +347,7 @@ class Lab:
         pieces = [[s, sorted([n.shape.name, n.count, n.shape.polygon.wkb_hex] for n in o.each)] for s, o in sorted(orders.items())]
         not_laid = {'stocks': sorted(set(there) - set(chosen)), 'parts': sorted(a.parts.get(c.model, Accepted()).leave), 'assemblies': sorted({r.group for r in (*(r for k in links.links for r in k.rows), *links.without_part) if r.group} - set(c.assemblies)) if c.assemblies else []}
         search = Search(c.seed, float(c.seconds), a.least_margin)
-        text = json.dumps([_plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, asdict(strategy), [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
+        text = json.dumps([LAYING, _plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, asdict(strategy), [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
                            [[s, x.day, x.model, x.shape.name, x.count, x.filler, x.shape.polygon.wkb_hex] for s, xs in sorted(later.items()) for x in xs], not_laid], sort_keys=True)
         return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'pieces': hashlib.sha256(json.dumps(pieces).encode()).hexdigest()[:12], 'not_laid': not_laid, 'orders': orders, 'later': later, 'strategy': strategy, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
 

@@ -1,10 +1,12 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
-import { FileDown, PackagePlus, Plus, Shapes, Trash2, X } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Empty, Failed, Field, Figure, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
+import { memo, useMemo, useRef, useState } from "react";
+import { FileDown, PackagePlus, Plus, RotateCcw, Shapes, Square, Trash2, X } from "lucide-react";
+import { Beside, Button, Combobox, DataTable, Dialog, Empty, Failed, Field, Figure, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
 import { progressText } from "@/lib/buildRun";
+import { DeletePlan } from "@/components/pages/DeletePlan";
+import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable } from "@/components/pages/bits";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "@/components/pages/nest/Drawings";
 import { nestTitle } from "@/lib/planInputs";
@@ -26,14 +28,26 @@ export default function FreeNesting() {
   const job = jobs.data?.jobs.find((j) => j.id === shown);      // a job just started shows its result once it is done
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const runs = useRef<HTMLDivElement>(null);                    // a long list of parts pushes the nestings below the screen: a start goes to them
   const start = async () => {
     setBusy(true); setErr(null);
-    try { const r = await api.freeStart(lines); setOpen(r.id); jobs.reload(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { const r = await api.freeStart(lines); setOpen(r.id); jobs.reload(); runs.current?.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+
+  // the parts of an earlier nesting go into the list above, over what stands there: that is asked first
+  const [again, setAgain] = useState<FreeJob | null>(null);
+  const toast = useToast(), top = useRef<HTMLDivElement>(null);
+  const take = async (j: FreeJob) => {
+    setAgain(null);
+    try { setLines((await api.freeLines(j.id)).lines); top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); toast(`The parts of ${stamp(j.created)} stand in the list: change them, or nest them`); }
+    catch (e) { toast((e as Error).message, true); }
+  };
+  const stop = (j: FreeJob) => void api.freeStop(j.id).then(() => toast("Stopped"), (e: Error) => toast(e.message, true)).finally(jobs.reload);
 
   return (
     <Room>
       <PageHead title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
+      <div ref={top} />
       <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
         end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
           Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
@@ -44,11 +58,17 @@ export default function FreeNesting() {
           <Lines lines={lines} onChange={setLines} />
         </div>
       </Section>
+      <div ref={runs} />
       <Section title="Free nestings" note="The last 20, newest first. One runs at a time, in the background, and not while a plan is built.">
         {jobs.error && jobs.data && <Stale what="The free nestings" of={jobs} />}
-        <Jobs jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={shown} onOpen={setOpen} />
+        <Jobs jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={shown} onOpen={setOpen}
+          onStop={stop} onAgain={(j) => (lines.length ? setAgain(j) : void take(j))} onDeleted={(id) => { if (open === id) setOpen(null); jobs.reload(); }} />
       </Section>
       {job?.state === "done" && <Result key={job.id} id={job.id} />}
+      <Dialog open={!!again} onClose={() => setAgain(null)} title="Put its parts in the list?" actions={<>
+        <Button onClick={() => setAgain(null)}>Cancel</Button>
+        <Button variant="main" icon={<RotateCcw />} onClick={() => again && void take(again)}>Put them in</Button>
+      </>}><p>The {num(lines.length)} line{lines.length === 1 ? "" : "s"} in the list now go, and the parts of the nesting of {stamp(again?.created)} stand there instead. No nesting is deleted.</p></Dialog>
     </Room>
   );
 }
@@ -116,8 +136,10 @@ function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: FreeLine[
   );
 }
 
-const STATE = { running: { tone: "info", word: "Running" }, done: { tone: "success", word: "Done" }, failed: { tone: "danger", word: "Failed" } } as const;
-function Jobs({ jobs, loading, error, onRetry, shown, onOpen }: { jobs: FreeJob[]; loading: boolean; error: string | null; onRetry: () => void; shown: string | null; onOpen: (id: string) => void }) {
+const STATE = { running: { tone: "info", word: "Running" }, done: { tone: "success", word: "Done" }, stopped: { tone: "neutral", word: "Stopped" }, failed: { tone: "danger", word: "Failed" } } as const;
+function Jobs({ jobs, loading, error, onRetry, shown, onOpen, onStop, onAgain, onDeleted }: {
+  jobs: FreeJob[]; loading: boolean; error: string | null; onRetry: () => void; shown: string | null; onOpen: (id: string) => void; onStop: (j: FreeJob) => void; onAgain: (j: FreeJob) => void; onDeleted: (id: string) => void;
+}) {
   const columns: Column<FreeJob>[] = [
     { id: "created", header: "Started", pinned: true, width: 130, value: (j) => j.created, cell: (j) => stamp(j.created) },
     { id: "models", header: "Models", width: 220, value: (j) => j.models.join(", ") },
@@ -134,7 +156,15 @@ function Jobs({ jobs, loading, error, onRetry, shown, onOpen }: { jobs: FreeJob[
     { id: "sheets", header: "Sheets", kind: "number", width: 80, value: (j) => j.totals?.sheets ?? null },
     { id: "layouts", header: "Layouts", kind: "number", width: 85, value: (j) => j.totals?.layouts ?? null },
     { id: "seconds", header: "Time", kind: "number", width: 95, value: (j) => j.seconds ?? null, cell: (j) => (j.seconds != null ? durationText(j.seconds * 1000) : "—") },
-    { id: "open", header: "Result", width: 120, sortable: false, filterable: false, value: () => "", cell: (j) => j.state === "done" && <Button aria-pressed={j.id === shown} onClick={() => onOpen(j.id)}>{j.id === shown ? "Shown" : "Show"}</Button> },
+    { id: "open", header: "Show, again, delete", width: 270, sortable: false, filterable: false, value: () => "", cell: (j) => (
+      <span className="hd-row">
+        {j.state === "done" && <Button aria-pressed={j.id === shown} onClick={() => onOpen(j.id)}>{j.id === shown ? "Shown" : "Show"}</Button>}
+        {j.state === "running" ? <Button icon={<Square />} onClick={() => onStop(j)}>Stop</Button> : <>
+          <Button icon={<RotateCcw />} title="Put its parts in the list above, to nest them again" onClick={() => onAgain(j)}>Again</Button>
+          <DeletePlan thing="free nesting" what={`${stamp(j.created)} · ${j.models.join(", ")}`} detail="Its result, its drawings and its DXF files. No plan stands on it." onDelete={() => api.freeDelete(j.id)} onDone={() => onDeleted(j.id)} />
+        </>}
+      </span>
+    ) },
   ];
   return <DataTable label="Free nestings" noun={{ one: "nesting", other: "nestings" }} rows={jobs} columns={columns} rowKey={(j) => j.id} phone="cards" loading={loading} onExport={exportAs("free_nestings", columns)}
     error={error && !jobs.length ? { title: "The free nestings could not be read", body: error, onRetry } : undefined}
