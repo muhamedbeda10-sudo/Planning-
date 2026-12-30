@@ -63,6 +63,8 @@ class Kept(unittest.TestCase):
             self.assertEqual(self.studied()[1], [])                                     # the same code in another build's folder
             with open(os.path.join(SC.HERE, 'nest_engine.py'), 'a') as f: f.write('# changed')
             self.assertEqual(self.studied()[1], SMALL)
+        lab = os.path.join(self.dir, 'lab.py'); open(lab, 'w').close()                          # a program of the lab changed
+        with mock.patch.object(SC.NW, 'lab_files', lambda: [lab]): self.assertEqual(self.studied()[1], SMALL)
         with mock.patch.object(SC.shapely, '__version__', 'another'): self.assertEqual(self.studied()[1], SMALL)
 
     def test_a_broken_file_is_studied_again(self):

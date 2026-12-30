@@ -553,10 +553,10 @@ def _choose(lays, no_extra=False):
     the one that a way with fewer sheets needs is taken, a tie keeps the usual one (NR23); a picked batch (D211) asks its own layouts."""
     for y in lays:
         for c in (y['base'], *y['cands']): c['lay'] = y
-    asked = [[c['sheets'] for c in y['cands'] if c.get('batch')] for y in lays]
+    s_ = dict(NSET, sheet_limit='zero_extra') if no_extra else NSET      # #479: a pull never lifts the day it took pieces from
+    asked = [[c['sheets'] for c in y['cands'] if c.get('batch') and NM.limit_ok(c['sheets'], y['base']['sheets'], s_['sheet_limit'])] for y in lays]
     asked = asked if all(asked) else [[c['sheets'] for c in (y['base'], *y['cands'])] for y in lays]
     y = lays[min(range(len(lays)), key=lambda i: min(asked[i]))]; base, cands = y['base'], y['cands']
-    s_ = dict(NSET, sheet_limit='zero_extra') if no_extra else NSET      # #479: a pull never lifts the day it took pieces from
     c, note = NM.choose(base, cands, s_, _length)
     if no_extra and len(cands): note += ' (no extra sheet: this day gave pieces to an earlier day, #479)'
     err = [e for y in lays for e in y['err']]

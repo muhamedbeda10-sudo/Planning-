@@ -85,6 +85,15 @@ class SamePiecesEveryRun(unittest.TestCase):
         self.assertEqual(self.pulled((1, 100), (1, 90), (1, 80)), (6, 2, 3))    # three parts on the same run: one program more, not three
         with mock.patch.object(N.NM, 'worth', lambda: 1): self.assertEqual(self.pulled(1), (6, 1, 0))
 
+    def test_a_filler_goes_on_every_run_or_none(self):
+        for n, placed in ((5, 0), (6, 6), (8, 6)):
+            bk = block([row(0, 1200, 2000, 6)]); F = pd.DataFrame([dict(rid=9, model='M', so='S', mo='F', assy='TC', part='filler', units=0, qty=n, sheets=0.0, due='2026-12-20',
+                                                                       mat='MS HR', thk=5.0, size='1220x2440')])
+            shape = dict(L=1200.0, W=300.0, outline=None)
+            with mock.patch.object(N, 'group_of', lambda r: 'TC'), mock.patch.object(N, '_row', lambda lib, r, t: row(9, 1200, 300, int(r.qty))):
+                got = N.fill_free(NS(shape=lambda r, g: shape), [bk], F)
+            self.assertEqual((int(got.qty.sum()) if len(got) else 0, len(N.same_program(bk))), (placed, 1))
+
 
 class PickedBatch(unittest.TestCase):
     def test_the_edge_with_fewer_sheets(self):
@@ -93,6 +102,8 @@ class PickedBatch(unittest.TestCase):
         lay = lambda e, *cs: dict(edge=e, base=c('hybrid', 10, 9), cands=list(cs), err=[], flag='')
         lays = [lay(3.0, c('unit_repeat_3', 30, 1, batch=3)), lay(0.5, c('unit_repeat_3', 10, 1, batch=3))]
         got, ch = N._choose(lays); self.assertEqual((got['lay']['edge'], ch['sheets']), (0.5, 10))
+        far = [lay(3.0, c('unit_repeat_3', 12, 1, batch=3)), lay(0.5, c('unit_repeat_3', 12, 1, batch=3))]; far[1]['base']['sheets'] = 8
+        self.assertEqual(N._choose(far, no_extra=True)[1]['sheets'], 8)         # a batch that may not be taken does not pick the edge
         with mock.patch.object(N, '_length', lambda c: 0):
             got, _ = N._choose([lay(3.0, c('free', 10, 5)), lay(0.5, c('free', 10, 1))]); self.assertEqual(got['lay']['edge'], 3.0)
 
