@@ -206,9 +206,9 @@ def _add(model, source, said, found, before):
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)                    # no version.json: what an app that ended in between left
     shutil.copyfile(os.path.join(source, 'drawing' + said['ext']), os.path.join(d, 'drawing' + said['ext']))
     old, said_before = (_load(_at(model, before, 'read.json')), _answers(model, before)) if before else (None, {})
-    same, lost = _same(old, found, said_before) if before else ({}, 0)
+    same, lost, placed = _same(old, found, said_before) if before else ({}, 0, ())
     _save(os.path.join(d, 'read.json'), found)
-    _save(os.path.join(d, 'answers.json'), _carried(said_before, old, found, same) if before else {})
+    _save(os.path.join(d, 'answers.json'), _carried(said_before, old, found, same, placed) if before else {})
     _save(os.path.join(d, 'version.json'), dict(said, at=_now(), before=before, same=same, lost=lost))
     return v
 
@@ -233,9 +233,10 @@ def _all(found): return [*found['parts'], *(p for x in (*found['gaps'], *found['
 
 
 def _same(old, new, answers):
-    """({part of the new version: the same part of the old one}, how many could not be told apart though one of them was answered): of one
+    """({part of the new version: the same part of the old one}, how many could not be told apart though one of them was answered, those
+    found by their place): of one
     shape, and moved as most of the drawing was; or at the same place; or where its heading, or one answer for all of them, leaves no question"""
-    was, now, out, lost = defaultdict(list), defaultdict(list), {}, 0
+    was, now, out, lost = defaultdict(list), defaultdict(list), {}, 0; placed = set()
     for p in _all(old): was[_shape(p['key'])].append(p)
     for p in _all(new): now[_shape(p['key'])].append(p)
     by = lambda p, q: (p['box'][0] - q['box'][0], p['box'][1] - q['box'][1])
@@ -252,24 +253,25 @@ def _same(old, new, answers):
             for p in list(ps):
                 q = next((q for q in qs if math.dist(by(p, q), go) <= 2), None)
                 if q: pair(p, q)
+        placed |= {p['key'] for p in now[shape] if p['key'] in out}
         for same_heading in (True, False):
             for p in list(ps):
                 like = [q for q in qs if not same_heading or under(q) == under(p)]
                 if like and len({value(q) for q in like}) == 1: pair(p, like[0])
         if any((answers.get('part:' + q['key']) or {}).get('value') for q in qs): lost += len(ps)
-    return out, lost
+    return out, lost, placed
 
 
-def _carried(answers, old, found, same):
+def _carried(answers, old, found, same, placed):
     """an answer about a part goes with the part where the drawing says of it what it said"""
     size = {g['key']: g['size'] for g in old['gaps']}
     places = {'left:' + x['key'] for x in found['left_out']} | {'gap:' + g['key'] for g in found['gaps'] if abs(size.get(g['key'], -1) - g['size']) < 0.01}
-    out = {k: dict(a, rev=1) for k, a in answers.items() if k.startswith('row:') or k == 'title' and a.get('of') == found['model'] or k in places}
+    out = {k: dict(a, rev=1) for k, a in answers.items() if k == 'title' and a.get('of') == found['model'] or k in places}
     for p in _all(found):
         a = answers.get('part:' + same.get(p['key'], ''))
         if not a or not a.get('value'): continue
         if a.get('of') == [p['column'], p['nearest']]: out['part:' + p['key']] = dict(a, rev=1)
-        elif stays := {k: v for k, v in a['value'].items() if k in ('machine', 'out')}: out['part:' + p['key']] = dict(a, rev=1, value=stays, of=[p['column'], p['nearest']])      # another heading: what was said of its shape still holds
+        elif stays := {k: v for k, v in a['value'].items() if k == 'machine' or k == 'out' and p['key'] in placed}: out['part:' + p['key']] = dict(a, rev=1, value=stays, of=[p['column'], p['nearest']])      # another heading: what was said of its shape still holds
     return out
 
 
@@ -317,9 +319,9 @@ def _part(p, a, model, data, taken=(), alone=True):
             choices = [_said(r) | dict(value=dict(row=r['id'])) for r in same]
             if alone and len({r['group'] for r in same}) == 1 and all(_whole(r['pieces']) for r in same):         # drawn once for all of them: a left and a right one, say
                 n = sum(int(r['pieces']) for r in same); choices.append(_said(same[0]) | dict(of='together', name=', '.join(r['name'] for r in same), pieces=n, value=dict(row=same[0]['id'], pieces=n, also=[r['id'] for r in same[1:]])))
-            return out, dict(kind='row', rows=[r['id'] for r in same], choices=choices)
-        elif not same and own and not a.get('pieces'):
-            return out, dict(kind='differs', rows=[r['id'] for r in own], choices=[_said(r) | dict(of='typed' if of == 'drawing' and a.get('thickness') and stock not in (col, near) else of, thickness=t, material=m, value=dict(row=r['id'], thickness=t, material=m)) for r in own for of, (t, m) in (('drawing', stock), ('data', (r['thickness'], r['material']))) if t])
+            return out, dict(kind='row', choices=choices)
+        elif not same and len(own) == 1: row = own[0]                              # the drawing is right about the thickness; the page says that the data had another
+        elif not same and own and not a.get('pieces'): return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
     if row is not None:
         out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'], data=[row['thickness'], row['material']])
         saw = row['machine'] == 'saw'
@@ -328,7 +330,7 @@ def _part(p, a, model, data, taken=(), alone=True):
         by = Counter((int(r['pieces']), r['group'], r['assembly']) for r in others); saw = bool(others) and all(r['machine'] == 'saw' for r in others)
         name = Counter(r['name'] for r in others).most_common(1)[0][0] if others else ''
         choices = [dict(pieces=n, group=g, assembly=s, models=k, value=dict(pieces=n, group=g, assembly=s)) for (n, g, s), k in by.most_common(4)]
-        if len(by) == 1: out.update(name=name, pieces=choices[0]['pieces'], group=choices[0]['group'], assembly=choices[0]['assembly'], basis='others', models=choices[0]['models'], share='size')
+        if len(by) == 1: out.update(name=name, pieces=choices[0]['pieces'], group=choices[0]['group'], assembly=choices[0]['assembly'], basis='others', models=choices[0]['models'], share='size', fits={r['id'] for r in others})
         elif not (a.get('pieces') and a.get('group')): return out | dict(name=name), dict(kind='pieces', choices=choices)
         else: out['name'] = name
     if a.get('pieces'): out.update(pieces=a['pieces'], basis='typed')
@@ -344,7 +346,7 @@ def _look(cfg, model, version):
     said = lambda k: (answers.get(k) or {}).get('value') or {}
     rev = lambda k: (answers.get(k) or {}).get('rev', 0)
     item = lambda k, **more: dict(key=k, seen=rev(k), **more)
-    parts, gone, asked = list(found['parts']), set(), defaultdict(list)          # asked: {what makes it one question: [(its item, the question)]}
+    marks = []; parts, gone, asked = list(found['parts']), set(), defaultdict(list)          # asked: {what makes it one question: [(its item, the question)]}
     ask = lambda one, it, **q: asked[json.dumps(one)].append((it, q))
     if found['model'] and found['model'] != model and not said('title').get('ok'): ask(['title'], item('title'), kind='title', named=found['model'])
     for g in found['gaps']:
@@ -354,34 +356,32 @@ def _look(cfg, model, version):
     for x in found['left_out']:
         a = said('left:' + x['key'])
         if a.get('back') and x['parts']: parts += x['parts']; gone |= set(x['without'])
-        elif x['kind'] == 'mark' and x['on'] not in gone and not a.get('out') and not said('part:' + x['on']).get('out'): ask(['mark', x['key']], item('left:' + x['key'], box=x['box'], part=x['on']), kind='mark')
+        elif x['kind'] == 'mark' and not a.get('out'): marks.append((['mark', x['key']], item('left:' + x['key'], box=x['box'], part=x['on'])))
         elif x['kind'] == 'defect' and not a.get('out'): ask(['defect', x['key']], item('left:' + x['key'], box=x['box']), kind='defect', why=x['why'])
     listed, out = [], []
     parts = [p for p in parts if p['key'] not in gone]
-    taken = frozenset(i for p in parts for a in [said('part:' + p['key'])] if not a.get('out') for i in (a.get('row'), *a.get('also', ())) if i); held = set(taken)
+    for one, it in marks:
+        if any(p['key'] == it['part'] for p in parts) and not said('part:' + it['part']).get('out'): ask(one, it, kind='mark')
+    taken = frozenset(i for p in parts for a in [said('part:' + p['key'])] if not a.get('out') for i in (a.get('row'), *a.get('also', ())) if i)
     for p in parts:
         k = 'part:' + p['key']; a = said(k); one, q = _part(p, a, model, data, taken, not any(q is not p and _fits(p, q) for q in parts)); one['seen'] = rev(k)
         if a.get('out'): out.append(one); continue
         listed.append(one)
         if q is None: continue
-        one['open'] = q['kind']; held |= set(q.pop('rows', ()))
+        one['open'] = q['kind']
         same = [q['kind'], q.get('bare')] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
         ask(same, item(k, part=p['key']), **q)
     _share(listed, asked, item)
-    held |= {p['row'] for p in [*listed, *out] if p['row']}
-    kept, left = [], []
-    for r in data:
-        if r['model'] != model or r['machine'] != 'laser' or r['id'] in held: continue
-        a = said('row:' + r['id']); one = dict(r, seen=rev('row:' + r['id']))
-        if 'keep' not in a: ask(['kept'], item('row:' + r['id'], row=one), kind='kept')
-        else: (kept if a['keep'] else left).append(one)
+    for p in listed: p.pop('fits', None); p.pop('share', None)
+    has = {p['group'] for p in listed}                                            # the drawing is the whole of the project: an assembly that it has nothing of is said, and stops nothing
+    missing = [] if None in has or not listed else [g for g in GROUPS if g not in has and (g != 'CB' or any(r['model'] == model and r['group'] == g for r in data))]
     questions = []
     for one, its in asked.items():
         q = dict(its[0][1])
         if q['kind'] == 'material':                                          # one answer for all of them: what any of them could be
             q['material'] = q['bare'][0]; q['choices'] = [_stock_choice(t, m) for (t, m), _ in Counter((c['thickness'], c['material']) for _, x in its for c in x['choices']).most_common(4)]
         questions.append(dict(id=hashlib.sha256(one.encode()).hexdigest()[:10], items=[i for i, _ in its], **{k: v for k, v in q.items() if k not in ('of', 'bare')}))
-    return dict(found=found, answers=answers, parts=listed, out=out, kept=kept, left_rows=left, questions=questions)
+    return dict(found=found, answers=answers, parts=listed, out=out, missing=missing, questions=questions)
 
 
 def _share(listed, asked, item):
@@ -389,22 +389,23 @@ def _share(listed, asked, item):
     by = defaultdict(list)
     for p in listed:
         if not p.get('share') or 'open' in p: continue
-        if p['share'] == 'size':                              # as another outline of its size, by the same measure that finds it in the data
-            like = next((q for ps in by.values() for q in ps if q['basis'] in ('others', 'typed') and q['row'] is None and _fits(p, q) and (q['thickness'], q['material']) == (p['thickness'], p['material'])), None)
-            p['share'] = like['share'] if like else 'size ' + p['key']
+        if p['share'] == 'size':                              # one row of the data was found for it and for another outline: they share its count
+            like = {q['share'] for q in listed if q is not p and q.get('fits', set()) & p['fits'] and q['share'] in by}
+            p['share'] = 'size ' + p['key']
+            for k in like: by[p['share']] += by.pop(k)
+            for q in by[p['share']]: q['share'] = p['share']
         by[p['share']].append(p)
     for share, ps in by.items():
         free = [p for p in ps if 'pieces' not in p['answered']]
         if len(ps) < 2 or not free: continue
-        whole = free[0]['pieces']; total = whole - sum(p['pieces'] for p in ps if p not in free)          # what the typed ones leave
+        whole = free[0]['pieces']; given = sum(p['pieces'] for p in ps if p not in free); total = max(whole - given, 0)          # what the typed ones leave
         for p in free: p.update(open='share', pieces=None)
-        if total < 1: total = 0
-        asked[json.dumps(['share', share])] = [(item('part:' + p['key'], part=p['key']), dict(kind='share', total=total, whole=whole, outlines=len(free), each=total // len(free) if total and total % len(free) == 0 else None)) for p in free]
+        asked[json.dumps(['share', share])] = [(item('part:' + p['key'], part=p['key']), dict(kind='share', total=total, whole=whole, given=given, outlines=len(free), each=total // len(free) if total and total % len(free) == 0 else None)) for p in free]
 
 
 def _sign(x):
     """says what a person looked at: another answer, or other data, gives another"""
-    return hashlib.sha256(json.dumps([x['parts'], x['kept'], x['left_rows'], [q['id'] for q in x['questions']]], sort_keys=True).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([x['parts'], [q['id'] for q in x['questions']]], sort_keys=True).encode()).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- what the page asks for
@@ -419,14 +420,14 @@ def listed(cfg):
         v = _version(cfg, m, vs[-1]); use = _project(m).get('use')
         out.append(dict(model=m, use=use, latest=v, file=v['file'], versions=len(vs)))
     now = _READ['id']
-    return dict(projects=out, reading=reading(cfg, now) if now else None, plan_reads=PLAN_READS)
+    return dict(projects=out, without=sorted({r['model'] for r in rows(cfg)} - {p['model'] for p in out}), reading=reading(cfg, now) if now else None, plan_reads=PLAN_READS)
 
 
 def _version(cfg, model, v):
     said, done = _load(_at(model, v, 'version.json')), _load(_at(model, v, 'confirmed.json'))
     out = dict(version=v, file=said['file'], at=said['at'], confirmed=done and done['at'])
-    if done: return out | dict(parts=len(done['parts']), kept=len(done['kept']), open=0)
-    x = _look(cfg, model, v); return out | dict(parts=len(x['parts']), kept=len(x['kept']), open=len(x['questions']))
+    if done: return out | dict(parts=len(done['parts']), open=0)
+    x = _look(cfg, model, v); return out | dict(parts=len(x['parts']), open=len(x['questions']))
 
 
 def one(cfg, model, version=None):
@@ -435,14 +436,14 @@ def one(cfg, model, version=None):
     if not vs: raise FileNotFoundError(f'{model} has no drawing yet')
     v = int(version) if version not in (None, '') and str(version).isdigit() else vs[-1]
     found, done = _load(_at(model, v, 'read.json')), _load(_at(model, v, 'confirmed.json'))
-    if done: x = {k: done[k] for k in ('parts', 'out', 'kept', 'left_rows')} | dict(questions=[], sign=done['sign'])
+    if done: x = {k: done[k] for k in ('parts', 'out', 'missing')} | dict(questions=[], sign=done['sign'])
     else: x = _look(cfg, model, v); x['sign'] = _sign(x)
     answers = _answers(model, v); said = lambda k: (answers.get(k) or {}).get('value') or {}
     aside = [dict({k: g[k] for k in ('key', 'at', 'size', 'box', 'lines')}, kind='gap', id='gap:' + g['key'], seen=(answers.get('gap:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('gap:' + g['key']).get('close'))) for g in found['gaps']]
     aside += [dict({k: g[k] for k in ('key', 'why', 'count', 'box', 'lines', 'kind')}, id='left:' + g['key'], seen=(answers.get('left:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('left:' + g['key']).get('back'))) for g in found['left_out']]
     return dict(model=model, version=v, use=_project(model).get('use'), versions=[_version(cfg, model, n) for n in reversed(vs)], confirmed=done and done['at'], known=model in {r['model'] for r in rows(cfg)}, plan_reads=PLAN_READS,
                 title=dict(model=found['model'], units=found['units']), reader=found['reader'], warnings=[*found['warnings'], *_lost(_load(_at(model, v, 'version.json')))], not_read=found['not_read'], headings=found['headings'], aside=aside,
-                **{k: x[k] for k in ('parts', 'out', 'kept', 'left_rows', 'questions', 'sign')})
+                **{k: x[k] for k in ('parts', 'out', 'missing', 'questions', 'sign')})
 
 
 def _lost(said):
@@ -466,7 +467,6 @@ def _checked(key, v, found, data, model):
     if kind == 'left' and (g := next((g for g in found['left_out'] if g['key'] == what), None)) and yes('back', 'out'):
         if v.get('back') and not g['parts']: raise ValueError('Nothing in this can be cut as it is drawn')
         return v
-    if kind == 'row' and any(r['id'] == what and r['model'] == model for r in data) and yes('keep'): return v
     if kind == 'part' and any(p['key'] == what for p in _all(found)) and v and not set(v) - {'thickness', 'material', 'pieces', 'group', 'assembly', 'row', 'also', 'machine', 'out'}:
         number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         if ('thickness' in v) != ('material' in v): raise ValueError('Thickness and material go together')
@@ -512,17 +512,17 @@ def confirm(cfg, model, version, sign):
         if os.path.isfile(path): return one(cfg, model, version)                    # pressed twice
         vs, x = _versions(model), _look(cfg, model, version)
         if x['questions']: raise RuntimeError(f"{len(x['questions'])} question{'s wait' if len(x['questions']) > 1 else ' waits'} for an answer: " + ', '.join(sorted({KINDS[q['kind']] for q in x['questions']})))
-        if not x['parts'] and not x['kept']: raise RuntimeError('No part is left in this list')
+        if not x['parts']: raise RuntimeError('No part is left in this list')
         if sign != _sign(x): raise RuntimeError('The list changed since this page was opened. Nothing was confirmed: look at it again')
         if int(version) != vs[-1]: raise RuntimeError(f'Version {vs[-1]} is newer than this one: confirm that')
         said = _load(_at(model, version, 'version.json')); most = _number_parts(model, said, x['parts'])
-        _save(path, dict(model=model, most=most, version=int(version), at=_now(), sign=sign, sha256=said['sha256'], parts=x['parts'], out=x['out'], kept=x['kept'], left_rows=x['left_rows']))
+        _save(path, dict(model=model, most=most, version=int(version), at=_now(), sign=sign, sha256=said['sha256'], parts=x['parts'], out=x['out'], missing=x['missing']))
         _use(model, int(version))
     return one(cfg, model, version)
 
 
 KINDS = dict(title='another model in the title', gap='an outline that does not close', defect='an outline that cannot be cut', mark='lines on a part that close no outline', thickness='a thickness', no_heading='a part under no heading', material='a material with no thickness',
-             row='two parts of one size', differs='a thickness that differs from today\'s data', pieces='pieces for a unit', share='a count that outlines share', kept='parts the drawing does not show')
+             row='two parts of one size', pieces='pieces for a unit', share='a count that outlines share')
 
 
 def _number_parts(model, said, parts):

@@ -6,11 +6,10 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, projects
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects
 
 CFG = load_config()
 _TL = threading.local()
-SYNC = dict(result=None)          # the last sync of the database with its CSVs (D171)
 
 
 def conn():
@@ -21,14 +20,6 @@ def conn():
     return c
 
 
-def db_sync():
-    """At start: the app's own files (app_runs) meet the database. The library tables stay files (db.CSV_OWNED): the
-    database neither takes them in nor writes them back."""
-    try:
-        SYNC['result'] = db.sync_all(conn(), only=db.CSV_OWNED)
-    except Exception as e:      # the app still works on the CSVs if the DB cannot sync
-        traceback.print_exc(); SYNC['result'] = dict(errors=[str(e)])
-    return SYNC['result']
 WEB = os.path.join(APP_DIR, 'web', 'out')          # the screens (Next.js static export, committed: README_APP.md)
 for _e, _m in (('.js', 'text/javascript'), ('.css', 'text/css'), ('.svg', 'image/svg+xml'), ('.ico', 'image/x-icon'),
                ('.woff2', 'font/woff2'), ('.txt', 'text/plain'), ('.json', 'application/json')):
@@ -273,7 +264,7 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if not (u.path + '/').startswith(api_token.PREFIX): return False
         route = u.path[len(api_token.PREFIX):]; no = None
-        try: t = api_token.enter(self.headers.get('Authorization'), self.command, route); name = t['name']
+        try: t = api_token.enter(self.headers.get('Authorization'), self.command, route, u.query); name = t['name']
         except api_token.Refused as e: no, name = e, e.name
         try:
             if name:
@@ -378,6 +369,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.accept_check(CFG, q['path'], conn()))
             if u.path == '/api/plan/actuals':            # actual cut units of an accepted plan (Beda 03-12: backlog = actual)
                 return self._send(200, runner.plan_actuals(CFG, q['path'], conn()))
+            if u.path == '/api/plan/cuts/template':     # the actual cuts by a file: the plan's open rows to fill in (plan = its plan_id)
+                name = re.sub(r'[^A-Za-z0-9_-]', '_', q['plan'])
+                return self._send(200, cut_import.workbook(cut_import.template(conn(), q['plan'])), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                  {'Content-Disposition': f'attachment; filename="Actual_cuts_{name}.xlsx"'})
             if u.path == '/api/backlog':                # rolling carry-over: open units of released plans (Beda 03-12)
                 from core import backlog
                 live_error = None
@@ -495,6 +490,13 @@ class H(BaseHTTPRequestHandler):
                 if 'seen' not in b:                 # a page opened before the planner was updated
                     raise RuntimeError('This page is older than the planner, so nothing was saved: note what you typed and load the page again')
                 return self._send(200, runner.save_actuals(CFG, b['path'], b.get('cuts') or [], conn(), b['seen']))
+            if u.path == '/api/plan/cuts':          # the filled file is the body; only dry_run=false writes. A refused file: its report, each reason named
+                q = Params({k: v[-1] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}); dry = q.get('dry_run', 'true')
+                if dry not in ('true', 'false'): raise ValueError('dry_run is true or false')
+                if len(self._body() or b'') > cut_import.MAX_FILE: return self._send(413, dict(error=f'Too large: the file of the actual cuts is at most {cut_import.MAX_FILE // (1024 * 1024)} MB'))
+                r = cut_import.apply(conn(), q['plan'], self._body(), dry_run=dry == 'true')
+                if r['ok'] or r['dry_run']: return self._send(200, r)
+                return self._send(409 if r['stale'] else 400, dict(r, error=r['errors'][0]['error'] + (f" (and {len(r['errors']) - 1} more)" if len(r['errors']) > 1 else '')))
             if u.path == '/api/plan/nest_preview/draw':   # pictures for a preview made before they existed
                 b = self._json()
                 return self._send(200, runner.redraw_nest_preview(CFG, b['path']))
@@ -583,16 +585,6 @@ def main():
         atexit.register(runner.end_excel_helper, CFG)
     except Exception as e:
         print('Excel cleanup failed:', e)
-    r = db_sync()
-    print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
-    names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
-    older = [x for x in r.get('exported') or [] if x.get('csv_older')]
-    if older:
-        print('  CSV went back to an older content; the database kept its rows and wrote the file again:', names(older))
-    if r.get('conflicts'):
-        print('  BOTH THE DATABASE AND THE CSV CHANGED (nothing taken in; settle it with core.db.resolve_conflict on the server):', names(r['conflicts']))
-    if r.get('errors'):
-        print('  DATABASE SYNC ERRORS:', '; '.join(f"{x.get('table')}: {x.get('error')}" if isinstance(x, dict) else str(x) for x in r['errors']))
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

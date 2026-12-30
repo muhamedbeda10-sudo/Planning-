@@ -131,8 +131,9 @@ def read_project(drawing: Drawing) -> Read:
     left += [Left(_place_key('small', p.outline.bbox), 'small', p.outline.bbox, _of(p, r), *_sound(p, parts, make, r)) for p in r.small]
     gaps, loose, held = _gaps(drawing, r, parts, make)
     parts = [d for d in parts if d.key not in held]
-    left += [Left(_place_key('island', p.outline.bbox), 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for d in parts for p in d.checked.part.islands]
-    on = {x.on for x in loose}; parts = [replace(d, marked=True) if d.key in on else d for d in parts]
+    parts, gaps, marks = _marks(r, parts, gaps); left += marks
+    falls = {_place_key('island', p.outline.bbox): p for d in (*parts, *(p for g in gaps for p in g.parts)) for p in d.checked.part.islands}
+    left += [Left(k, 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for k, p in falls.items()]
     others = tuple(t.text for t in texts if t.text and not any(t is h for h, _ in heads))
     model, units = _title([*others, drawing.source])
     return Read(drawing, tuple(parts), tuple(sorted(gaps, key=lambda g: g.key)), tuple(sorted(left + loose, key=lambda x: (x.kind, x.key))),
@@ -234,7 +235,7 @@ def _picture(drawing: Drawing, c: list[Entity], make) -> Left:
 def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[list[Gap], list[Left], set[str]]:
     """every loose end whose nearest other loose end lies within MAX_GAP; the rest of the loose lines is listed. The last one:
     keys of the parts inside an outline that does not close: they are its holes, and no parts"""
-    t, gaps, loose, held, marks = r.topology, [], [], set(), defaultdict(list)
+    t, gaps, loose, held = r.topology, [], [], set()
     entities = t.drawing.entities
     shapes = [(d, polygon(d.checked.part.outline, t.snap_tol)) for d in parts]
     used = {e.entity for p in (*r.parts, *r.small) for l in p.loops() for e in l.edges}
@@ -250,12 +251,10 @@ def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[l
         return i
 
     def spare(lines, box):
-        """lines that make no outline: on a part, lying over an edge that is cut anyway, or loose"""
+        """lines that make no outline: loose, but for those on a part (_marks) and those that lie over an edge that is cut anyway"""
         drawn = shapely.union_all([_line(e) for e in lines])
-        near = [(d, s) for d, s in shapes if s.intersects(shapely.box(*box))]
-        for d, s in near:
-            if drawn.intersection(s.buffer(-0.1)).length > 0.5: marks[d.key] += lines; return
-        if not any(drawn.within(s.boundary.buffer(0.1)) for _, s in near): loose.append(Left(_place_key('open', box), 'open', box, lines))
+        near = [m for d, s in shapes if s.intersects(shapely.box(*box)) for m in [_material(d, t.snap_tol)]]
+        if not any(_lies_on(drawn, m) or drawn.within(m.boundary.buffer(0.1)) for m in near): loose.append(Left(_place_key('open', box), 'open', box, lines))
     for _, i, j in pairs: of[top(tips[i][0])] = top(tips[j][0])
     for g in sorted({top(n) for n in range(len(chains))}):
         members = [n for n in range(len(chains)) if top(n) == g]
@@ -282,10 +281,34 @@ def _gaps(drawing: Drawing, r: Recognition, parts: list[Drawn], make) -> tuple[l
     for n in sorted(round_holes): b = bbox(entities[n]); loose.append(Left(_place_key('pitch', b), 'pitch', b, (entities[n],)))
     seen |= round_holes
     for c in _clusters([e for n, e in enumerate(entities) if n not in seen and not isinstance(e, Text)]): spare(tuple(c), union_bbox(map(bbox, c)))       # closed with an edge of a part, but no contour of its own
-    for k, lines in marks.items():
-        box = union_bbox(map(bbox, lines)); long = sum(shapely.length(_line(e)) for e in lines)
-        loose.append(Left(f"{_place_key('mark', box)}{len(lines)}-{long:.0f}", 'mark', box, tuple(lines), on=k))
     return gaps, loose, held
+
+
+def _material(d: Drawn, tol: float) -> shapely.Geometry:
+    """what is left of a part once its holes are cut"""
+    p = d.checked.part; return polygon(p.outline, tol).difference(shapely.union_all([polygon(h, tol) for h in p.holes]))
+
+
+def _lies_on(line: shapely.Geometry, material: shapely.Geometry) -> bool: return line.intersection(material.buffer(-0.1)).length > 0.5
+
+
+def _marks(r: Recognition, parts: list[Drawn], gaps: list[Gap]) -> tuple[list[Drawn], list[Gap], list[Left]]:
+    """whatever is drawn across the material of a part and is no edge of it: listed for each part it lies on, also for one that comes of
+    closing a gap. The lines of a gap are asked about with the gap; the circle that holes stand on is known"""
+    known = {m.edge.entity for m in r.marks if m.kind == 'pitch_circle'}
+    ents = [e for n, e in enumerate(r.topology.drawing.entities) if n not in known and not isinstance(e, Text)]
+    lines = [_line(e) for e in ents]; tree = shapely.STRtree(lines); found = []
+
+    def look(d: Drawn, own: Sequence[Entity]) -> Drawn:
+        m = _material(d, r.topology.snap_tol)
+        on = [ents[i] for i in sorted(int(i) for i in tree.query(m)) if _lies_on(lines[i], m) and not any(ents[i] is e for e in own)]
+        ask = tuple(e for e in on if not any(e is x for g in gaps for x in g.lines))
+        if ask:
+            box = union_bbox(map(bbox, ask)); long = sum(_line(e).length for e in ask)
+            found.append(Left(f"{_place_key('mark', box)}-{d.key}-{len(ask)}-{long:.0f}", 'mark', box, ask, on=d.key))
+        return replace(d, marked=True) if on else d
+    parts = [look(d, ()) for d in parts]
+    return parts, [replace(g, parts=tuple(look(d, g.lines) for d in g.parts)) for g in gaps], found
 
 
 def _holder(box: BBox, shapes) -> Drawn | None:
