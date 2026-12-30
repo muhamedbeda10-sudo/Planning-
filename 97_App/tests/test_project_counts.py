@@ -77,14 +77,23 @@ class Counts(Base):
         """two outlines come to share one row of the data: its count, which stood in the file, is asked and not taken, however often the file is sent; one that is typed is taken"""
         self.data([row('S', M2, 5, 333, 100, 4), row('T', M2, 6, 333, 100, 2)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), *plate(3000, 0, 333), text('6mm', 3050, 160), model=M2)
         f = self.file(lambda r: dict(thickness_mm=5) if r['thickness_mm'] == 6 else None); self.assertEqual(sorted(r['pieces'] for r in self.rows), [2, 4])
+        named = self.file(lambda r: dict(thickness_mm=5) if r['thickness_mm'] == 6 else dict(name='Side')); self.assertEqual(self.send(named, dry=True)[1]['projects'][0]['open_after'], 1)          # also where the sharing comes in the same file
         for _ in range(3):
             self.assertEqual(self.send(f)[0], 200); x = self.one(model=M2); self.assertEqual(len(x['questions']), 1, x['questions']); self.assertNotIn(4, [p['pieces'] for p in x['parts']])
         self.assertEqual(self.send(self.file(lambda r: dict(pieces=2, assembly='TN')))[0], 200); x = self.one(model=M2); self.assertEqual(([p['pieces'] for p in x['parts']], x['questions']), ([2, 2], []))
 
+    def test_a_name_beside_a_suggested_one(self):
+        """a part that waits for its count shows the name that other models give it; another one typed over it is taken"""
+        self.data([row('A', '99997E01M01', 5, 333, 100, 2), row('B', '99996E01M01', 5, 333, 100, 3)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2)
+        f = self.file(lambda r: dict(name='Side')); self.assertIn(self.rows[0]['name'], 'AB'); self.assertIsNone(self.rows[0]['pieces'])
+        for _ in range(2): s, a = self.send(f); self.assertEqual(s, 200, a)
+        self.assertEqual(a['same'], 1); self.assertEqual(self.send(self.file(lambda r: dict(pieces=2, assembly='TN')))[0], 200); self.assertEqual(self.one(model=M2)['parts'][0]['name'], 'Side')
+
     def test_taken_out_on_the_page_meanwhile(self):
-        self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); x = self.one(model=M2); old = [self.file(lambda r, v=v: v) for v in (dict(pieces=3, assembly='TN'), dict(name='Side'))]
+        self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); x = self.one(model=M2); plain = self.file(lambda r: None); old = [self.file(lambda r, v=v: v) for v in (dict(pieces=3, assembly='TN'), dict(name='Side'))]
         self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(out=True)))
-        for f in old: self.assertEqual(self.send(f)[0], 400); self.assertEqual(len(self.one(model=M2)['out']), 1)
+        old += [plain]
+        for f in old: self.assertEqual(self.send(f)[0], 200 if f is plain else 400); self.assertEqual(len(self.one(model=M2)['out']), 1)
 
     def test_the_pictures_go_with_their_rows(self):
         self.new()

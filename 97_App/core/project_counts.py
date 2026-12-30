@@ -37,9 +37,10 @@ def template(cfg, model=None):
         if done and model: raise RuntimeError(f'{m} is confirmed already: press Change the list on its page first')
         if done: continue
         off = {p['key'] for p in gone}
+        said = lambda p: (answers.get('part:' + p['key']) or {}).get('value') or {}
         for n, p in enumerate(sorted([*parts, *gone], key=lambda p: (p['key'] in off, p['thickness'] or 0, -p['length'], -p['width'])), 1):
             out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=_now(p, {})['machine'],
-                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=p['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{p['pieces'] or ''}/{p['group'] or ''}", picture=p))
+                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=_now(p, said(p))['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{p['pieces'] or ''}/{p['group'] or ''}", picture=p))
     if not out: raise FileNotFoundError('No project waits for its counts: upload a drawing first')
     return out
 
@@ -124,9 +125,11 @@ def _wanted(v, p, out, said):
     """the filled cells against the part as it stands -> the answer they give, {} where they say nothing new. ValueError: it cannot be taken.
     said = what a person answered of the part before: a count that waits for another answer is not on the part yet"""
     if v.get('pieces') == 0: return {} if out else dict(out=True)
-    if out and v and 'pieces' not in v: raise ValueError('this part is taken out: write its pieces to bring it back, or 0')
-    if not v: return {}
     now = _now(p, said)
+    if out and 'pieces' not in v:                                 # taken out; what stood in its row before says nothing against it
+        if _apart(v, now): raise ValueError('this part is taken out: write its pieces to bring it back, or 0')
+        return {}
+    if not v: return {}
     if not out and not _apart(v, now): return {}
     if 'pieces' in v and not (v.get('group') or now['group']): raise ValueError('it has pieces and no assembly')
     if 'thickness' in v and not (v.get('material') or now['material']): raise ValueError('it has a thickness and no material')
@@ -139,9 +142,10 @@ def _wanted(v, p, out, said):
 
 
 def _now(p, said):
-    """what stands of a part, None where nothing does yet: a part that waits for an answer has no name, and its machine may still come from
-    today's data once its thickness is known"""
+    """what stands of a part, None where nothing does yet: a part that waits for an answer has no name yet, or one that
+    today's data suggests, and its machine may still come from there once its thickness is known"""
     now = {k: said.get(k) if p.get(k) in (None, '') else p[k] for k in ('pieces', 'group', 'thickness', 'material', 'name')}
+    if p.get('open') and 'name' in p['answered']: now['name'] = said.get('name')
     return now | dict(machine=p['machine'] if not p.get('open') or 'machine' in p['answered'] else None)
 
 
@@ -173,14 +177,15 @@ def apply(cfg, body, dry_run=True):
                 p = b['parts'].get(key) or b['gone'].get(key)
                 if p is None: raise ValueError('the project has no such part any more: download the counts again')
                 was = b['answers'].get('part:' + key) or {}
-                v = _filled(x); rev, count, group = _seen(x)
-                if p.get('open') == 'share' and v.get('pieces') == count and not (was.get('value') or {}).get('pieces'):      # today's count, now asked between several parts: nobody typed it
-                    v.pop('pieces', None)
-                    if v.get('group') == group: v.pop('group', None)
-                want = _wanted(v, p, key in b['gone'], was.get('value') or {}); b['said'].append((i, key, v))
+                v = _filled(x); b['said'].append((i, key, dict(v))); rev, count, group = _seen(x); now = _now(p, was.get('value') or {})
+                if count and v.get('pieces') == count and now['pieces'] in (None, count) and not (was.get('value') or {}).get('pieces') and not _apart({k: v[k] for k in ('thickness', 'material') if k in v}, now):
+                    # today's count of a part that stays what it is: nobody typed it, so it is not written, and stays a question once several parts share it
+                    v.pop('pieces')
+                    if v.get('group') == group: v.pop('group')
+                want = _wanted(v, p, key in b['gone'], was.get('value') or {})
                 if not want: same += 1; continue
                 if b['done']: raise ValueError('this project is confirmed: press Change the list on its page first')
-                now = _now(p, was.get('value') or {})          # answered since: taken where the file only adds to it, as when the same file is filled further
+                # answered since: taken where the file only adds to it, as when the same file is filled further
                 if rev != was.get('rev', 0) and (key in b['gone'] or 'out' in want or _apart({k: n for k, n in v.items() if now[k] is not None}, now)): raise ValueError('this part was answered after the file was made, and the file says another thing: download the counts again')
                 projects._checked('part:' + key, want, b['found'], data, m)
                 b['give'].append(dict(key='part:' + key, seen=was.get('rev', 0), value=want))
