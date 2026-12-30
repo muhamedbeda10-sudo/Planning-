@@ -1,7 +1,7 @@
 """The build as the app runs it (runner.start), with a stand-in for the engine's script: a build is stopped on request with
 everything it started (POST /api/run/cancel), and a plan is built again from its own copies, not from the upload.
 The stand-in run_thu.py says who runs, then waits for the file `go` beside the demand folder and ends as a good build."""
-import json, os, shutil, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import json, os, shutil, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from http.server import ThreadingHTTPServer
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -181,6 +181,34 @@ class Builds(unittest.TestCase):
         for p in ({}, dict(demand='gone.xlsx')): self.assertIsNone(runner._own_demand(f, p))     # a plan that keeps none: the upload
         open(at('weekly_plan.xlsx'), 'w').close()                # a weekly plan named as the runner's own file: this is the whole one
         self.assertEqual(runner._own_demand(f, dict(demand='pLAN 1.xlsx')), at('weekly_plan.xlsx'))
+
+
+LIKE_THE_SERVER = '''import ctypes, os, subprocess, sys, time
+sys.path.insert(0, sys.argv[1])
+from core.common import end_tree
+assert ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) == 0      # PR_SET_CHILD_SUBREAPER: orphans fall to it, as to process 1
+p = subprocess.Popen([sys.executable, '-c', 'import subprocess, time; [subprocess.Popen(["sleep", "60"]) for _ in range(3)]; print(1, flush=True); time.sleep(60)'],
+                     stdout=subprocess.PIPE, start_new_session=True)
+p.stdout.readline(); end_tree(p); p.wait(); end = time.time() + 10
+def group():
+    out = []
+    for d in filter(str.isdigit, os.listdir('/proc')):
+        try:
+            with open(f'/proc/{d}/stat') as f: s = f.read().rpartition(')')[2].split()
+        except OSError: continue
+        if int(s[2]) == p.pid: out.append((d, s[0]))
+    return out
+while group() and time.time() < end: time.sleep(0.02)
+print('left', group())
+'''
+
+
+@unittest.skipUnless(sys.platform.startswith('linux'), 'process 1 of a container')
+class TheServer(unittest.TestCase):
+    def test_nothing_stays_in_the_process_table(self):
+        r = subprocess.run([sys.executable, '-c', LIKE_THE_SERVER, APP], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, 'left []'), r.stderr)
+
 
 
 if __name__ == '__main__':
