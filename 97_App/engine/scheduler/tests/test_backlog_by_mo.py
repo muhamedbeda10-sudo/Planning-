@@ -78,10 +78,6 @@ def test_two_open_rows_of_one_mo_against_the_workbook(tmp_path):
     orders, _, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 6}, 'balance wk49')], D0)
     assert _got(orders) == [('S-1', 'balance wk49', {'CF': 6})] and info['balance_trimmed'] == 0
     assert [c['so'] for c in _csv(tmp_path, 'backlog_conflicts.csv')] == ['S1', 'S-1']
-    # with the same units too: never closed as the same line twice
-    _files(tmp_path, [two[0], _row('S-1', 'MO1', 'CF', 5, 'P2')])
-    OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5})], D0)
-    assert [c['so'] for c in _csv(tmp_path, 'backlog_conflicts.csv')] == ['S-1']
 
 
 def test_a_row_under_its_own_sales_order_is_not_compared_with_the_others(tmp_path):
@@ -97,8 +93,8 @@ def test_the_line_is_found_assembly_by_assembly(tmp_path):
     assert _got(orders) == [('S1', 'backlog P1', {'CB': 2})] and info['balance_trimmed'] == 1      # nothing is cut twice
     # the workbook's TN stands for the pair: S1's TC is of the line with the TN, listed without its TC
     _files(tmp_path, [_row('S1', 'MO1', 'TC', 3)])
-    orders, _, _ = OD.backlog(str(tmp_path), [_order('S2', 'MO1', {'CF': 3}), _order('S3', 'MO1', {'TN': 3})], D0)
-    assert [o['src'] for o in orders] == ['weekly'] * 2
+    orders, _, _ = OD.backlog(str(tmp_path), [_order('S3', 'MO1', {'TN': 3})], D0)
+    assert [o['src'] for o in orders] == ['weekly']
     assert [(c['so'], c['assy'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('S1', 'TC', '3', '0')]
 
 
@@ -120,9 +116,18 @@ def test_two_sales_orders_one_plan_holds_side_by_side_stay_two_lines(tmp_path):
     # a re-planned plan's too
     assert _plan(tmp_path, [_row('S1', 'MO1', 'CF', 5, 'PA', 'replan'), _row('S2', 'MO1', 'CF', 3, 'PA', 'replan')], [_order('S1', 'MO1', {'CF': 5})]) == (
         [('S2', 'backlog PA', {'CF': 3}), ('S1', 'day', {'CF': 5})], [])
-    # of two plans nobody knows: named, never closed as the same units
+    # of two plans: the same
     got, conf = _plan(tmp_path, [_row('S2', 'MO1', 'CF', 9), _row('S1', 'MO1', 'CF', 0, 'P2')], [_order('S1', 'MO1', {'CF': 9})])
-    assert got == [('S1', 'day', {'CF': 9})] and conf == [('P1', 'S2', 'CF')]
+    assert got == [('S2', 'backlog P1', {'CF': 9}), ('S1', 'day', {'CF': 9})] and conf == [('P1', 'S2', 'CF')]
+    # both written otherwise, one of them on the sheet
+    got, conf = _plan(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S2', 'MO1', 'CF', 4)], [_order('s 2', 'MO1', {'CF': 4})])
+    assert got == [('S1', 'backlog P1', {'CF': 5}), ('s 2', 'day', {'CF': 4})] and conf == [('P1', 'S1', 'CF')]
+    # a sales order the sheet lists is not taken for another one, whatever the assembly and the units
+    got, conf = _plan(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S1', 'MO1', 'CB', 4)], [_order('S1', 'MO1', {'CF': 5}), _order('S2', 'MO1', {'CB': 9}, 'balance wk49')])
+    assert got == [('S1', 'backlog P1', {'CB': 4}), ('S1', 'day', {'CF': 5}), ('S2', 'balance wk49', {'CB': 9})] and conf == [('P1', 'S1', 'CB')]
+    # a re-plan's own sheet lists S1, cut in full since and no row of the plan: S2 stood beside it and does again
+    got, conf = _plan(tmp_path, [_row('S2', 'MO1', 'CF', 9, 'PA', 'replan')], [_order('S1', 'MO1', {'CF': 5}, 'balance wk49')])
+    assert got == [('S2', 'backlog PA', {'CF': 9})] and conf == []
 
 
 def test_a_row_finds_its_line_among_several(tmp_path):
@@ -132,14 +137,12 @@ def test_a_row_finds_its_line_among_several(tmp_path):
         got, conf = _plan(tmp_path, two, sheet)
         assert sorted((so, o['CF']) for so, _, o in got) == [('S-1', 10), ('S-2', 5)] and conf == []
     assert _plan(tmp_path, [_row('S_2', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])[0] == [('S-1', 'balance wk49', {'CF': 10}), ('S-2', 'balance wk49', {'CF': 5})]
-    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])                                # by the units
-    assert [o['CF'] for _, _, o in got] == [10, 5] and conf == []
-    # the line taken for one assembly is the line of the others
-    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5), _row('X', 'MO1', 'CB', 9)], [bal('S1', 8, CB=9), bal('S2', 5, CB=4)])
-    assert [o for _, _, o in got] == [{'CF': 8, 'CB': 9}, {'CF': 5, 'CB': 4}] and conf == [('P1', 'X', 'CB')]
-    # nothing tells which: named, and no balance is cut down on a guess
-    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 3)], [bal('S-1', 10), bal('S-2', 5)])
-    assert [o['CF'] for _, _, o in got] == [10, 5] and conf == [('P1', 'X', 'CF')]
+    # one order on each side is one order, whatever its text: the balance is cut down to its units, and the list says whose they are
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 3)], [bal('S-1', 10)])
+    assert got == [('S-1', 'balance wk49', {'CF': 3})] and conf == [] and _csv(tmp_path, 'balance_trimmed.csv')[0]['note'].endswith('under the sales order X')
+    # one against two: nothing tells which. Planned beside them and named, no balance cut down on a guess
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])
+    assert [o['CF'] for _, _, o in got] == [5, 10, 5] and conf == [('P1', 'X', 'CF')]
 
 
 def test_the_pieces_of_a_row_that_waits_in_a_replan_stay_with_it(tmp_path):
