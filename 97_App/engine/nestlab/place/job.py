@@ -39,6 +39,10 @@ class EngineError(RuntimeError):
     """The engine is not there, refused the job or did not finish."""
 
 
+class OutOfTime(EngineError):
+    """The clock stopped the engine: on a computer with less to do it might have finished."""
+
+
 @dataclass(frozen=True)
 class Need:
     shape: Shape

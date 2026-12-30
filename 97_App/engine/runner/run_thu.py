@@ -39,6 +39,8 @@ if not _FIT and _SP.get('plan_method') != 'manual' and os.environ.get('BATCH_STU
                 os.path.join(HERE, 'batch_picks.json'), BK], out=f, stage='batch study'):
             print('batch study failed (plan is built without batches): see batch_study.log')
     if os.path.exists(BK): env['NEST_BATCH_K'] = open(BK, encoding='utf-8').read()
+    _PK = os.path.join(HERE, 'batch_picks.json')
+    if os.path.exists(_PK): env['NEST_BATCH_PICKS'] = open(_PK, encoding='utf-8').read()      # a person's pick holds; the best K is one way of a block (R12)
 with open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), 'w', encoding='utf-8', newline='\n') as f:
     if run([os.path.join(HERE, 'make_demand.py')], cwd=HERE, out=f, stage='demand and days'): sys.exit('demand failed')
 print(open(os.path.join(HERE, f'{NAME}_{VER}_day_grouping.txt'), encoding='utf-8').read())

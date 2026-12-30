@@ -6,7 +6,7 @@
 Repeat first: a repeated kit is taken, unless the free layout needs fewer sheets with no more programs. Within: the kit is taken
 while it needs at most so many sheets more than the free layout and saves programs (or sheets)."""
 from __future__ import annotations
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from ..place import EngineError
@@ -14,6 +14,8 @@ from ..place.job import Engine
 from .programs import Order, Result
 from .pull import SCOPES, Later, fill
 from .repeat import Search, mixed, repeated, search
+
+WORTH = 5                                # programs one sheet more must save (the owner's word, 2026-12-30)
 
 RULES = ('repeat', 'mixed', 'repeat_first', 'within')
 
@@ -84,3 +86,33 @@ def compare(order: Order, strategies: Sequence[Strategy], engines: Sequence[Engi
         except EngineError as e: out.append({'strategy': s.name, 'ok': False, 'why': str(e)}); continue
         out.append({'strategy': s.name, **r.numbers(), 'later_left': sum(x.count for x in left), 'why': '; '.join(r.notes)})
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class Offer:
+    """One way a block can be laid, by its figures. what: whatever the caller wants back."""
+    name: str
+    sheets: int
+    programs: int
+    kit: int = 0                         # units of its kit; 0 = none
+    what: object = None
+
+
+def pick(offers: Sequence[Offer], length: Callable[[Offer], float] = lambda o: 0.0, more: Callable[[int, int], bool] = lambda n, least: True, worth: int = WORTH) -> tuple[Offer, str]:
+    """The one choice between the ways of a block, of a plan and of a trial alike, and its reason: the fewest sheets, among those
+    the fewest programs, among those the shortest cut, then the smaller kit; what is still equal goes to the one given first.
+    One sheet more than the fewest is taken where `more(sheets, fewest)` allows it and it saves `worth` programs or more (0: never).
+    length is asked only of the ways it has to decide between."""
+    if not offers: raise ValueError('no way to choose from')
+
+    def best(n: int) -> Offer | None:
+        some = [o for o in offers if o.sheets == n]
+        few = min((o.programs for o in some), default=0)
+        some = [o for o in some if o.programs == few]
+        return min(some, key=lambda o: (round(length(o), 1), o.kit)) if len(some) > 1 else some[0] if some else None
+    least = min(o.sheets for o in offers)
+    a = best(least)
+    b = best(least + 1) if worth > 0 and more(least + 1, least) else None
+    if b is not None and a.programs - b.programs >= worth:
+        return b, f'{b.name}: {b.sheets} sheets, {b.programs} programs; one sheet more than {a.name} for {a.programs - b.programs} programs fewer'
+    return a, f'{a.name}: {a.sheets} sheets, {a.programs} programs, the fewest sheets and then the fewest programs'
