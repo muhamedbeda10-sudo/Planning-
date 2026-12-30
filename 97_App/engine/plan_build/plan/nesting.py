@@ -532,7 +532,9 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
     if _wants_ways(lay['base']['bins']):                                           # load-dependent choice, the block is flagged (-> Review)
         try:
             path, job, rows = _ways_job(lib, R, SW, SH, edge)
-            for w in NW.solve(path, job): lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
+            try: ways = NW.solve(path, job)
+            except NW.RowsFailed as e: ways = e.ways; lay['err'].append(f'ways failed (in rows: {e.why})')
+            for w in ways: lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
     lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])

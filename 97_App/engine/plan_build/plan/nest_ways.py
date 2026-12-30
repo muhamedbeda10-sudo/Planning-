@@ -29,6 +29,11 @@ from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # 
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
 
 
+class RowsFailed(Exception):
+    """the way in rows gave an error; ways: the others, which were laid. Nothing is kept in the cache."""
+    def __init__(self, why, ways): super().__init__(why, ways); self.why, self.ways = why, ways
+
+
 def rows_on():
     """the way in rows is one of the ways: free nesting asks for it (free_nest.py), a plan build only with NEST_ROWS=1 (its time on a week is not measured)"""
     return os.environ.get('NEST_ROWS', '0') == '1'
@@ -102,8 +107,9 @@ def solve(path, d):
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     if d.get('rows'):
-        g = arranged(b, d['thk'], others=got)
-        if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g if x.report.valid]))
+        try: g = arranged(b, d['thk'], others=got)
+        except Exception as e: raise RowsFailed(f'{type(e).__name__}: {str(e)[:60]}', out) from e
+        if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
     with open(tmp, 'wb') as f: pickle.dump(out, f)
     os.replace(tmp, path)

@@ -71,9 +71,14 @@ class InRows(unittest.TestCase):
         r = self.job(gusset=(CORNER, 10)); self.assertGreater(CORNER.area * len(r.tiles['gusset'][0][0]) / (r.tiles['gusset'][0][1] * r.tiles['gusset'][0][2]), 0.7)
         self.sound(r, r.rows({'gusset': 10}, random.Random(2)), dict(gusset=(CORNER, 10)))
 
+    def test_small_parts_in_an_open_corner_are_not_laid_over(self):
+        for host in (shapely.Polygon([(0, 0), (800, 0), (800, 300), (600, 500), (0, 500)]), box(0, 0, 800, 500).difference(box(300, 200, 500, 500))):
+            parts = dict(host=(host, 10), small=(box(0, 0, 80, 60), 20)); r = self.job(**parts)
+            for seed in range(25): self.sound(r, r.rows(r.n, random.Random(seed)), parts)
+
     def test_round_parts_stand_apart(self):
         parts = dict(ring=(RING, 6)); r = self.job(**parts); s = [affinity.translate(affinity.rotate(RING, a, origin=(0, 0)), x, y) for _, x, y, a in r.placed(r.rows({'ring': 6}, random.Random(1)))]
-        self.assertGreater(min(a.distance(b) for i, a in enumerate(s) for b in s[i + 1:]), 1.9)
+        self.assertGreater(min(a.distance(b) for i, a in enumerate(s) for b in s[i + 1:]), 4.9)      # far enough for two cuts
 
     def test_the_same_seed_gives_the_same_sheet(self):
         r = self.job(a=(box(0, 0, 300, 200), 9), b=(CORNER, 9)); self.assertEqual(r.rows(r.n, random.Random(5)), r.rows(r.n, random.Random(5)))
@@ -98,6 +103,11 @@ class Arranged(unittest.TestCase):
     def test_a_slanted_part_may_lie_along_its_long_side(self):
         lug = affinity.rotate(box(0, 0, 300, 80), 21); made = arranged(self.block(lug=(lug, 12)), 3, 1)
         self.assertTrue(all(p.report.valid for p in made)); self.assertEqual({round(q.at.angle % 90) for p in made for q in p.report.layout.pieces}, {69})
+
+    def test_a_small_part_of_a_set_whose_twin_has_another_hole(self):
+        small, other = box(0, 0, 80, 60), box(0, 0, 80, 60).difference(shapely.Point(40, 30).buffer(5))
+        b = self.block(a=(WINDOW, 2), c=(box(0, 0, 700, 500).difference(box(100, 100, 400, 300)), 3), s1=(small, 4), s2=(other, 5)); made = arranged(b, 3, 1)
+        self.assertEqual(sum((Counter({k: n * p.runs for k, n in p.pieces.items()}) for p in made), Counter()), b.wanted)
 
     def test_a_part_that_no_sheet_holds_gives_no_way(self): self.assertIsNone(arranged(self.block(long=(box(0, 0, 3000, 100), 1)), 3, 1))
 

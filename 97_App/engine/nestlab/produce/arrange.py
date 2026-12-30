@@ -17,6 +17,7 @@ import signal
 import sys
 from collections import Counter
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
 from ..place import Job, Need, Run
@@ -29,6 +30,7 @@ PRESSED = 600                            # tries to press the last sheet
 NEAT = 900, 4                            # tries for the tidiest sheet, and seeds
 OFFERS = 6, 9, 9, 9, 9, 9                # offers a step looks at, pass by pass, until one finds nothing better and no sheet could be saved
 BEAM = 4
+MANY = 12                                # a way of more programs than this is not laid again in rows
 WORTH = 5                                # programs one sheet more must save
 NEARLY = 0.965                           # what fills a sheet to less than this may go on one
 
@@ -52,7 +54,7 @@ def arranged(b, thickness: float, processes: int | None = None, others: Sequence
     if not all(r.tiles.values()): return None
     n = processes or min(4, os.cpu_count() or 1)
     if n > 1 and 'fork' in multiprocessing.get_all_start_methods():
-        with multiprocessing.get_context('fork').Pool(n, _helper, (r, true, b.profile)) as pool: done = _Plan(r, lambda f, a: pool.imap(f, a)).made(others)
+        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map).made(others)          # a process that dies is an error, not a wait
     else: _start(r, true, b.profile); done = _Plan(r, map).made(others)
     if done is None: return None
     out = []
@@ -63,7 +65,9 @@ def arranged(b, thickness: float, processes: int | None = None, others: Sequence
         report = validate(Layout(b.sheet, pieces), b.profile)
         job = Job(b.sheet, [Need(shapes[k], c) for k, c in Counter(p.shape.name for p in pieces).items()], b.profile, 1)
         out.append(Program(Run(job, 'rows', '1', b.how.seed, 0.0, 0.0, True, (report,), {}), runs, 'rows'))
-    return out
+    made = Counter()
+    for p in out: made.update({k: c * p.runs for k, c in p.pieces.items()})
+    return out if made == b.wanted and all(p.report.valid for p in out) else None
 
 
 # ---------------------------------------------------------------------- the work of one process
@@ -122,6 +126,7 @@ class _Plan:
         """The sheets of other ways, laid in rows."""
         r = self.r; ways = []
         for w in others:
+            if w.unique > MANY: continue
             sheets = [(p.runs, r.joined(p.pieces)) for p in w.programs]
             if all(c for _, c in sheets): ways.append(sheets)
         kinds = {tuple(sorted(c.items())): c for sheets in ways for _, c in sheets}

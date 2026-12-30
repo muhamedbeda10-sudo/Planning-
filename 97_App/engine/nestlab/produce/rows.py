@@ -26,7 +26,7 @@ from shapely.ops import unary_union
 from ..place import EngineError, Job, Need, OutOfTime
 from ..rules import Margins, Profile, Shape, Sheet
 
-ROUND, APART = 0.2, (0.3, 1.0, 5.0)      # a part with this share of its outline in curves keeps thickness x 0.3 mm on each side, 1 to 5
+ROUND, APART = 0.2, (0.3, 2.5, 5.0)      # a part with this share of its outline in curves keeps thickness x 0.3 mm on each side, 2.5 to 5: `strips` closes less
 WINDOW = (3.0, 0.6)                      # mm, and times the thickness: how far a part in a window stays from its edge
 SMALL = 0.05                             # a part this much smaller than its host may belong into its windows
 BUDGET = 1.5                             # the engine's work for one sheet
@@ -60,7 +60,7 @@ class Rows:
         self.full = {k: n for k, (_, n) in parts.items()}; self.n = dict(self.full)
         self.area = {k: p.area for k, p in self.true.items()}
         self.inset = max(WINDOW[0], WINDOW[1] * thickness)
-        self.neat = self.own = False
+        self.neat = self.own = False; self._lying: dict[tuple, tuple] | None = None
         self._filled: dict[tuple, list[Piece]] = {}; self._windows: dict[str, list] = {}
         least = min(p.area for p in self.out.values()); self._holed = lambda k: any(Polygon(h).area > least for h in self.true[k].interiors)
         self.apart = {k: min(APART[2], max(APART[1], APART[0] * thickness)) for k, p in self.true.items() if thickness and curved(p) > ROUND and not self._holed(k)}
@@ -73,7 +73,7 @@ class Rows:
         self.value = {k: self.area[k] / max(0.55, self._dense(k)) for k in self.true}
         self.small = sorted(self.true, key=lambda k: (-self.area[k], k))
         self.sets: dict[str, list[Piece]] = {}
-        self._units()
+        self._units(); self._lying = {}                                          # from here on the outlines do not change
 
     # ------------------------------------------------------------------ what is known of the parts before anything is laid
     def _stand_apart(self, k: str):
@@ -106,7 +106,7 @@ class Rows:
                 if max(abs(x - y) for x, y in zip(size(self.out[a]), size(self.out[b]))) > 0.05: continue
                 for t in (0, 180):
                     q = at_zero(turned(self.out[b], t))
-                    if q.symmetric_difference(self.out[a]).area >= 0.0005 * q.area: continue
+                    if q.hausdorff_distance(self.out[a]) > 0.004: continue           # as exactly as the validator judges
                     if t:
                         x, y, *_ = turned(self.out[b], 180).bounds
                         self.true[b] = affinity.translate(turned(self.true[b], 180), -x, -y); self.out[b] = q; self.angle[b] += 180
@@ -122,13 +122,31 @@ class Rows:
             if not kin: continue
             for by in (0, 1):
                 kids = self._fill(k, Counter(kin), by)
-                if len(kids) == 1 + sum(kin.values()):
+                if len(kids) == 1 + sum(kin.values()) and self._as_one(k, kids):
                     self.sets[k] = kids; self._windows[k] = []; self.n = {q: n for q, n in self.n.items() if q not in kin}
                     break
-        self.small = [k for k in self.small if k in self.n]
+        self.small = [k for k in self.small if k in self.n]; self.like = {b: a for b, a in self.like.items() if a in self.n and b in self.n}
+
+    def _as_one(self, k: str, kids: list[Piece]) -> bool:
+        """The outline of a set. Small parts in the open corners belong to it: a neighbour, and the tiles, keep off them."""
+        host = self.out[k]; within = [self.shape(c) for c in kids[1:]]
+        if all(host.covers(p) for p in within): return True
+        o = unary_union([host, *within]).buffer(self.inset + 0.01, join_style='mitre').buffer(-self.inset - 0.01, join_style='mitre')
+        if o.geom_type != 'Polygon': return False
+        o = unary_union([o, host, *within])
+        if o.geom_type != 'Polygon' or not box(*host.bounds).buffer(1e-6).covers(o): return False
+        self.out[k] = Polygon(o.exterior); self.tiles[k] = [self._exact(t) for t in self._tiles(k)]
+        self.value[k] = self.area[k] / max(0.55, self._dense(k))
+        return True
 
     # ------------------------------------------------------------------ pieces
-    def shape(self, c: Piece) -> Polygon: return affinity.translate(turned(self.out[c[0]], c[3]), c[1], c[2])
+    def _lies(self, k: str, a: float) -> tuple[Polygon, tuple]:
+        """An outline turned, and its box."""
+        if self._lying is None: p = turned(self.out[k], a); return p, p.bounds
+        if (k, a) not in self._lying: p = turned(self.out[k], a); self._lying[k, a] = p, p.bounds
+        return self._lying[k, a]
+
+    def shape(self, c: Piece) -> Polygon: return affinity.translate(self._lies(c[0], c[3])[0], c[1], c[2])
 
     def opened(self, sheet: list[Piece]) -> list[Piece]:
         """The sheet with the parts of the sets written out."""
@@ -156,7 +174,7 @@ class Rows:
 
     def filled(self, counts) -> float: return sum(self.area[k] * n for k, n in counts.items())
     def worth(self, counts) -> float: return sum(self.value[k] * n for k, n in counts.items())
-    def end(self, sheet) -> float: return max(self.shape(c).bounds[2] for c in sheet)
+    def end(self, sheet) -> float: return max(self._lies(k, a)[1][2] + x for k, x, _, a in sheet)
 
     def _exact(self, t):
         """A tile with its box taken from the pieces themselves."""

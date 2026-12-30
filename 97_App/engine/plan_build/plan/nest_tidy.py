@@ -9,7 +9,7 @@
 #   * pieces of one part are one group when their boxes touch (a row of angled pairs placed box to box);
 #   * the sheet keeps its pieces and its use; its free rectangles (pull-ahead / remnants) are worked out again.
 # Deterministic: the same sheet gives the same result, so repeated sheets stay one layout. Pure geometry, no I/O.
-import collections
+import collections, functools
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
@@ -155,13 +155,17 @@ def tidy(b):
     return moved
 
 
+@functools.lru_cache(maxsize=64)
+def _close(shapes, W, H, edge, fixed): return NW.close([shapely.from_wkb(g) for g in shapes], (W, H), edge, range(fixed))        # a program cut many times is asked once
+
+
 def press(b, cut):
     """b = one final sheet. No two cuts a hair apart (P9 of the sheet laser's plan): the pieces of such a place are moved until they touch, or
     apart, or one is turned half round -> the number of pieces moved. The pieces of an operator program stay. cut(p) = the shape as cut."""
     if ne.GAP > 0: return 0
     S = [cut(p) for p in b.placed]
     fixed = range(int(getattr(b, 'program_n', 0) or 0)) if getattr(b, 'program', None) else ()
-    if any(g.geom_type != 'Polygon' for g in S) or not (moves := NW.close(S, (b.W, b.H), b.m, fixed)): return 0
+    if any(g.geom_type != 'Polygon' for g in S) or not (moves := _close(tuple(shapely.to_wkb(g) for g in S), b.W, b.H, b.m, len(fixed))): return 0
     n = 0
     for p, g, m in zip(b.placed, S, moves):
         if m is None: continue
