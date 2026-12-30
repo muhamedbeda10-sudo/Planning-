@@ -2,10 +2,10 @@
 # _finish / pull-ahead / placements / draw keep working. (The Sparrow solver it once also fed went with ADR 0073, #644.)
 # - Each true-shape piece is registered in a nest_engine.Bin by its bounding box (free space for the D036 pull-ahead stays
 #   CONSERVATIVE: a pulled piece never touches a placed shape) and keeps its true placed polygon in p.geom for the drawing.
-# - Deterministic (D035): Nestbolt --repeatable with a fixed seed; result cached by a content hash (same block -> same
-#   file -> same placements, and a block solved before is not solved again).
+# - Deterministic (D035): Nestbolt --repeatable with a fixed seed; result cached by a content hash of the shapes and their
+#   quantities (same shapes -> same file -> same placements, whatever the rows are called; never solved twice).
 import clroot as _CLR  # D059 portable paths
-import os, json, hashlib, pickle
+import os, json, hashlib, pickle, time
 import shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity
@@ -39,21 +39,28 @@ def _part(o, L, W, key):
 
 def _shape_sig(pt):
     """the whole part shape for the cache key: every outer point and every hole (audit 03-12: two parts with the same
-    outline, one with a hole, shared a cached layout; the outline was also cut at 200 points)."""
-    r = lambda cs: [(round(x, 3), round(y, 3)) for x, y in cs]
-    holes = [r(h.exterior.coords if hasattr(h, 'exterior') else h) for h in (pt.holes or [])]
-    raw = json.dumps([r(pt.poly.exterior.coords), [r(i.coords) for i in pt.poly.interiors], sorted(holes)])
+    outline, one with a hole, shared a cached layout; the outline was also cut at 200 points). The figures exactly as the
+    solver gets them, not rounded and in their order: two rows share a nest now (B1), and which of them is solved first is
+    up to the worker processes, so the nest may not depend on whose shape it was (D035)."""
+    raw = json.dumps([[list(map(list, r.coords)) for r in (g.exterior, *g.interiors)] for g in (pt.poly, *pt.holes)])
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def _key(R, SW, SH, outlines, cfg, engine_ver):
-    types, qty = {}, {}
+    """-> (types, qty, cache file, rids). The nest is a function of the SHAPES asked for, not of the rows' ids (B1): a part
+    is named by its place in the order shape signature, then quantity (then the row id, only between two that are the same
+    in both), and that name is all the solver and the cache file see. rids[place] = the row of this call at that place, so
+    the same kit under other row ids (another day, another plan, a build without the pulls) is the same file."""
+    parts, qty = {}, {}
     for x in R.itertuples():
-        k = str(int(x.rid)); o = outlines.get(x.outline) if isinstance(x.outline, str) else None
-        types[k] = _part(o, x.L, x.W, k); qty[k] = qty.get(k, 0) + int(x.qty)
-    sig = json.dumps([sorted((k, v, _shape_sig(types[k])) for k, v in qty.items()),
-                      SW, SH, cfg.__dict__, engine_ver], default=str)
-    return types, qty, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl')
+        k = int(x.rid); o = outlines.get(x.outline) if isinstance(x.outline, str) else None
+        parts[k] = _part(o, x.L, x.W, str(k)); qty[k] = qty.get(k, 0) + int(x.qty)
+    order = sorted((_shape_sig(pt), qty[k], k) for k, pt in parts.items())
+    rids = [k for _, _, k in order]; types = {}
+    for i, k in enumerate(rids):
+        types[str(i)] = parts[k]; parts[k].key = str(i)
+    sig = json.dumps(['by shape', [(g, n) for g, n, _ in order], SW, SH, cfg.__dict__, engine_ver], default=str)
+    return types, {str(i): n for i, (_, n, _) in enumerate(order)}, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl'), rids
 
 
 def _hyb_ver():
@@ -63,7 +70,7 @@ def _hyb_ver():
 
 
 def cache_path(R, SW, SH, outlines, cfg, engine_ver=None):
-    """the cache file nest_rows reads / writes for these rows (it exists = the nest is solved)."""
+    """the cache file nest_rows reads / writes for these rows (it exists = a nest of these shapes is solved)."""
     return _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())[2]
 
 
@@ -93,24 +100,38 @@ def _hybrid_solve(qty, types, SW, SH, cfg):
     return [[(k.split('##')[0], g) for k, g in s] for s in res['sheets']]
 
 
+def _count(what, path, seconds=0.0):
+    """B4: one line per nest asked for in the file of env NEST_COUNT (the build's own, run_thu.py; its worker processes
+    write to it too): 'hit' = taken from the cache, 'solve' = the solver was started and gave the nest, 'fail' = started
+    and gave none (never cached, so the next one that asks starts it again). A side note: never in the way of a nest."""
+    f = os.environ.get('NEST_COUNT')
+    if not f: return
+    try:
+        with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{what} {os.path.basename(path)[:-4]} {seconds:.1f}\n')
+    except OSError: pass
+
+
 def nest_rows(R, SW, SH, outlines, cfg, engine_ver=None):
     """R = block rows (nesting._row dicts as DataFrame: rid, L, W, qty, outline, filler). SW x SH as in nesting.py
     (SW = short side = sheet x, SH = long side = sheet y). Returns [SBin] in nesting.py's frame. cfg = the hybrid
-    config (nest_hybrid.Cfg, D060); cache key = rows + sheet + cfg (gap, edge, seed, seconds, S1 settings) + 'hybrid ' +
-    Nestbolt version."""
-    types, qty, path = _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())
+    config (nest_hybrid.Cfg, D060); cache key = shapes + quantities (_key) + sheet + cfg (gap, edge, seed, seconds, S1
+    settings) + 'hybrid ' + Nestbolt version. The cached sheets name a part by its place in the key's order."""
+    types, qty, path, rids = _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())
     if os.path.exists(path):
-        sheets, _ = pickle.load(open(path, 'rb'))
+        sheets, _ = pickle.load(open(path, 'rb')); _count('hit', path)
     else:
-        sheets = _hybrid_solve(qty, types, SW, SH, cfg)
+        t0 = time.time()
+        try: sheets = _hybrid_solve(qty, types, SW, SH, cfg)
+        except BaseException: _count('fail', path, time.time() - t0); raise
         os.makedirs(CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
         pickle.dump((sheets, None), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
-    bins = [to_bin([(int(k), affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
+        _count('solve', path, time.time() - t0)
+    bins = [to_bin([(rids[int(k)], affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
             for row in sheets]                                             # long side -> sheet y (no mirror)
     # S4 again on the layout exactly as it leaves here (plan frame, true outlines incl. holes, cached or new; D068):
     # any overlap > OVERLAP_TOL, piece outside the sheet or missing piece raises -> nesting.py draws the block with
     # rectangles and flags it in Review. A layout with an overlap is never returned.
-    bad = check(bins, {int(k): int(v) for k, v in qty.items()}, cfg.gap, cfg.edge)
+    bad = check(bins, {rids[int(k)]: int(v) for k, v in qty.items()}, cfg.gap, cfg.edge)
     if bad: raise RuntimeError(f'S4 geometry check: {bad[0]}' + (f' (+{len(bad) - 1} more)' if len(bad) > 1 else ''))
     return bins
 
