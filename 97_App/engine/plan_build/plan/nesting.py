@@ -311,7 +311,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     SW, SH = [int(x) for x in sz.split('x')]
     R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
     U, usrc = lib.util(mt, t, sz)
-    note = globals().get('_NS_ERR', ''); sp = None
+    note = globals().get('_NS_ERR', ''); sp = None; fell = 'hybrid engine unavailable' if note else ''     # why there are no true shapes (A7)
     edge = _edge_for(R, SW, SH); m0 = ne.MARGIN; ne.MARGIN = edge          # D061: sheets of this block keep this edge (Bin.m)
     try:
         bins = _rect(R, SW, SH)
@@ -320,10 +320,12 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
                 sp = nsa.nest_rows(R, SW, SH, lib.O, _cfg(edge))
             except Exception as e:                   # never lose a block: rectangles instead, flagged for review
                 note = f'true-shape nest failed ({type(e).__name__}: {str(e)[:90]}): drawn with rectangles'
+                fell = 'true-shape nest timed out' if isinstance(e, NM.NestTimeout) else f'true-shape nest failed ({type(e).__name__})'
     finally:
         ne.MARGIN = m0
     if sp is not None:                           # best of both, deterministic: fewer sheets wins, tie -> true shapes
         if len(sp) <= len(bins): bins = sp     # (rectangles winning is normal for box-shaped parts: no Review flag)
+    rects = bins
     if not fast:                                 # D164: the operator's own programs first, kept if no more sheets
         try:
             bins = _patterns_first(lib, R, SW, SH, edge, bins, lambda S: _engine(lib, d, S, SW, SH, edge))
@@ -337,13 +339,14 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
         if choice['sheets'] > choice['sheets_hybrid']:
             note = (note + '; ' if note else '') + f"{choice['note']}: +{choice['sheets'] - choice['sheets_hybrid']} sheet(s) over the hybrid nest for {choice['programs_hybrid'] - choice['programs']} fewer cutting programs (D072)"
         if choice.get('flag'): note = (note + '; ' if note else '') + choice['flag']
+    if bins is not rects and TRUE_SHAPES: fell = ''     # the operator's programs or a repeat layout, true shapes solved on their own, took its place
     if edge != ne.MARGIN: note = (note + '; ' if note else '') + f'sheet edge {edge:g} mm (NR23): a part does not fit with {ne.MARGIN:g} mm (D061)'
     if not fast and not (choice or {}).get('layout', '').startswith('unit_repeat_'):   # a repeat layout keeps its programs (D072 / D180)
         n0 = len(bins); bins = consolidate(bins, SW, SH, edge)
         if len(bins) < n0:
             note = (note + '; ' if note else '') + f'low-use sheets merged: {n0} -> {len(bins)} sheets (NR42)'
             if choice: choice['sheets'] = len(bins)
-    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, edge=edge, nest_choice=choice))
+    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=edge, nest_choice=choice))
 
 
 # ------------------------------------------------------------------ D072 unit-repeat layouts + cut path
@@ -1135,7 +1138,7 @@ def summary(blocks):
                               own_drawn_before_pull=b.get('drawn_own', len(b['bins'])), drawing_need_filled_by_pull=('yes' if b.get('drawing_need') else ''), sheet_cap_exceeded=(f"{b['cap_exceeded'][1]}>{b['cap_exceeded'][0]}" if b.get('cap_exceeded') else ''), expected_sheets=b['expected'], expected_by_area=b['by_area'],
                               one_per_sheet_floor=b['one_per_sheet'], util_used_pct=round(b['U'] * 100, 1), util_source=b['usrc'],
                               drawing_sheets=len(b['bins']), layouts=len(b['lay']), drawing_util_pct=round(b['util'] * 100),
-                              edge_mm=b.get('edge', ne.MARGIN),
+                              edge_mm=b.get('edge', ne.MARGIN), fallback=b.get('fallback', ''),      # why the block is nested on rectangles ('' = it is not)
                               pieces=int(b['rows'].qty.sum()), pct_pieces_real_outline=round(100 * b['rows'][b['rows'].outline.notna()].qty.sum() / max(1, b['rows'].qty.sum())),
                               nest_mode=NM.MODE, nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),
