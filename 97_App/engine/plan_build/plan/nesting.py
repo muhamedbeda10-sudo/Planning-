@@ -27,14 +27,23 @@ U_DEFAULT = 0.85
 # NR01 / NR02 from the library: D061 (Beda 02-12) common-line cut, gap 0 + edge 3 mm (was 2.5 / 2.5 of D039).
 _NR = pd.read_csv(os.path.join(NEST, 'tx_nest_rules.csv')).set_index('rule_id').value
 ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
-# D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 1.5 mm
-# only for a block with a part that does not fit the sheet with the NR02 edge (as the operator does, #140).
+# D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 0.5 mm
+# (NR23, was 1.5) only for a block that needs it: a part does not fit the sheet with the NR02 edge (as the operator does,
+# #140), or NR02 keeps a part from one direction (_edges).
 EDGE_MIN = float(_NR['NR23']) if 'NR23' in _NR.index else ne.MARGIN
 def _edge_for(R, SW, SH):
     """Sheet edge of a block: NR02, or NR23 when some part only fits with the smaller edge (D061)."""
     def fits(m):
         return all(min(a, b) <= SW - 2 * m + 1e-6 and max(a, b) <= SH - 2 * m + 1e-6 for a, b in zip(R.L, R.W))
     return ne.MARGIN if fits(ne.MARGIN) or not fits(EDGE_MIN) else EDGE_MIN
+def _edges(R, SW, SH):
+    """The sheet edges a block is nested with, the usual one first; the layout with fewer sheets wins, a tie keeps the first
+    (NR23). One edge (_edge_for), or NR02 and NR23 when every part fits with NR02 but only NR23 lets one lie along the sheet's
+    width or length: a 1220 mm side across a 1221 mm sheet, three a sheet instead of one."""
+    e = _edge_for(R, SW, SH)
+    if e != ne.MARGIN or EDGE_MIN >= e: return (e,)
+    only_narrow = any(side - 2 * e + 1e-6 < s <= side - 2 * EDGE_MIN + 1e-6 for side in (SW, SH) for s in (*R.L, *R.W))
+    return (e, EDGE_MIN) if only_narrow else (e,)
 # The engine that draws a block (rule NR15 nest_engine, looked up by PARAMETER): hybrid (true shapes, the build) or maxrects
 # (rectangles only). The Sparrow engine as a choice of its own went with the other ways to nest (ADR 0073); its shared
 # helpers stay (nest_sparrow.py: part-in-hole, the overlap checks). A failure of the hybrid engine falls back to rectangles
@@ -255,15 +264,15 @@ def library():
     return _LIB[0]
 
 
-def expected_sheets(parts, SW, SH, U):
-    """R3 (D033). parts: [(w, h, true_area, qty)]."""
-    SA = SW * SH
+def expected_sheets(parts, SW, SH, U, edge=None):
+    """R3 (D033). parts: [(w, h, true_area, qty)]; edge = the block's sheet edge (None: NR02)."""
+    SA = SW * SH; m = ne.MARGIN if edge is None else edge
     area = sum(ta * q for w, h, ta, q in parts)
     by_area = math.ceil(area / (SA * U) - 1e-9)
     def fit(w, h):
         best = 0
         for a, b in ((w, h), (h, w)):
-            nx = int((SW - 2 * ne.MARGIN + ne.GAP) // (a + ne.GAP)); ny = int((SH - 2 * ne.MARGIN + ne.GAP) // (b + ne.GAP)); best = max(best, nx * ny)
+            nx = int((SW - 2 * m + ne.GAP) // (a + ne.GAP)); ny = int((SH - 2 * m + ne.GAP) // (b + ne.GAP)); best = max(best, nx * ny)
         return best
     one = sum(q for w, h, ta, q in parts if fit(w, h) <= 1 and ta > 0.5 * SA)
     return max(by_area, one), by_area, one
@@ -278,7 +287,7 @@ def _row(lib, r, t):
 def _finish(bk):
     """(Re)compute a block's figures from its rows + bins."""
     R, bins, SW, SH = bk['rows'], bk['bins'], bk['W'], bk['H']
-    exp, by_area, one = expected_sheets([(x.L, x.W, x.area, x.qty) for x in R.itertuples()], SW, SH, bk['U'])
+    exp, by_area, one = expected_sheets([(x.L, x.W, x.area, x.qty) for x in R.itertuples()], SW, SH, bk['U'], bk.get('edge'))
     lay = collections.OrderedDict()
     for b_ in bins: lay.setdefault(b_.signature(), [b_, 0])[1] += 1
     net = round(float(R.sheets.sum()), 2); issue = math.ceil(net - 1e-6)
@@ -311,8 +320,20 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     SW, SH = [int(x) for x in sz.split('x')]
     R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
     U, usrc = lib.util(mt, t, sz)
+    lays = [_lay(lib, d, R, SW, SH, e, fast, no_extra) for e in _edges(R, SW, SH)]
+    x = min(lays, key=lambda y: len(y['bins']))         # NR23: a tie keeps the usual edge (the first)
+    note = '; '.join([x['note']] * bool(x['note']) + [f"with the sheet edge {y['edge']:g} mm: {y['note']}" for y in lays if y is not x and y['fallback']])
+    if x['edge'] != ne.MARGIN:
+        why = f"{len(x['bins'])} sheets, {len(lays[0]['bins'])} with {ne.MARGIN:g} mm: a part lies across the sheet only with this edge (NR23)" if x is not lays[0] else \
+              f'a part does not fit with {ne.MARGIN:g} mm (D061)'
+        note = (note + '; ' if note else '') + f"sheet edge {x['edge']:g} mm (NR23): {why}"
+    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=x['bins'], U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=x['fallback'], edge=x['edge'], nest_choice=x['choice']))
+
+
+def _lay(lib, d, R, SW, SH, edge, fast=False, no_extra=False):
+    """the block rows R nested with one sheet edge -> dict(edge, bins, note, fallback, choice)"""
     note = globals().get('_NS_ERR', ''); sp = None; fell = 'hybrid engine unavailable' if note else ''     # why there are no true shapes (A7)
-    edge = _edge_for(R, SW, SH); m0 = ne.MARGIN; ne.MARGIN = edge          # D061: sheets of this block keep this edge (Bin.m)
+    m0 = ne.MARGIN; ne.MARGIN = edge          # D061: sheets of this block keep this edge (Bin.m)
     try:
         bins = _rect(R, SW, SH)
         if _want_true_shapes(d, R, SW, SH, len(bins), fast):  # true shapes; kept below only if they need no more sheets than rectangles
@@ -340,13 +361,12 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
             note = (note + '; ' if note else '') + f"{choice['note']}: +{choice['sheets'] - choice['sheets_hybrid']} sheet(s) over the hybrid nest for {choice['programs_hybrid'] - choice['programs']} fewer cutting programs (D072)"
         if choice.get('flag'): note = (note + '; ' if note else '') + choice['flag']
     if bins is not rects and TRUE_SHAPES: fell = ''     # the operator's programs or a repeat layout, true shapes solved on their own, took its place
-    if edge != ne.MARGIN: note = (note + '; ' if note else '') + f'sheet edge {edge:g} mm (NR23): a part does not fit with {ne.MARGIN:g} mm (D061)'
     if not fast and not (choice or {}).get('layout', '').startswith('unit_repeat_'):   # a repeat layout keeps its programs (D072 / D180)
         n0 = len(bins); bins = consolidate(bins, SW, SH, edge)
         if len(bins) < n0:
             note = (note + '; ' if note else '') + f'low-use sheets merged: {n0} -> {len(bins)} sheets (NR42)'
             if choice: choice['sheets'] = len(bins)
-    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=edge, nest_choice=choice))
+    return dict(edge=edge, bins=bins, note=note, fallback=fell, choice=choice)
 
 
 # ------------------------------------------------------------------ D072 unit-repeat layouts + cut path
@@ -641,7 +661,7 @@ def _prefetch(lib, d, groups):
     for (mch, o_, mt, t, sz), blk in groups:
         SW, SH = [int(x) for x in sz.split('x')]
         R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
-        edge = _edge_for(R, SW, SH); frames = [R]; blocks.append((R, SW, SH, edge))
+        edges = _edges(R, SW, SH); frames = [R]; blocks += [(R, SW, SH, e) for e in edges]
         if NM_KS:                                # the kit + rest nests of the unit-repeat layouts are solved in parallel too
             rows = R.to_dict('records')
             _, plan = NM.kit_plan(rows, SW * SH, NM_KS, spares=False)
@@ -649,7 +669,7 @@ def _prefetch(lib, d, groups):
                 P = NM.plan_repeat(rows, k)
                 if not P['kits']: continue
                 frames += [_sub(R, pcs, kk) for pcs, kk in [(x['canon'], x['k']) for x in P['kits']] + ([(P['rest'], 0)] if P['rest'] else [])]
-        for F in frames:
+        for F, edge in ((F, e) for e in edges for F in frames):
             ask(F, SW, SH, edge)
             pb, S = _covered(lib, F, SW, SH, edge)      # D164: the rest after the operator programs, when _patterns_first can keep it
             if pb and S is not None and _can_win(pb, S, SW, SH, len(_nrect(F, SW, SH, edge))): ask(S, SW, SH, edge)

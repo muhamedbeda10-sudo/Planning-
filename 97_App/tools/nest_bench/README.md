@@ -16,7 +16,8 @@ python run.py <planner root> <out_dir> 14 repeat_fill all # all blocks, 14 at a 
 python report.py <out_dir>                               # our sheets vs the operator's, per method
 ```
 
-- `run.py` takes these methods, comma-separated: `rect`, `hybrid`, `repeat_fill` and `kK`.
+- `run.py` takes these methods, comma-separated: `rect`, `hybrid`, `repeat_fill`, `lab` and `kK`.
+  - `lab` gives the same pieces to the lab engine (`engine/nestlab`) by its own defaults (`lab_lane.py`): whole jobs, the operator's outlines.
   - `kK` is a fixed kit of K whole units, for the batch study: `k1,k2,k3,k4,k6,k8`.
   - Write `python report.py <out_dir> kits` for that table.
 - To choose blocks, give ids (`B075,B078`) or a filter (`filter:pieces<=2000`).
@@ -44,6 +45,53 @@ python report.py <out_dir> orders                                # writes orders
 - A job is `O###` (whole) or `O###-uN` (each day its own block of N units' share of every piece, as a plan nests them; `keys.day_shares`). `orders` instead of `cases` runs every order.
 - Each job gives sheets, use (parts area / sheets area), **weak sheets** (used under NR42's 40 %) and programs, beside the operator's: his sheets, use, weak sheets (programs he cut under 40 %) and programs. Use is the parts' true area over the sheets for both sides; weak sheets come from `nesting.kpis`, the rule behind every plan's `nest_kpis.csv`. Programs of a day-by-day job count a program cut on two days once (a plan's `nest_kpis.csv` counts them per block, as each day loads its own).
 - The report's Shapes column says `rectangles (Nestbolt missing)` when Nestbolt was not found: those figures are not the build's.
+
+## The 22 `cases` jobs, 30-12
+
+Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0.5 mm where a part needs it (NR23), `sheet_limit` `within:3` (NR30), at most 3 units a program (NR43); of the three only NR23 is in the plan's engine. The lab ran 3 jobs at a time, the plan engine 4, from an empty cache: the seconds compare roughly.
+
+| Job | Operator | Plan engine before 30-12 | Plan engine, A1 to A3 | Lab engine | Seconds, plan before / lab |
+|---|---|---|---|---|---|
+| O006 | 105 / 1 / 0 | 122 / 14 / 1 | 105 / 17 / 0 | 105 / 17 / 0 | 646 / 110 |
+| O007 | 72 / 3 / 1 | 72 / 3 / 0 | 72 / 3 / 0 | 72 / 3 / 0 | 1114 / 468 |
+| O014 | 23 / 1 / 0 | 23 / 1 / 0 | 23 / 1 / 0 | 23 / 1 / 0 | 101 / 35 |
+| O015 | 11 / 1 / 0 | 11 / 3 / 0 | 11 / 3 / 0 | 11 / 3 / 0 | 53 / 8 |
+| O016 | 10 / 2 / 1 | 10 / 2 / 0 | 10 / 2 / 1 | 10 / 2 / 1 | 24 / 27 |
+| O017 | 2 / 2 / 0 | 2 / 2 / 0 | 2 / 2 / 0 | 2 / 2 / 0 | 26 / 16 |
+| O019 | 20 / 2 / 0 | 20 / 2 / 0 | 20 / 2 / 0 | 20 / 2 / 0 | 157 / 20 |
+| O020 | 5 / 3 / 0 | 5 / 3 / 0 | 5 / 3 / 0 | 5 / 3 / 0 | 137 / 174 |
+| O021 | 1 / 1 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 33 / 72 |
+| O055 | 26 / 1 / 0 | 26 / 2 / 0 | 26 / 2 / 0 | 26 / 1 / 0 | 105 / 36 |
+| O056 | 2 / 2 / 1 | 2 / 2 / 1 | 2 / 2 / 1 | 2 / 2 / 1 | 31 / 13 |
+| O069 | 43 / 6 / 0 | 41 / 29 / 0 | 41 / 29 / 0 | 43 / 12 / 0 | 153 / 25 |
+| O070 | 76 / 10 / 0 | 75 / 16 / 0 | 75 / 16 / 0 | 75 / 11 / 0 | 34 / 15 |
+| O071 | 23 / 11 / 1 | 23 / 18 / 1 | 23 / 18 / 1 | 23 / 10 / 0 | 133 / 26 |
+| O072 | 11 / 4 / 2 | 29 / 3 / 29 | 10 / 4 / 0 | 29 / 3 / 29 | 120 / 163 |
+| O073 | 2 / 2 / 2 | 2 / 1 / 0 | 2 / 2 / 2 | 2 / 1 / 2 | 19 / 61 |
+| O074 | 5 / 2 / 1 | 5 / 2 / 1 | 5 / 2 / 1 | 5 / 2 / 1 | 261 / 179 |
+| O124 | 3 / 3 / 0 | 3 / 3 / 0 | 3 / 3 / 0 | 3 / 3 / 0 | 10 / 6 |
+| O125 | 3 / 3 / 0 | 3 / 3 / 0 | 3 / 3 / 0 | 3 / 3 / 0 | 28 / 32 |
+| O126 | 10 / 2 / 0 | 10 / 2 / 0 | 10 / 2 / 0 | 10 / 2 / 0 | 30 / 17 |
+| O127 | 5 / 1 / 0 | 5 / 1 / 0 | 5 / 1 / 0 | 5 / 1 / 0 | 103 / 34 |
+| O128 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 5 |
+| **22 jobs** | 459 / 64 / 10 | 491 / 114 / 34 | 455 / 119 / 7 | 476 / 86 / 35 | 3318 / 1542 |
+
+- **What each change gives, in sheets:** NR23 alone moves one job, O072 (29 to 10). NR30 alone: 474, all of it O006 (122 to 105). Both: 455. NR43 on top: 455 as well, no sheet more; one program more (O073, 1 to 2) and three weak sheets more.
+- **Programs do not fall:** 114 before, 119 after. NR30 takes a layout with fewer sheets and more programs (O006, 14 to 17), and an order cut whole never needed kits over 3 units but for O073 and O016 (a weak sheet more). The programs are where the operator is still ahead (64).
+- **On a real week the picture is another one, so NR30 and NR43 are not in the plan's engine (D235).** One plan of a week, nested whole three times with true shapes: with NR23 and NR30 the week has one sheet less and 13 % more programs, with NR43 on top one sheet less and 28 % more. The likely reason: the free room of a larger batch is filled with pieces of later days, so what the first day saves comes back on the days after it. These jobs are whole orders nested alone and cannot show that: measure a nesting rule on a whole week too.
+- **The lab engine** needs 476 sheets and 86 programs: fewer programs in O055, O069, O070 and O071, the same sheets but for O069 (43 against 41) and O072 (29: it lowers the edge only for a part that does not fit at all).
+
+## A dense one-sheet kit like the operator's (O006), 30-12
+
+The operator cuts one program of 28 pieces 105 times, at 93 %. Three tries on the bench; nothing of it is in the plan's engine.
+
+| Try | Result |
+|---|---|
+| 1. The lab engine on those 28 pieces | **One sheet, 93.0 %**, with its rectangles in under a second and with Nestbolt in 11 s |
+| 2. The same, each part turned a quarter before the start | With the long side of the parts along the long side of the sheet: one sheet. Across it: 27 pieces on the first sheet, one on a second |
+| 3. The whole job with the kit counted as the pieces ask (105 kits, not the 210 units of the folder's name) | Lab engine: **105 sheets, 1 program**, the operator's own figure. Plan engine (`k1`): 105 sheets, 17 programs |
+
+Why the engine never found it: two of the parts come once for two units (105 pieces for 210 units), so they are no whole pieces of one unit and are laid loose, outside every kit. A kit counted by what the pieces share (here 105) holds them. The way into the plan's engine is two steps: count the kit that way, and lay it as the lab's rectangles do. That is a new item, not done here.
 
 ## Limits
 

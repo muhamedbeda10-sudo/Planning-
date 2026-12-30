@@ -121,6 +121,17 @@ def _nest_block(R, SW, SH, edge, lib=None):
         ne.MARGIN = m0
 
 
+def _lay_block(R, SW, SH, lib=None):
+    """-> (sheet edge, sheets, layout kind) of a block, over the edges the build nests it with (nesting._edges: the usual one
+    first, fewer sheets wins)"""
+    lays = []
+    for edge in N._edges(R, SW, SH):
+        bins, lay = _nest_block(R, SW, SH, edge, lib)
+        if lay != 'repeat': bins = N.consolidate(bins, SW, SH, edge)      # #432: low-use sheets merged, as the build
+        lays.append((edge, bins, lay))
+    return min(lays, key=lambda x: len(x[1]))
+
+
 def _pull(lib, bins, D, di, days, mt, t):
     """fill the free space of `bins` with pieces of the same material + thk (any sheet size, #432) from the later days of the week; D rows
     of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D167) =
@@ -183,9 +194,7 @@ def preview(L, sched, lib=None, keep_sheets=True, rects=True, days=None, rows=No
                 continue                                # a day that is not shown, and no later day has this material + thk: it takes nothing
             SW, SH = [int(x) for x in sz.split('x')]
             R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
-            edge = N._edge_for(R, SW, SH)
-            bins, lay = _nest_block(R, SW, SH, edge, lib)
-            if lay != 'repeat': bins = N.consolidate(bins, SW, SH, edge)      # #432: low-use sheets merged, as the build
+            edge, bins, lay = _lay_block(R, SW, SH, lib)
             m0 = ne.MARGIN; ne.MARGIN = edge
             try: got = _pull(lib, bins, D, di, days, mt, t)
             finally: ne.MARGIN = m0
