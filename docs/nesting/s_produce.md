@@ -28,7 +28,7 @@ Every layout, also a filled one, goes through the validator of stage 2.
 |---|---|
 | `Search.budget`: work of the engine for one sheet; twice that for a whole layout | 2 |
 | `KITS`: units of a kit | 1, 2, 3 |
-| `TRIES`: layouts tried for one repeated sheet; `FULLER`: how much fuller it must be than the sheets of the free layout | 14; +3 %, 0, -4 %, -8 % |
+| `TRIES`: layouts tried for one repeated sheet; `FULLER`: how much fuller it must be than the sheets of the free layout | 14; +3 %, 0, -8 % |
 | `WORTH`: programs one sheet more must save | 5 |
 | `fill(scope, days)`: what may be pulled, and from how many days ahead | same model and fillers, all days given |
 
