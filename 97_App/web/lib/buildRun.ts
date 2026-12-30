@@ -2,7 +2,7 @@
 
 import { api } from "@/lib/api";
 import { useApi, usePoll } from "@/lib/useApi";
-import { durationText } from "@kit/lib/domain/format";
+import { durationText } from "@/lib/format";
 
 /** The words of a build a plan page started: a nesting (#377) or a re-plan (ADR 0072). */
 export interface RunWords { name: string; ended: string; made: string; madeBadly: string; stopped: string; open: string }

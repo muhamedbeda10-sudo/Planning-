@@ -4,8 +4,7 @@ import { useEffect, useRef } from "react";
 import { Button, DataTable, Empty, Failed, Fold, Loading, Notice, Section, Status, type Column } from "hadi-ui";
 import { api, type RunRow, type RunStatus } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
-import { modeText, num, stamp } from "@/lib/format";
-import { planHref } from "@/lib/plan";
+import { modeText, num, planHref, stamp } from "@/lib/format";
 import { exportAs, LinkButton, Release, useFind, useTable } from "../bits";
 import { DeletePlan } from "../DeletePlan";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, FileDown } from "lucide-react";
 import { Button, Dialog, Notice, Status, Zoomable } from "hadi-ui";
 import { urls, type NestLayout } from "@/lib/api";
@@ -12,7 +12,7 @@ import { Code } from "../bits";
 /** One layout of a block. `block` is the key of its block, `words` name it where the block is not in sight; review = why the
  *  block needs a look. */
 export interface Shot { block: string; words: string; layout: NestLayout; review?: string }
-export const shotId = (s: Shot) => `${s.block}:${s.layout.layout}`;
+const shotId = (s: Shot) => `${s.block}:${s.layout.layout}`;
 const pieces = (l: NestLayout) => `L${l.layout}${l.sheets ? ` ×${l.sheets}` : ""}${l.pieces ? ` · ${l.pieces} pcs` : ""}`;
 const checks = (l: NestLayout) => l.dxf_check ?? 0;
 const CHECK = "on the red CHECK layer";
@@ -81,13 +81,15 @@ export function More({ shown, of, onMore }: { shown: number; of: number; onMore:
   return <div className="hd-row"><span className="hd-muted">{shown} of {of}</span><Button onClick={() => onMore(shown + PAGE)}>Show {Math.min(PAGE, of - shown)} more</Button><Button variant="quiet" onClick={() => onMore(of)}>Show all</Button></div>;
 }
 
-/** One drawing over the whole window, larger and smaller, with the ones before and after it: by its buttons and by the arrow
- *  keys. What must be known before cutting it stands under it in full: its pieces are numbered on the drawing. */
-export function DrawingWindow({ shots, at, onAt }: { shots: Shot[]; at: string | null; onAt: (id: string | null) => void }) {
-  const drawn = shots.filter((s) => s.layout.image), i = drawn.findIndex((s) => shotId(s) === at), s = drawn[i];
-  const go = (by: number) => { const next = drawn[i + by]; if (next) onAt(shotId(next)); };
+/** A picture of the window: `words` stand beside its number, `under` under it, `action` at the end of the buttons. */
+export interface Picture { id: string; src: string; name: string; words?: ReactNode; under?: ReactNode; action?: ReactNode }
+
+/** One picture over the whole window, larger and smaller, with the ones before and after it: by its buttons and by the arrow keys. */
+export function PictureWindow({ pictures, at, onAt }: { pictures: Picture[]; at: string | null; onAt: (id: string | null) => void }) {
+  const i = pictures.findIndex((p) => p.id === at), p = pictures[i];
+  const go = (by: number) => { const next = pictures[i + by]; if (next) onAt(next.id); };
   useEffect(() => {
-    if (!s) return;
+    if (!p) return;
     const h = (e: KeyboardEvent) => {
       const step = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ? 0 : e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (step) { e.preventDefault(); go(step); }
@@ -95,22 +97,29 @@ export function DrawingWindow({ shots, at, onAt }: { shots: Shot[]; at: string |
     window.addEventListener("keydown", h, true);
     return () => window.removeEventListener("keydown", h, true);
   });
-  if (!s) return null;
-  const l = s.layout, name = `${s.words} · ${pieces(l)}`;
+  if (!p) return null;
   return (
-    <Dialog open wide onClose={() => onAt(null)} title={name} actions={<>
-      <span className="hd-muted hd-grow">{i + 1} of {drawn.length}</span>
+    <Dialog open wide onClose={() => onAt(null)} title={p.name} actions={<>
+      <span className="hd-muted hd-grow">{i + 1} of {pictures.length}{p.words && <> · {p.words}</>}</span>
       <Button icon={<ChevronLeft />} disabled={i === 0} onClick={() => go(-1)}>Previous</Button>
-      <Button icon={<ChevronRight />} disabled={i === drawn.length - 1} onClick={() => go(1)}>Next</Button>
-      <a className="hd-btn" href={urls.image(l.image!)} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /><span>Open image on its own</span></a>
-      <Dxf l={l} main />
+      <Button icon={<ChevronRight />} disabled={i === pictures.length - 1} onClick={() => go(1)}>Next</Button>
+      <a className="hd-btn" href={p.src} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /><span>Open image on its own</span></a>
+      {p.action}
     </>}>
       <div className="pg-large pg-words">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <Zoomable key={shotId(s)} label={name} min={0.5} max={5} height="calc(100dvh - 320px)"><img src={urls.image(l.image!)} alt={name} /></Zoomable>
-        {s.review && <Notice tone="warning"><b>Review.</b> <Code>{s.review}</Code></Notice>}
-        <Check l={l} />
+        <Zoomable key={p.id} label={p.name} min={0.5} max={5} height="calc(100dvh - 320px)"><img src={p.src} alt={p.name} /></Zoomable>
+        {p.under}
       </div>
     </Dialog>
   );
+}
+
+/** The drawing of a layout over the whole window. What must be known before cutting it stands under it in full: its pieces are
+ *  numbered on the drawing. */
+export function DrawingWindow({ shots, at, onAt }: { shots: Shot[]; at: string | null; onAt: (id: string | null) => void }) {
+  return <PictureWindow at={at} onAt={onAt} pictures={shots.flatMap((s) => (s.layout.image ? [{
+    id: shotId(s), src: urls.image(s.layout.image), name: `${s.words} · ${pieces(s.layout)}`, action: <Dxf l={s.layout} main />,
+    under: <>{s.review && <Notice tone="warning"><b>Review.</b> <Code>{s.review}</Code></Notice>}<Check l={s.layout} /></>,
+  }] : []))} />;
 }

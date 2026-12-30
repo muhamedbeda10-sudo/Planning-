@@ -65,16 +65,26 @@ export const changed = (key: string) => window.dispatchEvent(new CustomEvent(CHA
 /** The log of the build is asked for from outside its page (the frame's "Open the build"); New plan opens it. */
 export const SEE_LOG = "planner:see-log";
 
-/** Run `fn` every `ms` while `on`; the first call right away. */
-export function usePoll(fn: () => void, ms: number, on: boolean) {
+/** Asks again when `mark` changes; the first one known (null: not known yet) is what was read already. */
+export function useAgain(mark: string | null, reload: () => void) {
+  const seen = useRef<string | null>(null);
+  useEffect(() => {
+    if (mark === null) return;
+    if (seen.current !== null && seen.current !== mark) reload();
+    seen.current = mark;
+  }, [mark, reload]);
+}
+
+/** Run `fn` every `ms` while `on`; the first call right away, or not (`now`: false, where it was just read). */
+export function usePoll(fn: () => void, ms: number, on: boolean, now = true) {
   const ref = useRef(fn);
   useEffect(() => { ref.current = fn; });
   useEffect(() => {
     if (!on) return;
-    ref.current();
+    if (now) ref.current();
     const t = window.setInterval(() => ref.current(), ms);
     return () => window.clearInterval(t);
-  }, [ms, on]);
+  }, [ms, on, now]);
 }
 
 /** A value kept in localStorage (a per-browser convenience; never required). */
