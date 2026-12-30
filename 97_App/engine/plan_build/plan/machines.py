@@ -52,8 +52,8 @@ def speed(machine, ms):
 
 def handling(machine, ms):
     """the minutes the machine takes to load, unload and handle one 1220 x 2440 sheet: Plant setup's "Handling (min / sheet)"
-    (#526, ADR 0068), learned from the cutting papers and saved there only once the owner approved it. No list, no plan
-    code there or nothing typed = 0 (the minutes are the cut and the pierces alone, as before)"""
+    (#526, ADR 0068), since ADR 0110 machines.csv's handling_min_sheet: 8 on both lasers, from the plant's one timed sheet
+    and the owner's answer (30-12). No list, no plan code there or nothing typed = 0 (the cut and the pierces alone)"""
     v = (ms or {}).get(CODE.get(machine), {}).get('handling')
     return float(v) if v else 0.0
 

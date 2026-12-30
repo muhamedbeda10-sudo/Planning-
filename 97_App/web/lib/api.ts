@@ -350,7 +350,7 @@ export interface SimLaserPlan {
   nest?: { totals: { sheets: number; util_pct: number; scrap_pct: number } | null; by_day: { day: string; laser: string; sheets: number }[] };
 }
 /** what the hours rest on (engine cut_time.Timer.notes); params false = no laser parameters, no hours */
-/** handling_min: each laser's minutes a sheet from Plant setup (#526, ADR 0068; 0 = none; absent on a build made before it) */
+/** handling_min: each laser's minutes a 1220 x 2440 sheet, from machines.csv (#526, ADR 0068; 0 = none; absent on a build made before it) */
 export interface SimLaserNotes { source: string; speed_pct: Record<string, number>; handling_min?: Record<string, number>; estimated: string[]; params: boolean }
 export type SimLasers = { base: SimLaserPlan; scenario?: SimLaserPlan; notes?: SimLaserNotes | null; error?: undefined } | { error: string };
 export interface SimResult { base: SimPlan; scenario: SimPlan; moved: SimMoved[]; seconds: number; need_rows?: number; lasers?: SimLasers }

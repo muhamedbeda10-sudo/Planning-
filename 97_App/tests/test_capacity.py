@@ -51,6 +51,9 @@ class Capacity(unittest.TestCase):
         notes = C.compute(plan(), LIB, {}, {'03-Dec Thu': {'Bodor 1': 20, 'Bodor 2': 11}}, ct)['notes']
         self.assertTrue(any(n.startswith('Bodor hours: laser cut parameters') and 'Bodor 1 at 35 %, Bodor 2 at 35 %' in n for n in notes))
         self.assertTrue(any('Bodor 2 Carbon 4 mm: between the 3 and 5 mm rows' in n for n in notes))
+        # the handling is a standard sheet's: a 1500 x 3000 one counts by its area, so the note names the size
+        n = C.cut_time_notes(dict(ct, handling_min={'Bodor 1': 8.0, 'Bodor 2': 0.0}))[0]
+        self.assertIn('Bodor 1 at 35 %, 8 min a 1220 x 2440 sheet, Bodor 2 at 35 %)', n)
         self.assertFalse(any(n.startswith('Bodor hours:') for n in C.compute(plan(), LIB, {}, {'03-Dec Thu': {'Bodor 1': 20}})['notes']))
 
     def test_fin_share_and_unknown_kva(self):
