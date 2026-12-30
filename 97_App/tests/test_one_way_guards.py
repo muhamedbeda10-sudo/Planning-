@@ -144,9 +144,10 @@ def _lab_imports(path):
 
 class NestingLabApart(unittest.TestCase):
     def test_no_plan_reads_the_lab(self):
-        """the lab tries layouts and builds no plan (D206, D221): only its own service in the app names it"""
+        """the lab tries layouts and builds no plan (D206, D221): only its own service in the app names it, and the
+        projects, which have a drawing read by it (T015)"""
         users = {_rel(f) for f in _files(APP, ('.py',)) if not _in_lab(f) and re.search(r'\bnestlab\b', _read(f))}
-        self.assertEqual(users, {'core/nest_lab.py'})
+        self.assertEqual(users, {'core/nest_lab.py', 'core/projects.py'})
 
     def test_every_lab_module_is_reached(self):
         """every module of the lab is reached from one of its programs (python -m nestlab.<part>) or its library door"""

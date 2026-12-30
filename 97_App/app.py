@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, manual_plan, free_nest, nest_lab, library
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, manual_plan, free_nest, nest_lab, library, projects
 
 CFG = load_config()
 _TL = threading.local()
@@ -275,6 +275,11 @@ class H(BaseHTTPRequestHandler):
                 return self._file(nest_lab.picture(q.get('id'), q.get('name')))
             if u.path.startswith('/api/nest_lab/'):
                 return self._send(200, nest_lab.get(CFG, u.path[len('/api/nest_lab/'):], q))
+            if u.path == '/api/projects/file':           # a project's drawing as it was uploaded
+                p, name = projects.file(q['model'], q['version'])
+                return self._file(p, name)
+            if u.path.startswith('/api/projects/'):
+                return self._send(200, projects.get(CFG, u.path[len('/api/projects/'):], q))
             if u.path == '/api/free_nest/models':   # #378 free nesting: the models to pick from
                 return self._send(200, free_nest.models(CFG))
             if u.path == '/api/free_nest/parts':    # #378 a model's Bodor parts of one unit, as a plan makes them
@@ -447,6 +452,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, trash.delete_upload(CFG, b['kind'], b['id'], conn()))
             if u.path.startswith('/api/nest_lab/'):      # Nesting lab: trials, a person's decisions, the copilot
                 return self._send(200, nest_lab.post(CFG, u.path[len('/api/nest_lab/'):], self._json()))
+            if u.path == '/api/projects/upload':         # a model's combined drawing: read in a program of its own, kept when a person names its model
+                return self._send(200, projects.upload(CFG, urllib.parse.unquote(self.headers.get('X-Filename') or ''), self._body()))
+            if u.path.startswith('/api/projects/'):
+                return self._send(200, projects.post(CFG, u.path[len('/api/projects/'):], self._json()))
             if u.path == '/api/open_folder':
                 if not open_folder_here():
                     return self._send(403, dict(error='Open the folder on the planning computer: the server has no screen to open it on'))
@@ -528,7 +537,7 @@ def main():
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))       # docker stop / a redeploy: the app ends the way it does on Ctrl+C
     try: srv.serve_forever()
-    finally: runner.close(); nest_lab.close()
+    finally: runner.close(); nest_lab.close(); projects.close()
 
 
 if __name__ == '__main__':

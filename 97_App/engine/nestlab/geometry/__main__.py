@@ -7,7 +7,8 @@
     python -m nestlab.geometry drawing.dxf --measures [--min-material MM] [--min-opening MM] [options of --parts] [--png out.png] [--json]
     python -m nestlab.geometry drawing.dxf --measures --html check.html      (the same result as a page to look through)
     python -m nestlab.geometry drawing.dxf --same [other.dxf ...] [--match-tol 0.05] [--near 2] [--png out.png] [--json]
-    python -m nestlab.geometry drawing.dxf --groups [--set 33=4mm --accept 9 --confirm NAME] [--save-list parts.json] [--png out.png] [--json]"""
+    python -m nestlab.geometry drawing.dxf --groups [--set 33=4mm --accept 9 --confirm NAME] [--save-list parts.json] [--png out.png] [--json]
+    python -m nestlab.geometry drawing.dwg --project project.json      (a project's combined drawing, as the page Projects reads it)"""
 from __future__ import annotations
 import argparse
 import json
@@ -18,6 +19,7 @@ from .grouping import OPEN, Stock, confirm, disagree, draft, propose, save_list,
 from .identity import DIFFERENCES, MATCH_TOL, NEAR, identify
 from .measures import DEFECTS, WARNINGS, measure
 from .parts import FINDINGS, FRAMES, MIN_PART_AREA, recognise
+from .project import as_data, read_project
 from .reader import UNIT_FACTOR, DrawingError, read_drawing
 from .topology import CODES, SNAP_TOL, connect
 from .writer import write_dxf
@@ -165,6 +167,15 @@ def _same(a, marks) -> int:
     return 0
 
 
+def _project(a) -> int:
+    try: found = as_data(read_project(read_drawing(a.file, a.unit, a.dwg2dxf)))
+    except (DrawingError, dwg.ConverterMissing, dwg.ConversionFailed, OSError, ValueError) as err:
+        print(f'ERROR: {type(err).__name__}: {err}', file=sys.stderr)
+        return 2
+    with open(a.project, 'w', encoding='utf-8') as f: json.dump(found, f, ensure_ascii=False)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='python -m nestlab.geometry', description='Read a DXF or DWG drawing; --contours connects it, --parts finds parts and holes, --measures checks and measures them')
     ap.add_argument('file')
@@ -179,6 +190,7 @@ def main(argv=None) -> int:
     what.add_argument('--measures', action='store_true', help='check every part and give its sizes, areas, cut length and narrowest places')
     what.add_argument('--same', nargs='*', metavar='OTHER', help='say which outlines are the same part, here and in the other drawings, and which only look the same')
     what.add_argument('--groups', action='store_true', help='propose the material and thickness of every outline, from the headings of the drawing')
+    what.add_argument('--project', metavar='JSON', help='read a combined drawing of a whole model: its parts by thickness, what does not close, what was left out')
     ap.add_argument('--save-list', help='with --groups: write the part list as JSON; it is a draft unless --confirm is given')
     ap.add_argument('--confirm', metavar='NAME', help='with --groups: put a name under the list; refused while anything is open')
     ap.add_argument('--set', action='append', default=[], metavar='NUMBERS=STOCK', help='with --confirm: e.g. 8,22=2mm')
@@ -199,6 +211,7 @@ def main(argv=None) -> int:
     if a.confirm is None and (a.set or a.accept): ap.error('--set and --accept need --confirm')
     if a.same is not None: return _same(a, marks)
     if a.groups: return _groups(a, marks)
+    if a.project: return _project(a)
     try:
         d = read_drawing(a.file, a.unit, a.dwg2dxf)
         t = connect(d, a.snap) if a.contours or a.parts or a.measures else None

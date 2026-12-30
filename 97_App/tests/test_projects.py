@@ -1,0 +1,239 @@
+"""The projects (core/projects.py) over HTTP, on a small made-up library and drawings the test writes: an upload, its versions, what is
+proposed from today's data, two screens, the confirmed list (docs/tasks/README.md, T015, T016)."""
+import csv, json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.parse, urllib.request
+from dataclasses import replace
+from http.server import ThreadingHTTPServer
+from unittest import mock
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [APP, os.path.join(APP, 'engine'), os.path.join(APP, 'engine', 'nestlab', 'tests')]
+import app  # noqa: E402
+from core import projects, runner  # noqa: E402
+from nestlab.geometry import write_dxf  # noqa: E402
+from test_g2_topology import drawing  # noqa: E402
+from test_g3_parts import box  # noqa: E402
+from test_g7_grouping import plate, text  # noqa: E402
+from test_project import gapped  # noqa: E402
+
+M, OTHER = '12345E11M11', '54321E11M11'
+COLS = 'part_id,model_id,plan_group,design_code,assembly,part_name,size_text,thk_mm,L_mm,W_mm,area_mm2,material,qty_per_assy,qty_per_unit,kind,machine,in_cut_set'.split(',')
+
+
+def row(id, model, thk, L, W, pieces, name='', group='TN', material='M.S', machine='Bodor laser', cut='Yes'):
+    return dict(zip(COLS, [id, model, group, 'D', group + ' Tank', name or id, '', thk, L, W, '', material, pieces, pieces, 'Sheet part', machine, cut]))
+
+
+DATA = [row('A-1', M, 5, 200, 100, 2, 'Wall'), row('A-2', M, 5, 210, 100, 4, 'Base'), row('B-1', OTHER, 3, 220, 100, 6, 'Lid', 'TC')]
+SHEET = [*plate(0, 0), *plate(0, -150, 210), text('5mm', 50, 160), *plate(1000, 0, 220), text('3mm', 1050, 160)]          # Wall, Base; Lid
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.addCleanup(d.cleanup); self.d = d.name
+        os.makedirs(os.path.join(self.d, 'lib', '10_TX_Library')); self.data(DATA)
+        cfg = app.CFG | dict(library_root=os.path.join(self.d, 'lib'), python=sys.executable)
+        for p in (mock.patch.object(app, 'CFG', cfg), mock.patch.object(projects, 'ROOT', os.path.join(self.d, 'projects')), mock.patch.dict(os.environ, PLANNING_SHARED_KEY='')): p.start(); self.addCleanup(p.stop)
+        projects._IN.clear()
+        s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); self.addCleanup(s.server_close); self.addCleanup(s.shutdown); self.addCleanup(self.quiet)
+        self.url = f'http://127.0.0.1:{s.server_address[1]}/api/'
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+
+    def quiet(self): self.until(lambda: not projects.running())
+
+    def until(self, f, s=60):
+        end = time.monotonic() + s
+        while not (x := f()): self.assertLess(time.monotonic(), end, 'it did not happen'); time.sleep(0.02)
+        return x
+
+    def data(self, rows):
+        with open(os.path.join(self.d, 'lib', '10_TX_Library', 'tx_cut_parts.csv'), 'w', newline='') as f: w = csv.DictWriter(f, COLS); w.writeheader(); w.writerows(rows)
+
+    def call(self, path, body=None, name=None):
+        raw = body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode()
+        r = urllib.request.Request(self.url + path, raw, {'X-Filename': urllib.parse.quote(name)} if name else {})
+        try:
+            with urllib.request.urlopen(r) as a: status, raw = a.status, a.read()
+        except urllib.error.HTTPError as e:
+            with e: status, raw = e.code, e.read()
+        return status, raw
+
+    def ok(self, what, body=None):
+        s, a = self.call('projects/' + what, body); a = json.loads(a); self.assertEqual(s, 200, a); return a
+
+    def refused(self, says, what, body, status=400):
+        s, a = self.call('projects/' + what, body); a = json.loads(a); self.assertEqual(s, status, a); self.assertIn(says, a['error'])
+
+    def bytes(self, *ents):
+        f = os.path.join(self.d, 'w.dxf'); write_dxf(replace(drawing(*ents)), f)
+        with open(f, 'rb') as x: return x.read()
+
+    def upload(self, body, name='sheet.dxf'):
+        s, a = self.call('projects/upload', body, name); a = json.loads(a)
+        if s != 200: return a['error']
+        return self.until(lambda: (r := self.ok('reading?id=' + a['id']))['state'] != 'reading' and r)
+
+    def new(self, *ents, model=M): return self.ok('keep', dict(id=self.upload(self.bytes(*(ents or SHEET)))['id'], model=model))
+
+    def one(self, v='', model=M): return self.ok(f'one?model={model}&version={v}')
+
+    def ask(self, x, kind): return [q for q in x['questions'] if q['kind'] == kind]
+
+    def part(self, x, L): return next(p for p in x['parts'] if abs(p['length'] - L) < 0.5)
+
+    def say(self, x, *pairs): return self.ok('answer', dict(model=x['model'], version=x['version'], answers=[dict(key=i['key'], seen=i['seen'], value=v) for i, v in pairs]))
+
+    def confirm(self, x): return self.ok('confirm', dict(model=x['model'], version=x['version'], sign=x['sign']))
+
+
+class Store(Case):
+    def test_upload_refused(self):
+        for body, name, why in ((b'x', 'a.pdf', 'DXF or a DWG'), (b'', 'a.dxf', 'empty'), (b'nonsense', 'a.dwg', 'Save it as DXF')): self.assertIn(why, self.upload(body, name))
+        for body in (b'nonsense', self.bytes(text('5mm', 0, 0))): r = self.upload(body); self.assertEqual(r['state'], 'refused'); self.assertTrue(r['why'])
+        with mock.patch.object(app.H, 'MAX_BODY', 10): self.assertEqual(self.call('projects/upload', b'0\nSECTION\n  ', 'a.dxf')[0], 413)
+        self.assertEqual(os.listdir(os.path.join(self.d, 'projects', '.incoming')), []); self.assertEqual(self.ok('list')['projects'], [])
+        id = self.upload(self.bytes(*SHEET))['id']
+        for m in ('', '../x', '12345', '12345E11M11/..'): self.refused('is no model', 'keep', dict(id=id, model=m))
+        self.assertEqual(self.ok('list')['projects'], []); self.refused('gone', 'keep', dict(id='0' * 32, model=M), 404)
+
+    def test_a_dwg_that_cannot_be_opened(self):
+        with mock.patch.dict(os.environ, NESTLAB_DWG2DXF='/nowhere/dwg2dxf'): r = self.upload(b'AC1032 made up', 'a.dwg')
+        self.assertEqual((r['state'], r['why']), ('refused', 'This DWG could not be opened. Save it as DXF and upload that'))
+
+    def test_one_at_a_time_and_busy(self):
+        with mock.patch.dict(projects._READ, id='x'):
+            self.assertTrue(runner.busy()['busy']); s, a = self.call('projects/upload', self.bytes(*SHEET), 'a.dxf'); self.assertEqual(s, 409); self.assertIn('being read', json.loads(a)['error'])
+        self.assertFalse(runner.busy()['project'])
+
+    def test_too_long(self):
+        with mock.patch.object(projects, 'READ_SECONDS', 0.01): r = self.upload(self.bytes(*SHEET))
+        self.assertEqual(r['state'], 'refused')
+
+    def test_versions(self):
+        a = self.new(); self.assertEqual(a, dict(model=M, version=1, same=False)); one = self.one(); self.confirm(self.settle(one)); one = self.one(1)
+        b = self.new(*SHEET, *plate(1000, -150, 230)); self.assertEqual(b['version'], 2); self.assertEqual({k: v for k, v in self.one(1).items() if k != 'versions'}, {k: v for k, v in one.items() if k != 'versions'})
+        self.assertEqual((self.one()['version'], self.one()['use'], len(self.one()['parts'])), (2, 1, 4))
+        self.refused('not confirmed', 'use', dict(model=M, version=2, seen=1), 409)
+        x = self.one(); self.confirm(self.settle(x)); self.assertEqual(self.one()['use'], 2)
+        self.assertEqual(self.ok('use', dict(model=M, version=1, seen=2))['use'], 1); self.refused('Another screen', 'use', dict(model=M, version=1, seen=2), 409)
+        self.assertEqual([p['versions'] for p in self.ok('list')['projects']], [2])
+
+    def settle(self, x):
+        """types what nothing proposes"""
+        while x['questions']:
+            q = x['questions'][0]; v = dict(pieces=1, group='TN') if q['kind'] == 'pieces' else dict(machine='laser') if q['kind'] == 'machine' else dict(keep=True)
+            x = self.say(x, *[(i, v) for i in q['items']])
+        return x
+
+    def test_same_file(self):
+        body = self.bytes(*SHEET); keep = lambda: self.ok('keep', dict(id=self.upload(body)['id'], model=M))
+        self.assertEqual([keep(), keep()], [dict(model=M, version=1, same=False), dict(model=M, version=1, same=True)])
+
+    def test_two_answers(self):
+        self.new(); x = self.one(); p = self.part(x, 220); i = dict(key='part:' + p['key'], seen=0); self.say(x, (i, dict(pieces=7)))
+        self.refused('pieces 7', 'answer', dict(model=M, version=1, answers=[dict(i, value=dict(pieces=8)), dict(key='part:' + self.part(x, 200)['key'], seen=0, value=dict(pieces=9))]), 409)
+        x = self.one(); self.assertEqual([self.part(x, n)['pieces'] for n in (220, 200)], [7, 2])                   # none of the refused ones
+
+    def test_wrong_answers(self):
+        self.new(); x = self.one(); k = 'part:' + self.part(x, 200)['key']; send = lambda k, v: dict(model=M, version=1, answers=[dict(key=k, seen=0, value=v)])
+        for v in (dict(pieces=0), dict(pieces=1.5), dict(pieces=True), dict(thickness=5), dict(thickness=-1, material='MS'), dict(thickness=5, material='wood'), dict(group='XX'), dict(machine='axe'), dict(row='B-1'), dict(other=1), {}, 5): self.refused('', 'answer', send(k, v))
+        for bad in ('part:nothing', 'gap:nothing', 'row:B-1', 'title:x', 'x'): self.refused('No such question', 'answer', send(bad, dict(keep=True)))
+        self.refused('version', 'answer', send(k, dict(pieces=2)) | dict(version='1')); self.assertEqual(self.one()['parts'], x['parts'])
+
+    def test_confirm_refused_while_open(self):
+        self.new(*SHEET, *plate(1000, -300, 240)); x = self.one(); self.refused('pieces for a unit', 'confirm', dict(model=M, version=1, sign=x['sign']), 409)
+        y = self.settle(x); self.refused('changed since', 'confirm', dict(model=M, version=1, sign=x['sign']), 409); done = self.confirm(y); self.assertTrue(done['confirmed'])
+        self.assertEqual([p['label'] for p in done['parts']], ['5mm MS 1 Wall', '5mm MS 2 Base', '3mm MS 1 Lid', '3mm MS 2']); self.assertEqual(self.confirm(y)['confirmed'], done['confirmed'])
+        self.refused('confirmed', 'answer', dict(model=M, version=1, answers=[dict(key='part:' + x['parts'][0]['key'], seen=0, value=dict(pieces=3))]), 409)
+
+    def test_data_changed_before_confirm(self):
+        self.new(); x = self.settle(self.one()); self.data([row('A-1', M, 5, 200, 100, 3, 'Wall'), *DATA[1:]]); self.refused('changed since', 'confirm', dict(model=M, version=1, sign=x['sign']), 409)
+
+    def test_answers_carried(self):
+        ents = [*SHEET, *plate(1000, -150, 240), *plate(1000, -300, 250)]; self.new(*ents); x = self.one()
+        x = self.say(x, *[(dict(key='part:' + self.part(x, n)['key'], seen=0), dict(pieces=n // 10, group='TN')) for n in (240, 250)]); self.confirm(x)
+        moved = [*plate(0, 0), *plate(0, -150, 210), text('5mm', 50, 160), *plate(1000, 0, 220), text('3mm', 1050, 160), *plate(1300, 0, 260), *plate(1000, -400, 240), *plate(0, -300, 250)]
+        self.new(*moved); y = self.one(); self.assertEqual((self.part(y, 240)['pieces'], self.part(y, 250)['pieces']), (24, None))        # 250 stands under another thickness now
+        self.assertEqual([len(q['items']) for q in self.ask(y, 'pieces')], [2]); z = self.confirm(self.settle(y))
+        was, now = ({p['length']: p['label'] for p in v['parts']} for v in (self.one(1), z)); self.assertEqual([now[n] for n in (200, 210, 220, 240)], [was[n] for n in (200, 210, 220, 240)]); self.assertEqual((was[250], now[260], now[250]), ('3mm MS 3', '3mm MS 4', '5mm MS 3'))
+
+    def test_change_a_confirmed_list(self):
+        self.new(); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('change', dict(model=M, version=1)), dict(model=M, version=2)); y = self.one()
+        self.assertEqual((y['version'], y['use'], y['questions']), (2, 1, [])); self.say(y, (dict(key='part:' + self.part(y, 200)['key'], seen=0), dict(pieces=9))); self.assertEqual((self.part(self.one(), 200)['pieces'], self.part(self.one(1), 200)['pieces']), (9, 2))
+        self.assertEqual(self.ok('change', dict(model=M, version=2))['version'], 2)
+
+    def test_back_to_todays_data(self):
+        self.new(); self.assertIsNone(self.one()['use']); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('use', dict(model=M, version=0, seen=1))['use'], 0); self.assertEqual(self.ok('use', dict(model=M, version=1, seen=0))['use'], 1)
+
+    def test_the_file_comes_back(self):
+        body = self.bytes(*SHEET); self.ok('keep', dict(id=self.upload(body)['id'], model=M)); self.assertEqual(self.call(f'projects/file?model={M}&version=1'), (200, body)); self.assertEqual(self.call('projects/file?model=../..&version=1')[0], 400)
+
+
+class Proposed(Case):
+    def test_proposed_from_the_model(self):
+        self.new(); x = self.one(); p = self.part(x, 200); self.assertEqual((p['pieces'], p['group'], p['assembly'], p['name'], p['basis'], p['row'], p['machine']), (2, 'TN', 'TN Tank', 'Wall', 'model', 'A-1', 'laser'))
+        p = self.part(x, 220); self.assertEqual((p['pieces'], p['group'], p['name'], p['basis'], p['models']), (6, 'TC', 'Lid', 'others', 1)); self.assertEqual(x['questions'], [])
+
+    def test_two_rows_fit(self):
+        self.data([*DATA, row('A-3', M, 5, 201, 100, 1, 'Wall two')]); self.new(); x = self.one(); q, = x['questions']
+        self.assertEqual((q['kind'], [c['name'] for c in q['choices']]), ('row', ['Wall', 'Wall two', 'Wall, Wall two'])); x = self.say(x, (q['items'][0], q['choices'][1]['value']))
+        self.assertEqual((self.part(x, 200)['pieces'], [q['kind'] for q in x['questions']]), (1, ['kept']))                                # the other row is not drawn, then
+
+    def test_drawn_once_for_two_rows(self):
+        self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(); x = self.one(); q, = x['questions']; both = q['choices'][-1]; self.assertEqual((both['of'], both['pieces']), ('together', 3))
+        x = self.say(x, (q['items'][0], both['value'])); self.assertEqual((self.part(x, 200)['pieces'], x['questions'], x['kept']), (3, [], []))
+
+    def test_two_outlines_two_rows(self):
+        """the second outline takes the row that is left"""
+        self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(*SHEET, *plate(0, -300, 200)); x = self.one(); self.assertEqual([(q['kind'], len(q['choices'])) for q in x['questions']], [('row', 2)] * 2)
+        q = x['questions'][0]; x = self.say(x, (q['items'][0], q['choices'][0]['value'])); self.assertEqual((sorted(p['pieces'] for p in x['parts'] if p['length'] == 200), x['questions']), ([1, 2], []))
+
+    def test_other_models_differ(self):
+        self.data([*DATA, row('C-1', '11111E11M11', 3, 220, 100, 8, 'Lid', 'TC')]); self.new(); q, = self.one()['questions']; self.assertEqual((q['kind'], [c['pieces'] for c in q['choices']]), ('pieces', [6, 8]))
+
+    def test_in_the_data_not_drawn(self):
+        self.data([*DATA, row('A-4', M, 8, 500, 300, 1), row('A-5', M, 8, '', '', 1), row('A-6', M, 8, 1, 1, 1, cut='No (dropped)'), row('A-7', M, 8, 9, 9, 1, machine='Hegstar / saw')]); self.new(); x = self.one(); q, = x['questions']
+        self.assertEqual((q['kind'], [i['row']['id'] for i in q['items']]), ('kept', ['A-4', 'A-5'])); x = self.say(x, (q['items'][0], dict(keep=True)), (q['items'][1], dict(keep=False)))
+        self.assertEqual(([r['id'] for r in x['kept']], [r['id'] for r in x['left_rows']], x['questions']), (['A-4'], ['A-5'], []))
+
+    def test_answer_leaves_the_list(self):
+        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); q, = x['questions']; self.assertEqual(q['kind'], 'differs')
+        self.assertEqual([(c['of'], c['thickness']) for c in q['choices']], [('drawing', 5), ('data', 10)])
+        for c in q['choices']:
+            i = dict(q['items'][0], seen=self.part(self.one(), 200)['seen']); y = self.say(x, (i, c['value'])); self.assertEqual((self.part(y, 200)['thickness'], self.part(y, 200)['pieces'], y['questions'], y['kept']), (c['thickness'], 2, [], []))
+
+    def test_same_name_other_thickness(self):
+        """16 drawn, 10 in the data: one question, never both cut"""
+        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); self.assertEqual((len(x['questions']), x['kept']), (1, [])); q, = x['questions']
+        done = self.confirm(self.say(x, (q['items'][0], q['choices'][0]['value']))); self.assertEqual((len(done['parts']), done['kept'], sum(p['name'] == 'Wall' for p in done['parts'])), (3, [], 1))
+
+    def test_two_outlines_share_a_count(self):
+        self.new(*SHEET, *plate(0, -300, 200)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['total'], q['each'], len(q['items'])), ('share', 2, 1, 2))
+        x = self.say(x, *[(i, dict(pieces=1)) for i in q['items']]); self.assertEqual((x['questions'], sum(p['pieces'] for p in x['parts'] if p['length'] == 200)), ([], 2))
+
+    def test_a_material_with_no_thickness_is_asked_once(self):
+        self.data([*DATA, row('A-8', M, 5, 240, 100, 1, material='S.S')]); self.new(*SHEET, *plate(2000, 0, 240), *plate(2000, -150, 250), text('S.S', 2050, 160)); x = self.one(); q, = self.ask(x, 'material')
+        self.assertEqual((len(q['items']), q['choices'][0]['value']), (2, dict(thickness=5, material='SS'))); x = self.say(x, *[(i, q['choices'][0]['value']) for i in q['items']]); self.assertEqual((self.part(x, 240)['pieces'], [q['kind'] for q in x['questions']]), (1, ['pieces']))
+
+    def test_headings_differ(self):
+        self.new(*plate(0, 0), text('8mm', 50, 1500), *plate(700, 0, 210), text('5mm', 260, 30)); x = self.one(); q, = self.ask(x, 'thickness'); self.assertEqual([c['thickness'] for c in q['choices']], [8, 5]); self.assertEqual(self.part(self.say(x, (q['items'][0], q['choices'][1]['value'])), 200)['name'], 'Wall')
+
+    def test_gap_and_left_out(self):
+        self.new(*SHEET, *gapped(0.3, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.assertEqual((q['can_close'], q['size']), (True, 0.3)); y = self.say(x, (q['items'][0], dict(close=True))); self.assertEqual(len(y['parts']), 4)
+        self.assertEqual([q['kind'] for q in y['questions']], ['share', 'machine'][:len(y['questions'])]); self.new(*SHEET, *gapped(0.8, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.refused('Repair it', 'answer', dict(model=M, version=2, answers=[dict(q['items'][0], value=dict(close=True))]))
+        self.assertEqual(self.say(x, (q['items'][0], dict(out=True)))['questions'], [])
+
+    def test_the_title_names_another_model(self):
+        self.new(*SHEET, text(OTHER + ' - 7U', 0, 900)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['named'], x['title']['units']), ('title', OTHER, 7)); self.assertEqual(self.say(x, (q['items'][0], dict(ok=True)))['questions'], [])
+
+    def test_saw_or_laser(self):
+        """a solid rectangle up to the limit is proposed for the saw; nothing leaves the laser by itself"""
+        self.data([*DATA, *[row(f'S-{n}', M, 5, n, w, 1) for n, w in ((400, 100), (410, 150), (420, 151))]]); self.new(*SHEET, *box(0, -300, 400, 100), *box(0, -500, 410, 150), *box(0, -700, 420, 151)); x = self.one(); q, = x['questions']
+        self.assertEqual((q['kind'], len(q['items']), {p['machine'] for p in x['parts']}), ('machine', 2, {'laser'})); x = self.say(x, (q['items'][0], dict(machine='saw')), (q['items'][1], dict(machine='laser')))
+        self.assertEqual((sorted(p['machine'] for p in x['parts']), x['questions']), (['laser'] * 5 + ['saw'], [])); self.assertEqual(sorted(p['machine'] for p in self.confirm(x)['parts']).count('saw'), 1)
+
+    def test_left_out_and_back(self):
+        self.new(); x = self.one(); i = dict(key='part:' + self.part(x, 200)['key'], seen=0); y = self.say(x, (i, dict(out=True))); self.assertEqual((len(y['parts']), len(y['out']), y['questions']), (2, 1, []))
+        self.assertEqual(self.say(y, (dict(i, seen=1), None))['parts'], [p | dict(seen=2) if p['length'] == 200 else p for p in x['parts']])
+
+
+if __name__ == '__main__':
+    unittest.main()

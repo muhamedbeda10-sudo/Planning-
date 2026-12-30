@@ -111,9 +111,10 @@ jobs:
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
           cache-to: ${{ env.LIVE == 'true' && format('type=registry,ref={0}:buildcache,mode=max,ignore-error=true', env.IMAGE) || '' }}
 
-      - name: Check Nestbolt runs and the planner answers its health check
+      - name: Check Nestbolt and dwg2dxf run and the planner answers its health check
         run: |
           docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c 'n=/app/97_App/engine/nestbolt/nestbolt; $n --version || $n --help > /dev/null'
+          docker run --rm --entrypoint sh "$IMAGE:${{ github.sha }}" -c 'dwg2dxf --version && test -s /usr/share/doc/libredwg/COPYING && cat /usr/share/doc/libredwg/SOURCE'
           docker run -d --name planner "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 60); do
             if docker exec planner python /app/healthcheck.py; then
