@@ -1,7 +1,7 @@
 // Run: npm test (node --test). The Nesting lab screen: the trials one click starts, and how figures read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { better, byStock, distance, figure, notLaid, settingsLine, sharedSizes, trials, whole } from "./nestLabCalc.ts";
+import { better, byStock, distance, figure, notLaid, notLaidShort, settingsLine, sharedSizes, trials, whole } from "./nestLabCalc.ts";
 
 const form = { model: "M1", units: 30, strategies: ["operator", "hybrid"], stocks: [], assemblies: [], sheet: "", kit: null, seconds: null, later: [],
   kinds: [{ name: "operator", kit: true, pull: false }, { name: "hybrid", kit: false, pull: true }, { name: "auto", kit: true, pull: true }] };
@@ -40,6 +40,9 @@ test("what was not laid is always said, thinner stocks first", () => {
   assert.deepEqual(["10mm MS", "2mm MS", "5mm SS", "5mm MS"].sort(byStock), ["2mm MS", "5mm MS", "5mm SS", "10mm MS"]);
   assert.equal(notLaid({ stocks: [], parts: [], assemblies: [] }), null);
   assert.equal(notLaid({ stocks: ["10mm MS", "2mm MS"], parts: ["P1"], assemblies: ["CB"] }), "assemblies CB; 2mm MS, 10mm MS; 1 part left out (P1)");
+  assert.equal(notLaidShort({ stocks: [], parts: [], assemblies: [] }), null);
+  assert.equal(notLaidShort({ stocks: [], parts: ["P1", "P2"], assemblies: [] }), "2 parts");
+  assert.equal(notLaidShort({ stocks: ["2mm MS"], parts: ["P1", "P2"], assemblies: [] }), "2mm MS; 2 parts");
 });
 
 test("the settings of a trial in a line", () => {

@@ -43,6 +43,27 @@ class BuildDays(unittest.TestCase):
                    'workshop_days': ['05-Dec Sat', '12-Dec Sat'], 'plan_all': True}, open(os.path.join(d, 'schedule_report.json'), 'w'))
         self.assertEqual(R._nest_days(d, {'mode': 'dates', 'dates': ['2026-12-05', '2026-12-12']}, ['2026-12-05']), {'mode': 'dates', 'dates': ['2026-12-05'], 'plan': 'all'})
 
+    def test_a_week_that_is_over(self):
+        # the build would find no day, after minutes of batch study (seen live 30-12)
+        pv = {'weekly': {'sheet': 'WEEK-50', 'oven_days': ['2026-12-14', '2026-12-17']}}
+        for days in (None, {'mode': 'week'}, {'mode': 'first', 'n': 2}):
+            self.assertIn('WEEK-50 ended on 17 Dec 2026', R.week_over(pv, '2026-12-18', days))
+            self.assertIsNone(R.week_over(pv, '2026-12-17', days))
+        for days in ({'mode': 'all'}, {'mode': 'dates', 'dates': ['2026-12-31']}): self.assertIsNone(R.week_over(pv, '2026-12-31', days))
+        self.assertIsNone(R.week_over({'rows': []}, '2026-12-31', None))       # a file without a week sheet
+
+    def test_start_refuses_a_week_that_is_over(self):
+        from unittest import mock
+        class Went(Exception): pass
+        pv = {'ok': True, 'rows': [{'model': 'M', 'sets': 1}], 'weekly': {'sheet': 'WEEK-50', 'oven_days': ['2026-12-14', '2026-12-17']}}
+        def start(day, days):
+            with mock.patch.object(R, '_demand_path', return_value='x.xlsx'), mock.patch.object(R, 'preview', return_value=pv), mock.patch.object(R, 'pending_actuals', return_value=[]), mock.patch.object(R, 'plan_machines', side_effect=Went):
+                R.start({}, 'x.xlsx', day, [], False, build_days=days)
+        for days in (None, {'mode': 'week'}, {'mode': 'first', 'n': 2}):
+            with self.assertRaisesRegex(ValueError, 'WEEK-50 ended on 17 Dec 2026'): start('2026-12-19', days)
+            with self.assertRaises(Went): start('2026-12-17', days)
+        with self.assertRaises(Went): start('2026-12-19', {'mode': 'all'})
+
 
 if __name__ == '__main__':
     unittest.main()

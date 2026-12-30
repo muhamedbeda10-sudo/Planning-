@@ -3,7 +3,7 @@ plan is built), at a lower CPU priority with the shared nest cache, and the job 
 import json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from core import free_nest as F, runner
+from core import free_nest as F, runner, trash
 
 LINE = dict(model='M1', assy='CB', part='Front cover', thk=3, mat='MS HR', size='1500x3000', qty=2, units=1)
 
@@ -62,6 +62,26 @@ class Jobs(unittest.TestCase):
         for v in (None, '', 'repeat_fill'): runner.refuse_removed_nest_method(v)
         with mock.patch.object(runner, 'busy', return_value=dict(run=False, sim=True, busy=True)):
             with self.assertRaisesRegex(RuntimeError, 'what-if runs'): F.start(self.cfg, [LINE])
+
+    def test_stopped_nested_again_and_deleted(self):
+        with open(os.path.join(self.d, 'job.py'), 'w') as f: f.write('import time; time.sleep(60)')
+        cfg = dict(self.cfg, engine_dir=self.d)
+        with mock.patch.object(F, '_script', lambda c: os.path.join(self.d, 'job.py')), mock.patch.dict(runner._STATE, proc=None):
+            a = F.start(cfg, [LINE])['id']
+            with self.assertRaisesRegex(RuntimeError, 'stop it first'): trash.delete_free_nest(cfg, a)
+            F.stop(a)
+            with self.assertRaisesRegex(RuntimeError, 'nothing to stop'): F.stop(a)
+            self.assertFalse(F.running())
+            j = F.jobs()['jobs'][0]; self.assertEqual((j['state'], 'error' in j), ('stopped', False))
+            b = F.start(cfg, F.lines(a)['lines'])['id']              # the same parts again, and a late stop of the first does not end it
+            with self.assertRaisesRegex(RuntimeError, 'nothing to stop'): F.stop(a)
+            self.assertTrue(F.running()); F.stop(b)
+        self.assertEqual(F.lines(b), F.lines(a))
+        moved = trash.delete_free_nest(cfg, a)['moved_to']
+        self.assertEqual([j['id'] for j in F.jobs()['jobs']], [b])
+        self.assertTrue(moved[0].startswith('98_Backup/') and os.path.isfile(os.path.join(self.d, moved[0], 'job.json')))
+        for bad in (a, '..', 'F../x', None):
+            with self.assertRaises(FileNotFoundError): trash.delete_free_nest(cfg, bad)
 
     def test_done_and_failed_jobs(self):
         for jid, res, log in (('F20261210-100000', dict(totals=dict(sheets=3, pieces=9, placed=9, layouts=2), seconds=12.5, missing=[],

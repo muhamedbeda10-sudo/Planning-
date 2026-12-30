@@ -1,4 +1,5 @@
 import type { Assy, AutoPlanMethod, BuildDays, ComparePlanMethod, DayUnits, FitSettings, PlanMethod } from "./api.ts";
+import { isoDay } from "./format.ts";
 import { ASSYS } from "./manual.ts";
 
 // What a plan is built from, apart from its screen: the plan methods, their settings, the day limit, and what is valid.
@@ -42,6 +43,13 @@ export const fitChangeValid = (v: FitSettings) => within(v.change_min, FIT_CHANG
 export const fitValid = (v: FitSettings) => fitSheetsValid(v) && fitChangeValid(v);
 
 export const leadValid = (days: number) => whole(days, [0, 30]);
+/** The days a plan makes end with the file's last oven day: a first cutting day after it leaves none, and the build would say so only
+ *  after minutes. Why, or null; the server refuses the same (runner.week_over). */
+export function weekOver(weekly: { sheet: string; oven_days: string[] } | undefined, start: string, days: BuildDays): string | null {
+  const last = weekly?.oven_days.at(-1);
+  if (!weekly || !last || !start || start <= last || (days.mode !== "week" && days.mode !== "first")) return null;
+  return `${weekly.sheet} ended on ${isoDay(last)}, before the first cutting day: take the new week's file, an earlier first day, or “The whole quantity” under Days to build`;
+}
 export const buildDaysValid = (v: BuildDays) => v.mode !== "first" || whole(v.n, [1, 31]);
 
 // ---------------------------------------------------------------- day limit (Beda 03-12: 30 complete units of each assembly)

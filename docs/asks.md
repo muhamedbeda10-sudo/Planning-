@@ -20,3 +20,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A017 | Several ways of nesting for a project and for projects mixed (a kit of 1, 2 or 3 units, others); the best is taken and repeated until the quantity is done; the fixed rules stay | 2026-12-30 | later: release 3 |
 | A018 | The way from the drawing to the machine is clear on the screens; what has no use goes; the plans stored now are trial data | 2026-12-30 | later: releases 1, 2 and 5 |
 | A019 | The planner more efficient, the part of the backlog: match it by the MO, so one order written two ways is not planned twice; list the late units and the lines planned once; take the actual cuts from a filled file | 2026-12-30 | #139 |
+| A020 | Try the live planner and repair what is found: things can be deleted, stopped and run again; screens that are clear and quick; what is of no use taken out; the nesting judged and repaired | 2026-12-30 | #147 |
