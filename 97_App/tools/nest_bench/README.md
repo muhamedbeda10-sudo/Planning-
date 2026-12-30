@@ -44,11 +44,11 @@ python report.py <out_dir> orders                                # writes orders
 
 - A job is `O###` (whole) or `O###-uN` (each day its own block of N units' share of every piece, as a plan nests them; `keys.day_shares`). `orders` instead of `cases` runs every order.
 - Each job gives sheets, use (parts area / sheets area), **weak sheets** (used under NR42's 40 %) and programs, beside the operator's: his sheets, use, weak sheets (programs he cut under 40 %) and programs. Use is the parts' true area over the sheets for both sides; weak sheets come from `nesting.kpis`, the rule behind every plan's `nest_kpis.csv`. Programs of a day-by-day job count a program cut on two days once (a plan's `nest_kpis.csv` counts them per block, as each day loads its own).
-- The report's Shapes column says `rectangles (Nestbolt missing)` when Nestbolt was not found: those figures are not the build's.
+- The report's Shapes column says `rectangles (Nestbolt missing)` when Nestbolt was not found: those figures are not the build's. For the lane `lab` the column says nothing to go by: look whether NESTBOLT was set.
 
 ## The 22 `cases` jobs, 30-12
 
-Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0.5 mm where a part needs it (NR23), `sheet_limit` `within:3` (NR30), at most 3 units a program (NR43); none of the three is in the plan's engine. The lab ran 3 jobs at a time, the plan engine 4, from an empty cache: the seconds compare roughly.
+Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0.5 mm where a part needs it (NR23), `sheet_limit` `within:3` (NR30), at most 3 units a program (NR43); of the three only NR23 is in the plan's engine (D240). The lab ran 3 jobs at a time, the plan engine 4, from an empty cache: the seconds compare roughly.
 
 | Job | Operator | Plan engine before 30-12 | Plan engine, A1 to A3 | Lab engine | Seconds, plan before / lab |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Sheets / programs / weak sheets. "Before" = `b90afce`; "A1 to A3" = sheet edge 0
 
 - **What each change gives, in sheets:** NR23 alone moves one job, O072 (29 to 10). NR30 alone: 474, all of it O006 (122 to 105). Both: 455. NR43 on top: 455 as well, no sheet more; one program more (O073, 1 to 2) and three weak sheets more.
 - **Programs do not fall:** 114 before, 119 after. NR30 takes a layout with fewer sheets and more programs (O006, 14 to 17), and an order cut whole never needed kits over 3 units but for O073 and O016 (a weak sheet more). The programs are where the operator is still ahead (64).
-- **On a real week the picture is another one, so none of the three is in the plan's engine yet (D234).** One plan of a week, nested whole four times with true shapes, before the change = 100: every version has one sheet less, and the final layouts (`layouts` of `nest_blocks.csv`) come to 102 with NR23, 100 with NR23 and NR30, 106 with all three. These jobs are whole orders nested alone and cannot show that: measure a nesting rule on a whole week too. And count `layouts`, not `programs`: that column counts the layout as it was chosen, before its free room is filled with pieces of later days.
+- **On a real week the picture is another one, so NR30 and NR43 stay as they were (D234). NR23 is in the plan's engine since the choice of a way (D240).** One plan of a week, nested whole four times with true shapes, before the change = 100: every version has one sheet less, and the final layouts (`layouts` of `nest_blocks.csv`) come to 102 with NR23, 100 with NR23 and NR30, 106 with all three. These jobs are whole orders nested alone and cannot show that: measure a nesting rule on a whole week too. And count `layouts`, not `programs`: that column counts the layout as it was chosen, before its free room is filled with pieces of later days.
 - **The lab engine** needs 476 sheets and 86 programs: fewer programs in O055, O069, O070 and O071, the same sheets but for O069 (43 against 41) and O072 (29: it lowers the edge only for a part that does not fit at all).
 
 ## A dense one-sheet kit like the operator's (O006), 30-12
