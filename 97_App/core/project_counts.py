@@ -3,8 +3,8 @@
 
 - template(): one row per part of every project whose newest version waits to be confirmed, with a small drawing of the part and what is
   known of it already; workbook() writes them as an .xlsx.
-- apply(): the filled file. A cell left empty says nothing, so a file may be filled piece by piece and sent again: a row that says what
-  stands already changes nothing. 0 pieces = the outline is no part of the unit. A row that cannot be taken refuses the WHOLE file, and the
+- apply(): the filled file. A cell left empty says nothing, so a file may be filled piece by piece and sent again: what stands already
+  changes nothing. 0 pieces = the outline is no part of the unit. A row that cannot be taken refuses the WHOLE file, and the
   report names each. dry_run (the default) says what the file would do and writes nothing.
 It confirms nothing: a person looks at a project and presses Confirm."""
 import io, math
@@ -38,7 +38,7 @@ def template(cfg, model=None):
         if done: continue
         off = {p['key'] for p in gone}
         for n, p in enumerate(sorted([*parts, *gone], key=lambda p: (p['key'] in off, p['thickness'] or 0, -p['length'], -p['width'])), 1):
-            out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=p['machine'],
+            out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=_now(p, {})['machine'],
                             assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=p['name'], key=p['key'], seen=(answers.get('part:' + p['key']) or {}).get('rev', 0), picture=p))
     if not out: raise FileNotFoundError('No project waits for its counts: upload a drawing first')
     return out
@@ -119,7 +119,7 @@ def _wanted(v, p, out, said):
     said = what a person answered of the part before: a count that waits for another answer is not on the part yet"""
     if v.get('pieces') == 0: return {} if out else dict(out=True)
     if out and 'pieces' not in v: return {}                       # taken out, and nothing said against it
-    now = {k: said.get(k) if p.get(k) is None else p[k] for k in ('pieces', 'group', 'thickness', 'material', 'machine', 'name')}
+    now = _now(p, said)
     if not out and not _apart(v, now): return {}
     if 'pieces' in v and not (v.get('group') or now['group']): raise ValueError('it has pieces and no assembly')
     if 'thickness' in v and not (v.get('material') or now['material']): raise ValueError('it has a thickness and no material')
@@ -129,6 +129,13 @@ def _wanted(v, p, out, said):
     if 'pieces' in v: give['group'] = v.get('group') or now['group']
     if 'thickness' in v or 'material' in v: give.update(thickness=v.get('thickness') or now['thickness'], material=v.get('material') or now['material'])
     return give | (dict(out=False) if out else {})
+
+
+def _now(p, said):
+    """what stands of a part, None where nothing does yet: a part that waits for an answer has no name, and its machine may still come from
+    today's data once its thickness is known"""
+    now = {k: said.get(k) if p.get(k) in (None, '') else p[k] for k in ('pieces', 'group', 'thickness', 'material', 'name')}
+    return now | dict(machine=p['machine'] if not p.get('open') or 'machine' in p['answered'] else None)
 
 
 def _apart(v, now):
@@ -162,7 +169,8 @@ def apply(cfg, body, dry_run=True):
                 v = _filled(x); want = _wanted(v, p, key in b['gone'], was.get('value') or {}); b['said'].append((i, key, v))
                 if not want: same += 1; continue
                 if b['done']: raise ValueError('this project is confirmed: press Change the list on its page first')
-                if _units(x['seen']) != was.get('rev', 0): raise ValueError('this part was answered on the page after the file was made, and the file says another thing: download the counts again')
+                now = _now(p, was.get('value') or {})          # answered since: taken where the file only adds to it, as when the same file is filled further
+                if _units(x['seen']) != was.get('rev', 0) and (key in b['gone'] or 'out' in want or _apart({k: n for k, n in v.items() if now[k] is not None}, now)): raise ValueError('this part was answered on the page after the file was made, and the file says another thing: download the counts again')
                 projects._checked('part:' + key, want, b['found'], data, m)
                 b['give'].append(dict(key='part:' + key, seen=was.get('rev', 0), value=want))
             except ValueError as e: errors.append(dict(row=i, model=m, error=str(e)))
@@ -174,7 +182,7 @@ def apply(cfg, body, dry_run=True):
             now = new[m] = projects._answered(cfg, m, b['version'], b['give']); after = {p['key']: p for p in projects._look(cfg, m, b['version'], now)['parts']}
             for i, key, v in b['said']:                      # what the file says is what stands, for every row of it; a part whose count waits for another answer has none yet
                 p = after.get(key)
-                if v and v.get('pieces') != 0 and p and _apart({k: n for k, n in v.items() if p.get(k) is not None}, p): errors.append(dict(row=i, model=m, error='the project would not say what this row says: answer this part on its page'))
+                if v and v.get('pieces') != 0 and p and _apart({k: n for k, n in v.items() if _now(p, {})[k] is not None}, _now(p, {})): errors.append(dict(row=i, model=m, error='the project would not say what this row says: answer this part on its page'))
             rep['projects'].append(dict(model=m, version=b['version'], parts=len(b['give']), open_before=len(projects._look(cfg, m, b['version'])['questions']), open_after=len(projects._look(cfg, m, b['version'], now)['questions'])))
         if errors: return dict(rep, errors=errors, projects=[])
         if not dry_run:

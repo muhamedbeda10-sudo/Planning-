@@ -59,6 +59,20 @@ class Counts(Base):
         p, = self.one(model=M2)['parts']; self.assertEqual((p['thickness'], p['pieces'], p['group']), (5, 4, 'TN'))
         s, a = self.send(self.file(lambda r: dict(thickness_mm=6))); self.assertEqual(s, 200, a); p, = self.one(model=M2)['parts']; self.assertEqual((p['thickness'], p['pieces'], p['group'], p['machine']), (6, 4, 'TN', 'laser'))
 
+    def test_one_row_filled_bit_by_bit(self):
+        """the same file again with more in it: an assembly, then its pieces, then a name; what a page answered otherwise is not written over"""
+        self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); f = self.file(lambda r: dict(name='Side')); self.assertEqual(self.send(f)[0], 200)
+        for more in (dict(assembly='TN'), dict(pieces=6), dict(name='Side wall')):
+            wb = openpyxl.load_workbook(io.BytesIO(f)); ws = wb.active; head = [c.value for c in ws[1]]
+            for k, v in more.items(): ws.cell(2, head.index(k) + 1).value = v
+            out = io.BytesIO(); wb.save(out); f = out.getvalue(); s, a = self.send(f); self.assertEqual(s, 400 if more == dict(name='Side wall') else 200, a)
+        p, = self.one(model=M2)['parts']; self.assertEqual((p['name'], p['pieces'], p['group']), ('Side', 6, 'TN'))
+
+    def test_the_machine_of_a_part_that_waits_is_not_said(self):
+        self.data([row('S', M2, 3, 333, 100, 4, machine='Saw / manual')]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2)
+        f = self.file(lambda r: dict(thickness_mm=3, material='MS')); self.assertFalse(self.rows[0]['machine']); self.assertEqual(self.send(f)[0], 200); a, = self.one(model=M2)['parts']
+        self.assertEqual((a['machine'], a['pieces']), ('saw', 4)); self.assertEqual(self.send(f)[0], 200)
+
     def test_the_pictures_go_with_their_rows(self):
         self.new()
         with zipfile.ZipFile(io.BytesIO(self.call('projects/counts')[1])) as z: self.assertIn('ref="A1:', z.read('xl/worksheets/sheet1.xml').decode()); self.assertIn('twoCell', z.read('xl/drawings/drawing1.xml').decode())
