@@ -6,7 +6,7 @@ import { DeletePlan } from "@/components/pages/DeletePlan";
 import { useToast } from "@/components/Toast";
 import { stamp } from "@/lib/format";
 import { nestLab, type Trial, type Trials } from "@/lib/nestLab";
-import { figure, GOALS, notLaid, strategyTitle, type Goal } from "@/lib/nestLabCalc";
+import { figure, GOALS, notLaid, notLaidShort, strategyTitle, type Goal } from "@/lib/nestLabCalc";
 import { useTable } from "../bits";
 import { errorText, toggled, TrialState } from "./parts";
 
@@ -35,7 +35,7 @@ export function TrialList({ list, picked, onPicked, open, onOpen, onAgain, onDel
       );
     } },
     ...SHOWN.map((g): Column<Trial> => ({ id: g, header: GOALS[g].short, kind: "number", width: 84, value: (t) => t.totals?.[g] ?? null, cell: (t) => figure(g, t.totals?.[g]), about: { counts: GOALS[g].title } })),
-    { id: "not_laid", header: "Not laid", width: 230, value: (t) => notLaid(t.not_laid), cell: (t) => <span title={notLaid(t.not_laid) ?? undefined}>{notLaid(t.not_laid) ?? "–"}</span> },
+    { id: "not_laid", header: "Not laid", width: 230, value: (t) => notLaid(t.not_laid), cell: (t) => <span title={notLaid(t.not_laid) ?? undefined}>{notLaidShort(t.not_laid) ?? "–"}</span> },
     { id: "created", header: "Made", width: 115, value: (t) => t.created, cell: (t) => stamp(t.created) },
   ];
   return (

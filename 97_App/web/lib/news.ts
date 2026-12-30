@@ -5,6 +5,9 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "build-button", date: "2026-12-30", page: "/new/", title: "A plan is built when you press Build", body: "Changing an input builds nothing any more: what the demand file holds shows at once, and Build works the plan out. Stop ends a build that runs, and the inputs stay." },
+  { id: "late-units", date: "2026-12-30", page: "/", title: "Late units, and those outside the week", body: "A plan's Overview has a card for each, and its orders open beside it. Files holds the whole plan as a PDF and its other lists." },
+  { id: "cuts-by-file", date: "2026-12-30", page: "/", title: "Actual cuts by an Excel file", body: "On an accepted plan's Actual cuts: download its open rows, fill them, upload. You see what changes before it is recorded." },
   { id: "laser-loading", date: "2026-12-30", page: "/", title: "Laser hours count loading the sheet", body: "A new plan adds the minutes to load and unload each sheet to its laser hours, so they are higher than before and nearer to the real ones. Days and quantities follow the same rules. A plan made before keeps its hours." },
   { id: "look-lab", date: "2026-12-30", page: "/nesting-lab/", title: "Two trials stand beside each other", body: "Tick two trials of the Nesting lab and compare them: each figure with its bar, the better one in green." },
   { id: "bell-story", date: "2026-12-30", page: "/", title: "The bell, the story and the weekly round", body: "The bell tells which build or nesting ended and which actual cuts wait. The book beside it tells how the page stands today. The weekly round leads from the demand to the actual cuts." },

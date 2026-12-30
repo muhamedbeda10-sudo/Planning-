@@ -69,11 +69,10 @@ export const shortMo = (mo: string | null | undefined) =>
 /** "Cutting_Plan_TX_pLAN1_30sets_v1.xlsx" -> "pLAN1_30sets_v1" */
 export const planLabel = (name: string) => name.replace(/^Cutting_Plan_(?:W48_)?(?:TX_)?/, "").replace(/\.xlsx$/i, "");
 
-export function modeText(r: { mode: string; per_day: string | number }) {
-  if (r.mode === "auto") return "Auto (scheduler)";
-  if (r.mode === "sets") return `${r.per_day} sets/day`;
-  if (r.mode === "sheets") return `about ${r.per_day} sheets/day`;
-  return r.mode;
+/** The plan's name as a person says it: "Week 49 · Batch by model · 1"; a name made another way stays as it is. */
+export function planTitle(name: string) {
+  const m = /^WEEK\W*(\d+)PLAN_(by_model|fit_nesting|manual)(?:-[a-z_]+)?(?:_v(\d+))?$/i.exec(planLabel(name));
+  return m ? [`Week ${m[1]}`, { by_model: "Batch by model", fit_nesting: "Fit the nesting", manual: "Manual" }[m[2].toLowerCase()], m[3]].filter(Boolean).join(" · ") : planLabel(name);
 }
 
 function releaseOK(verdict: string) {

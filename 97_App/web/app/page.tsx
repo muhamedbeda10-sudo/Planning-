@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CirclePlus, FilterX, RefreshCw, Route, Shapes } from "lucide-react";
+import { CirclePlus, FilterX, RefreshCw, Route } from "lucide-react";
 import { Beside, Button, Combobox, DataTable, Empty, Facts, Failed, IconButton, Loading, Notice, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useFrame } from "@/components/frame/actions";
@@ -10,28 +10,26 @@ import { SheetsPerDay, SetsPerDay } from "@/components/pages/PerDay";
 import { exportAs, LinkButton, Release, RELEASE } from "@/components/pages/bits";
 import { Decide } from "@/components/pages/plans/Decide";
 import { api, urls, type PlanListItem } from "@/lib/api";
-import { bytes, fromEpoch, isoMinute, num, pct, planHref, planLabel, releaseState } from "@/lib/format";
+import { bytes, fromEpoch, isoMinute, num, pct, planHref, planLabel, planTitle, releaseState } from "@/lib/format";
 import { dayStats, planKpis } from "@/lib/plan";
 import { useApi, usePoll } from "@/lib/useApi";
 
 // Plans: first what wants a decision (Decide), then every plan. A plan's name opens its figures beside the list, Open opens
 // the plan itself.
 
-const SOURCE = [{ value: "app", label: "From the app" }, { value: "other", label: "Library" }];
 type Rel = keyof typeof RELEASE;
 
 export default function Plans() {
   const { round } = useFrame();
   const plans = useApi("plans", api.plans);
   const runs = useApi("runs", api.runStatus);
-  const [src, setSrc] = useState<string | null>(null);
   const [rel, setRel] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState<string[]>([]);
   const [table, setTable] = useState<TableState>({ ...emptyState, sort: [{ id: "mtime", desc: true }] });
   const [look, setLook] = useState(0);                       // Refresh reads what the cards and the panel show again too
-  const clear = () => { setSrc(null); setRel(null); setQuery(""); };
+  const clear = () => { setRel(null); setQuery(""); };
   // A build that ends brings its plan into the list by itself: the builds are asked often while one runs, else now and then,
   // so one started in another tab shows up too.
   const busy = !!runs.data && (runs.data.running || runs.data.runs.some((r) => r.status === "running"));
@@ -41,26 +39,23 @@ export default function Plans() {
 
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return (plans.data ?? []).filter((p) => (!src || (src === "app") === p.app_run) && [p.name, planLabel(p.name), p.folder].some((v) => v.toLowerCase().includes(term)));
-  }, [plans.data, src, query]);
+    return (plans.data ?? []).filter((p) => [p.name, planLabel(p.name), planTitle(p.name), p.folder].some((v) => v.toLowerCase().includes(term)));
+  }, [plans.data, query]);
   const count = (r: Rel) => matches.filter((p) => releaseState(p.check) === r).length;
   const rows = rel ? matches.filter((p) => releaseState(p.check) === rel) : matches;
   const row = rows.find((p) => p.path === open);
-  const on = [src, rel, query.trim()].filter(Boolean).length;
+  const on = [rel, query.trim()].filter(Boolean).length;
   const refresh = () => { plans.reload(); runs.reload(); setLook((n) => n + 1); };
 
   const columns: Column<PlanListItem>[] = [
-    { id: "name", header: "Plan", pinned: true, width: 300, value: (r) => planLabel(r.name), cell: (r) => <b>{planLabel(r.name)}</b> },
-    { id: "folder", header: "Folder", width: 300, value: (r) => r.folder },
-    { id: "src", header: "Source", width: 110, value: (r) => (r.app_run ? "App" : "Library") },
+    { id: "name", header: "Plan", pinned: true, width: 320, value: (r) => planTitle(r.name), cell: (r) => <b title={planLabel(r.name)}>{planTitle(r.name)}</b> },
     { id: "release", header: "Release check", width: 180, value: (r) => RELEASE[releaseState(r.check)], cell: (r) => <Release check={r.check} /> },
-    { id: "mtime", header: "Last modified", kind: "date", width: 160, value: (r) => isoMinute(r.mtime), cell: (r) => fromEpoch(r.mtime) },
+    { id: "mtime", header: "Made", kind: "date", width: 160, value: (r) => isoMinute(r.mtime), cell: (r) => fromEpoch(r.mtime) },
     { id: "size", header: "Size", kind: "number", width: 90, value: (r) => r.size, cell: (r) => bytes(r.size) },
-    { id: "del", header: "Open or delete", width: 150, sortable: false, filterable: false, value: () => "", cell: (r) => <span className="hd-row"><LinkButton quiet href={planHref(r.path)} title={`Open ${planLabel(r.name)}`}>Open</LinkButton><Delete p={r} onDone={plans.reload} /></span> },
+    { id: "del", header: "Open or delete", width: 150, sortable: false, filterable: false, value: () => "", cell: (r) => <span className="hd-row"><LinkButton quiet href={planHref(r.path)} title={`Open ${planTitle(r.name)}`}>Open</LinkButton><Delete p={r} onDone={plans.reload} /></span> },
   ];
-  // the file people know: its columns as they were, the folder is not among them
-  const save = exportAs("plans", columns.filter((c) => c.id !== "folder"), {
-    src: (r) => (r.app_run ? "app" : "library"), release: (r) => r.check.verdict ?? "", mtime: (r) => r.mtime,
+  const save = exportAs("plans", columns, {
+    name: (r) => planLabel(r.name), release: (r) => r.check.verdict ?? "", mtime: (r) => r.mtime,
   });
 
   return (
@@ -68,15 +63,13 @@ export default function Plans() {
       <PageHead title="Plans" />
       <PageBar label="Plans: search and filters" on={on}
         filters={<>
-          <SearchInput label="Find a plan or folder" placeholder="Plan or folder" value={query} onChange={setQuery} />
-          <Combobox look="filter" steady label="Source" all="All sources" value={src} onChange={setSrc} options={SOURCE} />
+          <SearchInput label="Find a plan" placeholder="Week, method or folder" value={query} onChange={setQuery} />
           <Combobox look="filter" steady label="Release check" all="All checks" value={rel} onChange={setRel} options={(Object.keys(RELEASE) as Rel[]).map((r) => ({ value: r, label: RELEASE[r], count: count(r) }))} />
           {on > 0 && <Button variant="quiet" icon={<FilterX />} onClick={clear}>Clear all</Button>}
         </>}
         actions={<>
           <IconButton label="Refresh" icon={<RefreshCw />} busy={plans.loading} onClick={refresh} />
-          <IconButton label="Weekly round: demand, check, accept, nest, actual cuts" icon={<Route />} onClick={round} />
-          <LinkButton href="/free-nest/" icon={<Shapes />} title="Nest any parts and quantities, get the DXF files, no plan">Free nesting</LinkButton>
+          <Button icon={<Route />} title="Demand, check, accept, nest, actual cuts: where the week stands" onClick={round}>Weekly round</Button>
           <LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>
         </>} />
       {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs} />}
@@ -85,7 +78,7 @@ export default function Plans() {
         <Empty title="No plans yet" action={<LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>}>Build the first plan from the week&apos;s plan.</Empty>
       ) : (
         <Beside name="plans" width={460} panel={row && (
-          <SidePanel panelKey={row.path} title={planLabel(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
+          <SidePanel panelKey={row.path} title={planTitle(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
             steps={{ keys: shown, now: row.path, onGo: setOpen }}
             actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton><Delete key={row.path} p={row} word onDone={() => { setOpen(null); plans.reload(); }} /></>}>
             <Summary key={`${row.path}:${row.mtime}:${look}`} p={row} />
@@ -103,7 +96,7 @@ export default function Plans() {
 }
 
 const Delete = ({ p, word, onDone }: { p: PlanListItem; word?: boolean; onDone: () => void }) => (
-  <DeletePlan word={word} what={planLabel(p.name)} detail={<>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
+  <DeletePlan word={word} what={planTitle(p.name)} detail={<>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
     check={() => api.deletePlanCheck(p.path)} onDelete={() => api.deletePlan(p.path)} onDone={onDone} />
 );
 

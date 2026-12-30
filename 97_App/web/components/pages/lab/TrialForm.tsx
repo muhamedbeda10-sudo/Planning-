@@ -74,6 +74,7 @@ export function TrialForm({ o, parts, onParts, onStarted }: { o: Overview; parts
           <NumberField label="Units" value={units} onChange={setUnits} />
           <Picks label="Way of nesting" on={ways} onChange={setWays} items={o.strategies.map((s) => ({ id: s.name, text: strategyTitle(s.name), title: STRATEGIES[s.name]?.hint }))} />
         </div>
+        {chosen.length > 0 && <ul className="pg-list">{chosen.map((s) => <li key={s.name}><b>{strategyTitle(s.name)}:</b> {STRATEGIES[s.name]?.hint}</li>)}</ul>}
         <div className="pg-form">
           <Picks label="Thickness and material" on={onStocks} onChange={setStocks}
             items={allStocks.map((s) => ({ id: s, text: <Code>{s}{bare.includes(s) ? " (no sheet size)" : ""}</Code>, title: bare.includes(s) ? "Add a sheet size for it under Parts and sheets" : o.sheets[s].join(", ") }))} />

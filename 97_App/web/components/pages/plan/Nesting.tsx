@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileDown } from "lucide-react";
-import { Against, Beside, Button, DataTable, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
-import { api, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull } from "@/lib/api";
+import { Against, Beside, Button, DataTable, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Menu, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
+import { api, downloadFile, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull } from "@/lib/api";
 import { fileDay, num, pct, signed } from "@/lib/format";
 import { usePoll, type Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
@@ -16,6 +16,11 @@ import { Rough } from "../nest/Rough";
 
 // A plan's nesting. Before it is made: the way to it, the batches that go into it, and the rough one. Once made: its
 // totals and files, a day's blocks, each with its drawings and DXF files beside the list, then its use against the operator's.
+
+/** The nesting's lists by what they hold; the file keeps its own name. */
+const LISTS: Record<string, string> = {
+  "nest_blocks.csv": "Blocks", "nest_kpis.csv": "Use per thickness", "nest_placements.csv": "Every piece and its place", "pull_ahead.csv": "Parts pulled ahead", "remnants.csv": "Remnants and offcuts",
+};
 
 type Made = Extract<Read, { available: true }>;
 /** The builds started here, kept by the page over its views. */
@@ -37,7 +42,6 @@ export function Nesting({ path, nest, preview, runs, onRuns }: {
       <Generate asNotice path={path} days={preview.data?.days ?? []} run={runs.nest} onRun={(id) => onRuns({ ...runs, nest: id })}>
         <div>
           <b>No nesting for this plan.</b> {n.reason}
-          {n.engine && <p className="hd-muted">Engine: <Code>{n.engine}</Code></p>}
         </div>
       </Generate>
       {batch}
@@ -52,30 +56,29 @@ function Done({ path, n, onStarted, children }: { path: string; n: Made; onStart
   // what a person looks at stays from day to day; what is open is that day's
   const [list, setList] = useState("blocks");
   const tables = { blocks: useTable(), pulls: useTable() };
-  const t = n.total, files = Object.entries(n.files);
+  const t = n.total, toast = useToast(), zip = Object.entries(n.files).find(([name]) => name.endsWith(".zip"));
+  const lists = Object.entries(n.files).filter(([name]) => !name.endsWith(".zip")).map(([name, p]) => ({ label: LISTS[name] ?? name, icon: <FileDown />, onSelect: () => void downloadFile(urls.download(p), name).catch((e: Error) => toast(e.message, true)) }));
   return (
     <>
       {n.warnings.map((w) => <Notice key={w} tone="warning"><Code>{w}</Code></Notice>)}
       {!n.days.some((d) => d.blocks.some((b) => b.layout_list.some((l) => l.dxf))) && (
         <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
       )}
-      <Section title="Nesting" note={<>Engine: <Code>{n.engine ?? "—"}</Code>{n.true_shapes ? ", true shapes" : ""}{n.mode && <>. Mode: <Code>{n.mode}</Code></>}</>}>
+      {!n.true_shapes && <Notice tone="warning">The parts were laid as rectangles, not in their true shapes, so more sheets are needed.</Notice>}
+      <Section title="Nesting of the whole plan" end={<>
+        {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
+        {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}
+      </>}>
         <div className="hd-stack">
           <Figures label="Nesting totals">
             <Figure value={num(t.issue_sheets)} label="Sheets issued" note={`Net ${num(t.net_sheets, 1)}`} />
-            <Figure value={num(t.drawn_sheets)} label="Drawn" note={`${num(t.expected_sheets)} expected`} />
-            <Figure value={pct(t.util_drawn_pct)} label="Use (drawn)" tone={t.util_drawn_pct !== null && t.util_drawn_pct < 70 ? "warning" : undefined} />
-            <Figure value={pct(t.util_issued_pct)} label="Use (issued)" />
-            <Figure value={num(t.blocks)} label="Blocks" note={`${num(t.layouts)} layouts`} />
+            {t.drawn_sheets !== t.expected_sheets && <Figure value={num(t.drawn_sheets)} label="Sheets drawn" note={`${num(t.expected_sheets)} expected`} tone="warning" />}
+            <Figure value={pct(t.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(t.util_issued_pct)} of the issued`} tone={t.util_drawn_pct !== null && t.util_drawn_pct < 70 ? "warning" : undefined} />
+            <Figure value={num(t.layouts)} label="Cutting programs" note={`In ${num(t.blocks)} blocks`} />
             <Figure value={num(t.pieces)} label="Pieces" note={`${num(t.pull_pieces)} pulled ahead, ${num(t.pull_sheets)} sheets`} />
             <Figure value={num(t.review)} label="Needs review" tone={t.review ? "warning" : undefined} />
             <Figure value={num(t.remnant_sheets)} label="Remnants" note={`${num(t.offcuts)} offcuts`} />
           </Figures>
-          <div className="hd-row">
-            {files.sort(([a], [b]) => Number(b.endsWith(".zip")) - Number(a.endsWith(".zip"))).map(([name, p]) => (
-              <LinkButton key={name} download main={name.endsWith(".zip")} icon={<Download />} href={urls.download(p)}><Code>{name}</Code></LinkButton>
-            ))}
-          </div>
         </div>
       </Section>
       {cur && (
@@ -119,7 +122,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
   return (
     <Section title="Use against the operator" note={<>
       Use is the parts&apos; area over the drawn sheets&apos; area. The operator&apos;s is that of his own CypNest nests of the same material, thickness and sheet.
-      {some && <> Use, operator and difference cover the {all.compared_sheets} of {all.sheets} sheets he has nested; the use of all sheets is Use (drawn) above.</>} {all.note}.
+      {some && <> Use, operator and difference cover the {all.compared_sheets} of {all.sheets} sheets he has nested; the use of all sheets is the plate use above.</>} {all.note}.
     </>}>
       <div className="hd-stack">
         <Figures label="Use against the operator">
@@ -127,7 +130,6 @@ function Use({ rows }: { rows: NestKpi[] }) {
           <Figure value={pct(all.operator_pct)} label="Operator" how={{ source: all.operator_source }} />
           <Figure value={all.diff_pts === null ? "—" : signed(all.diff_pts, 1)} label="Difference (points)" tone={all.diff_pts === null ? undefined : all.diff_pts < 0 ? "warning" : "success"} />
           <Figure value={num(all.weak_sheets)} label="Weak sheets" tone={all.weak_sheets ? "warning" : undefined} />
-          <Figure value={num(all.programs)} label="Programs" />
         </Figures>
         {held.length > 0 && <Against title={under ? `Under the operator's use on ${under} of ${held.length} sheet sizes he has nested` : "On no sheet size under the operator's use"} words={{ actual: "This nesting", plan: "Operator" }}
           items={[...held].sort((a, b) => (a.diff_pts ?? 0) - (b.diff_pts ?? 0)).map((r) => ({ label: size(r), actual: r.use_pct, plan: r.operator_pct, unit: "%", better: "more" }))} />}
@@ -207,11 +209,9 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
     <>
       {!only && <Figures label={`Nesting ${d.day}`}>
         <Figure value={num(s.issue_sheets)} label="Sheets issued" note={`Net ${num(s.net_sheets, 1)}`} />
-        <Figure value={num(s.drawn_sheets)} label="Drawn" note={`${num(s.expected_sheets)} expected`} />
-        <Figure value={pct(s.util_drawn_pct)} label="Use (drawn)" />
-        <Figure value={pct(s.util_issued_pct)} label="Use (issued)" />
-        <Figure value={num(s.blocks)} label="Blocks" />
-        <Figure value={num(s.pieces)} label="Pieces" />
+        {s.drawn_sheets !== s.expected_sheets && <Figure value={num(s.drawn_sheets)} label="Sheets drawn" note={`${num(s.expected_sheets)} expected`} tone="warning" />}
+        <Figure value={pct(s.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(s.util_issued_pct)} of the issued`} />
+        <Figure value={num(s.pieces)} label="Pieces" note={`In ${num(s.blocks)} blocks`} />
         <Figure value={num(s.review)} label="Needs review" tone={s.review ? "warning" : undefined} />
         <Figure value={num(s.remnant_sheets)} label="Remnants" note={`${num(s.offcuts)} offcuts`} />
       </Figures>}

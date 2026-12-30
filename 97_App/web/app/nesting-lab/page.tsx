@@ -22,7 +22,7 @@ export default function NestingLab() {
   const { data, error, reload } = useApi<OverviewAnswer>("nestlab", nestLab.overview);
   return (
     <Room>
-      <PageHead title="Nesting lab" sub="Try sheet layouts for a model and compare them. No plan is changed and nothing goes to the machines." />
+      <PageHead named title="Nesting lab" sub="Try sheet layouts for a model and compare them. No plan is changed and nothing goes to the machines." />
       {data?.ready ? <Lab o={data} onOverview={reload} />
         : error || data ? <Failed title={data ? "The nesting lab is not ready" : "The nesting lab could not be read"} onRetry={reload}>{data ? data.why : error}</Failed>
         : <Loading rows={8} label="Reading the nesting lab" />}
@@ -64,7 +64,8 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
         <Tabs look="filled" label="Nesting lab" value={tab} onChange={(id) => setTab(id as typeof tab)} tabs={[
           { value: "trials", label: "Trials", icon: <FlaskConical /> },
           { value: "parts", label: "Parts and sheets", icon: <Puzzle />, waits: waiting },
-          { value: "copilot", label: "Copilot", icon: <Bot />, waits: o.waiting },
+          // off on the server and nothing of it to decide: no view that only says so
+          ...(o.copilot.available || o.waiting ? [{ value: "copilot", label: "Copilot", icon: <Bot />, waits: o.waiting }] : []),
         ]} />}
         actions={<>
           <Combobox label="Model" placeholder="Pick a model" value={model || null} onChange={(m) => m && pick(m)} options={o.models.map((m) => ({ value: m, label: m }))} />

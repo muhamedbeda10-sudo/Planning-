@@ -1,7 +1,7 @@
 """ATC cutting planning app. Runs on the server in its container (Dockerfile); for development: python app.py.
 Stdlib web server (127.0.0.1 by default; ATC_HOST in the container). Reads the library; calls the existing build scripts; never edits
 library CSVs or scripts."""
-import atexit, json, mimetypes, os, signal, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
+import atexit, gzip, json, mimetypes, os, re, signal, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +63,17 @@ class BodyTooLarge(ValueError):
     pass
 
 
+SHRINKS = re.compile(r'text/|application/(json|javascript)|image/svg')
+
+
+def takes_gzip(accept):
+    """whether the caller's Accept-Encoding allows gzip (`gzip;q=0` says no)"""
+    for one in (accept or '').lower().split(','):
+        name, *rest = [x.strip() for x in one.split(';')]
+        if name == 'gzip': return not any(re.fullmatch(r'q=0(\.0*)?', x) for x in rest)
+    return False
+
+
 class H(BaseHTTPRequestHandler):
     # keep-alive (PC 03-12: HTTP/1.0 closed every connection and the PC proxy needed workarounds). Every reply goes through
     # _send with a Content-Length, and do_POST reads the whole body first, so the next request on the connection starts clean
@@ -77,12 +88,18 @@ class H(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
         elif isinstance(body, str):
             body = body.encode('utf-8')
+        extra = dict(extra or {})
+        if len(body) > 1400 and SHRINKS.match(ctype):       # a plan's answer is 0.4 MB and shrinks to a tenth on the way to the browser
+            extra['Vary'] = 'Accept-Encoding'
+            if takes_gzip(self.headers.get('Accept-Encoding')) and 'Content-Disposition' not in extra:
+                body = gzip.compress(body, 5, mtime=0)
+                extra['Content-Encoding'] = 'gzip'
         self.send_response(code)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
-        if 'Cache-Control' not in (extra or {}):
+        if 'Cache-Control' not in extra:
             self.send_header('Cache-Control', 'no-store')
-        for k, v in (extra or {}).items():
+        for k, v in extra.items():
             self.send_header(k, v)
         self.end_headers()
         if self.command != 'HEAD':
