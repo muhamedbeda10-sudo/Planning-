@@ -147,7 +147,7 @@ def delete_run(cfg, run_id, conn=None, busy_run=None):
     if no:
         raise RuntimeError(no['reason'])
     update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(status='deleted'))
-    # 'builds', not the table's name: under 'app_runs' it counts as a database edit against the file, a conflict at every start
+    # 'builds', never 'app_runs': a planner from before D238, gone back to, would take that name for an edit against app_runs.csv
     _audit(conn, 'builds', run_id, dict(r), dict(status='deleted'), 'build row deleted in the app (no plan file)')
     return dict(runs=[run_id])
 

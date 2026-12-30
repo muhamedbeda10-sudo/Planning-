@@ -1,21 +1,23 @@
 """The door for a program (/api/v1/..., E1): a call is answered only with a token, and a token opens only what its scope lists here.
   read  the plans, the state of the builds, a plan's files, the backlog
-  run   read, and upload a week's workbook, start a build, generate nesting
+  run   read, and upload a week's workbook, start a build, generate nesting; the actual cuts' file: its template and its dry run
 Everything else is closed to every token, whatever it is called: accept, delete, actual cuts, settings, re-plan, batch sizes, a route
 of tomorrow. A token has a name (the actor of its calls in the audit), a scope and a last day. Its text is shown once, when it is
 made; the file in the data volume keeps its sha256 only. Made and closed on the server, from 97_App:
   python -m core.api_token make <name> read|run [--days 90]
   python -m core.api_token close <name>
   python -m core.api_token list"""
-import argparse, collections, contextlib, datetime as dt, hashlib, hmac, json, os, re, secrets, sys, threading, time
+import argparse, collections, contextlib, datetime as dt, hashlib, hmac, json, os, re, secrets, sys, threading, time, urllib.parse
 from .common import DATA_DIR
 
 FILE = os.path.join(DATA_DIR, 'api_tokens.json')
 PREFIX = '/api/v1/'
 READ = {('GET', p) for p in ('plans', 'plan', 'run/status', 'backlog', 'nesting', 'image', 'download', 'plan/accept_check', 'plan/backlog_conflicts',
                              'plan/balance_trimmed', 'plan/batch', 'plan/capacity', 'plan/fit', 'plan/nest_preview')}
-RUN = READ | {('GET', 'demand'), ('GET', 'demand/preview'), ('POST', 'demand/upload'), ('POST', 'run/start'), ('POST', 'plan/nest')}
+RUN = READ | {('GET', 'demand'), ('GET', 'demand/preview'), ('GET', 'plan/cuts/template'), ('POST', 'demand/upload'), ('POST', 'run/start'), ('POST', 'plan/nest'),
+              ('POST', 'plan/cuts')}
 SCOPES = dict(read=READ, run=RUN)
+ONLY_WITH = {('POST', 'plan/cuts'): ('dry_run', 'true')}         # open to a token only when its address says this, once: writing the cuts is the owner's
 A_MINUTE = 60                   # calls a token may make in any 60 seconds
 DAYS, MAX_DAYS = 90, 365
 _HITS, _OVER, _LOCK = {}, {}, threading.Lock()
@@ -44,8 +46,8 @@ def closed(t):
     return 'closed' if t.get('closed') else 'over its last day' if t['last_day'] < _today() else None
 
 
-def enter(authorization, method, route):
-    """a call to /api/v1/<route> -> its token's record, else Refused: 401 no good token, 429 too many calls, 403 not open to it"""
+def enter(authorization, method, route, query=''):
+    """a call to /api/v1/<route>?<query> -> its token's record, else Refused: 401 no good token, 429 too many calls, 403 not open to it"""
     kind, _, text = (authorization or '').partition(' '); sha = _sha(text.strip())
     try:
         t = next((t for t in tokens() if hmac.compare_digest(t['sha256'], sha)), None) if kind.lower() == 'bearer' else None
@@ -63,6 +65,9 @@ def enter(authorization, method, route):
         hits.append(now)
     if (('GET' if method == 'HEAD' else method), route) not in SCOPES.get(t['scope'], ()):
         raise Refused(403, 'This token only reads' if (method, route) in RUN else 'This is not open to a token: it is done on the planner\'s own page', t['name'])
+    k, v = ONLY_WITH.get((method, route), (None, None))
+    if k and urllib.parse.parse_qs(query, keep_blank_values=True).get(k) != [v]:
+        raise Refused(403, f'A token only tries this out ({k}={v}): the rest is done on the planner\'s own page', t['name'])
     return t
 
 

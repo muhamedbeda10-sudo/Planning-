@@ -8,9 +8,8 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
   `library.py` (library CSV tables), `db.py` (SQLite, D066), `common.py`.
 - **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each plan folder (every plan is the scheduler's, ADR 0073);
   `simulate.py` runs what-ifs in `data/sims/<id>`.
-- **Database** `data/atc.db` (D066, D171): `db/migrations/*.sql`; at start only `app_runs` is synced with its CSV
-  (the library tables stay the planner's own files, ADR 0110). CLI
-  `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
+- **Database** `data/atc.db`: the plans' backlog and actual cuts and the audit log, made by `db/migrations/*.sql`. The library is not in it:
+  it is this repo's CSV files (ADR 0110). Tests `tests/test_db.py`.
 - `tools/nest_bench/`: nesting bench, re-nests every operator CypNest program and compares sheets (read-only; see its README).
 - **UI** `web/` (Next.js static export, design + components from Beda's repo, read-only reference clone in
   `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/`. `web/out` is committed: the server image copies it, with no Node build of its own. `npm run build` also writes `out/.source-hash`; the planner image workflow fails when
@@ -19,9 +18,9 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
   (node --test, Node 22.18+; `happy-dom`, a dev-only library, is the page for a test that reads one: `lib/pageBar.test.ts`).
 
 ## Screens (one workflow, Beda 03-12: no duplicate screens)
-1. **New plan**: demand file -> plan method (Batch by model; Fit the nesting; Manual), dates, day limit, priority -> the **preview** builds by itself (scheduler, no
-   nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage / laser down tried on the
-   same inputs and the same backlog, then "Use in the plan" rebuilds the preview with it) -> **Generate nesting** (step 6:
+1. **New plan**: demand file -> plan method (Batch by model; Fit the nesting; Manual), dates, day limit, priority (what the file holds shows at once) -> **Build** makes the **preview** (scheduler, no
+   nesting; Stop ends it) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage / laser down tried on the
+   same inputs and the same backlog, then "Use in the plan" puts it into the next build) -> **Generate nesting** (step 6:
    the same plan with drawings, nested the one way, Repeat + fill (ADR 0073); it reuses the preview's backlog files and
    pinned scheduler, so the days are the same).
 2. **Plan** (Plans -> a plan), three tabs (D178): **Overview** (sets and sheets per day, then the plan's **capacity**:
@@ -65,8 +64,7 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
 - Plans come only from the ONE build (`99_Scripts/tx/plan_build`) through the demand-file runner copied into
   `90_Plans/TX_APP_<date-time>_<demand>/`; parameters in its sched_params.json and the build's environment (the copy stays the engine's own text, ADR 0073).
 - Nesting ON = the build's engine (hybrid, D060); nesting OFF = quantities only (`nesting.no_nest`, #644).
-- The app does not edit `99_Scripts`. Library CSVs change only through the database layer (audit + export + backup in
-  `98_Backup/<date>_app_db/`); no editing screen yet.
+- The app does not edit `99_Scripts`. The library's CSVs change only in this repository (a pull request), never in the app.
 
 ## Data written by the app
 `data/atc.db`, `data/app_runs.csv`, `data/demand_inbox/`, `data/tracker_inbox/`, `data/sims/`, `data/day_exports/`,
@@ -79,5 +77,6 @@ office.reap ends only those a killed build left, at app start and before each bu
 - `POST /api/run/cancel` `{run_id}` stops the build that runs, with everything it started: its row reads `cancelled`, its folder holds the mark `CANCELLED` and is no plan. Another `run_id`, or nothing running: 409. An accepted plan and the records stay as they are.
 - `GET /api/plan` lists the plan's other files in `files` (the nesting PDF, `stage_times.json`, `late.csv`, `backlog_same.csv`: those that are there), each fetched by `/api/download`.
 - A plan is nested from its own copy of the week's workbook, so the upload may be deleted after the build.
+- The actual cuts by a file (D234): `GET /api/plan/cuts/template?plan=<plan_id>` gives the .xlsx to fill in, `POST /api/plan/cuts?plan=<plan_id>&dry_run=true` with the filled file as the body tells what it would do and writes nothing; `dry_run=false` writes it, as saving the Actual cuts screen does. Left out, it is a trial. A refused file answers 400, 409 when the records changed after it was made, with each reason in `errors`; a trial answers 200 with `ok: false`. A file over 1 MB is not read, trial or not: 413 with `error` alone; one that unpacks to more than 20 MB is refused like any other wrong file.
 - `GET /api/library/tables`, `GET /api/library/table?name=`: the library's tables, read only; an unknown name is 404.
 - Inside the PC frame every route change posts `{type: "planning:location", href}` to the parent (its own origin only).
