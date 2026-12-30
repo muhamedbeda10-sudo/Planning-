@@ -160,7 +160,7 @@ def _read(cfg, id):
             why = f'The drawing could not be read in {READ_SECONDS // 60} minutes' if late else 'This DWG could not be opened' if x['ext'] == '.dwg' else 'This file could not be read as a drawing'
             print('Project drawing not read:', said[:300])
             raise ValueError(why + ('. Save it as DXF and upload that' if x['ext'] == '.dwg' else '. Save it again as DXF (2010 or later) and upload that'))
-        if not found['parts'] and not found['gaps']: raise ValueError('No part was found in this drawing: nothing in it closes to an outline')
+        if not found['parts'] and not found['gaps'] and not any(x['parts'] for x in found['left_out']): raise ValueError('No part was found in this drawing: nothing in it closes to an outline')
         found['source'] = x['file']; found['sha256'] = x['sha256']; _save(out, found)
         with _L: x.update(state='read', model=found['model'], units=found['units'], parts=len(found['parts']))
     except ValueError as e:
@@ -234,7 +234,7 @@ def change(cfg, model, version, newest):
 def _shape(key): return key.partition('-')[0]
 
 
-def _all(found): return [*found['parts'], *(p for x in (*found['gaps'], *found['left_out']) for p in x['parts'])]
+def _all(found): return [*found['parts'], *(p for x in (*found['gaps'], *found['left_out']) for p in (*x['parts'], *x.get('holds', ())))]
 
 
 def _same(old, new, answers):
@@ -285,12 +285,15 @@ def _carried(answers, old, found, same, placed):
 def _answers(model, version): return _load(_at(model, version, 'answers.json'), {})
 
 
-def _fits(p, r):
+def _sized(p, r):
     """a part and a row of the data (or another part) are of one size. The data has a shape's box as it is drawn, which is not its least
-    rectangle where that lies slanted: either will do. An area that both have decides against it"""
-    if r['length'] is None or r.get('area') and abs(r['area'] - p['area']) > SAME_AREA * r['area']: return False
+    rectangle where that lies slanted: either will do. A plain rectangle has one size however it lies"""
+    if r['length'] is None: return False
     b = p['box']; drawn = sorted((b[2] - b[0], b[3] - b[1]), reverse=True)
-    return any(abs(r['length'] - a) <= FIT and abs(r['width'] - w) <= FIT for a, w in ((p['length'], p['width']), drawn))
+    return any(abs(r['length'] - a) <= FIT and abs(r['width'] - w) <= FIT for a, w in ((p['length'], p['width']), *([] if _plain(p) else [drawn])))
+
+
+def _fits(p, r): return _sized(p, r) and not (r.get('area') and abs(r['area'] - p['area']) > SAME_AREA * r['area'])          # an area that both have decides against it
 
 
 def _plain(p): return p['area'] >= PLAIN * p['length'] * p['width']
@@ -311,21 +314,23 @@ def _whole(n): return n is not None and n >= 1 and n == int(n)
 def _part(p, a, model, data, taken=(), alone=True, held=()):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; held: those of them that it counted together with its own, so nobody else takes them; alone: no other outline of this size is drawn"""
-    here = [r for r in data if r['model'] == model and _fits(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
+    here = [r for r in data if r['model'] == model and _fits(p, r)]; odd = [] if here else [r for r in data if r['model'] == model and _sized(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
-    had = Counter((r['thickness'], r['material']) for r in own if r['thickness'])
+    had = Counter((r['thickness'], r['material']) for r in own or odd if r['thickness'])
     if a.get('thickness'): stock = (a['thickness'], a['material'])
     elif col is not None and col == near and col[0] and (col[0] in {t for t, _ in had} if had else not p.get('far')): stock = col
     else:                                                                         # headings that agree are asked too where every row of this size is of another thickness: its own heading may be missing. So may that of a part that stands far from all of them
         said = [s for s in dict.fromkeys((col, near)) if s]
         some = [s for s in said if s[0]]; bare = [s[1] for s in said if not s[0]]
-        likely = Counter((r['thickness'], r['material']) for r in (own or [r for r in data if _fits(p, r)]) if r['thickness'] and (own or not said or r['material'] in {s[1] for s in said}))
-        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (own or bare or not said)]
+        likely = Counter((r['thickness'], r['material']) for r in (own or odd or [r for r in data if _fits(p, r)]) if r['thickness'] and (own or odd or not said or r['material'] in {s[1] for s in said}))
+        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (own or odd or bare or not said)]
         return out, dict(kind='material' if bare and not some else 'thickness' if said and (had or not p.get('far')) else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], other=bool(bare and had and not any(m in bare for _, m in had)), choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
     out['thickness'], out['material'] = stock; out['led'] = p['led'] and not a.get('thickness')
     shut = saw = False; row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
+    if row and a.get('thickness') and stock not in ((row['thickness'], row['material']), col, near):        # said to be that part first, then given a thickness that neither the part nor a heading has: it is another
+        row = None; a = {k: v for k, v in a.items() if k != 'row' and not (a.get('also') and k in ('also', 'pieces'))}
     if row is None:
         same = free([r for r in own if (r['thickness'], r['material']) == stock])                  # none left: it shares the count of the one that is taken
         away = [r for r in here if r['id'] in held]                               # rows of its size whose count another outline has: no other row stands in for them, a person types it
@@ -339,6 +344,8 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
                 n = sum(int(r['pieces']) for r in same); choices.append(_said(same[0]) | dict(of='together', name=', '.join(r['name'] for r in same), pieces=n, value=dict(row=same[0]['id'], pieces=n, also=[r['id'] for r in same[1:]])))
             return out, dict(kind='row', choices=choices)
         elif len(own) == 1 and stock in (col, near): row = own[0]                 # the drawing is right about the thickness; the page says that the data had another
+        elif odd and stock in {(r['thickness'], r['material']) for r in odd} | {col, near} and not (a.get('pieces') and a.get('group')):          # its size, another area: only a person can say that it is that part
+            return out, dict(kind='pieces', choices=[dict(name=r['name'], pieces=int(r['pieces']), group=r['group'], assembly=r['assembly'], value=dict(row=r['id'])) for r in odd if _whole(r['pieces'])])
         elif own and stock in (col, near): return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
     if row is not None:
         out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'], data=[row['thickness'], row['material']])
@@ -375,6 +382,7 @@ def _look(cfg, model, version):
     for x in found['left_out']:
         a = said('left:' + x['key'])
         if a.get('back') and x['parts']: parts += x['parts']; gone |= set(x['without'])
+        elif a.get('out') and x.get('holds'): parts += x['holds']                    # it was a frame: what stands in it are parts
         elif x['kind'] == 'mark' and not a.get('out'): marks.append((['mark', x['key']], item('left:' + x['key'], box=x['box'], part=x['on'])))
         elif x['kind'] == 'defect' and not a.get('out'): ask(['defect', x['key']], item('left:' + x['key'], box=x['box']), kind='defect', why=x['why'])
     listed, out = [], []

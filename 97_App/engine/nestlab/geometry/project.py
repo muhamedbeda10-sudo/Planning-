@@ -106,6 +106,7 @@ class Left:
     without: tuple[str, ...] = ()        # keys of parts that stand inside it and go when it is taken back
     why: str = ''                        # defect: a key of measures.DEFECTS
     on: str = ''                         # mark: the key of the part it lies on
+    holds: tuple[Drawn, ...] = ()        # a plate: its holes as the parts they are if it is a frame after all
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +136,7 @@ def read_project(drawing: Drawing) -> Read:
     make = lambda r_: _drawn(r_, heads, around)
     left = [_picture(drawing, c, make) for c in pictures] + [_frame(p, parts, make, r0) for p, r0 in frames]
     left += [Left(k := _place_key('faces', b), 'faces', b, tuple(e for d in ds for e in _of(d.checked.part, r)), _own(ds, k)) for ds in faces for b in [union_bbox([d.box for d in ds])]]
-    left += [Left(k := _place_key('defect', p.outline.bbox), 'defect', p.outline.bbox, _of(p, r0), _own(make(replace(r0, parts=(p,), small=(), findings=()))[0], k), why='oversize') for p, r0 in plates]
+    left += [Left(k := _place_key('defect', p.outline.bbox), 'defect', p.outline.bbox, _of(p, r0), _own(make(replace(r0, parts=(p,), small=(), findings=()))[0], k), why='oversize', holds=_own(_holes(p, r0, drawing, make), k + 'h')) for p, r0 in plates]
     left += [Left(_place_key('defect', c.part.outline.bbox), 'defect', c.part.outline.bbox, _of(c.part, r), why=c.defects[0].code) for c in defects]
     left += [Left(_place_key('small', p.outline.bbox), 'small', p.outline.bbox, _of(p, r), *_sound(p, parts, make, r)) for p in r.small]
     gaps, loose, held = _gaps(drawing, r, parts, make)
@@ -145,6 +146,9 @@ def read_project(drawing: Drawing) -> Read:
     left += [Left(k, 'island', p.outline.bbox, _of(p, r), *_sound(p, [], make, r)) for k, p in falls.items()]
     others = tuple(t.text for t in texts if t.text and not any(t is h for h, _ in heads))
     model, units = _title([*others, drawing.source])
+    stand = [d.box for d in parts if not d.far]
+    there = lambda ds: tuple(replace(d, far=bool(heads) and not _near([d.box, *stand], heads)[0]) for d in ds)          # what a person may take back stands under a heading or not, like the rest
+    gaps = [replace(g, parts=there(g.parts)) for g in gaps]; left = [replace(x, parts=there(x.parts), holds=there(x.holds)) for x in left]
     return Read(drawing, tuple(parts), tuple(sorted(gaps, key=lambda g: g.key)), tuple(sorted(left + loose, key=lambda x: (x.kind, x.key))),
                 tuple(Heading(t.text, t.insert, s) for t, s in heads), others, model, units)
 
@@ -217,6 +221,11 @@ def _plate(p: Part, texts: Sequence[Text]) -> bool:
     x1, y1, x2, y2 = p.outline.bbox; round_ = sum(4 * math.pi * h.area > 0.99 * h.length ** 2 for h in p.holes)
     return (max(x2 - x1, y2 - y1) <= LARGEST_SHEET[0] and round_ >= max(1, PLATE_ROUND * len(p.holes)) and not p.islands and p.outline.area - p.net_area <= PLATE_OPEN * p.outline.area
             and not any(x1 <= t.insert[0] <= x2 and y1 <= t.insert[1] <= y2 for t in texts))
+
+
+def _holes(p: Part, r: Recognition, drawing: Drawing, make) -> list[Drawn]:
+    e = r.topology.drawing.entities
+    return make(recognise(connect(replace(drawing, entities=tuple(e[n] for n in sorted({x.entity for h in p.holes for x in h.edges})))), frames='off'))[0]
 
 
 def _faces(parts: list[Drawn], r: Recognition) -> tuple[list[Drawn], list[list[Drawn]]]:
@@ -490,4 +499,4 @@ def as_data(found: Read) -> dict:
                 headings=[dict(text=h.text, at=[round(v, 1) for v in h.point], stock=stock(h.stock)) for h in found.headings], texts=list(found.texts)[:50],
                 parts=[part(p) for p in found.parts],
                 gaps=[dict(key=g.key, at=[round(v, 3) for v in g.a], size=round(g.size, 3), box=box(g.box), lines=drawn(g.lines), parts=[part(p) for p in g.parts], without=list(g.without)) for g in found.gaps],
-                left_out=[dict(key=x.key, kind=x.kind, why=x.why, on=x.on, count=len(x.lines), box=box(x.box), lines=drawn(x.lines), parts=[part(p) for p in x.parts], without=list(x.without)) for x in found.left_out])
+                left_out=[dict(key=x.key, kind=x.kind, why=x.why, on=x.on, count=len(x.lines), box=box(x.box), lines=drawn(x.lines), parts=[part(p) for p in x.parts], without=list(x.without), holds=[part(p) for p in x.holds]) for x in found.left_out])
