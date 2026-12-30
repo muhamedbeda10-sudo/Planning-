@@ -928,6 +928,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             if rc and _CLOSING.is_set(): return      # the app ends and took the build with it: the next start closes its row (close_cut_builds)
             if rc and run_id in _CANCEL:
                 with open(os.path.join(folder, CANCELLED), 'w', encoding='utf-8') as f: f.write(CANCEL_TEXT + '\n')
+                with open(log, 'a', encoding='utf-8') as f: f.write('\n' + CANCEL_TEXT + '\n')      # the bell sends to the log for the reason
                 update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(status='cancelled', exit_code=str(rc), seconds=str(int(time.time() - t0)), error=CANCEL_TEXT))
                 end_excel_helper(cfg)
                 return

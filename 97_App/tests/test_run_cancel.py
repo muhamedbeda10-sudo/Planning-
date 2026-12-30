@@ -104,7 +104,7 @@ class Builds(unittest.TestCase):
         self.assertFalse(runner.busy()['run']); self.assertEqual([p for p in pids if alive(p)], [])
         st = runner.status()
         self.assertEqual((st['running'], st['runs'][0]['run_id'], st['runs'][0]['status'], st['runs'][0]['excel']), (False, rid, 'cancelled', ''))
-        self.assertTrue(os.path.isfile(os.path.join(folder, 'CANCELLED')))
+        self.assertTrue(os.path.isfile(os.path.join(folder, 'CANCELLED'))); self.assertTrue(st['log'].rstrip().endswith(runner.CANCEL_TEXT), st['log'][-200:])
         a = self.c.execute("SELECT * FROM audit_log WHERE table_name='builds'").fetchall()
         self.assertEqual([(x['row_key'], json.loads(x['after_json'])['status']) for x in a], [(rid, 'cancelled')])
         r2, f2 = self.start(); self.pids(f2); self.finish()
