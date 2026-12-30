@@ -69,7 +69,8 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
 
   const tab = !p.app_run && selected === "actuals" ? "overview" : selected;
   const k = planKpis(p), nf = nestFigures(nest.data, pv.data);
-  const from = nf ? (nf.source === "nesting" ? "real nesting" : "rough nesting") : (nest.data || nest.error) && !pv.loading ? "no nesting yet" : "reading";
+  // the nesting's own figures stand once there is one, else the estimate, each with the other beside it (#699)
+  const nested = nf?.source === "nesting" ? nf : null, rough = nf ? null : (nest.data || nest.error) && !pv.loading ? "No nesting yet" : "Reading the nesting";
   // actual cuts typed and not saved are asked about before another view takes their place
   const [typed, setTyped] = useState(false);
   const [confirm, question] = useConfirm();
@@ -84,7 +85,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
     { value: "nesting", label: "Nesting", icon: <Shapes /> },
     ...(p.app_run ? [{ value: "actuals", label: "Actual cuts", icon: <ClipboardList /> }] : []),
   ];
-  const name = [weekOf(p.name), p.days.length ? `${p.days[0]} to ${p.days.at(-1)}` : ""].filter(Boolean).join(", ") || p.name;
+  const name = [weekOf(p.name), p.days.length > 1 ? `${p.days[0]} to ${p.days.at(-1)}` : p.days[0]].filter(Boolean).join(", ") || p.name;
 
   return (
     <div className="pg-plan">
@@ -108,18 +109,16 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
         <Trimmed path={p.path} />
         <CutAlready rows={p.cut_already} />
         <ReplanMoves rp={replan.data} />
-        <Figures label="Plan figures">
-          <Figure value={k.days} label="Working days" />
-          <Figure value={num(k.sets)} label="Complete sets" />
-          <Figure value={num(k.issue)} label="Sheets, estimate" note={`Net ${num(k.net, 1)}`} />
-          <Figure value={pct(k.use)} label="Plate use, estimate" note="Net of issued" />
-          <Figure value={nf ? num(nf.sheets) : "—"} label="Sheets, nesting" note={from} />
-          <Figure value={nf ? pct(nf.use) : "—"} label="Plate use, nesting" note={from} />
-          <Figure value={k.models} label="Models" />
-          <Figure value={num(k.lines)} label="Laser lines" />
-        </Figures>
         {tab === "overview" && (
           <>
+            <Figures label="Plan figures">
+              <Figure value={k.days} label="Working days" />
+              <Figure value={num(k.sets)} label="Complete sets" />
+              <Figure value={num(nested ? nested.sheets : k.issue)} label="Sheets to issue" note={nested ? `From the nesting. The estimate was ${num(k.issue)}` : `An estimate. ${rough ?? `Rough nesting: ${num(nf!.sheets)}`}`} />
+              <Figure value={pct(nested ? nested.use : k.use)} label="Plate use" note={nested ? `From the nesting. The estimate was ${pct(k.use)}` : `An estimate. ${rough ?? `Rough nesting: ${pct(nf!.use)}`}`} />
+              <Figure value={k.models} label="Models" />
+              <Figure value={num(k.lines)} label="Laser lines" />
+            </Figures>
             <CapacityFirst cap={cap} />
             <LeftOver plan={p} cap={cap} />
             <FitDays path={p.path} />

@@ -25,7 +25,17 @@ SUNK = TOL + 2 * BOUND_TOL             # mm: the polygons of two curved parts th
 
 def settle(run: Run, towards: tuple[str, ...] = ('bottom', 'left')) -> Run:
     if not towards or any(s not in SIDES for s in towards) or len({SIDES[s] % 2 for s in towards}) < len(towards): raise ValueError(f'towards one or two sides that meet, not {towards!r}')
-    reports = tuple(_settled(r, towards, run.apart) if r.valid else r for r in run.reports)
+    done: dict[tuple, list | None] = {}                                        # sheets that are the same are pushed together once
+    def one(r: Report) -> Report:
+        pieces = r.layout.pieces
+        key = tuple((p.shape.name, p.at) for p in pieces)
+        if key not in done:
+            new = _settled(r, towards, run.apart)
+            done[key] = None if new is r else [p.at for p in new.layout.pieces]
+            return new
+        at = done[key]
+        return r if at is None else validate(Layout(r.layout.sheet, [replace(p, at=a) for p, a in zip(pieces, at)]), r.profile)
+    reports = tuple(one(r) if r.valid else r for r in run.reports)
     return replace(run, reports=reports, steps=(*run.steps, f'settled {" ".join(towards)}'))
 
 

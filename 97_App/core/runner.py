@@ -406,9 +406,6 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
         warns.append(f"{len(wp['undated'])} rows left out, no oven day and no balance remark: " +
                      ', '.join(f"{x['model']} ({x['mo']})" for x in wp['undated']))
     bal = [o for o in wp['orders'] if o['kind'] != 'day']
-    warns.append(f"Weekly plan {wp['sheet']}: oven loading {wp['oven_days'][0]} to {wp['oven_days'][-1]}; "
-                 f"{len(wp['orders']) - len(bal)} day orders + {len(bal)} balances from earlier weeks (cut first); "
-                 f"cutting due = oven day - {int(lead_days)} days")
     partial = [r['model'] for r in rows if r['status'] and not r['status'].startswith('COMPLETE')]
     if partial:
         warns.append(f'{len(set(partial))} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
@@ -471,6 +468,15 @@ def preview(cfg, did, sheet=None, path=None):
                 lines=[dict(model=r['model'], so=_fit(cfg).so_fixed(cfg.get('so_fix'), r['model'], r['so']), mo='', units={a: r[a] or 0 for a in ASSY}, oven_days=[], balance=False)
                        for r in rows if r['sets'] and r['in_library']],
                 default_first=[m for m in cfg.get('default_priority_first', []) if m in {r['model'] for r in rows}])
+
+
+def week_over(pv, start_date, build_days):
+    """why a plan of these inputs would have no day: the days a build makes end with the file's last oven day (scheduler.week_end_of),
+    and the first cutting day is after it. None when there is a day, or the whole quantity is asked"""
+    ovens = (pv.get('weekly') or {}).get('oven_days') or []
+    if not ovens or build_days_value(build_days)['mode'] not in ('week', 'first') or start_date <= max(ovens): return None
+    return (f"{pv['weekly']['sheet']} ended on {dt.date.fromisoformat(max(ovens)):%d %b %Y}, before the first cutting day, so no day of it is left to plan. "
+            "Take the new week's file, an earlier first day, or the whole quantity under Days to build")
 
 
 def work_days(start, n):
@@ -803,12 +809,13 @@ def progress(log):
 def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
           plan_method=None, build_days=None, manual_days=None, batch_picks=None, nest_of=None, fit=None,
-          replan=None):
+          replan=None, by=None):
     """One build: the scheduler decides the days by the plan method (ADR 0073; the fixed split per day of the demand-file
     runner is gone). snapshot_from = the preview folder whose backlog files and pinned scheduler this build reuses
     (Generate nesting). nest_of (#429) = the run id of the plan this build nests (Generate nesting): when that plan is
     accepted, a done nesting is linked to it.
-    replan (ADR 0072, replan_plan) = dict(of, frozen): the build is a re-plan of the accepted plan `of`."""
+    replan (ADR 0072, replan_plan) = dict(of, frozen): the build is a re-plan of the accepted plan `of`. by = the name of
+    the token that asked for it (core/api_token), kept in its parameters."""
     with _LOCK:
         p = _STATE['proc']
         if _alive(p):
@@ -839,6 +846,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             from .manual_plan import layout_value
             manual_days = layout_value(manual_days)
         fit = fit_value(cfg, plan_method, fit)      # ADR 0067: refused before the plan folder is made
+        if not snapshot_from and (over := week_over(pv, start_date, build_days)): raise ValueError(over.split(' Take ')[0] if replan else over)      # else it stops after the batch study, minutes later
         if snapshot_from and build_days and build_days != build_days_value(None):
             # D082: a nesting range = days the preview built (never a day the preview does not have)
             have = {d for _, d in built_days(snapshot_from)}
@@ -898,6 +906,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                        plan_method=plan_method, nest_method=NEST_METHOD, build_days=build_days,
                        manual_days=SP.get('manual_days'), batch_picks=batch_picks or None,
                        **({'fit': fit} if fit else {}),               # ADR 0067: kept for a rebuild (Generate nesting, batch picks)
+                       **({'by': by} if by else {}),
                        **({'replan': replan} if replan else {}),      # ADR 0072: the accepted plan it plans again and the day that plan keeps
                        snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None,
                        backlog_as_of=as_of and as_of.isoformat(), machines=machines, nest_of=nest_of),
@@ -1224,19 +1233,27 @@ def save_actuals(cfg, rel, cuts, conn, seen, by='Beda'):
     return dict(backlog.set_actuals(conn, rid, cuts or [], by, seen), now=plan_actuals(cfg, rel, conn))
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     It is a full rebuild with NEST=1 (the one build: there is no nesting-only script). days (D082) = ISO dates of the plan to
     nest (default: every day the preview built). D184: each of them is that day of the preview's plan (the week): it takes
-    pieces of any later day of the week and has lost what the earlier days take, nested or not."""
+    pieces of any later day of the week and has lost what the earlier days take, nested or not. by = a token's name: its
+    nesting saves no settings, so a plan that holds other ones than those in force is nested on the screen."""
     xl = plan_file(cfg, rel)
     folder = os.path.dirname(xl); p = _built_params(folder)
     if db_conn is not None:              # #429: an accepted plan is nested while it is cut, not once the next plan took its backlog
         from . import backlog
         if backlog.taken_by_later(db_conn, p['run_id']):
             raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
-    return _rebuild(cfg, folder, p, True, nest_vals=nest_vals or p.get('nest_vals'), db_conn=db_conn,
+    own = nest_vals or p.get('nest_vals')
+    if by and own:
+        from . import nest_settings
+        now = nest_settings.read(cfg)['values']
+        if any(now.get(k) != v for k, v in own.items()):
+            raise ValueError('This plan has nesting settings of its own, other than those in force: generate its nesting on the planner\'s own page')
+        own = None
+    return _rebuild(cfg, folder, p, True, by=by, nest_vals=own, db_conn=db_conn,
                     build_days=_nest_days(folder, p.get('build_days'), days),
                     batch_picks=p.get('batch_picks'), nest_of=p['run_id'])
 

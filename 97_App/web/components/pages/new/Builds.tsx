@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Button, DataTable, Empty, Failed, Fold, Loading, Notice, Section, Status, type Column } from "hadi-ui";
 import { api, type RunRow, type RunStatus } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
-import { modeText, num, planHref, stamp } from "@/lib/format";
+import { durationText, num, planHref, stamp } from "@/lib/format";
 import { exportAs, LinkButton, Release, useFind, useTable } from "../bits";
 import { DeletePlan } from "../DeletePlan";
 import { StopBuild } from "../StopBuild";
@@ -24,10 +24,9 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
     { id: "created_at", header: "Time", pinned: true, width: 125, value: (r) => r.created_at, cell: (r) => stamp(r.created_at) },
     { id: "run_id", header: "Build", width: 160, value: (r) => r.run_id },
     { id: "demand_file", header: "Demand file", width: 200, value: (r) => r.demand_file },
-    { id: "mode", header: "Method", width: 150, value: (r) => modeText(r) },
     { id: "start_date", header: "First day", width: 110, value: (r) => r.start_date },
     { id: "nesting", header: "Nesting", width: 95, value: (r) => (r.nesting === "yes" ? "Yes" : "No") },
-    { id: "seconds", header: "Seconds", kind: "number", width: 95, value: (r) => (r.seconds ? Number(r.seconds) : null) },
+    { id: "seconds", header: "Took", kind: "number", width: 95, value: (r) => (r.seconds ? Number(r.seconds) : null), cell: (r) => (r.seconds ? durationText(Number(r.seconds) * 1000) : "—") },
     { id: "status", header: "Status", width: 220, value: (r) => r.status, cell: (r) => <span className="hd-row"><Status tone={STATE[r.status]?.tone ?? "unknown"}>{STATE[r.status]?.word ?? r.status}</Status>{r.error && r.status !== "cancelled" && <small className="pg-two" title={r.error}>{r.error}</small>}</span> },
     { id: "release", header: "Release check", width: 150, value: (r) => r.release, cell: (r) => (r.release ? <Release check={{ verdict: r.release }} /> : <span className="hd-muted">—</span>) },
     { id: "excel", header: "Plan", width: 140, sortable: false, filterable: false, value: (r) => r.excel, cell: (r) => (

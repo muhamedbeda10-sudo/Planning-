@@ -89,6 +89,9 @@ export function notLaid(n: { stocks: string[]; parts: string[]; assemblies: stri
   return said.length ? said.join("; ") : null;
 }
 
+/** the same in a few words, for a row of the list: which parts stands in full under the hand and in the trial */
+export const notLaidShort = (n: Parameters<typeof notLaid>[0]) => notLaid({ ...n, parts: [] })?.concat(n.parts.length ? `; ${n.parts.length} part${n.parts.length > 1 ? "s" : ""}` : "") ?? (n.parts.length ? `${n.parts.length} part${n.parts.length > 1 ? "s" : ""}` : null);
+
 /** the settings of a trial in a line, without what is the default */
 export function settingsLine(c: TrialConfig): string {
   return [

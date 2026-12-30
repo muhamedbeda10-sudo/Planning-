@@ -69,11 +69,16 @@ export const shortMo = (mo: string | null | undefined) =>
 /** "Cutting_Plan_TX_pLAN1_30sets_v1.xlsx" -> "pLAN1_30sets_v1" */
 export const planLabel = (name: string) => name.replace(/^Cutting_Plan_(?:W48_)?(?:TX_)?/, "").replace(/\.xlsx$/i, "");
 
-export function modeText(r: { mode: string; per_day: string | number }) {
-  if (r.mode === "auto") return "Auto (scheduler)";
-  if (r.mode === "sets") return `${r.per_day} sets/day`;
-  if (r.mode === "sheets") return `about ${r.per_day} sheets/day`;
-  return r.mode;
+const METHOD: Record<string, string> = { by_model: "Batch by model", fit_nesting: "Fit the nesting", manual: "Manual" };
+/** The plan's name as a person says it: "Week 49 · Batch by model · nested"; a name made another way stays as it is. */
+export function planTitle(name: string) {
+  const label = planLabel(name), m = /^(.+?)_(by_model|fit_nesting|manual)(?:-repeat_fill)?((?:_(?:replan|all|d\d+|\d+d\d{4}))*)(_nest)?(?:_v(\d+))?$/.exec(label);
+  if (!m) return label;
+  const parts = m[3].split("_").filter(Boolean).map((x) => {      // what the build adds to the name (runner.start)
+    const n = parseInt(x.replace(/^d/, ""), 10);
+    return x === "replan" ? "planned again" : x === "all" ? "whole quantity" : n === 1 && x[0] === "d" ? "first day" : `${x[0] === "d" ? "first " : ""}${n} day${n === 1 ? "" : "s"}`;
+  });
+  return [weekOf(m[1]) || m[1].replace(/_/g, " "), METHOD[m[2]], ...parts, m[4] && "nested", Number(m[5]) > 1 && `version ${m[5]}`].filter(Boolean).join(" · ");
 }
 
 function releaseOK(verdict: string) {

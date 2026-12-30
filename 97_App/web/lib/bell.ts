@@ -31,7 +31,7 @@ export const pastPreviews = (runs: RunRow[], read: readonly string[]) => ended(r
 /** The newest first. A week is tried in several previews: only the last one of them is told. */
 export function bellNotes(runs: RunRow[], jobs: FreeJob[], read: readonly string[] | null): BellNote[] {
   const over = ended(runs), preview = over.find((r) => r.nesting !== "yes");
-  const free = jobs.filter((j) => j.state !== "running").map((j) => ({
+  const free = jobs.filter((j) => j.state === "done" || j.state === "failed").map((j) => ({
     id: `${j.id}:${j.state}`, when: endedAt(j.created, j.seconds), title: j.state === "done" ? "A free nesting is ready" : "A free nesting stopped",
     body: j.state === "done" ? `${j.pieces} pieces of ${j.models.join(", ")}` : j.error, href: "/free-nest/",
   }));
