@@ -240,6 +240,12 @@ class Proposed(Case):
                 x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.say(x, (i(204.5), None), (i(201.5), both))
                 self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5)['name'], self.part(x, 204.5).get('open')), (3, '', None))
 
+    def test_typed_pieces_still_ask_which_row(self):
+        """the pieces are typed, then the thickness: two own parts fit, so it is asked which one, and no other model gives its name"""
+        self.data([*(row(f'A-{n}', M, t, 200, 100, k, n, 'CB') for n, t, k in (('Base', 5, 2), ('Left', 6, 1), ('Right', 6, 1))), row('B-1', OTHER, 6, 200, 100, 6, 'Lid')]); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); i = lambda: dict(key='part:' + x['parts'][0]['key'], seen=x['parts'][0]['seen'])
+        x = self.say(x, (i(), dict(pieces=4))); x = self.say(x, (i(), dict(thickness=6, material='MS'))); q, = x['questions']; self.assertEqual(q['kind'], 'row'); x = self.say(x, (i(), q['choices'][1]['value']))
+        self.assertEqual((x['parts'][0]['name'], x['parts'][0]['group'], x['parts'][0]['pieces'], x['questions']), ('Right', 'CB', 4, []))
+
     def test_another_row_brings_its_own_count(self):
         self.data([row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 200, 100, 1, 'Right')]); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); q, = x['questions']; k = q['items'][0]['key']
         x = self.say(x, (dict(key=k, seen=0), q['choices'][-1]['value'])); x = self.say(x, (dict(key=k, seen=1), dict(row='A-3'))); self.assertEqual((x['parts'][0]['name'], x['parts'][0]['pieces']), ('Right', 1))
