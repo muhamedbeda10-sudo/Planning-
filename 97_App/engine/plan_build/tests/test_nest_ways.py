@@ -47,9 +47,9 @@ class OnThePlan(unittest.TestCase):
         self.assertEqual(place(a), place(b)); self.assertEqual(a['nest_choice']['cands'], b['nest_choice']['cands'])
 
     def test_an_engine_that_failed_is_not_kept(self):
-        tmp = tempfile.mkdtemp(prefix='ways_'); bk = block(self.ROWS, cache=tmp, engine=Broken)
+        tmp = tempfile.mkdtemp(prefix='ways_'); rows = [row(0, 1200, 1500, 5)]; bk = block(rows, cache=tmp, engine=Broken)
         self.assertIn('ways failed', bk['nest_choice']['flag']); self.assertEqual(os.listdir(tmp), [])
-        self.assertIn('free 9/1', block(self.ROWS, cache=tmp)['nest_choice']['cands'])                # the next build lays it whole
+        self.assertIn('free 5/1', block(rows, cache=tmp)['nest_choice']['cands'])                # the next build lays it whole
 
     def test_out_of_time_is_said(self):
         def slow(path, d): raise NW.OutOfTime('the clock')
