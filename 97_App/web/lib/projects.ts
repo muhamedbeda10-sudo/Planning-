@@ -150,7 +150,7 @@ export const openIds = (v: View) => new Set(v.questions.flatMap((q) => q.items.m
 export const leftOut = (v: View) => { const open = openIds(v); return v.aside.filter((a) => !open.has(a.id)); };
 /** answered where the drawing and today's data differ */
 export const differed = (v: View) => v.parts.filter((p) => !p.open && p.data?.[0] && (p.data[0] !== p.thickness || p.data[1] !== p.material));
-export const led = (v: View) => v.parts.filter((p) => p.led && !p.open);
+export const led = (v: View) => v.parts.filter((p) => p.led);
 export const onMachine = (v: View, machine: Machine) => v.parts.filter((p) => p.machine === machine);
 /** "31 parts: 19 laser, 12 saw" */
 export const machinesText = (v: View) => `${many(v.parts.length, "part")}: ${MACHINES.flatMap((m) => { const n = onMachine(v, m.value).length; return n ? [`${n} ${m.label.toLowerCase()}`] : []; }).join(", ")}`;

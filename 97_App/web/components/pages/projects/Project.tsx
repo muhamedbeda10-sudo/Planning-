@@ -125,11 +125,8 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
       {version !== newest && <Notice tone="info" action={<Button onClick={() => void mayLeave().then((yes) => yes && onVersion(newest))}>Open version {newest}</Button>}>An earlier version. Version {newest} is the newest.</Notice>}
       {!view.known && <Notice tone="info">New model: only this drawing knows it.</Notice>}
       {remarks && <p className="pg-remarks"><Status tone="warning">{remarks}</Status></p>}
-      <div className="pg-project-top" data-open={open > 0 || undefined}>
-        <div className="pg-project-draw" ref={draw}>
-          <Drawing view={view} lit={lit} closer={closer} onPick={pick} />
-          <Legend view={view} />
-          {picked}
+      {byNeighbours.length + saw.length > 0 && (
+        <div>
           {byNeighbours.length > 0 && (
             <div className="pg-picked-part">
               <span className="hd-grow">{many(byNeighbours.length, "part")} took the thickness of the parts beside {byNeighbours.length > 1 ? "them" : "it"}: another heading stands nearer.</span>
@@ -142,6 +139,13 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
               <Button variant="quiet" icon={<Focus />} aria-label="Show the parts on the saw" onClick={() => show(saw.map((p) => p.key))}>Show them</Button>
             </div>
           )}
+        </div>
+      )}
+      <div className="pg-project-top" data-open={open > 0 || undefined}>
+        <div className="pg-project-draw" ref={draw}>
+          <Drawing view={view} lit={lit} closer={closer} onPick={pick} />
+          <Legend view={view} />
+          {picked}
         </div>
         <div className="pg-project-ask">
           {open > 0
