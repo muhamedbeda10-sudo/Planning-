@@ -12,7 +12,7 @@ ring = lambda *p: [['L', *a, *b] for a, b in zip(p, p[1:] + p[:1])]
 
 
 def part(n, length, width, thickness=5, group='TN', machine='laser', pieces=2, **o):
-    return dict(dict(label=f'{thickness:g}mm MS {n}', number=n, length=length, width=width, thickness=thickness, material='MS', pieces=pieces, group=group, assembly='', machine=machine,
+    return dict(dict(key=f'{length}x{width}-0', box=[0, 0, length, width], label=f'{thickness:g}mm MS {n}', number=n, length=length, width=width, thickness=thickness, material='MS', pieces=pieces, group=group, assembly='', machine=machine,
                      holes=0, area=float(length * width), outline=ring((10, 20), (10 + length, 20), (10 + length, 20 + width), (10, 20 + width)), inside=[]), **o)
 
 
@@ -51,7 +51,7 @@ class Library(Case):
 
     def test_plan_keeps_its_version(self):
         self.project(self.old, part(1, 400, 300)); a, b, c = map(self.folder, 'abc'); L.write(self.cfg, a); self.project(self.old, part(1, 500, 300), version=2); self.project(NEW, part(1, 50, 40))
-        self.assertEqual(L.drawings(a, [self.old, NEW, 'x']), [dict(model=self.old, version=1, use=2), dict(model=NEW, version=None, use=1), dict(model='x', version=None, use=None)])
+        self.assertEqual(L.drawings(a, [self.old, NEW, 'x']), [dict(model=self.old, version=1, use=2, undrawn=[]), dict(model=NEW, version=None, use=1, undrawn=[]), dict(model='x', version=None, use=None, undrawn=[])])
         L.write(self.cfg, b, like=a); self.assertEqual((L.sources(b), rows(L.of_plan(b))), ({self.old: 1}, rows(L.of_plan(a)))); self.assertEqual(runner.engine_env(b)['PLAN_LIBRARY'], L.of_plan(b))
         self.assertIsNone(L.write(self.cfg, self.folder('e'), like=c))                                        # a preview of today's data is nested from today's data
         out = os.path.join(a, '_run', 'out'); os.makedirs(out); self.assertEqual((L.above(out), L.above(c)), (os.path.abspath(a), None))
@@ -71,14 +71,22 @@ class Library(Case):
 
 
     def test_a_part_keeps_what_was_cut_of_it(self):
-        """the names a part had before: in today's data by its row, in another version by its stock, assembly and size; and back again"""
-        r = next(r for r in rows(self.home) if r['model_id'] == self.old and r['machine'] == 'Bodor laser' and r['thk_mm'] and r['L_mm'] and r['W_mm']); t = float(r['thk_mm'])
-        self.project(self.old, part(1, 400, 300), part(2, 777, 333, t, group=r['plan_group'], row=r['part_id'])); self.project(self.old, part(4, 777, 333, t, group=r['plan_group'], row=r['part_id'], machine='saw'), part(7, 400, 300), part(8, 90, 20), version=2)
-        def names(f):
-            with open(os.path.join(L.of_plan(f), L.NAMES), encoding='utf-8') as x: return sorted((a['name'], b['name']) for _, a, b in json.load(x))
-        a, b = self.folder('a'), self.folder('b'); L.write(self.cfg, a); saw = f'{t:g}mm MS 4 (777×333)'
-        self.assertEqual(names(a), sorted([(r['part_name'], saw), (f'{t:g}mm MS 2', saw), ('5mm MS 1', '5mm MS 7')]))
-        projects._use(self.old, 0); L.write(self.cfg, b); self.assertEqual(names(b), sorted([(saw, r['part_name']), (f'{t:g}mm MS 2', r['part_name'])])); self.assertEqual((os.path.exists(os.path.join(b, L.NAME, L.PARTS)), L.sources(b)), (False, {}))
+        """the names a part had before: in today's data by its row, in another version by its stock, assembly and shape; and back again"""
+        r = next(r for r in projects.rows(self.cfg) if r['model'] == self.old and r['machine'] == 'laser' and r['thickness'] and r['length'] and r['material'] == 'MS'); t = r['thickness']
+        wall = lambda n, **o: part(n, r['length'], r['width'], t, group=r['group'], row=r['id'], **dict(dict(area=r['area'] or r['length'] * r['width']), **o))
+        def names(f, *two, use=None):
+            for v, parts in enumerate(two, 1): self.project(self.old, *parts, version=v)
+            if use is not None: projects._use(self.old, use)
+            L.write(self.cfg, f := self.folder(f)); self.assertEqual(L.sources(f), {} if use == 0 else {self.old: use or len(two)})
+            return sorted((a['name'], b['name']) for _, a, b in projects._load(os.path.join(f, L.NAME, L.NAMES), []))
+        saw = f"{t:g}mm MS 4 ({round(r['length'])}×{round(r['width'])})"; was = f'{t:g}mm MS 2'
+        self.assertEqual(names('a', [part(1, 400, 300), wall(2)], [wall(4, machine='saw'), part(7, 400, 300), part(8, 90, 20)]), sorted([(r['name'], saw), (was, saw), ('5mm MS 1', '5mm MS 7')]))
+        self.assertEqual(names('b', use=0), sorted([(saw, r['name']), (was, r['name'])]))
+        # holes elsewhere, another material, another assembly, two of a shape: not the same part
+        for i, (o, to) in enumerate([(dict(), part(3, 400, 300, key='other-0')), (dict(), part(3, 400, 300, material='SS')), (dict(), part(3, 400, 300, group='TC'))]): self.assertEqual(names(f'c{i}', [part(1, 400, 300, **o)], [to]), [])
+        self.assertEqual(names('d', [part(1, 400, 300), part(2, 400, 300)], [part(3, 400, 300)]), []); self.assertEqual(names('e', [wall(2, material='SS')], use=0), [])
+        two = [q for q in projects.rows(self.cfg) if q['model'] == self.old and q['id'] != r['id'] and q['thickness'] == t and q['material'] == 'MS' and projects._fits(wall(2), q)][:1]          # two rows that one part counts together
+        self.assertEqual(len(names('f', [wall(2, also=[q['id'] for q in two])], use=1)), 1 + len(two))
 
 
 class Engine(Case):
@@ -112,11 +120,11 @@ class Engine(Case):
 
     def test_check_by_source(self):
         """a whole preview of a model that only its drawing knows, one assembly of it all on the saw: the release check counts every piece"""
-        self.project(NEW, part(1, 400, 300), part(2, 700, 300, group='TC'), part(3, 200, 50, group='CB', machine='saw', assembly='FF Fin'), part(4, 600, 80, 3, group='CF'))
+        self.project(NEW, part(1, 400, 300), part(2, 700, 300, group='TC'), part(3, 200, 50, group='CB', machine='saw'), part(4, 600, 80, 3, group='CF'), part(5, 300, 40, machine='saw', assembly='FF Fin'))
         cfg, did, folder, plan, check = self.build(dict(Bom=NEW, SO='S1', CF=3, TC=3, TN=3, CB=3))
-        self.assertIn(f'from the project drawing: {NEW} (version 1) | from the old data: none', check); self.assertEqual(plan['drawings'], [dict(model=NEW, version=1, use=1)])
+        self.assertIn(f'from the project drawing: {NEW} (version 1) | from the old data: none', check); self.assertEqual(plan['drawings'], [dict(model=NEW, version=1, use=1, undrawn=[])])
         self.assertEqual(sorted((r['Part'].split(' (')[0], r['Qty (pcs)']) for r in plan['bodor']), [('3mm MS 4', 6), ('5mm MS 1', 6), ('5mm MS 2', 6)])
-        self.assertEqual([(r['Part'], r['Qty (pcs)']) for r in plan['profiles']], [('5mm MS 3 (200×50)', 6)])
+        self.assertEqual(sorted((r['Part'], r['Qty (pcs)']) for r in plan['profiles']), [('5mm MS 3 (200×50)', 6), ('5mm MS 5 (300×40)', 6)])
         projects._use(NEW, 0); src = os.path.join(folder, 'input', 'demand.xlsx'); src = src if os.path.exists(src) else None                # taken out of use: the plan is still nested from what it was made of
         self.assertEqual((runner.preview(cfg, did, path=src, own=folder)['errors'], len(runner.preview(cfg, did, path=src)['errors'])), ([], 1))
 
@@ -125,7 +133,9 @@ class Engine(Case):
         beside = lambda m, g: {r['machine'] for r in rows(self.home) if r['model_id'] == m and r['plan_group'] == g and not projects.sheet_part(r)}
         status = {r['model_id']: r['status'] for r in rows(self.home, L.MODELS)}; m = next(m for m in sorted(status) if status[m] == 'COMPLETE' and beside(m, 'TC') and not any('aw' in x or 'Heg' in x for x in beside(m, 'TC')))
         self.project(m, part(1, 616, 280.125, area=172557.1), part(2, 90, 90, group='TC', machine='none'))
-        *_, plan, check = self.build(dict(Bom=m, SO='S1', TN=3, TC=3, CF=0, CB=0)); self.assertEqual([(r['Part'].split(' (')[0], r['Qty (pcs)']) for r in plan['bodor']], [('5mm MS 1', 6)])
+        bare = next(x for x in sorted(status) if x != m and status[x] == 'COMPLETE' and beside(x, 'CF') and any('aw' in y or 'Heg' in y for y in beside(x, 'CF'))); self.project(bare, part(1, 90, 90, machine='none', group='CF'))
+        *_, plan, check = self.build(dict(Bom=m, SO='S1', TN=3, TC=3, CF=0, CB=0), dict(Bom=bare, SO='S2', TN=0, TC=0, CF=3, CB=0)); self.assertIn(f'{m} TC: its sheet parts are not in the drawing', check); self.assertIn(f'{bare} CF: its sheet parts are not in the drawing', check)
+        self.assertEqual({d['model']: d['undrawn'] for d in plan['drawings']}, {m: ['TC'], bare: ['CF']}); self.assertTrue(any(r['Model (BOM)'] == bare for r in plan['profiles'])); self.assertEqual([(r['Part'].split(' (')[0], r['Qty (pcs)']) for r in plan['bodor']], [('5mm MS 1', 6)])
 
 
 if __name__ == '__main__': unittest.main()

@@ -221,7 +221,7 @@ tot = 0
 _CP6 = pd.read_csv(parts_source.path())
 _HAS6 = parts_source.listed(_CP6)
 # T022: an assembly of a confirmed project whose drawn parts all go to the saw has no Bodor row: its units count on the saw rows that the plan has for it
-_DR6 = set(_CP6.model_id[_CP6.kind == parts_source.DRAWN]); _LA6 = set(map(tuple, _CP6[_CP6.machine.astype(str).str.startswith(parts_source.LASER)][['model_id', 'plan_group']].astype(str).values))
+_DR6 = set(parts_source.own('projects.json')); _LA6 = set(map(tuple, _CP6[_CP6.machine.astype(str).str.startswith(parts_source.LASER)][['model_id', 'plan_group']].astype(str).values))
 _SAW6 = set(zip(PR.day, PR.model, PR.mo, PR.assy)) | {(k_[0], k_[1], k_[3], k_[4]) for k_ in CAP}
 _ST6 = dict(zip(M.model_id, M.status)); _NOP6 = collections.Counter()
 def _np_rows(d):
@@ -615,11 +615,11 @@ else:
     except Exception as e_: npg = f'? ({e_})'
     info.append((f'Print preview: LibreOffice PDF export OK, {npg} pages ({os.path.basename(pdfs[0])})', ''))
 NAMES = {1: 'Every row = named BOM part (no Rest/Other/unlisted/"not shown"; no duplicate or raw names)', 2: 'Every row has sheets / qty > 0 (a pull-ahead row may carry 0 sheets: it rides on sheets already issued, ADR 0047)', 3: 'Every row has thk, material, size, machine (active in Plant setup, cutting that thickness); the sheet fits the part', 4: 'Qty = units x qty per unit per part per day after pulls (pull rows: units 0, qty = pulled pcs; source rows: qty - pulled pcs); same qty/unit every day', 5: 'Subtotal = sum of rows; issue = ceil(subtotal) per block (All view); totals = sum; rows and blocks >= net part area (pull-ahead rows: block only, ADR 0047)', 6: 'Unit cards = day tables = schedule; total = schedule units; day sets = schedule; units per assembly <= day limit (D074); Bodor hours = information (Capacity tab); tank + top cover of a unit on the same day (D074)', 7: 'Every model complete in master, or flagged with its gap count', 8: 'Excel views = plan data for All and for every BOM in the drop-down', 9: 'Piece by piece: per part per day cut - pulled in + pulled out = demand (units x qty/unit), week total = demand, nested pieces = planned pieces; pulls only from later days of the week (NR18, D049) into drawn sheets of the same material + thk (D045, any sheet size #432), sheets to issue not raised by pulls', 10: 'Same inputs = same plan (re-run fingerprint identical)', 11: ('' if NEST else 'N/A in this plan (no nesting, Beda 02-12) - ') + 'Nest drawing: every piece inside the sheet, no overlap (gap kept), placed size = part size; issued sheets >= drawn sheets per block; a raised block = its drawn sheets; remnants: whole sheets = issued - drawn, offcuts inside the sheet and clear of parts (D040)', 12: 'Plan = full BOM cut-part list of the library (every Bodor + profile part of every scheduled unit, qty/unit x units)', 13: 'Print-ready (D050): A4 + fit to width on every visible sheet; day sheets landscape, title rows on every page, a page per machine, nothing right of column K; technical sheets hidden; PDF export works'}
-_drawn = os.path.join(os.environ.get('PLAN_LIBRARY') or '', 'projects.json')
-if os.path.exists(_drawn):                          # T022: a plan with confirmed projects says where each model's sheet parts come from
-    with open(_drawn, encoding='utf-8') as f_: _drawn = json.load(f_)
+_drawn, _undrawn = parts_source.own('projects.json'), parts_source.own('undrawn.json')
+if _drawn:                                          # T022: a plan with confirmed projects says where each model's sheet parts come from
     _ms = sorted(set(L.model) | set(PR.model) | set(FN.model))
     info.append(('Sheet parts from the project drawing: ' + (', '.join(f'{m} (version {_drawn[m]})' for m in _ms if m in _drawn) or 'none') + ' | from the old data: ' + (', '.join(m for m in _ms if m not in _drawn) or 'none'), ''))
+    info += [(f'{m} {g}: its sheet parts are not in the drawing, so they are not in this plan', '') for m in _ms for g in _undrawn.get(m, ())]
 ok = True
 for k, v in res.items():
     print(f'{k}. {"PASS" if not v else "FAIL"}  {NAMES[k]}' + (f'  ({len(v)})' if v else ''))

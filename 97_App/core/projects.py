@@ -409,6 +409,7 @@ def _look(cfg, model, version):
     for p in parts:
         k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, data, set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
         if a.get('out'): out.append(one); continue
+        if a.get('also'): one['also'] = a['also']                                 # rows of today's data that are one part here: a plan reads their names
         listed.append(one)
         if q is None: continue
         one['open'] = q['kind']

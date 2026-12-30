@@ -8,7 +8,7 @@ MADE=list(json.load(open('sched.json')))      # the days this build makes
 # sched_week.json = the schedule of the plan they are days of. The Bodor rows (L.pkl) are made for ALL its days, so the pieces
 # cut ahead (D076) and the pull-ahead of the nesting are those of the week plan; profiles, fins and flags only for the days made
 S=json.load(open('sched_week.json' if os.path.exists('sched_week.json') else 'sched.json'))
-GRP=parts_source.GRP; DRAWN=set(P.model[P.kind==parts_source.DRAWN])
+GRP=parts_source.GRP; DRAWN=set(parts_source.own('projects.json')); UNDRAWN=parts_source.own('undrawn.json')
 A['grp']=A.set_group.map(GRP)      # P carries its plan group (grp) from the library
 def canon_name(p):
     # D073: a drawing label that starts with a rating tag '(1KV_4500A) Non magnetic plate' -> 'Non magnetic plate (1KV_4500A)'
@@ -183,6 +183,7 @@ for day,rows in S.items():
     for u in rows:
         m,g,n=u['model'],u['assy'],u['units']
         parts=P[(P.model==m)&(P.grp==g)]; drawn=m in DRAWN
+        if g in UNDRAWN.get(m,()): flags.append((day,m,g,'',f'its sheet parts are not in the drawing of the project: not planned ({n} units)',0,0))
         e=ERP[(ERP.model==m)&(ERP.grp==g)&(not drawn)]
         bod=parts[parts.machine.str.startswith('Bodor laser')]
         bod,notes=map_thk(m,g,bod,e)
@@ -326,7 +327,8 @@ _of={**{(k[0],k[2],k[3]):1 for k in _rows},**{(pl['model'],pl['assy'],_pname(pl[
 _now=parts_source.renamed(canon_name) if CA_IN else {}       # T022: cut under the name the part had before its project, or in another version of it
 for x in CA_IN:
     if not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part']))):
-        x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))
+        _was=x['part']; x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))
+        if x['part']!=_was: flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {x['pieces']} pcs cut already as {_was} are {x['part']} in this plan",0,0))
 for x in CA_IN:
     left=_mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
     if left<int(x['pieces']): flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {int(x['pieces'])-left} pcs of {x['part']} cut already stay with the day the accepted plan keeps (ADR 0072)",0,0))

@@ -10,6 +10,7 @@ from .common import read_csv
 
 NAME = 'library'                                    # in a plan's folder
 SOURCES = 'projects.json'                           # there: {model: version}
+UNDRAWN = 'undrawn.json'                            # there: {model: its assemblies of which no drawn part is cut}
 NAMES = 'names.json'                                # there: how a part was called before, parts_source.renamed
 PARTS, MODELS, SHAPES, INDEX = 'tx_cut_parts.csv', 'tx_models.csv', 'geometry/tx_geometry.json', 'geometry/tx_part_geometry_index.csv'
 KIND = 'Drawn part'                                 # parts_source.DRAWN
@@ -50,18 +51,17 @@ def above(d):
         d = os.path.dirname(d)
 
 
-def sources(folder):
-    """{model: version} a plan was made from"""
-    try:
-        with open(os.path.join(folder, NAME, SOURCES), encoding='utf-8') as f: return json.load(f)
-    except FileNotFoundError: return {}
+def sources(folder, name=SOURCES):
+    """{model: version} a plan was made from; name=UNDRAWN: {model: [assembly without a drawn part]}"""
+    return projects._load(os.path.join(folder, NAME, name), {})
 
 
 def drawings(folder, models):
-    """[{model, version, use}] of a plan's models: the version of the project it was made from and the one in use now, None = today's data.
+    """[{model, version, use, undrawn}] of a plan's models: the version of the project it was made from and the one in use now, None =
+    today's data; its assemblies whose sheet parts the drawing does not show, so the plan does not cut them.
     Empty where no drawing plays a part: the plan reads none and none of its models has one in use."""
-    was, now = sources(folder), in_use()
-    return [dict(model=m, version=was.get(m), use=now.get(m)) for m in models] if any(m in was or m in now for m in models) else []
+    was, now, not_drawn = sources(folder), in_use(), sources(folder, UNDRAWN)
+    return [dict(model=m, version=was.get(m), use=now.get(m), undrawn=not_drawn.get(m, [])) for m in models] if any(m in was or m in now for m in models) else []
 
 
 def write(cfg, folder, like=None):
@@ -70,13 +70,14 @@ def write(cfg, folder, like=None):
     if like is not None:
         if not of_plan(like): return None
         shutil.copytree(of_plan(like), out); return out
-    use = in_use(); cols, rows = read_csv(home(PARTS)); names = _names(rows, use)
+    use = in_use(); cols, rows = read_csv(home(PARTS)); names = _names(cfg, use)
     if not use and not names: return None
     os.makedirs(os.path.join(out, 'geometry'))
     if names:
         with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(names, f, ensure_ascii=False)
     if not use: return out                          # projects taken out of use: their parts' names alone, every file is today's
     lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
+    undrawn = {m: [g for g in projects.GROUPS if g in x['missing'] or any(p['group'] == g for p in x['parts']) and not any(p['group'] == g and p['machine'] != 'none' for p in x['parts'])] for m, x in lists.items()}
     icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
     with open(home(SHAPES), encoding='utf-8') as f: shapes = json.load(f)
     rows = [r for r in rows if r['model_id'] not in use or not projects.sheet_part(r)]; index = [r for r in index if r['model_id'] not in use]
@@ -95,10 +96,11 @@ def write(cfg, folder, like=None):
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
         if m not in known: models.append(dict(model_id=m, status=ONLY_DRAWN))
-        elif set(projects.GROUPS) - {p['group'] for p in x['parts'] if p['machine'] != 'none'}: next(r for r in models if r['model_id'] == m)['status'] = MISSING
+        elif undrawn[m]: next(r for r in models if r['model_id'] == m)['status'] = MISSING
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
     with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
+    with open(os.path.join(out, UNDRAWN), 'w', encoding='utf-8', newline='\n') as f: json.dump({m: g for m, g in undrawn.items() if g}, f)
     return out
 
 
@@ -107,29 +109,31 @@ def _called(p):
     return p['label'] + ('' if p['machine'] == 'laser' else f" ({round(p['length'])}×{round(p['width'])})")
 
 
-def _names(rows, use):
+def _names(cfg, use):
     """[[model, a part under an earlier name, the same part in this plan]] for every model that has a confirmed list, in use or not: the
-    pieces of it that were cut ahead carry the name of the plan that cut them. The same part: the same row of today's data or, between two
-    lists, the same stock, assembly and size, and one alone on either side."""
-    side = lambda id, name, group, t, a, b, laser: dict(id=id, group=group, name=name, thk=t, L=a, W=b, laser=laser); out = []
-    number = lambda v: float(v) if v else 0
+    pieces of it that were cut ahead carry the name of the plan that cut them. The same part, and one alone on either side, is of the same
+    thickness and material and, against today's data, on the row it was taken for with its size and area; between two lists, of the same
+    shape, holes and all, in the same assembly. Any other part's pieces stay said as taken by no row: too many cut is better than too few."""
+    out = []; stock = lambda p: (p['thickness'], p['material'])
     try: models = [m for m in sorted(os.listdir(projects.ROOT)) if projects.MODEL.fullmatch(m)]
     except FileNotFoundError: return out
     for m in models:
-        lists = {v: x for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}
+        lists = {v: [p for p in x['parts'] if p['machine'] != 'none'] for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}
         if not lists: continue
-        of = {v: [side(p.get('row'), _called(p), p['group'], p['thickness'], p['length'], p['width'], p['machine'] == 'laser') | dict(stock=p['material']) for p in x['parts'] if p['machine'] != 'none'] for v, x in lists.items()}
-        of[0] = [side(r['part_id'], r['part_name'], r['plan_group'], number(r['thk_mm']), number(r['L_mm']), number(r['W_mm']), r['machine'].startswith('Bodor')) for r in rows if r['model_id'] == m and projects.sheet_part(r)]
-        now = of.pop(use.get(m, 0))
-        for old in of.values():
-            for a in old:
-                same = [b for b in now if a['id'] and b['id'] == a['id'] and abs(a['thk'] - b['thk']) < 0.01]
-                if not same and 'stock' in a:
-                    like = lambda p, q: 'stock' in q and all(p[k] == q[k] for k in ('stock', 'group')) and all(abs(p[k] - q[k]) < 0.5 for k in ('thk', 'L', 'W'))
-                    same = [b for b in now if like(a, b)]
-                    if sum(like(a, b) for b in old) > 1: same = []
-                if len(same) == 1: out.append([m, a, same[0]])
+        lists[0] = [r for r in projects.rows(cfg) if r['model'] == m]; target = use.get(m, 0); now = lists.pop(target)
+        for v, old in lists.items():
+            def same(p, q):
+                if stock(p) != stock(q): return False
+                if v and target: return (projects._shape(p['key']), p['group']) == (projects._shape(q['key']), q['group'])
+                part, row = (p, q) if v else (q, p); return row['id'] in (part.get('row'), *part.get('also', ())) and projects._fits(part, row)
+            for p in old:
+                to = [q for q in now if same(p, q)]
+                if len(to) == 1 and (not (v and target) or sum(same(o, to[0]) for o in old) == 1): out.append([m, _side(p), _side(to[0])])
     return out
+
+
+def _side(p):
+    drawn = 'label' in p; return dict(group=p['group'], name=_called(p) if drawn else p['name'], L=p['length'], W=p['width'], laser=p['machine'] == 'laser')
 
 
 def _write(path, cols, rows):

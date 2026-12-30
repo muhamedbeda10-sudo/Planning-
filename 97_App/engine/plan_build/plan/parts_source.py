@@ -30,11 +30,19 @@ def file(name, root=None):
 def path(root=None): return file(os.path.basename(FILE), root)
 
 
+def own(name):
+    """a file of the plan's own library that says how its projects were read (projects.json: {model: version}, undrawn.json: {model:
+    [assembly]}, names.json), empty for a plan of today's data alone"""
+    f = os.path.join(os.environ.get('PLAN_LIBRARY') or '', name)
+    if not os.path.exists(f): return {}
+    with open(f, encoding='utf-8') as h: return json.load(h)
+
+
 def listed(C):
     """{(model, plan group)} that have a part list in the cut parts C. For a model with a confirmed project (T022) an assembly has one only
     where a part of it is cut, on the laser or the saw: what today's data has beside them (bolts, bought parts) is no part list, and
     the units of an assembly the drawing does not show are said on the day sheet as not planned (R9)."""
-    g = C.assembly.fillna('').astype(str).str.strip().str[:2].str.upper(); drawn = C.model_id.isin(set(C.model_id[C.kind == DRAWN]))
+    g = C.assembly.fillna('').astype(str).str.strip().str[:2].str.upper(); drawn = C.model_id.isin(set(own('projects.json')))
     cut = (C.machine.astype(str).str.startswith(LASER) & C.in_cut_set.isin(CUT)) | (C.machine.isin(SAW) & ((g != 'FF') | (C.kind == DRAWN)))
     return set(map(tuple, C[~drawn | cut][['model_id', 'plan_group']].astype(str).values))
 
@@ -43,12 +51,9 @@ def renamed(name):
     """{(model, plan group, a part's name in an earlier plan): (plan group, its name in this one)}: the pieces cut ahead under the names of
     today's data, or of another version of the project, belong to the same parts (names.json beside the plan's library, T022). `name` =
     how the build names a part (canon_name). A name that would mean two parts of this plan means none."""
-    f = os.path.join(os.environ.get('PLAN_LIBRARY') or '', 'names.json')
-    if not os.path.exists(f): return {}
-    with open(f, encoding='utf-8') as h: pairs = json.load(h)
     called = lambda p: name(p['name']) + (f" ({round(p['L'])}×{round(p['W'])})" if p['laser'] and p['L'] and p['W'] else '')
     out = {}
-    for m, was, now in pairs: out.setdefault((m, was['group'], called(was)), set()).add((now['group'], called(now)))
+    for m, was, now in own('names.json') or (): out.setdefault((m, was['group'], called(was)), set()).add((now['group'], called(now)))
     return {k: next(iter(v)) for k, v in out.items() if len(v) == 1}
 
 
