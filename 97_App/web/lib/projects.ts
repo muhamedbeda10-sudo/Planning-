@@ -48,7 +48,7 @@ export const PLAN_NOTE = "The plan still reads today's data for every model. It 
 
 // ---------------------------------------------------------------- words
 
-const n1 = (v: number) => String(Math.round(v * 10) / 10);
+export const n1 = (v: number) => String(Math.round(v * 10) / 10);
 export const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export const stockText = (thickness: number | null, material: string | null) => (thickness ? `${n1(thickness)} mm ${material ?? ""}`.trim() : "no thickness");
 export const sizeText = (length: number | null, width: number | null) => (length && width ? `${Math.round(length)} × ${Math.round(width)} mm` : "no size");
@@ -61,9 +61,10 @@ const assemblyName = (g: Group) => ASSEMBLIES.find((a) => a.value === g)?.label.
 const DEFECTS: Record<string, string> = {
   not_closed: "its ends do not meet", crosses_itself: "it crosses itself", contact: "two of its lines touch or cross",
   hole_outside: "a hole lies outside it", hole_in_hole: "a hole lies inside another hole", overlap: "it lies over something else that is drawn",
+  oversize: "it is larger than every sheet",
 };
 const LEFT: Record<string, string> = {
-  picture: "A picture", frame: "A frame around the sheet", open: "Lines that close no outline", small: "An outline smaller than any part",
+  picture: "A picture", faces: "Outlines that touch, the faces of a view", frame: "A frame around the sheet", open: "Lines that close no outline", small: "An outline smaller than any part",
   mark: "Lines on a part that close no outline", island: "An outline inside a hole", pitch: "The circle that holes stand on",
 };
 /** what a thing that was left out is */
@@ -84,8 +85,8 @@ export function questionTitle(q: Question, v: View): string {
     case "gap": return "An outline does not close";
     case "defect": return `An outline cannot be cut: ${DEFECTS[q.why ?? ""] ?? "as it is drawn"}`;
     case "mark": return "Lines on a part close no outline";
-    case "thickness": return "Which thickness? The headings do not settle it";
-    case "no_heading": return "Which thickness? No heading gives it";
+    case "thickness": return q.choices?.some((c) => c.heading?.length === 2) ? "Which thickness? Today's data has another than the heading" : "Which thickness? The headings do not settle it";
+    case "no_heading": return "Which thickness? No heading stands by it";
     case "material": return `${q.material ?? bareMaterial(v)}: which thickness?`;
     case "row": return "Which part of today's data is it?";
     case "pieces": return q.choices?.length ? "How many pieces for one unit?" : `Type the pieces for one unit and the assembly of ${many(q.items.length, "part")}`;
@@ -100,7 +101,7 @@ export function choiceLabel(q: Question, c: Choice): string {
     return [c.name, c.thickness && new Set(q.choices!.map((x) => x.thickness)).size > 1 ? `${n1(c.thickness)} mm there` : "", c.pieces ? many(c.pieces, "piece") : "", c.group ? assemblyName(c.group) : ""].filter(Boolean).join(" · ");
   }
   if (q.kind === "pieces") return `${many(c.pieces ?? 0, "piece")} · ${c.group ? assemblyName(c.group) : ""}, from ${many(c.models ?? 1, "model")}`;
-  const from = c.heading?.length === 1 ? (c.heading[0] === "above" ? ", the heading above it" : ", the nearest heading") : "";
+  const from = c.heading?.length === 1 ? (c.heading[0] === "above" ? ", the heading above it" : ", the nearest heading") : c.heading?.length === 2 ? ", the heading" : q.kind === "thickness" ? ", today's data" : "";
   return stockText(c.thickness ?? null, c.material ?? null) + from;
 }
 

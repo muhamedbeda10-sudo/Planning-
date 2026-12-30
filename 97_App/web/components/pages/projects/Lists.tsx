@@ -5,7 +5,7 @@ import { Button, DataTable, EditCell, Select, Status, useConfirm, type Column } 
 import { projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import {
-  ASSEMBLIES, asideName, countFrom, differed, leftOut, MACHINES, oneOf, partKey, partLine, partName, settled, sizeText, stockText, waits,
+  ASSEMBLIES, asideName, countFrom, differed, leftOut, MACHINES, MATERIALS, n1, oneOf, partKey, partLine, partName, settled, sizeText, stockText, waits,
   type Aside, type Answer, type Machine, type Part, type Value, type View,
 } from "@/lib/projects";
 import { LinkButton, useTable } from "../bits";
@@ -17,19 +17,23 @@ import { LinkButton, useTable } from "../bits";
 interface Props { view: View; busy: boolean; send: (answers: Answer[]) => Promise<void>; say: (answers: Answer[]) => void }
 const editable = (v: View) => !v.confirmed;
 const count = (v: string | number | null) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 1000 ? null : "A whole number from 1 to 1000");
+const named = (v: string | number | null) => (String(v ?? "").trim().length <= 60 ? null : "Up to 60 letters");
 const thick = (v: string | number | null) => (Number(v) >= 0.3 && Number(v) <= 60 ? null : "A number from 0.3 to 60 mm");
 
 export function Settled({ view, busy, send, say, lit, onShow }: Props & { lit: string[]; onShow: (key: string) => void }) {
   const table = useTable();
   const parts = settled(view), edit = editable(view);
   const change = (p: Part, value: Value) => send(oneOf(partKey(p), value));
-  const stock = (p: Part) => <>{stockText(p.thickness, p.material)}{p.led && <span className="hd-muted"> by its neighbours</span>}</>;
+  const thickness = (p: Part) => <>{n1(p.thickness ?? 0)} mm{p.led && <span className="hd-muted"> by its neighbours</span>}</>;
   const assembly = (p: Part) => ASSEMBLIES.find((a) => a.value === p.group)?.label ?? "—";
   const machine = (p: Part) => MACHINES.find((m) => m.value === p.machine)!.label;
   const columns: Column<Part>[] = [
-    { id: "part", header: "Part", pinned: true, width: 150, value: partName, cell: (p) => <b className="pg-wrap">{partName(p)}</b> },
+    { id: "part", header: "Part", pinned: true, width: 150, value: partName, 
+      cell: (p) => { const name = <b className="pg-wrap">{partName(p)}</b>; return edit ? <EditCell label={`Name, ${partName(p)}`} value={p.name} check={named} disabled={busy} onSave={(v) => change(p, { name: String(v ?? "").trim() })}>{name}</EditCell> : name; } },
     { id: "stock", header: "Thickness", width: 120, value: (p) => p.thickness,
-      cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{stock(p)}</EditCell> : stock(p)) },
+      cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{thickness(p)}</EditCell> : thickness(p)) },
+    { id: "material", header: "Material", width: 100, value: (p) => p.material,
+      cell: (p) => (edit ? <EditCell label={`Material, ${partName(p)}`} value={p.material} options={MATERIALS.map((m) => ({ value: m, label: m }))} disabled={busy} onSave={(v) => change(p, { thickness: p.thickness, material: v })} /> : p.material) },
     { id: "size", header: "Size", width: 130, value: (p) => p.length, cell: (p) => sizeText(p.length, p.width) },
     { id: "pieces", header: "Pieces a unit", kind: "number", width: 100, value: (p) => p.pieces,
       cell: (p) => (edit ? <EditCell label={`Pieces a unit, ${partName(p)}`} kind="number" value={p.pieces} check={count} disabled={busy} onSave={(v) => change(p, { pieces: Number(v) })} /> : p.pieces) },

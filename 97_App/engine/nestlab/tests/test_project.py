@@ -82,6 +82,24 @@ class Project(Base):
         self.assertEqual([p.kind for p in x.left_out], ['frame', 'frame']); self.assertEqual(self.said(x), ['3mm MS'] * 4 + ['5mm MS'] * 4 + ['SS'] * 4)
         self.assertTrue(all(len(f.without) == 12 for f in x.left_out if f.parts))
 
+    def test_a_plate_larger_than_every_sheet(self):
+        """asked about, and its holes are no parts; with a text in it the same outline is a frame"""
+        big = [*box(0, 0, 2012, 2035), *(Circle((x, y), 46) for x in (100, 1900) for y in (100, 1900)), *plate(2500, 0), text('6mm', 50, 2100)]
+        x = self.go(*big); one, = x.left_out; self.assertEqual((one.kind, one.why, len(one.parts[0].checked.part.holes), len(x.parts)), ('defect', 'oversize', 4, 1))
+        self.assertEqual([l.kind for l in self.go(*big, text('A', 500, 500)).left_out], ['frame']); x = self.go(*box(0, 0, 2500, 2000), *box(100, 100, 200, 100), *box(500, 100, 200, 100), text('6mm', 50, 2100)); self.assertEqual(([l.kind for l in x.left_out], len(x.parts)), (['frame'], 2))
+
+    def test_faces_of_a_view(self):
+        """three outlines that touch, and what stands among them; two that touch are parts"""
+        x = self.go(*plate(0, 0), *box(5000, 0, 100, 100), *box(5100.5, 0, 100, 100), *box(5000, 100.5, 40, 100), *box(5060, 110, 20, 20), text('5mm', 50, 160)); one, = x.left_out
+        self.assertEqual((one.kind, len(one.parts), len(x.parts)), ('faces', 4, 1)); self.assertEqual(len(self.go(*box(0, 0, 100, 100), *box(100.5, 0, 100, 100), text('5mm', 50, 160)).parts), 2)
+
+    def test_far_from_every_heading(self):
+        """a group whose own heading was forgotten: 1.9 m of nothing before it. A column that goes on by itself is near"""
+        x = self.go(*(e for n in range(5) for e in plate(0, -900 * n)), text('10mm', 50, 160), *plate(3000, 0), *plate(3000, -150)); self.assertEqual([p.far for p in x.parts], [False] * 5 + [True] * 2)
+
+    def test_one_line_drawn_twice(self):
+        x = self.go(*plate(0, 0), Line((0, 500), (250, 500)), Line((250, 500), (0, 500)), text('5mm', 50, 160)); self.assertEqual((len(x.parts), [l.parts for l in x.left_out]), (1, [()] * len(x.left_out)))
+
     def test_gap_closed_on_a_press_only(self):
         for gap, can in ((0.3, True), (0.5, True), (0.8, False), (20, False)):
             x = self.go(*COLUMNS, *HEADS, *gapped(gap, 0, -600), Circle((50, -550), 8)); g, = x.gaps
