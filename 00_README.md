@@ -128,7 +128,7 @@ Nesting and pull-ahead (Beda 2026-12-01/02, D032-D048):
 |---|---|---|
 | `00_README.md` | This file: concept, rules, cycle, conventions | - |
 | `02_Machines/machines.csv` | Machines, type, products, hours, rates and their source | machine_id |
-| `02_Machines/laser_cut_params.csv` | Each laser's cut speed (mm/s) and time per pierce (s) by material class (Carbon / Stainless) and thickness, as read off the machine (#493, ADR 0057). A laser row's minutes = cut length / (cut speed x the machine's speed setting in Plant setup) + pierces x pierce time (`plan_build/plan/cut_time.py`) | machine_id + material + thk_mm |
+| `02_Machines/laser_cut_params.csv` | Each laser's cut speed (mm/s) and time per pierce (s) by material class (Carbon / Stainless) and thickness, as read off the machine (#493, ADR 0057). A laser row's minutes = cut length / (cut speed x the machine's `speed_pct` in `machines.csv`) + pierces x pierce time + sheets x its `handling_min_sheet` (minutes to load and unload a 1220 x 2440 sheet; a bigger sheet by its area) (`plan_build/plan/cut_time.py`) | machine_id + material + thk_mm |
 | `02_Machines/fin_capacity.csv` | Fin machine units/day by kVA band (D030) | band_id |
 | `02_Machines/capacity_gaps.csv` | Open data the capacity planner needs (D188): what is missing, its placeholder and confidence | gap_id |
 | (gone 12-12, #418) | Assemblies, ERP materials, shared designs, sheets per unit, fin coils, products, assembly codes and the data sources log: nothing read them; in git history | - |

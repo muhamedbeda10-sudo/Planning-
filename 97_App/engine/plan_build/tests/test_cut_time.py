@@ -1,13 +1,16 @@
 # #493 (ADR 0057): laser minutes come from the machines' own cut parameters (the library's "Laser cut parameters": one row
 # per laser + material class + thickness) and each machine's speed setting in Plant setup.
-#   the rule       minutes = cut length / (cut speed x speed setting) + pierces x time per pierce
+#   the rule       minutes = cut length / (cut speed x speed setting) + pierces x time per pierce + sheets x handling
 #   the plant      one 1500x3000 sheet of 5 mm on the 6000W (nest 14006E15M16-10U-5mm: 21.0 m, 54 pierces) took 38 min
 #   a missing row  read from its neighbours and said so; never a stop
 #   python -m pytest engine/plan_build/tests/test_cut_time.py
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); PLAN = os.path.join(os.path.dirname(HERE), 'plan'); sys.path.insert(0, PLAN)
+sys.path.append(os.path.normpath(os.path.join(HERE, '..', '..', '..')))      # 97_App: the app's own reader of machines.csv (core.library)
+import pandas as pd
 import pytest
 import cut_time as CT
+from core import library
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..', '..'))          # planner/: the library file shipped with it
 SHEET = dict(cut_mm=21000.0, pierces=54)                                     # Beda's validation sheet (12-12)
@@ -23,6 +26,34 @@ def test_the_plants_sheet_at_the_machines_speed_setting():
     assert CT.minutes(0, SHEET['pierces'], speed, pierce, 0.35) == pytest.approx(0.9)       # the setting slows no pierce
     t = CT.Timer(MS, tab).minutes('Bodor 1', 'MS HR', 5.0, **SHEET)
     assert t == pytest.approx(25.9) and t < 38                                              # the rest: handling the sheet
+
+
+def test_the_plants_sheet_with_the_handling_of_the_machines_file():
+    """D1 of the efficiency plan (Beda 30-12): 8 minutes to load and unload a 1220 x 2440 sheet, on both lasers. The
+    plant's sheet is a 1500 x 3000 one = 1.512 of them: 25.9 + 12.1 = the 38 minutes it took"""
+    ms, std = library.plan_machines(ROOT), 1500 * 3000 / (1220 * 2440)
+    assert [ms[c]['handling'] for c in ('BOD1', 'BOD2')] == [8.0, 8.0]
+    tm = CT.Timer(ms, CT.table(ROOT))
+    assert tm.minutes('Bodor 1', 'MS HR', 5.0, **SHEET, sheets=std) == pytest.approx(38, abs=1)
+    assert tm.minutes('Bodor 1', 'MS HR', 5.0, 0, 0, sheets=1) == tm.minutes('Bodor 2', 'MS HR', 5.0, 0, 0, sheets=1) == 8.0
+    assert tm.minutes('Bodor 1', 'MS HR', 5.0, **SHEET) == pytest.approx(25.9)              # a row with no sheets: no handling
+    assert tm.notes([('Bodor 1', 'MS HR', 5.0)])['handling_min'] == {'Bodor 1': 8.0}        # said beside the plan's hours
+
+
+def test_a_plans_rows_carry_the_handling_of_their_sheets(monkeypatch):
+    """the way of a build (weigh, share_day): a row's minutes hold 8 x its STANDARD sheets ('std'), not its own sheets; with
+    the machines' handling taken out, exactly that much less, on each laser and in the day's hours"""
+    monkeypatch.setattr(CT, 'geometry', lambda L: [(21000.0, 54.0)] * len(L))
+    big = 1500 * 3000 / (1220 * 2440)
+    rows = dict(day='Sun', model=['A', 'B'], thk=5.0, mat='MS HR', sheets=[2.0, 1.0], std=[2 * big, 1.0])
+
+    def day(ms):
+        L, tm = pd.DataFrame(rows), CT.Timer(ms, CT.table(ROOT)); tm.weigh(L, ['Bodor 1', 'Bodor 2'])
+        return L, tm.share_day(L, ['Bodor 1'])[1]['Bodor 1']
+    (L, h), (L0, h0) = day(library.plan_machines(ROOT)), day(MS)
+    for k in ('min:Bodor 1', 'min:Bodor 2'):
+        assert list(L[k] - L0[k]) == pytest.approx([16 * big, 8])
+    assert list(L0['min:Bodor 1']) == pytest.approx([25.9, 25.9]) and h - h0 == pytest.approx(16 * big + 8)
 
 
 def test_each_laser_reads_its_own_rows():
