@@ -344,14 +344,18 @@ for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 def raised_by_pulls(lb, l, pulls, base):
     """item 9: [(what, (day, mat, thk, size), sheets without the pulls, with them)] of the blocks a pull went into and that issue
     more sheets for it. lb = the base plan's rows, l = this plan's, pulls = the ledger rows of the days made, base(rows) -> the
-    base plan after the D039 raise (drawn nest) before any pull. It is asked only for the blocks compared here (B3): a block is
-    nested from its own rows alone, so the others change nothing; one the pulls left as it was comes from the cache."""
+    base plan after the D039 raise (drawn nest) before any pull. A block is nested from its own rows alone, and its drawing only
+    ever RAISES the sheets of its rows (nesting._raise): one that issues no more than its rows ask for was not raised by a pull,
+    whatever its drawing. So base is asked only for the blocks that issue more than that (B3)."""
     to = {(r[0], r[3], round(float(r[4]), 6)) for r in pulls}      # day + material + thk that takes pulled pieces
     if not to: return []      # nothing pulled in: nothing to compare with (a whole nesting run less, laptop 04-12)
     into = lambda X: X[[k in to for k in zip(X.day, X.mat, X.thk.astype(float).round(6))]]
     issue = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
-    own = into(lb); before, now = issue(base(own)) if len(own) else {}, issue(into(l))      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
-    return [('pull raised sheets to issue', k, before.get(k, 0), v) for k, v in now.items() if v > before.get(k, 0)]
+    own, now = into(lb), issue(into(l))      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+    least = issue(own) if len(own) else {}; more = {k for k, v in now.items() if v > least.get(k, 0)}
+    own = own[[k in more for k in zip(own.day, own.mat, own.thk, own['size'])]]
+    before = issue(base(own)) if len(own) else {}
+    return [('pull raised sheets to issue', k, before.get(k, 0), v) for k, v in now.items() if k in more and v > before.get(k, 0)]
 
 
 _CK.lap('reading the workbook, items 1 to 7')

@@ -1,7 +1,8 @@
 """Release check item 9, "pull raised sheets to issue": the base plan without the pulls is nested only for the blocks a pull went
-into (B3), and a block that issues more sheets for its pulls is still found.
+into and that issue more sheets than their own rows ask for (B3); a block that issues more for its pulls is still found.
 Usage: python -m pytest 97_App/engine/plan_build/tests/test_raised_by_pulls.py"""
-import ast, math, os, unittest
+import ast, math, os, sys, unittest
+from unittest import mock
 import pandas as pd
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan', 'release_check2.py')
 
@@ -22,9 +23,12 @@ PULL = ['Tue', 'Wed', 'BOD1', 'CS', '4', '1500x3000', 'M', 'SO', 'MO', 'AS', 'P1
 
 
 class Raised(unittest.TestCase):
-    def check(self, before, now, pulls):
+    def check(self, before, now, pulls, drawn=None):
+        """drawn = the base plan after its drawing raised it (None: as it was)"""
         self.asked = []
-        def base(X): self.asked.append(sorted(zip(X.day, X.thk))); return X
+        def base(X):
+            self.asked.append(sorted(zip(X.day, X.thk))); D = X if drawn is None else drawn
+            return D[[k in self.asked[-1] for k in zip(D.day, D.thk)]]
         return _fn()(before, now, pulls, base)
 
     def test_a_block_raised_by_its_pulls_is_found(self):
@@ -32,7 +36,20 @@ class Raised(unittest.TestCase):
         self.assertEqual(bad, [('pull raised sheets to issue', ('Tue', 'CS', 4.0, '1500x3000'), 2, 3)])
         self.assertEqual(self.asked, [[('Tue', 4.0)]])      # only the block of the pull was nested again
 
-    def test_pulls_that_fit_the_sheets_pass(self): self.assertEqual(self.check(plan(A=1.8, B=3.0), plan(A=2.0, B=3.0), [PULL]), [])
+    def test_pulls_that_fit_the_sheets_pass_without_a_nest(self):
+        self.assertEqual(self.check(plan(A=1.8, B=3.0), plan(A=2.0, B=3.0), [PULL]), []); self.assertEqual(self.asked, [])
+
+    def test_a_block_raised_by_its_own_drawing_is_nested_again_and_passes(self):
+        self.assertEqual(self.check(plan(A=1.8, B=3.0), plan(A=3.0, B=3.0), [PULL], drawn=plan(A=3.0, B=3.0)), []); self.assertEqual(self.asked, [[('Tue', 4.0)]])
+        self.assertEqual(self.check(plan(A=1.8), plan(A=4.0), [PULL], drawn=plan(A=3.0))[0][2:], (3, 4))      # and the pulls' own sheet on top of it is found
+
+    def test_a_drawing_never_lowers_the_sheets_of_its_rows(self):
+        """what the check rests on when it does not nest a block again: rows of a real plan, nested with rectangles"""
+        sys.path.insert(0, os.path.dirname(SRC)); import nesting
+        L = pd.read_pickle(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
+        with mock.patch.object(nesting, 'TRUE_SHAPES', False): W = nesting.build(L, pull=False)[1]
+        own, now = (X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().round(2) for X in (L, W))
+        self.assertEqual(set(own.index), set(now.index)); self.assertTrue((now >= own).all()); self.assertTrue((now > own).any())      # some were raised
 
     def test_a_new_sheet_size_in_the_block_is_found(self):
         self.assertEqual(self.check(plan(A=1.8), pd.concat([plan(A=1.8), plan(A=0.4).assign(size='1220x2440')]), [PULL]), [('pull raised sheets to issue', ('Tue', 'CS', 4.0, '1220x2440'), 0, 1)])

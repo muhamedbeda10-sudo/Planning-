@@ -22,7 +22,7 @@ def rows(*r):
 
 
 DAY1 = rows((3, 'tri', 400, 300, 4), (4, 'ell', 500, 300, 2), (9, None, 600, 200, 3))
-DAY2 = rows((71, None, 600, 200, 3), (58, 'ell', 500, 300, 2), (60, 'tri', 400, 300, 4))      # the same kit: other ids, another order
+DAY2 = rows((58, 'tri', 400, 300, 4), (60, 'ell', 500, 300, 2), (71, None, 600, 200, 3))      # the same kit: other ids
 
 
 def in_a_row(qty, types, W, H, cfg, log=None, pip=None):
@@ -54,13 +54,13 @@ class ByShape(unittest.TestCase):
         self.assertEqual(self.solver.call_count, 1)
         self.assertEqual(stage_clock.counts(self.log)[:3], (1, 0, 0))      # one solve; its own nest again is no hit of an earlier stage
         self.assertEqual([[p.geom.wkt for p in s.placed] for s in a], [[p.geom.wkt for p in s.placed] for s in b])      # the same sheets
-        to = {3: 60, 4: 58, 9: 71}                                         # row of day 1 -> the row of day 2 with that shape
+        to = {3: 58, 4: 60, 9: 71}                                         # row of day 1 -> the row of day 2 with that shape
         self.assertEqual([[to[p.key] for p in s.placed] for s in a], [[p.key for p in s.placed] for s in b])
         got = pd.Series([p.key for s in b for p in s.placed]).value_counts().to_dict()
-        self.assertEqual(got, {71: 3, 58: 2, 60: 4})
+        self.assertEqual(got, {71: 3, 60: 2, 58: 4})
 
     def test_the_solver_never_sees_a_row_id(self):
-        self.nest(DAY1); self.assertEqual(sorted(self.solver.call_args.args[0]), ['0', '1', '2'])
+        self.nest(DAY1); self.assertEqual(sorted(self.solver.call_args.args[0]), ['0000', '0001', '0002'])      # and they sort as the rows do, as text too: the solver's own ties go as they always went
 
     def test_two_rows_of_one_shape_and_quantity_keep_their_own_pieces(self):
         R = rows((5, 'tri', 400, 300, 2), (8, 'tri', 400, 300, 2), (6, 'tri', 400, 300, 1))

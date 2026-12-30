@@ -40,25 +40,26 @@ def _part(o, L, W, key):
 def _shape_sig(pt):
     """the whole part shape for the cache key: every outer point and every hole (audit 03-12: two parts with the same
     outline, one with a hole, shared a cached layout; the outline was also cut at 200 points). The figures exactly as the
-    solver gets them, not rounded and in their order: two rows share a nest now (B1), and which of them is solved first is
-    up to the worker processes, so the nest may not depend on whose shape it was (D035)."""
+    solver gets them, not rounded and in their order: two sets of rows share a nest now (B1), and which of them is solved
+    first is up to the worker processes, so the nest may not depend on whose shapes they were (D035)."""
     raw = json.dumps([[list(map(list, r.coords)) for r in (g.exterior, *g.interiors)] for g in (pt.poly, *pt.holes)])
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def _key(R, SW, SH, outlines, cfg, engine_ver):
     """-> (types, qty, cache file, rids). The nest is a function of the SHAPES asked for, not of the rows' ids (B1): a part
-    is named by its place in the order shape signature, then quantity (then the row id, only between two that are the same
-    in both), and that name is all the solver and the cache file see. rids[place] = the row of this call at that place, so
-    the same kit under other row ids (another day, another plan, a build without the pulls) is the same file."""
+    is named by its place among the rows asked for (0000, 0001, ... in the order of the day sheet, which is the same for the
+    same kit), and that name is all the solver and the cache file see. rids[place] = the row of this call at that place, so
+    the same kit under other row ids (another day, another plan, a build without the pulls) is the same file. The rows keep
+    their order because the solver's result hangs on it: sorted by shape, some nests of a real week took a sheet more."""
     parts, pcs = {}, {}
     for x in R.itertuples():
         k = int(x.rid); o = outlines.get(x.outline) if isinstance(x.outline, str) else None
         parts[k] = _part(o, x.L, x.W, str(k)); pcs[k] = pcs.get(k, 0) + int(x.qty)
-    order = sorted((_shape_sig(pt), pcs[k], k) for k, pt in parts.items()); types, qty, rids = {}, {}, {}
-    for i, (_, n, k) in enumerate(order):
-        p = parts[k].key = str(i); types[p], qty[p], rids[p] = parts[k], n, k
-    sig = json.dumps(['by shape', [(g, n) for g, n, _ in order], SW, SH, cfg.__dict__, engine_ver], default=str)
+    types, qty, rids = {}, {}, {}
+    for i, k in enumerate(sorted(parts)):
+        p = parts[k].key = f'{i:04d}'; types[p], qty[p], rids[p] = parts[k], pcs[k], k
+    sig = json.dumps(['by shape', [(_shape_sig(types[p]), n) for p, n in qty.items()], SW, SH, cfg.__dict__, engine_ver], default=str)
     return types, qty, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl'), rids
 
 
@@ -114,7 +115,7 @@ def nest_rows(R, SW, SH, outlines, cfg, engine_ver=None):
     """R = block rows (nesting._row dicts as DataFrame: rid, L, W, qty, outline, filler). SW x SH as in nesting.py
     (SW = short side = sheet x, SH = long side = sheet y). Returns [SBin] in nesting.py's frame. cfg = the hybrid
     config (nest_hybrid.Cfg, D060); cache key = shapes + quantities (_key) + sheet + cfg (gap, edge, seed, seconds, S1
-    settings) + 'hybrid ' + Nestbolt version. The cached sheets name a part by its place in the key's order."""
+    settings) + 'hybrid ' + Nestbolt version. The cached sheets name a part by its place (_key)."""
     types, qty, path, rids = _key(R, SW, SH, outlines, cfg, engine_ver or _hyb_ver())
     if os.path.exists(path):
         sheets, _ = pickle.load(open(path, 'rb')); _count('hit', path)
