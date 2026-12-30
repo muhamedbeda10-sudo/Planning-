@@ -2,11 +2,12 @@
 # The library keeps one row per laser + material class + thickness (02_Machines/laser_cut_params.csv, Production
 # Control's "Laser cut parameters" table, ADR 0043): the cut speed and the time of one pierce as the machine's Layer
 # Setting screen shows them. Plant setup keeps each machine's speed setting (%): the Bodors really run at 35 % of the
-# parameter speed (machines.speed), and its handling time per sheet (machines.handling, #526, ADR 0068: learned from the
-# cutting papers, saved only once the owner approved it; none = 0). The ONE rule:
+# parameter speed (machines.speed), and its handling time per sheet (machines.handling, #526, ADR 0068; 8 minutes on both
+# lasers since 30-12, Beda; nothing typed = 0). The ONE rule:
 #     minutes = cut length / (cut speed x speed setting) + pierces x time per pierce + sheets x handling per sheet
 # (sheets in 1220 x 2440 sheets). Checked on the plant's own sheet: 21.0 m and 54 pierces of 5 mm carbon on the 6000W took
-# 38 min; the rule gives 25.0 + 0.9 min at 35 % (8.75 + 0.9 at 100 %), the rest is handling the sheet. No factor.
+# 38 min; the rule gives 25.0 + 0.9 min at 35 % (8.75 + 0.9 at 100 %) + 12.1 of handling (a 1500 x 3000 sheet = 1.512
+# standard ones x 8). No factor.
 # A thickness with no row is read from its neighbours and said so (notes): the planner never stops on a missing row.
 # plan.py is the one caller: the rows' minutes share a day's nests between the Bodors and are the plan's Bodor hours
 # (information only, ADR 0012).
