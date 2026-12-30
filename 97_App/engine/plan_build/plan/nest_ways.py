@@ -1,6 +1,7 @@
 # The ways of a block (R11 to R14 of docs/tasks/README.md): the one door from a plan's nesting to the nesting lab (nestlab.produce).
 # nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout and one
-# full sheet that is repeated (kits of whole units are nest_modes.search_kit's). The lab lays them and judges every
+# full sheet that is repeated (kits of whole units are nest_modes.search_kit's), and with NEST_ROWS=1 the operator's way in
+# straight rows (nestlab.produce.arrange). The lab lays them and judges every
 # sheet with its validator; the plan's own check (nest_sparrow_adapter.check) judges them again here. Which way is taken is
 # nestlab.produce.strategy.pick, asked by nest_modes.choose.
 #   - A part type = the plan's own program signature (nesting._gsig: outline, L, W): two rows of one drawing are one type, so a
@@ -21,11 +22,17 @@ import nest_sparrow_adapter as nsa
 _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'), os.path.join(_CLR.CL, '97_App', 'engine'))
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
-from nestlab.place import EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
-from nestlab.produce import Block, Search                                      # noqa: E402
+from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
+from nestlab.produce import arranged, Block, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
-from nestlab.produce.strategy import WORTH, Offer, pick                       # noqa: E402
+from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
+
+
+def rows_on():
+    """the way in rows is one of the ways: free nesting asks for it (free_nest.py), a plan build only with NEST_ROWS=1 (its time on a week is not measured)"""
+    return os.environ.get('NEST_ROWS', '0') == '1'
+
 
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
 
@@ -64,8 +71,9 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     shape = {t: _polygon(outlines, rs[0]) for t, rs in rows.items()}
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
-    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed))
-    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
+    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), thk=float(R.thk.iloc[0]) if 'thk' in R.columns else 0.0,
+                rows=rows_on() and not gap)                  # in rows the parts touch: a block with a gap is not laid so
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS) if data['rows'] else ())], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
 
@@ -93,6 +101,9 @@ def solve(path, d):
     got = laid(b)
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
+    if d.get('rows'):
+        g = arranged(b, d['thk'], others=got)
+        if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g if x.report.valid]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
     with open(tmp, 'wb') as f: pickle.dump(out, f)
     os.replace(tmp, path)

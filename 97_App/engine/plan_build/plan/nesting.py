@@ -519,7 +519,7 @@ def _kit_search(lib, d, R, SW, SH, edge, err, engine=None):
 def _ways_job(lib, R, SW, SH, edge): return NW.job(R, SW, SH, lib.O, edge, ne.GAP, _NSCFG.seed)
 
 
-def _wants_ways(bins): return TRUE_SHAPES and len(bins) > 1          # one sheet is one program: there is nothing to win
+def _wants_ways(bins): return TRUE_SHAPES and (len(bins) > 1 or NW.rows_on())          # one sheet is one program: nothing to win but its look
 
 
 def _other_ways(lib, d, R, SW, SH, edge, lay):
@@ -548,6 +548,17 @@ def _length(c):
     return c['length']
 
 
+def _clean(c):
+    """the largest clean piece that a layout leaves at an end of one of its sheets, as a share of the sheet; 0 without the way in rows
+    (a plan build chooses as before)"""
+    if not NW.rows_on(): return 0.0
+    def end(b):
+        G = [p.geom.bounds if getattr(p, 'geom', None) is not None else (p.x, p.y, p.x + p.w, p.y + p.h) for p in b.placed]
+        k, size = (1, b.H) if b.H >= b.W else (0, b.W)
+        return max(min(g[k] for g in G), size - max(g[k + 2] for g in G)) / size
+    return max(end(b) for b in c['bins'])
+
+
 def _choose(lays, no_extra=False):
     """R12 over every way of the block (nest_modes.choose) -> (the way taken, choice dict for nest_blocks.csv). Of two sheet edges
     the one that a way with fewer sheets needs is taken, a tie keeps the usual one (NR23); a picked batch (D211) asks its own layouts."""
@@ -557,7 +568,7 @@ def _choose(lays, no_extra=False):
     asked = [[c['sheets'] for c in y['cands'] if c.get('batch') and NM.limit_ok(c['sheets'], y['base']['sheets'], s_['sheet_limit'])] for y in lays]
     asked = asked if all(asked) else [[c['sheets'] for c in (y['base'], *y['cands'])] for y in lays]
     y = lays[min(range(len(lays)), key=lambda i: min(asked[i]))]; base, cands = y['base'], y['cands']
-    c, note = NM.choose(base, cands, s_, _length)
+    c, note = NM.choose(base, cands, s_, _length, _clean if TRUE_SHAPES else lambda c: 0.0)
     if no_extra and len(cands): note += ' (no extra sheet: this day gave pieces to an earlier day, #479)'
     err = [e for y in lays for e in y['err']]
     if err: note += ' [' + '; '.join(err) + ']'
@@ -1024,14 +1035,15 @@ def tidy_blocks(blocks):
     (nest_tidy: touching = common line, inside the edge, no overlap, all of the group or none; operator program pieces
     never move). Run once the sheets are final (after pull-ahead, raise and fill). A block whose check finds more problems
     after it keeps its sheets as they were. Sheets, pieces and use do not change. #501: first the rectangular parts turned
-    both ways are laid out again in rows of one turn (nest_tidy.align: kept only if every piece fits and the common line grows)."""
+    both ways are laid out again in rows of one turn (nest_tidy.align: kept only if every piece fits and the common line grows).
+    A block laid in rows (nest_ways) is left as it is. Last, on every sheet: no two cuts that run a hair apart (nest_tidy.press)."""
     O = library().O
     for bk in blocks:
-        new, n = [], 0
+        new, n = [], 0; rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
         cut = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)[0]
         for b_ in bk['bins']:
-            c = copy.deepcopy(b_); m = NT.align(c, cut) + NT.tidy(c); new.append(c if m else b_); n += m
+            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
         if len(bk['bad']) > bad0: bk['bins'] = old; _finish(bk)

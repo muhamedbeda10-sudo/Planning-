@@ -57,7 +57,17 @@ the free layout from 85 % to 91 % on the same sheets. That took 160 to 280 s for
 Two faults of stage 3 were found and corrected on the way: Nestbolt takes the hole of a zone for a part of the zone, so a zone is now cut into pieces
 without holes; and `Rectangles` gave up when one piece had no place on a given number of sheets, instead of leaving only that piece out.
 
+## S7 and S8: the operator's way in straight rows (D246)
+
+`Rows` (S7) knows the parts and lays one sheet: the tiles a row is made of (one part, two that face each other, a chain with shorter steps), small parts in the
+windows of big ones, blocks, and their places in the largest free rectangles, or the same blocks laid by Nestbolt. `arranged` (S8) decides which sheets are made
+and how often each is cut: several passes follow several orders of doing it, each pass starts with another first sheet; the sheets of the other ways are laid
+again in rows too, where they fit. Then the last two sheets that are cut once are laid again, one pressed to one end, and every sheet is laid 3,600 times over
+for the tidiest. Tries are counted, never timed. Free nesting asks for it (`nest_ways.rows_on`); a plan build does not yet.
+
 ## Remaining limitations
+
+- In rows, the parts touch: a block with a gap between its parts (NR01 above 0) is not laid so.
 
 - A program that is cut several times takes the same later pieces every time. It takes none of a part when the later day needs fewer than one for each run, the runs of an equal sheet of the rest included;
   the program is not split for them.

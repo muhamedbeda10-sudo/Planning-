@@ -16,6 +16,7 @@ from shapely.geometry import Polygon, box
 
 import nest_engine as ne
 import nest_sparrow as NS
+import nest_ways as NW                              # the door to the lab
 
 TOUCH_MM = 0.5          # two pieces (their boxes) this close are one group (the operator's touching pieces: 0 mm)
 SLIDE_STEPS = 18        # bisection steps of the slide back toward the anchor (to touching)
@@ -152,6 +153,24 @@ def tidy(b):
                 S.shapes = shapes; tried.add(tuple(grp))
     if moved: _refree(b)
     return moved
+
+
+def press(b, cut):
+    """b = one final sheet. No two cuts a hair apart (P9 of the sheet laser's plan): the pieces of such a place are moved until they touch, or
+    apart, or one is turned half round -> the number of pieces moved. The pieces of an operator program stay. cut(p) = the shape as cut."""
+    if ne.GAP > 0: return 0
+    S = [cut(p) for p in b.placed]
+    fixed = range(int(getattr(b, 'program_n', 0) or 0)) if getattr(b, 'program', None) else ()
+    if any(g.geom_type != 'Polygon' for g in S) or not (moves := NW.close(S, (b.W, b.H), b.m, fixed)): return 0
+    n = 0
+    for p, g, m in zip(b.placed, S, moves):
+        if m is None: continue
+        dx, dy, half = m; x0, y0, x1, y1 = g.bounds; n += 1
+        if half or getattr(p, 'geom', None) is not None:             # a piece turned half round keeps its true shape from here on
+            p.geom = affinity.translate(affinity.rotate(g, 180, origin=((x0 + x1) / 2, (y0 + y1) / 2)) if half else g, dx, dy)
+        p.x += dx; p.y += dy
+    _refree(b)
+    return n
 
 
 def _refree(b):

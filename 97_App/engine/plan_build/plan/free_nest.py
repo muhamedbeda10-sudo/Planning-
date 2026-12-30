@@ -104,6 +104,7 @@ def nest(job):
     t0 = time.time()
     J = json.load(open(os.path.join(job, 'job.json'), encoding='utf-8'))
     os.environ.setdefault('NEST_CACHE', os.path.join(job, 'work', 'nest_cache'))   # the app passes its shared cache (D082)
+    os.environ.setdefault('NEST_ROWS', '1')          # the way in rows too (nest_ways.rows_on)
     import pandas as pd
     import nesting, nest_dxf
     nesting.PROGRESS = True
