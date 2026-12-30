@@ -9,7 +9,7 @@ The reader is a program of its own (python -m nestlab.geometry … --project), o
 it does not reach the planner. A drawing says shapes, thickness and material; pieces for a unit and the assembly are proposed from
 today's data. A solid rectangle goes to the saw, whatever its size, until a person gives it to the laser. All of it counts only once a
 person confirmed the list."""
-import atexit, datetime as dt, hashlib, json, math, os, re, shutil, subprocess, threading, uuid
+import atexit, bisect, datetime as dt, hashlib, json, math, os, re, shutil, subprocess, threading, uuid
 from collections import Counter, defaultdict
 from .common import DATA_DIR, background, end_tree, read_csv
 
@@ -26,6 +26,7 @@ _L = threading.RLock()
 _READ = dict(id=None, proc=None)
 _IN = {}                                            # uploads of this run of the app: read, not yet kept
 _DATA = dict(sign=None, rows=None)
+_SEEN = {}                                          # {(model, version): (what it was counted from, {parts, open})}
 _CLOSED = threading.Event()
 
 
@@ -138,8 +139,9 @@ def _incoming(id): return os.path.join(ROOT, '.incoming', id)
 
 
 def _tidy():
-    """uploads that nobody kept: those of an earlier run of the app, and all but the newest five of this one"""
-    for id in list(_IN)[:-5]: _drop(id)
+    """uploads that nobody kept: those of an earlier run of the app, and all but the newest 40 of this one (several drawings are uploaded at
+    once, and one without a model waits for a person). What was said of an upload that is gone is kept longer, it takes no room"""
+    for id in [i for i, x in _IN.items() if x['state'] == 'read'][:-40] + list(_IN)[:-400]: _drop(id)
     try: names = os.listdir(os.path.join(ROOT, '.incoming'))
     except FileNotFoundError: return
     for n in names:
@@ -300,6 +302,18 @@ def _sized(p, r):
     return any(abs(r['length'] - a) <= FIT and abs(r['width'] - w) <= FIT for a, w in ((p['length'], p['width']), *([] if _plain(p) else [drawn])))
 
 
+def _near(data, model):
+    """part -> the rows of the data that can matter to it, in the data's order: this model's, and those of others about as long. Looking at
+    every row for every part took a second for eight projects"""
+    mine = [i for i, r in enumerate(data) if r['model'] == model]; long = sorted((r['length'], i) for i, r in enumerate(data) if r['length'] is not None)
+
+    def near(p):
+        b = p['box']; at = set(mine)
+        for a in {p['length'], max(b[2] - b[0], b[3] - b[1])}: at.update(i for _, i in long[bisect.bisect_left(long, (a - FIT - .001, 0)):bisect.bisect_right(long, (a + FIT + .001, 0))])
+        return [data[i] for i in sorted(at)]
+    return near
+
+
 def _fits(p, r): return _sized(p, r) and not (r.get('area') and abs(r['area'] - p['area']) > SAME_AREA * r['area'])          # an area that both have decides against it
 
 
@@ -374,9 +388,10 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     return out, None
 
 
-def _look(cfg, model, version):
-    """a version as it stands: its parts, what is open, what was settled"""
-    found, answers, data = _load(_at(model, version, 'read.json')), _answers(model, version), rows(cfg)
+def _look(cfg, model, version, answers=None):
+    """a version as it stands: its parts, what is open, what was settled; `answers`: as it would stand with these"""
+    found, data = _load(_at(model, version, 'read.json')), rows(cfg)
+    if answers is None: answers = _answers(model, version)
     said = lambda k: (answers.get(k) or {}).get('value') or {}
     rev = lambda k: (answers.get(k) or {}).get('rev', 0)
     item = lambda k, **more: dict(key=k, seen=rev(k), **more)
@@ -406,8 +421,9 @@ def _look(cfg, model, version):
             for k in ('row', 'also', *(() if answers['part:' + p['key']].get('typed') else ('pieces',))): a.pop(k, None)
             continue
         rowed |= dict.fromkeys(mine, p['key']); also |= dict.fromkeys(a.get('also', ()), p['key'])
+    near = _near(data, model)
     for p in parts:
-        k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, data, set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
+        k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, near(p), set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
         if a.get('out'): out.append(one); continue
         listed.append(one)
         if q is None: continue
@@ -453,14 +469,16 @@ def _sign(x):
 
 # ---------------------------------------------------------------- what the page asks for
 
+def names():
+    """the models that have a drawing"""
+    try: return [m for m in sorted(os.listdir(ROOT)) if MODEL.fullmatch(m) and _versions(m)]
+    except FileNotFoundError: return []
+
+
 def listed(cfg):
     out = []
-    try: names = sorted(os.listdir(ROOT))
-    except FileNotFoundError: names = []
-    for m in names:
-        vs = _versions(m) if MODEL.fullmatch(m) else []
-        if not vs: continue
-        v = _version(cfg, m, vs[-1]); use = _project(m).get('use')
+    for m in names():
+        vs = _versions(m); v = _version(cfg, m, vs[-1]); use = _project(m).get('use')
         out.append(dict(model=m, use=use, latest=v, file=v['file'], versions=len(vs)))
     now = _READ['id']
     return dict(projects=out, without=sorted({r['model'] for r in rows(cfg)} - {p['model'] for p in out}), reading=reading(cfg, now) if now else None)
@@ -470,7 +488,11 @@ def _version(cfg, model, v):
     said, done = _load(_at(model, v, 'version.json')), _load(_at(model, v, 'confirmed.json'))
     out = dict(version=v, file=said['file'], at=said['at'], confirmed=done and done['at'])
     if done: return out | dict(parts=len(done['parts']), open=0)
-    x = _look(cfg, model, v); return out | dict(parts=len(x['parts']), open=len(x['questions']))
+    path = os.path.join(_at(model, v), 'answers.json'); s = os.stat(path) if os.path.isfile(path) else None; rows(cfg)
+    sign = (said['at'], s and (s.st_mtime_ns, s.st_size), _DATA['sign'], ROOT)          # the list of projects asks this of every one again and again
+    if (_SEEN.get((model, v)) or [None])[0] != sign:
+        x = _look(cfg, model, v); _SEEN[model, v] = (sign, dict(parts=len(x['parts']), open=len(x['questions'])))
+    return out | _SEEN[model, v][1]
 
 
 def one(cfg, model, version=None):
@@ -531,19 +553,23 @@ def answer(cfg, model, version, answers):
     """all of them or none. `seen` is the number the page had for that answer: another screen that answered in between is not written over (H001)"""
     model = _model(model)
     if not isinstance(answers, list) or not 1 <= len(answers) <= 500 or not all(isinstance(a, dict) and isinstance(a.get('key'), str) for a in answers): raise ValueError('1 to 500 answers at once')
-    with _L:
-        if os.path.isfile(_at(model, version, 'confirmed.json')): raise RuntimeError('This list is confirmed and does not change any more: press Change the list first')
-        found, data, now = _load(_at(model, version, 'read.json')), rows(cfg), _answers(model, version)
-        of = {'part:' + p['key']: [p['column'], p['nearest']] for p in _all(found)} | dict(title=found['model'])         # what the drawing said when it was answered
-        for a in answers:
-            k, was = a['key'], now.get(a['key']) or {}
-            if a.get('seen') != was.get('rev', 0): raise RuntimeError(f"Another screen answered this first ({_words(was.get('value'))}). Nothing was saved: the page shows it now")
-            v = None if a.get('value') is None else _checked(k, a['value'], found, data, model)
-            if v is not None and k.startswith('part:'): v = ({x: y for x, y in (was.get('value') or {}).items() if 'row' not in v or x != 'also' and (x != 'pieces' or was.get('typed'))}) | v          # another row: the count of the rows before it goes with them
-            typed = v is not None and 'row' not in a['value'] and ('pieces' in a['value'] or was.get('typed', False))         # the pieces are a person's own number, not that of a row
-            now[k] = dict(rev=was.get('rev', 0) + 1, at=_now(), value=v, typed=typed) | (dict(of=of[k]) if k in of else {})
-        _save(_at(model, version, 'answers.json'), now)
+    with _L: _save(_at(model, version, 'answers.json'), _answered(cfg, model, version, answers))
     return one(cfg, model, version)
+
+
+def _answered(cfg, model, version, answers):
+    """the version's answers with these among them, not saved yet"""
+    if os.path.isfile(_at(model, version, 'confirmed.json')): raise RuntimeError('This list is confirmed and does not change any more: press Change the list first')
+    found, data, now = _load(_at(model, version, 'read.json')), rows(cfg), _answers(model, version)
+    of = {'part:' + p['key']: [p['column'], p['nearest']] for p in _all(found)} | dict(title=found['model'])         # what the drawing said when it was answered
+    for a in answers:
+        k, was = a['key'], now.get(a['key']) or {}
+        if a.get('seen') != was.get('rev', 0): raise RuntimeError(f"Another screen answered this first ({_words(was.get('value'))}). Nothing was saved: the page shows it now")
+        v = None if a.get('value') is None else _checked(k, a['value'], found, data, model)
+        if v is not None and k.startswith('part:'): v = ({x: y for x, y in (was.get('value') or {}).items() if 'row' not in v or x != 'also' and (x != 'pieces' or was.get('typed'))}) | v          # another row: the count of the rows before it goes with them
+        typed = v is not None and 'row' not in a['value'] and ('pieces' in a['value'] or was.get('typed', False))         # the pieces are a person's own number, not that of a row
+        now[k] = dict(rev=was.get('rev', 0) + 1, at=_now(), value=v, typed=typed) | (dict(of=of[k]) if k in of else {})
+    return now
 
 
 def _words(v): return ', '.join(f'{k} {x:g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else f'{k} {x}' if not isinstance(x, bool) else k if x else f'not {k}' for k, x in (v or {}).items()) or 'taken back'

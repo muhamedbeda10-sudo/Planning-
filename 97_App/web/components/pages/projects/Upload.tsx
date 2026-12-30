@@ -6,9 +6,10 @@ import { ApiError, projects } from "@/lib/api";
 import { many, MODEL, type Reading } from "@/lib/projects";
 import { usePoll } from "@/lib/useApi";
 import { UploadButton } from "../new/Demand";
+import { useBatch } from "./Batch";
 
 // "Upload drawing": the file is sent, the server reads it by itself (up to 3 minutes, asked about until it is done), then a
-// window asks for its model and keeps it. A reading that is under way or waits for its model survives a reload.
+// window asks for its model and keeps it. Two or more files go one after the other (Batch.tsx). A reading that is under way or waits for its model survives a reload.
 
 const KEPT = "projects-upload";      // the id of the upload that is not saved yet, in this tab
 const remember = (id: string | null) => { try { if (id) sessionStorage.setItem(KEPT, id); else sessionStorage.removeItem(KEPT); } catch { /* storage blocked */ } };
@@ -23,7 +24,8 @@ export type Kept = { model: string; version: number; same: boolean };
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** `running`: the reading the list says is under way. Only the tab that sent a file asks for its model and can stop it. */
-export function useUpload(running: Reading | null | undefined, onKept: (kept: Kept) => void) {
+export function useUpload(running: Reading | null | undefined, onKept: (kept: Kept) => void, onBatch: () => void) {
+  const batch = useBatch(onBatch);
   const [step, setStep] = useState<Step>(null);
   const [model, setModel] = useState("");
   const [wrong, setWrong] = useState("");
@@ -78,14 +80,16 @@ export function useUpload(running: Reading | null | undefined, onKept: (kept: Ke
     busy.current = false; setSaving(false);
   };
 
-  const another = (label: string) => <UploadButton main label={label} accept=".dxf,.dwg" say={false} onFile={send} disabled={step?.at === "reading"} />;
+  const another = (label: string) => <UploadButton main label={label} accept=".dxf,.dwg" say={false} onFile={send} onFiles={batch.start} disabled={step?.at === "reading" || batch.busy} />;
   const read = step?.at === "keep" ? step.reading : null;
   const isNew = read?.known === false && model.trim().toUpperCase() === read.model;
   return {
-    button: another("Upload drawing"),
+    busy: batch.busy,
+    button: another("Upload drawings"),
     status: (
       <>
-        {!step && running && <Notice tone="info">Another screen&apos;s drawing is being read: {running.file}. Upload yours after it.</Notice>}
+        {batch.list}
+        {!step && !batch.busy && running && <Notice tone="info">Another screen&apos;s drawing is being read: {running.file}. Upload yours after it.</Notice>}
         {step?.at === "reading" && (
           <Notice tone="info" action={step.id ? <Button onClick={drop}>Stop</Button> : undefined}>
             <b>Reading the drawing…</b> {step.file}. This can take up to 3 minutes.

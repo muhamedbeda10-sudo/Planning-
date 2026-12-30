@@ -146,6 +146,19 @@ export function drawingLines(all: Drawing[]) {
     changed: all.filter((d) => d.version !== d.use).map((d) => `${d.model}: the plan was made from ${from(d.version)}, ${d.use ? `version ${d.use} is in use now` : "now it is planned from the old data"}.`),
   };
 }
+// ---------------------------------------------------------------- several drawings at once
+
+export interface BatchFile { at: number; name: string; state: "waits" | "reading" | "name" | "kept" | "refused" | "stopped"; why: string; id?: string; parts?: number; model?: string; version?: number; same?: boolean }
+/** the model a drawing of an upload is kept under by itself, or why a person is asked. The title of the drawing decides; its file's name
+ *  is only offered. Two drawings of one model in one upload: a project is one drawing, the second would take the first one's place */
+export function batchModel(title: string | null, file: string, all: BatchFile[]): { model: string; ask: string } {
+  const model = title ?? file.toUpperCase().match(/(?<!\d)\d{5}E\d{2}M\d{2}(?!\d)/)?.[0] ?? "";
+  if (!title) return { model, ask: model ? "Its title gives no model, its file name does: is that right?" : "Its title gives no model: type it" };
+  const other = all.find((f) => f.state === "kept" && f.model === title);
+  return { model, ask: other ? `${title} was kept from ${other.name} in this upload. Save to put this one in its place` : "" };
+}
+export const batchSaid = (f: BatchFile) => (f.state === "waits" ? "Waits its turn" : f.state === "reading" ? "Reading…" : f.state === "stopped" ? "Not read: stopped"
+  : f.state === "kept" ? (f.same ? `Kept already, version ${f.version}` : `Kept, version ${f.version}`) : f.why);
 export const waits = (v: Version): { tone: "success" | "warning" | "info"; text: string } =>
   v.confirmed ? { tone: "success", text: "Confirmed" } : v.open ? { tone: "warning", text: `${v.open} to answer` } : { tone: "info", text: "To confirm" };
 

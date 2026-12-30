@@ -45,6 +45,7 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 | T023 | A model known only by its drawing can be planned | 4 | building | T022 | A016, R18 | Opus |
 | T024 | The menu and the weekly round follow the way from the drawing to the machine; a build goes on into its nesting | 5 | waiting (releases 1 to 4) | T019, T022 | A018 | Sonnet |
 | T025 | Free nesting and Nesting lab leave the menu; every function of theirs has its place or its reason | 5 | waiting | T024 | A018, R19 | Sonnet |
+| T026 | Several drawings at once, and the counts of their parts by an Excel file | 4 | building | T015 | A035 | Opus |
 
 ## Rules of this plan
 Each becomes a row of `01_Decisions_Log.csv` in the release that brings it. Real figures and names are on the owner's card, not here (this repository is public).
@@ -166,6 +167,12 @@ How: R19. Every function of the two pages (the tour's `functions.json`) is set a
 Done when:
 - `/free-nest/` and `/nesting-lab/` lead to Nest, and no link of the bell, Plans, the news or a story leads nowhere. In the browser: `old addresses`.
 - `screens.mjs diff` shows no function gone without its line.
+
+## T026 · Several drawings at once, and their counts by a file
+How: the page sends the files one after the other through the same upload and `keep`; the server reads one at a time, as before. The counts: `core/project_counts.py`, the same answers and rules as the page (`projects.answer`), in the manner of the actual cuts by a file (`cut_import.py`).
+Done when:
+- Tests: `test_project_counts.py`. In the browser: `several drawings and their counts by a file`.
+- The list of forty waiting projects is answered in under a second.
 
 ## Going back
 A release goes back by the version before it (`docs/deploy.md`), which takes the later ones with it: each later release is then put out again from the main version without the one that went back. The data of projects and trials stays where it is.

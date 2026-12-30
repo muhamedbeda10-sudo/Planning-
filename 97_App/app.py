@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts
 
 CFG = load_config()
 _TL = threading.local()
@@ -321,6 +321,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/projects/file':           # a project's drawing as it was uploaded
                 p, name = projects.file(q['model'], q['version'])
                 return self._file(p, name)
+            if u.path == '/api/projects/counts':         # the parts of the projects that wait, to fill their counts in (model = one of them)
+                return self._send(200, project_counts.workbook(project_counts.template(CFG, q.get('model'))), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                  {'Content-Disposition': 'attachment; filename="Project_counts.xlsx"'})
             if u.path.startswith('/api/projects/'):
                 return self._send(200, projects.get(CFG, u.path[len('/api/projects/'):], q))
             if u.path == '/api/free_nest/models':   # #378 free nesting: the models to pick from
@@ -517,6 +520,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, nest_lab.post(CFG, u.path[len('/api/nest_lab/'):], self._json()))
             if u.path == '/api/projects/upload':         # a model's combined drawing: read in a program of its own, kept when a person names its model
                 return self._send(200, projects.upload(CFG, urllib.parse.unquote(self.headers.get('X-Filename') or ''), self._body()))
+            if u.path == '/api/projects/counts':         # the filled file is the body; only dry_run=false writes. A refused file: its report, each reason named
+                dry = urllib.parse.parse_qs(u.query).get('dry_run', ['true'])[-1]
+                if dry not in ('true', 'false'): raise ValueError('dry_run is true or false')
+                r = project_counts.apply(CFG, self._body(), dry_run=dry == 'true')
+                if r['ok'] or r['dry_run']: return self._send(200, r)
+                return self._send(400, dict(r, error=r['errors'][0]['error'] + (f" (and {len(r['errors']) - 1} more)" if len(r['errors']) > 1 else '')))
             if u.path.startswith('/api/projects/'):
                 return self._send(200, projects.post(CFG, u.path[len('/api/projects/'):], self._json()))
             if u.path == '/api/open_folder':

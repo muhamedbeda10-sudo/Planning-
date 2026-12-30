@@ -7,6 +7,7 @@ import { Beside, DataTable, Empty, Fold, Loading, Notice, PageBar, PageHead, Sid
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
 import { LinkButton, useTable } from "@/components/pages/bits";
+import { Counts } from "@/components/pages/projects/Counts";
 import { Project } from "@/components/pages/projects/Project";
 import { useUpload, type Kept } from "@/components/pages/projects/Upload";
 import { projects } from "@/lib/api";
@@ -26,7 +27,8 @@ function Projects() {
   const list = useApi("projects", projects.list);
   const table = useTable();
   const [shown, setShown] = useState<string[]>([]);
-  const rows = list.data?.projects ?? [];
+  const [again, setAgain] = useState(0);      // a file of counts was applied: the open project is read again
+  const rows = list.data?.projects ?? [], waiting = rows.filter((r) => !r.latest.confirmed).length;
   const at = (m: string, v: number, whole = full) => router.replace(href(m, v, whole), { scroll: false });
   const open = (m: string) => { const p = rows.find((r) => r.model === m); if (p) at(p.model, p.latest.version); };
   const close = () => router.replace("/projects/", { scroll: false });
@@ -36,7 +38,7 @@ function Projects() {
     void mayLeave().then((yes) => { if (yes) at(k.model, k.version); });
   };
   usePoll(list.reload, 5000, !!list.data?.reading, false);
-  const upload = useUpload(list.data?.reading, kept);
+  const upload = useUpload(list.data?.reading, kept, list.reload);
 
   // an address that names a project without its version gets the version that was opened
   const listed = rows.find((r) => r.model === model)?.latest.version;
@@ -46,7 +48,7 @@ function Projects() {
 
   const project = model && (version || (!listed && (list.data || list.error))) ? { model, version } : null;      // not read twice: the version comes first
   const shownProject = (children: Parameters<typeof Project>[0]["children"]) => project && (
-    <Project key={`${project.model}:${project.version}`} model={project.model} version={project.version} onVersion={(v) => { list.reload(); at(project.model, v); }} onChanged={list.reload}>{children}</Project>
+    <Project key={`${project.model}:${project.version}:${again}`} model={project.model} version={project.version} onVersion={(v) => { list.reload(); at(project.model, v); }} onChanged={list.reload}>{children}</Project>
   );
 
   if (full && project) {
@@ -79,8 +81,9 @@ function Projects() {
       <PageBar label="Projects: upload" actions={upload.button} />
       {upload.status}
       {list.error && !!list.data && <Notice tone="warning" action={<Button onClick={list.reload}>Try again</Button>}>The projects could not be read again, so this list may be out of date: {list.error}</Notice>}
+      {waiting > 0 && <Counts waiting={waiting} disabled={upload.busy} onApplied={() => { list.reload(); void mayLeave().then((yes) => { if (yes) setAgain((n) => n + 1); }); }} />}
       {list.data && !rows.length && !project ? (
-        <Empty title="No project yet">Press Upload drawing and pick the combined drawing of a project: a DXF or DWG file, up to 30 MB. The app reads it and keeps it.</Empty>
+        <Empty title="No project yet">Press Upload drawings and pick the combined drawing of a project, or of several at once: DXF or DWG files, up to 30 MB each. The app reads them and keeps them.</Empty>
       ) : (
         <Beside name="projects" width={660} panel={shownProject(({ sub, body, actions, dirty }) => (
           <SidePanel panelKey={`${project!.model}:${project!.version}`} title={project!.model} sub={sub} actions={actions} dirty={dirty}
@@ -92,7 +95,7 @@ function Projects() {
           <DataTable name="projects-list" {...table} label="Projects" noun={{ one: "project", other: "projects" }} rows={rows} columns={columns} rowKey={(r) => r.model} phone="cards"
             openKey={model} onOpen={(r) => open(r.model)} onShown={setShown} loading={!list.data && list.loading}
             error={list.error && !list.data ? { title: "The projects could not be read", body: list.error, onRetry: list.reload } : undefined}
-            empty={<Empty title="No project yet">Press Upload drawing.</Empty>} />
+            empty={<Empty title="No project yet">Press Upload drawings.</Empty>} />
           {!!list.data?.without.length && <Fold title="Models that need a drawing" count={list.data.without.length}><p className="hd-muted">Until it is uploaded they are planned from the old data.</p><p className="pg-wrap">{list.data.without.join(" · ")}</p></Fold>}
         </Beside>
       )}

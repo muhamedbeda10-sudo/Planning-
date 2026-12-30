@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  allOf, asideName, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
+  allOf, asideName, batchModel, batchSaid, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
   shapeLabel, shareAnswers, stocksOf, viewOf, waits, type Part, type Question, type Version, type View,
 } from "./projects.ts";
 
@@ -98,4 +98,13 @@ test("a plan says which models came from their drawing, which need one, and whic
   assert.deepEqual(d.loose, ["A: 4 pieces"]);
   assert.deepEqual(d.undrawn, ["A: Core frame, Cable box"]);
   assert.deepEqual(d.changed, ["C: the plan was made from version 1, version 2 is in use now.", "D: the plan was made from the old data, version 1 is in use now.", "E: the plan was made from version 2, now it is planned from the old data."]);
+});
+
+test("several drawings at once: the title names the model, anything else is asked", () => {
+  const kept = { at: 0, name: "a.dwg", state: "kept" as const, why: "", model: "12345E11M11", version: 2 };
+  assert.deepEqual(batchModel("12345E11M12", "a.dwg", [kept]), { model: "12345E11M12", ask: "" });
+  assert.match(batchModel("12345E11M11", "b.dwg", [kept]).ask, /kept from a\.dwg/);
+  assert.deepEqual([batchModel(null, "12345e11m13 - 4U.dwg", []).model, batchModel(null, "Drawing3.dwg", []).model, batchModel(null, "9912345E11M13.dwg", []).model], ["12345E11M13", "", ""]);
+  assert.ok(batchModel(null, "12345E11M13.dwg", []).ask);
+  assert.deepEqual([batchSaid(kept), batchSaid({ ...kept, same: true }), batchSaid({ ...kept, state: "refused", why: "No" })], ["Kept, version 2", "Kept already, version 2", "No"]);
 });

@@ -412,6 +412,12 @@ export interface CutsReport {
   rows: { model: string; so: string; mo: string; assy: string; planned_units: number; cut_before: number | null; cut: number; open_before: number; open_after: number }[];
   units: { cut_before: number; cut: number; open_before: number; open_after: number } | null;
 }
+/** what a file of counts does to the projects, or which rows stop it (core/project_counts.py) */
+export interface CountsReport {
+  ok: boolean; dry_run: boolean; applied: boolean; same: number;
+  errors: { row: number | null; model: string; error: string }[];
+  projects: { model: string; version: number; parts: number; open_before: number; open_after: number }[];
+}
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -585,6 +591,8 @@ export const projects = {
   drop: (id: string) => post<{ ok: boolean }>("/api/projects/drop", { id }),
   answer: (model: string, version: number, answers: Answer[]) => post<View>("/api/projects/answer", { model, version, answers }),
   confirm: (model: string, version: number, sign: string) => post<View>("/api/projects/confirm", { model, version, sign }),
+  /** the filled file of counts: a trial says what it would do, only `dryRun` false writes */
+  countsByFile: (f: File, dryRun: boolean) => upload<CountsReport>(`/api/projects/counts?dry_run=${dryRun}`, f),
   /** version 0 = today's data again; seen: the one the page showed as in use */
   use: (model: string, version: number, seen: number | null) => post<View>("/api/projects/use", { model, version, seen }),
   /** a confirmed or an earlier version as a new one; `newest`: the newest version the page knows */
@@ -596,6 +604,7 @@ export const projects = {
 export const urls = {
   download: (path: string) => `${BASE}/api/download?path=${q(path)}`,
   cutsTemplate: (planId: string) => `${BASE}/api/plan/cuts/template?plan=${q(planId)}`,
+  projectCounts: () => `${BASE}/api/projects/counts`,
   dayExcel: (path: string, day: string) => `${BASE}/api/day_excel?path=${q(path)}&day=${q(day)}`,
   image: (path: string) => `${BASE}/api/image?path=${q(path)}`,
 };

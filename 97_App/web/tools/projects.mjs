@@ -20,7 +20,7 @@ const base = address.replace(/\/$/, ""), dir = mkdtempSync(join(tmpdir(), "proje
 // ---------------------------------------------------------------- made-up today's data: a model for each test, new at every run
 
 const run = String(1000 + Math.floor(Math.random() * 9000));
-const [UP, NONE, TWO, TWICE, RELOAD, ALL, OTHER, OTHER2, SAW, USE, TYPED, BARE] = Array.from({ length: 12 }, (_, i) => `9${String(i).padStart(2, "0")}${run.slice(0, 2)}E${run.slice(2)}M11`);
+const [UP, NONE, TWO, TWICE, RELOAD, ALL, OTHER, OTHER2, SAW, USE, TYPED, BARE, MANY1, MANY2, MANY3] = Array.from({ length: 15 }, (_, i) => `9${String(i).padStart(2, "0")}${run.slice(0, 2)}E${run.slice(2)}M11`);
 const row = (id, m, thk, L, W, pieces, name, group = "TN") => [`${m}-${id}`, m, group, `${group} Tank`, name, thk, L, W, "MS", pieces, "Sheet part", "Bodor laser", "Yes"];
 const pair = (m) => [row("L", m, 3, 500, 100, 2, "Bar left"), row("R", m, 3, 500, 100, 2, "Bar right")];
 const walls = (m) => [row("W1", m, 5, 600, 200, 1, "Side wall"), row("W2", m, 5, 640, 200, 2, "End wall")];
@@ -160,7 +160,7 @@ const tests = {
     const page = await screen(t);
     let presses = 0;
     const press = (l) => { presses++; return l.click(); };
-    await choose(page, () => press(button(page, "Upload drawing")), drawing("up", title(UP), text("5mm", 100, 300), plate(0, 0, 600, 200), text("3mm", 1600, 300), plate(1500, 0, 500, 100), rect(1500, -300, 900, 80)));
+    await choose(page, () => press(button(page, "Upload drawings")), drawing("up", title(UP), text("5mm", 100, 300), plate(0, 0, 600, 200), text("3mm", 1600, 300), plate(1500, 0, 500, 100), rect(1500, -300, 900, 80)));
     await page.getByRole("dialog", { name: "Keep this drawing" }).waitFor();
     assert.equal(await page.getByRole("textbox", { name: "Model" }).inputValue(), UP);
     await press(button(page, "Save"));
@@ -171,6 +171,39 @@ const tests = {
     assert.ok((await one(UP)).confirmed);
     assert.equal(presses, 4);
     return `${presses} presses and the file picked`;
+  },
+
+  async "several drawings and their counts by a file"(t) {
+    const page = await screen(t), lone = (name, m) => drawing(name, ...(m ? [title(m)] : []), text("5mm", 100, 300), plate(0, 0, 431, 217));
+    const files = [lone(`many-${MANY1}`, MANY1), lone("many-2", MANY2), lone("many-none"), join(dir, "many-broken.dxf"), lone("many-again", MANY1)];
+    writeFileSync(files[3], "nonsense");
+    await choose(page, () => button(page, "Upload drawings").click(), files);
+    await page.getByText("2 drawings of 5 kept").waitFor({ timeout: 60000 });
+    await page.getByText("could not be read as a drawing").waitFor();
+    await page.getByText(`${MANY1} was kept from`, { exact: false }).waitFor();
+    const field = page.getByRole("textbox", { name: "Model of many-none.dxf" });
+    await field.fill(MANY3); await field.press("Enter");
+    await page.getByText("3 drawings of 5 kept").waitFor();
+    assert.equal((await one(MANY1)).versions.length, 1);
+    await button(page, "Close, leave the unnamed out").click();
+    // the counts: the file as it is downloaded, two cells filled
+    await page.getByText("Counts by an Excel file").click();
+    const [down] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download the parts" }).click()]);
+    const xlsx = join(dir, "counts.xlsx"), fill = (pieces) => execFileSync(process.env.PYTHON ?? "python3", ["-c", `
+import openpyxl, sys
+b = openpyxl.load_workbook(sys.argv[1]); s = b.active; h = [c.value for c in s[1]]
+for r in s.iter_rows(min_row=2):
+    if r[h.index('model')].value in sys.argv[3].split(): r[h.index('pieces')].value = sys.argv[2] if not sys.argv[2].isdigit() else int(sys.argv[2]); r[h.index('assembly')].value = 'CF'
+b.save(sys.argv[1])`, xlsx, pieces, `${MANY1} ${MANY2}`]);
+    await down.saveAs(xlsx); fill("two");
+    await choose(page, () => button(page, "Upload the filled file").click(), xlsx);
+    await page.getByText("2 rows stop it").waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).first().click();
+    fill("3");
+    await choose(page, () => button(page, "Upload the filled file").click(), xlsx);
+    await button(page, "Apply").click();
+    await page.getByText("2 parts answered from counts.xlsx").waitFor();
+    for (const m of [MANY1, MANY2]) { const v = await one(m); assert.deepEqual([v.parts[0].pieces, v.parts[0].group, v.questions.length, v.confirmed], [3, "CF", 0, null]); }
   },
 
   async "nothing open"(t) {
@@ -187,7 +220,7 @@ const tests = {
     const page = await screen(t), before = (await api("list")).projects.length;
     const file = join(dir, "broken.dxf");
     writeFileSync(file, "nonsense");
-    await choose(page, () => button(page, "Upload drawing").click(), file);
+    await choose(page, () => button(page, "Upload drawings").click(), file);
     const window = page.getByRole("dialog", { name: "The drawing was not taken" });
     await window.getByText("could not be read as a drawing").waitFor();
     await window.getByText("Nothing was kept.").waitFor();
@@ -227,7 +260,7 @@ const tests = {
     // the server has read a drawing this small in a blink: the screen is told "reading" until it was reloaded
     const busy = (route) => route.fulfill({ json: { id: new URL(route.request().url()).searchParams.get("id"), state: "reading", file: "walls.dxf", why: "" } });
     await page.route("**/api/projects/reading?*", busy);
-    await choose(page, () => button(page, "Upload drawing").click(), twoWalls(RELOAD));
+    await choose(page, () => button(page, "Upload drawings").click(), twoWalls(RELOAD));
     await button(page, "Stop").waitFor();
     await page.reload();
     await page.getByText("Reading the drawing…").waitFor();
@@ -286,7 +319,7 @@ const tests = {
     await ask("Use today's data").click();
     await button(page, "Use this version").click();
     await ask("Use version 1").click();
-    await page.getByText("Picked for the plan").waitFor();
+    await page.getByText("New plans read it").waitFor();
     assert.equal((await one(USE)).use, 1);
   },
 
