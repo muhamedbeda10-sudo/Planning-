@@ -9,5 +9,5 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A004 | Refuse a change that reaches the planner from a page of another application on the same domain | 2026-12-24 | L005 |
 | A005 | Limit the size of an upload, so a huge file is not read into memory while a build runs; no normal file refused | 2026-12-24 | L005 |
 | A006 | Take Hadi's old check before a merge out of the planner; the tests, the build and the independent review stay | 2026-12-26 | L006 (#130) |
-| A007 | Hadi on the whole planner: its look and all of its pieces that fit, with ATC's logo and colours; no function, figure or file lost. The plan has the owner's yes (2026-12-29); nothing more is asked until it is finished | 2026-12-29 | six releases, `docs/tasks/README.md` |
+| A007 | Hadi on the whole planner: its look and all of its pieces that fit, with ATC's logo and colours; no function, figure or file lost. The plan has the owner's yes (2026-12-29); nothing more is asked until it is finished | 2026-12-29 | six releases (#131, #133, #135, #137, #140, #141), `docs/tasks/README.md` |
 | A008 | Whether another page may be kept from showing the planner in its frame: no, it stays allowed | 2026-12-29 | refused by the owner; the planner opens in a frame as before |
