@@ -58,7 +58,7 @@ A later release that adds a migration changes that: its own note must say whethe
 It works without anything else. Its copilot stays off until the package `anthropic` is in the image and `ANTHROPIC_API_KEY` is set in Coolify.
 
 ## The door for a program (`/api/v1/`, D233)
-A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
+A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, writing actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
 
 **Status: the code is there, the address is not open.** The login page still answers every call from outside before the planner sees it, and no token exists until one is made. The owner said yes to opening it on 2026-12-30: `/api/v1/` alone, a call without a good token refused, no accept and no delete by a token. The two steps below come after the release that holds the door is on the server (a version without the door knows no such address and answers 404).
 
