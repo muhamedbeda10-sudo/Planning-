@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Undo2 } from "lucide-react";
-import { Button, DataTable, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
+import { Button, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
 import { ASSY, type Backlog as Data, type BacklogPlan, type BacklogRow } from "@/lib/api";
 import { num, numbered } from "@/lib/format";
 import { ASSY_NAME, unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
-import { ASSEMBLY, Drawer, exportAs, LINE, Unread, useFind, useTable } from "../bits";
+import { ASSEMBLY, Drawer, exportAs, LINE, Unread, useFind, useTable, Table } from "../bits";
 
 const PLANS: Column<BacklogPlan>[] = [
   { id: "plan_id", header: "Plan", pinned: true, width: 170, value: (r) => r.plan_id, cell: (r) => <b>{r.plan_id}</b> },
@@ -52,8 +52,8 @@ function Body({ d }: { d: Data }) {
     <>
       <p className="hd-muted">Open units of accepted plans (planned less what was actually cut). The next plan takes them first.</p>
       <Figures label="Backlog units of each assembly">{ASSY.map((a) => <Figure key={a} value={num(d.total[a] ?? 0)} label={`${a}, ${ASSY_NAME[a].toLowerCase()}`} />)}</Figures>
-      <DataTable {...plans} label="Backlog of each plan" noun={{ one: "plan", other: "plans" }} rows={d.plans} columns={PLANS} rowKey={(r) => r.plan_id} phone="cards" />
-      {rows.length > 0 && <Section level={3} title="Open rows"><DataTable {...table} label="Backlog rows" noun={{ one: "row", other: "rows" }} rows={find.rows} columns={ROWS} rowKey={(r) => String(r.at)} pageSize={50} phone="cards" toolbar={find.box} onExport={exportAs("backlog", ROWS)} /></Section>}
+      <Table {...plans} label="Backlog of each plan" noun={{ one: "plan", other: "plans" }} rows={d.plans} columns={PLANS} rowKey={(r) => r.plan_id} phone="cards" />
+      {rows.length > 0 && <Section level={3} title="Open rows"><Table {...table} label="Backlog rows" noun={{ one: "row", other: "rows" }} rows={find.rows} all={rows} columns={ROWS} rowKey={(r) => String(r.at)} pageSize={50} phone="cards" toolbar={find.box} onExport={exportAs("backlog", ROWS)} /></Section>}
     </>
   );
 }

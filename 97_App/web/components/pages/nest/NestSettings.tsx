@@ -30,7 +30,7 @@ export function NestSettings({ settings: s, value, onChange, running }: { settin
       <div className="hd-row">
         <Button variant="quiet" icon={<RotateCcw />} onClick={() => onChange(Object.fromEntries(data.schema.map((o) => [o.key, o.default ?? data.values[o.key]])))}>Defaults</Button>
         {changed && <Button icon={<Save />} busy={busy} disabled={running || nestValuesBad(value, data.schema)} onClick={keep} title="Keep them without nesting now, for the next build">Keep for the next build</Button>}
-        <span className="hd-note">Kept when the nesting starts too, and recorded in the plan itself.{"units_per_program" in value && " How many units of a model one program holds was picked when this preview was built and stays in its nesting: keep a new number, then build again."}</span>
+        <span className="hd-note">Kept when the nesting starts too, and recorded in the plan itself.{"units_per_program" in value && " How many units of a model one program holds was picked when this plan was built and stays in its nesting: keep a new number, then build a new plan on New plan."}</span>
       </div>
       {rules.length > 0 && (
         <Fold title="Rules of the library: spacing, search time, seed" count={rules.length}>

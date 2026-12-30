@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { DataTable, Failed, Loading, Notice, Section, type Column } from "hadi-ui";
+import { Failed, Loading, Notice, Section, type Column } from "hadi-ui";
 import { api, type CapCell, type CapResource, type PlanCapacity as Cap } from "@/lib/api";
 import { num } from "@/lib/format";
-import { useTable } from "../bits";
+import { useTable, Table } from "../bits";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Heat } from "./Overview";
 
@@ -48,7 +48,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
   const rows = [...c.resources].sort((a, b) => Number(a.kind !== "machine") - Number(b.kind !== "machine"));
   const limit = (r: CapResource, x: CapCell) => (x.capacity === null ? "?" : r.unit === "day share" ? "1 day" : `${num(x.capacity, 1)} ${r.unit}`);
   const columns: Column<CapResource>[] = [
-    { id: "name", header: "Machine or assembly", pinned: true, width: 190, value: (r) => r.name, cell: (r) => <><b>{r.name}</b>{r.id === c.bottleneck?.resource && <small className="hd-muted"> bottleneck</small>}</> },
+    { id: "name", header: "Machine or assembly", pinned: true, width: 240, value: (r) => r.name, cell: (r) => <><b>{r.name}</b>{r.id === c.bottleneck?.resource && <span className="hd-muted"> · bottleneck</span>}</> },
     { id: "over_days", header: "Days over", kind: "number", width: 100, value: (r) => r.over_days, paleZero: true },
     ...c.days.map((d): Column<CapResource> => ({ id: d, header: d, kind: "number", width: 104, value: (r) => { const u = at(r, d)?.util; return u == null ? null : Math.round(u * 100); },
       cell: (r) => {
@@ -65,7 +65,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
   return (
     <Section title="Capacity" note="The share of its capacity each one is planned for, day by day. An estimate, never a limit.">
       <div id="capacity" className="hd-stack pg-at">
-        <DataTable name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
+        <Table name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} keep={c.days} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
           note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
         {c.notes.length > 0 && <Notice tone="warning"><b>What the hours rest on</b><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
       </div>

@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { CalendarSync } from "lucide-react";
-import { Button, DataTable, Dialog, Figure, Figures, Link, Notice, Section, Status, type Column, type Tone } from "hadi-ui";
+import { Button, Dialog, Figure, Figures, Link, Notice, Section, Status, type Column, type Tone } from "hadi-ui";
 import { api, type PlanReplan, type ReplanDay, type ReplanLine, type ReplanOf } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { isoDay, planHref } from "@/lib/format";
 import { unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { ASSEMBLY, Code, exportAs, LINE, useTable } from "../bits";
+import { ASSEMBLY, Code, exportAs, LINE, useTable, Table } from "../bits";
 import { RunJob } from "../RunJob";
 
 // ADR 0072 (#518) a re-plan of an accepted plan of the method Fit the nesting: the plan keeps the day being cut and the days
@@ -18,7 +18,7 @@ import { RunJob } from "../RunJob";
 // server (core/runner.py plan_replan) once by the plan page, which hands it to these and to Accept; nothing is computed here.
 
 const RUN: RunWords = {
-  name: "Re-plan", ended: "This re-plan has ended; its result is on New plan.", made: "The re-plan is built",
+  name: "Re-plan", ended: "This re-plan has ended; its row stands under Earlier builds on New plan.", made: "The re-plan is built",
   madeBadly: "The re-plan was built", stopped: "The re-plan stopped", open: "Open the re-plan",
 };
 
@@ -108,7 +108,7 @@ const LINES: Column<ReplanLine>[] = [
   { id: "after", header: "This plan", width: 190, value: (r) => cutsText(r.after) },
   { id: "units", header: "Units ±", kind: "number", width: 90, value: (r) => r.units_after - r.units_before },
   { id: "change", header: "Change", width: 300, value: (r) => changes(r).map((c) => CHANGE[c].text).join(" · "),
-    cell: (r) => <span className="hd-row">{changes(r).map((c) => <Status key={c} tone={CHANGE[c].tone}>{CHANGE[c].text}</Status>)}</span> },
+    cell: (r) => <span className="hd-row pg-wrap">{changes(r).map((c) => <Status key={c} tone={CHANGE[c].tone}>{CHANGE[c].text}</Status>)}</span> },
 ];
 
 function Moved({ rp }: { rp: ReplanOf }) {
@@ -129,10 +129,10 @@ function Moved({ rp }: { rp: ReplanOf }) {
           </Figures>
           {mv.totals.lines === 0 && <Notice tone="info">Every line is on the same days with the same units as in the accepted plan.</Notice>}
           <Section level={3} title="Units a day, against the accepted plan">
-            <DataTable label="Units a day against the accepted plan" noun={{ one: "day", other: "days" }} rows={mv.days} columns={DAYS} rowKey={(r) => r.date || "past"} phone="cards" zoom={false} onExport={exportAs("replan_days", DAYS)} />
+            <Table label="Units a day against the accepted plan" noun={{ one: "day", other: "days" }} rows={mv.days} columns={DAYS} keep={["before", "after"]} rowKey={(r) => r.date || "past"} phone="cards" zoom={false} onExport={exportAs("replan_days", DAYS)} />
           </Section>
           {lines.length > 0 && <Section level={3} title="Order lines that changed">
-            <DataTable name="replan-lines" {...table} label="Order lines the re-plan changed" noun={{ one: "line", other: "lines" }} rows={lines} columns={LINES} rowKey={(r) => `${r.model}|${r.so}|${r.mo}|${r.assy}`} phone="cards" pageSize={25} onExport={exportAs("replan_lines", LINES)} />
+            <Table name="replan-lines" {...table} label="Order lines the re-plan changed" noun={{ one: "line", other: "lines" }} rows={lines} columns={LINES} rowKey={(r) => `${r.model}|${r.so}|${r.mo}|${r.assy}`} phone="cards" pageSize={25} onExport={exportAs("replan_lines", LINES)} />
           </Section>}
         </div>
       )}
