@@ -1415,9 +1415,10 @@ def plan_replan(cfg, rel, conn, today=None):
 
 # ---------------- D211 batch per model ----------------
 def _batch_env(folder):
-    """the env of an engine process on a plan folder: its batch size per model (batch_k.json, D211) when it has one"""
-    f = os.path.join(folder, 'batch_k.json')
-    return {'NEST_BATCH_K': open(f, encoding='utf-8').read()} if os.path.exists(f) else {}
+    """the env of an engine process on a plan folder: its batch size per model (batch_k.json, D211) and those a person picked
+    (batch_picks.json: only a pick holds against the best way of a block, R12), when it has them"""
+    files = {'NEST_BATCH_K': 'batch_k.json', 'NEST_BATCH_PICKS': 'batch_picks.json'}
+    return {k: open(os.path.join(folder, f), encoding='utf-8').read() for k, f in files.items() if os.path.exists(os.path.join(folder, f))}
 
 
 def _batch_setup(folder, snapshot_from, picks):

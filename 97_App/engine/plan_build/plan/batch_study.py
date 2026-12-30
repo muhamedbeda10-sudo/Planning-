@@ -49,20 +49,24 @@ def kit_sizes(units):
 
 
 def _blocks(lib, D):
-    """the model's blocks: (machine, mat, thk, size) -> rows R, sheet W x H, edge, piece areas, program key, solve memo."""
+    """the model's blocks: (machine, mat, thk, size) -> rows R, sheet W x H, edges to nest with, piece areas, program key."""
     out = []
     for (mch, _, mt, t, sz), blk in D.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True):
         SW, SH = [int(x) for x in sz.split('x')]
         R = PV._rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
-        out.append(dict(machine=mch, mat=mt, thk=float(t), size=sz, R=R, SW=SW, SH=SH, edge=N._edge_for(R, SW, SH),
+        out.append(dict(machine=mch, mat=mt, thk=float(t), size=sz, R=R, SW=SW, SH=SH, edges=N._edges(R, SW, SH),
                         rows=R.to_dict('records'), area={int(x.rid): float(x.area) for x in R.itertuples()}, sig=N._gsig(R)))
     return out
 
 
 def _nest(lib, b, k):
     """the block's sheets as kits of k units (every unit type of the block), the rest in one nest; k None = today's rule
-    (the D163 kit size search, the build's choice)."""
-    R, SW, SH, edge = b['R'], b['SW'], b['SH'], b['edge']
+    (the D163 kit size search, the build's choice). Of the block's sheet edges the one with fewer sheets, the usual one first."""
+    return min((_nest_at(lib, b, k, e) for e in b['edges']), key=len)
+
+
+def _nest_at(lib, b, k, edge):
+    R, SW, SH = b['R'], b['SW'], b['SH']
     m0 = ne.MARGIN; ne.MARGIN = edge
     try:
         if k is None: return PV._nest_block(R, SW, SH, edge, lib)[0]

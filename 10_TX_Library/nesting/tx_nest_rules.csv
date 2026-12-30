@@ -1,6 +1,6 @@
 rule_id,parameter,value,unit,source,confidence,note
 NR01,part_gap,0,mm,D061 Beda 02-12: the operator cuts parts on a common line (touching); 308 operator CypNest layouts measured (gap 0 on 97-100% of parts),High,"Common-line cut: parts may touch, never overlap (check: overlap <= 0.01 mm2, D068; was 0.5 mm2). Was 2.5 mm (D039)"
-NR02,sheet_edge,3,mm,D061 Beda 02-12: = CypNest PlateMargin in 258 of 308 operator layouts,High,Sheet edge margin. Was 2.5 mm (D039). Lowered to NR23 only for a block with a part that does not fit with 3 mm
+NR02,sheet_edge,3,mm,D061 Beda 02-12: = CypNest PlateMargin in 258 of 308 operator layouts,High,Sheet edge margin. Was 2.5 mm (D039). Lowered to NR23 only for a block that needs it (NR23)
 NR03,rotation,90,deg,nesting demo,Medium,Parts may turn 90 degrees
 NR04,expected_sheets_formula,"max(ceil(sum(true_area x qty) / (sheet_area x U)), pieces that fit only once and are > half the sheet)",-,co-nest learning R3 (D033),High,Backtest 87 order x thk: median error 5.5%; total +2.8%
 NR05,util_source,tx_nest_util.csv layout_type=all (weighted),-,co-nest learning,High,Material + thk + sheet size; same mat + thk other size if missing
@@ -18,7 +18,7 @@ NR18,pull_horizon,week,days,"Beda 02-12: complete sets first, then fill today's 
 NR19,nest_workers,0,processes,D058,High,Parallel worker processes for the true-shape solves of one day (0 = all CPU cores). Order does not change results (each solve has its own seed + budget)
 NR20,sparrow_skip_at_bound,yes,-,D058,High,"Skip the true-shape nest for a block whose rectangle nest already uses ceil(true part area / sheet area) sheets: it cannot be beaten (same sheets, no true-shape drawing for that block)"
 NR22,nestbolt_seconds,30,s,D060 bench 02-12 (clean data: 120 s x 3 seeds saved 2 sheets on 10 orders at 4x the time),Medium,"Nestbolt --repeatable work budget per call of the hybrid; a call that hits the wall-clock limit is rejected (block falls back to rectangles, flagged)"
-NR23,edge_min,1.5,mm,D061 Beda 02-12: the operator lowers the plate margin only when a part needs it (#140),High,Used only for a block where some part does not fit the sheet with the NR02 edge; that block is flagged in Review
+NR23,edge_min,0.5,mm,Beda 30-12 (was 1.5: D061 Beda 02-12 #140),High,"Used only for a block that needs it: a part does not fit the sheet with the NR02 edge, or the NR02 edge keeps a part from lying along one side of the sheet (then the block is nested with both edges and the one with fewer sheets is taken; a tie keeps NR02). The block says so in Review"
 NR24,hybrid_seed,1,-,D060 (D035 same inputs -> same plan),High,Fixed Nestbolt seed of the hybrid engine
 NR25,nestbolt_version,0.2.0,-,D060 Adopted (Beda 02-12),High,Pinned Nestbolt binary in tools/nestbolt (NESTBOLT env overrides); another version -> rectangles + Review flag. Part of the nest cache key
 NR26,hybrid_s1_min_fill,0.85,ratio,D060 bench 02-12 (setting of the bench runs),Medium,S1 opens a sheet for a big-part guillotine pattern only if it fills at least this share; S1 is kept only where it saves a sheet

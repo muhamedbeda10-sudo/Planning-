@@ -252,7 +252,6 @@ class Proposed(Case):
             for first, then in ((both, late), (late, both)):
                 n += 1; self.new(*plate(0, 0, 199), *plate(0, -150, 202), *plate(3000, 0, 300 + 10 * n), text('5mm', 50, 160)); x = self.one(); at = lambda L: next(p for p in x['parts'] if abs(p['length'] - L) < .5); i = lambda L: dict(key='part:' + at(L)['key'], seen=at(L)['seen'])
                 x = self.say(x, (i(199), None), (i(202), None)); x = self.say(x, (i(199), first), (i(202), then))
-                if first is not both: self.assertEqual((at(199)['name'], at(202)['name'], at(199)['pieces'], at(202)['pieces']), ('Right', 'Left', 1, 1)); continue          # each row once
                 self.assertIn('open', at(202)); self.refused('wait', 'confirm', dict(model=M, version=x['version'], sign=x['sign']), 409)
                 if at(202)['open'] == 'pieces': x = self.say(x, (i(202), dict(pieces=5, group='TN'))); self.assertEqual((at(202)['pieces'], at(202).get('open')), (5, None))
 

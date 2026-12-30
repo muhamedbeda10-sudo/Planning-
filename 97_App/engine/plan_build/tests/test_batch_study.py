@@ -23,14 +23,18 @@ def fixture():
 
 
 class env:
-    """NEST_BATCH_K set (or removed) inside the block, the old value back after it."""
-    def __init__(self, v): self.v = v
+    """NEST_BATCH_K set (or removed) inside the block, all of it picked by a person unless picks says otherwise (NEST_BATCH_PICKS);
+    the old values back after it."""
+    KEYS = ('NEST_BATCH_K', 'NEST_BATCH_PICKS')
+    def __init__(self, v, picks=None): self.v = (v, v if picks is None else picks)
     def __enter__(self):
-        self.old = os.environ.pop('NEST_BATCH_K', None)
-        if self.v is not None: os.environ['NEST_BATCH_K'] = json.dumps(self.v)
+        self.old = [os.environ.pop(k, None) for k in self.KEYS]
+        for k, v in zip(self.KEYS, self.v):
+            if v is not None: os.environ[k] = json.dumps(v)
     def __exit__(self, *a):
-        os.environ.pop('NEST_BATCH_K', None)
-        if self.old is not None: os.environ['NEST_BATCH_K'] = self.old
+        for k, v in zip(self.KEYS, self.old):
+            os.environ.pop(k, None)
+            if v is not None: os.environ[k] = v
 
 
 def test_model_units_and_kit_sizes():
@@ -115,6 +119,7 @@ def test_kit_plan_and_choose_keep_the_batch():
         assert main['batch'] == 6                                  # every unit type has its whole batch
         lay = lambda k, km: dict(name=f'unit_repeat_{km}', k=km, sheets=7, programs=3)
         assert NM.search_kit(rows, 3e6, lay)[1][0]['batch'] == 6   # the batch layout is tagged for choose
+    with env({'A': 6, 'B': 4}, {'A': 6}): assert NM.kit_plan(rows, 3e6)[0]['batch'] == 0     # the study's best, nobody picked it: one way of many (R12)
     with env({'A': 6}): assert NM.kit_plan(rows, 3e6)[0]['batch'] == 0     # B has no batch: the block keeps today's choice
     with env({'A': 6, 'B': 5}):                                    # B: 4 units < its batch 5 = its last part batch
         main, plans = NM.kit_plan(rows, 3e6); kmap, k = plans[0]

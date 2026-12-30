@@ -15,7 +15,7 @@ The key holds all that a study reads:
 A result is the study as batch_study writes it (JSON), so a kept one and a fresh one write the same file."""
 import glob, hashlib, json, os, sys
 import numpy, pandas, shapely
-import batch_study as BS
+import batch_study as BS, nest_ways as NW
 import nesting as N
 import nest_modes as NM
 import nest_patterns as NP
@@ -40,7 +40,7 @@ def common():
     """the part of the key that is the same for every model"""
     s, _, rules = NM.settings([])
     env = {k: os.environ.get(k, '') for k in ('NEST_BATCH_K',)}
-    code = [_sha(os.path.basename(f), _read(f)) for f in sorted(glob.glob(os.path.join(HERE, '*.py')))]
+    code = [_sha(os.path.basename(f), _read(f)) for f in sorted(glob.glob(os.path.join(HERE, '*.py'))) + NW.lab_files()]
     soft = [sys.version, shapely.__version__, shapely.geos_version, numpy.__version__, pandas.__version__]
     return _sha('study 1', soft, s, rules, env, N.ENGINE, bool(N.TRUE_SHAPES), code, *(_read(f) for f in FILES + [NP.PATH]))
 
@@ -49,7 +49,7 @@ def key(L, sched, model, units, lib, base):
     """the model's own part of the key; None = it has no rows to nest (batch_study gives no study for it)"""
     D = BS.model_rows(L, sched, model)
     if not len(D): return None
-    B = [[b[k] for k in ('machine', 'mat', 'thk', 'size', 'edge', 'rows')] for b in BS._blocks(lib, D)]
+    B = [[b[k] for k in ('machine', 'mat', 'thk', 'size', 'edges', 'rows')] for b in BS._blocks(lib, D)]
     drawn = sorted({r['outline'] for b in B for r in b[-1] if isinstance(r['outline'], str)})
     return _sha(base, model, units, B, [lib.O.get(o) for o in drawn])
 

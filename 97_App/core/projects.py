@@ -370,16 +370,17 @@ def _look(cfg, model, version):
     parts = [p for p in parts if p['key'] not in gone]
     for one, it in marks:
         if any(p['key'] == it['part'] for p in parts) and not said('part:' + it['part']).get('out'): ask(one, it, kind='mark')
-    of, rowed, also = {}, {}, {}                                                  # what was answered of each part; {row: the part that has it}, by itself or counted together with others
+    of, rowed, also, lost = {}, {}, {}, {}                                                  # what was answered of each part; {row: the part that has it}, by itself or counted together with others
     for p in parts:
         a = of[p['key']] = dict(said('part:' + p['key'])); mine = {a.get('row'), *a.get('also', ())} - {None}
         if a.get('out'): continue
         if mine & set(also) or a.get('also') and mine & set(rowed):               # two outlines were given one row and one of them counts several: the later one is asked again
+            lost[p['key']] = mine
             for k in ('row', 'also', *(() if answers['part:' + p['key']].get('typed') else ('pieces',))): a.pop(k, None)
             continue
         rowed |= dict.fromkeys(mine, p['key']); also |= dict.fromkeys(a.get('also', ()), p['key'])
     for p in parts:
-        k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, data, set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']}); one['seen'] = rev(k)
+        k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, data, set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
         if a.get('out'): out.append(one); continue
         listed.append(one)
         if q is None: continue

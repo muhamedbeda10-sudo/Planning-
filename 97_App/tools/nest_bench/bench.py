@@ -2,7 +2,8 @@
 # geometry the operator cut (his exact piece outlines from tx_nest_patterns.json.gz, injected as library outlines).
 #   python bench.py <method> <job> <out_dir> [variant]
 #   method : repeat_fill (the build's way) | rect, hybrid (rectangles / true shapes mixed, no repeat layouts: the bench's
-#            own lanes) | kK (fixed kit of K whole units, e.g. k1 k2 k3 k4 k6 k8: batch study)
+#            own lanes) | kK (fixed kit of K whole units, e.g. k1 k2 k3 k4 k6 k8: batch study) | lab (the lab engine,
+#            by its own defaults: lab_lane.py; whole jobs only)
 #   job    : B### = one block of blocks.csv (make_blocks.py); O### = one order of orders.csv (#465: the order's files of one
 #            material, thickness and sheet size nested as ONE job, as the operator nests a whole order); O###-uN = the same
 #            pieces nested day by day, N units a day (keys.day_shares), each day its own block, as a plan nests them
@@ -26,7 +27,8 @@ LIBV = os.environ.get('SHAPES') == 'lib'          # lib: the LIBRARY outline of 
 TAG = keys.tag(METHOD, JOB, VAR)
 os.environ['NEST_CACHE'] = os.path.join(OUT, 'cache', TAG)
 KFIX = keys.kit_k(METHOD)
-if not KFIX and METHOD not in ('rect', 'hybrid', 'repeat_fill'): sys.exit(f'method {METHOD!r}: rect, hybrid, repeat_fill or kK')
+if not KFIX and METHOD not in ('rect', 'hybrid', 'repeat_fill', 'lab'): sys.exit(f'method {METHOD!r}: rect, hybrid, repeat_fill, lab or kK')
+if METHOD == 'lab' and (PER_DAY or LIBV): sys.exit('method lab: whole jobs with the operator\'s outlines only')
 os.chdir(OUT)
 import pandas as pd
 from shapely.geometry import Polygon
@@ -71,7 +73,7 @@ for p in progs:
             O[key] = dict(bbox=[round(w, 2), round(h, 2)], outer=[list(map(float, xy)) for xy in Q.exterior.coords],
                           holes=[[list(map(float, xy)) for xy in i.coords] for i in Q.interiors], circles=[],
                           true_area_mm2=float(P.area), flags=[])
-            types[sig] = dict(key=key, pcs=0, L=max(w, h), W=min(w, h), area=float(P.area), grp=GRP.get(keys.bbox_key(w, h), 'UNK'))
+            types[sig] = dict(key=key, pcs=0, L=max(w, h), W=min(w, h), area=float(P.area), geom=Q, grp=GRP.get(keys.bbox_key(w, h), 'UNK'))
         types[sig]['pcs'] += int(p['plan'])
 
 MODEL = str(b['model'])
@@ -94,6 +96,18 @@ if LIBV:
     for t in types.values(): t['key'] = lib_key(t)
     print('library outlines', sum(t['key'] is not None for t in types.values()), 'of', len(types))
 tot = sum(t['area'] * t['pcs'] for t in types.values())
+if METHOD == 'lab':
+    import lab_lane
+    base = dict(method=METHOD, block=JOB, variant=VAR, file=FILE, size=SIZE, thk=THK, mat=b['mat'], units=U, per_day=0, days=1, op_sheets=op_sheets,
+                op_programs=len(progs), true_area=tot, lb=math.ceil(tot / (SW * SH) - 1e-6), op_util=round(100 * tot / (op_sheets * SW * SH), 2),
+                op_weak=sum(int(p['plan']) for p in progs if p['util'] < 100 * nesting.LOW_USE), qty=sum(int(t['pcs']) for t in types.values()))
+    try:
+        with open(os.path.join(CL, '97_App', 'config.json'), encoding='utf-8') as f: least = json.load(f)['nest_lab']['least_margin_mm']
+        base |= lab_lane.lay(CL, list(types.values()), U, (SW, SH), least, nesting.LOW_USE)
+        base['util'] = round(100 * tot / (base['sheets'] * SW * SH), 2)
+    except Exception as e: base['error'] = f'{type(e).__name__}: {e}'
+    with open(os.path.join(OUT, f'{TAG}.json'), 'w') as f: json.dump(base, f, default=str)
+    print(TAG, base); sys.exit(0)
 TYPES = sorted(types.values(), key=lambda t: (-t['area'], t['key'] or ''))
 ROWS = {}
 PER = PER_DAY or U                                     # a whole order = one day of all its units

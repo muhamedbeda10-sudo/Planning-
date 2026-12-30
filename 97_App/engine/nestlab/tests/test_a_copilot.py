@@ -65,15 +65,16 @@ class Case(unittest.TestCase):
 class ByHand(Case):                                                       # A1
     def test_an_experiment(self):
         lab = self.lab()
-        e = self.done(lab, strategy='operator')
+        e = self.done(lab)
         self.assertEqual((e['progress'], e['totals']), ('2 of 2 stocks', {'complete': 4, 'kept_back_by': [], 'sheets': 6, 'programs': 2, 'utilisation': round((4 * 8000 + 4 * 5000) / 60000, 4), 'cut_length': e['totals']['cut_length'], 'pierces': e['totals']['pierces'], 'pulled': 0, 'ok': True}))
-        self.assertEqual([(s, r['sheets'], r['kit']) for s, r in e['by_stock'].items()], [('4mm MS', 4, 1), ('5mm MS', 2, 2)])
+        self.assertEqual([(s, r['sheets'], r['programs'], r['way']) for s, r in e['by_stock'].items()], [('4mm MS', 4, 1, 'repeated +0.00'), ('5mm MS', 2, 1, 'free')]); self.assertEqual(e['ways'], ['free', 'repeated +0.00'])
+        self.assertEqual(e['by_stock']['5mm MS']['tried'][0], {'way': 'free', 'sheets': 2, 'programs': 1})
         self.assertEqual(lab.completeness(e['id'])['complete'], 4); self.assertEqual(lab.validation(e['id'])['by_stock']['4mm MS']['violations'], {})
         self.assertAlmostEqual(lab.utilisation(e['id'])['by_stock'][0]['waste_m2'], 0.008)
         self.assertEqual(len(lab.pictures(e['id'], os.path.join(self.folder, 'png'))), 2)
 
     def test_the_same_settings_are_the_same_experiment(self):
-        lab = self.lab(); a, b = lab.configure(Config(A, 4)), lab.configure(Config(A, 4, stocks=None, seconds=10), by='copilot')
+        lab = self.lab(); a, b = lab.configure(Config(A, 4)), lab.configure(Config(A, 4, stocks=None, seconds=2), by='copilot')
         self.assertEqual(a, b); self.assertNotEqual(a['id'], lab.configure(Config(A, 5))['id'])
         lab.run(a['id']); lab._begin = None                               # a finished one is not laid again
         self.assertEqual(lab.run(a['id'])['status'], 'done')
@@ -96,9 +97,9 @@ class ByHand(Case):                                                       # A1
 
     def test_what_is_not_approved(self):
         lab = self.lab()
-        for c, why in ((Config('x', 1), 'no model'), (Config(A, 0), 'units'), (Config(A, True), 'units'), (Config(A, 1001), 'units'), (Config(A, 1, strategy='x'), 'strategy'), (Config(A, 1, profile='x'), 'profile'), (Config(A, 1, engine='x'), 'engine'), (Config(A, 1, sheet='300x300'), 'not approved'),
-                       (Config(A, 1, sheet='200x100'), '5mm MS'), (Config(A, 1, stocks=('9mm MS',)), 'has no parts'), (Config(A, 1, assemblies=('XX',)), 'no parts'), (Config(A, 2, kit=3), 'kit'), (Config(A, 2, strategy='hybrid', kit=1), 'no kit'), (Config(A, 1, seconds=61), 'seconds'), (Config(A, 1, seconds=float('nan')), 'seconds'),
-                       (Config(A, 1, seed=-1), 'seed'), (Config(A, 1, strategy='operator', later=((A, 1, 1),)), 'takes nothing'), (Config(A, 1, later=((A, 1, 0),)), 'day'), (Config(A, 1, later=((A, 1, 1), (A, 2, 1))), 'twice'), (Config(B, 1), 'a person has to decide'), (Config(A, 1, later=((B, 1, 1),)), 'a person has to decide')):
+        for c, why in ((Config('x', 1), 'no model'), (Config(A, 0), 'units'), (Config(A, True), 'units'), (Config(A, 1001), 'units'), (Config(A, 1, profile='x'), 'profile'), (Config(A, 1, engine='x'), 'engine'), (Config(A, 1, sheet='300x300'), 'not approved'),
+                       (Config(A, 1, sheet='200x100'), '5mm MS'), (Config(A, 1, stocks=('9mm MS',)), 'has no parts'), (Config(A, 1, assemblies=('XX',)), 'no parts'), (Config(A, 1, seconds=61), 'seconds'), (Config(A, 1, seconds=float('nan')), 'seconds'),
+                       (Config(A, 1, seed=-1), 'seed'), (Config(A, 1, later=((A, 1, 0),)), 'day'), (Config(A, 1, later=((A, 1, 1), (A, 2, 1))), 'twice'), (Config(B, 1), 'a person has to decide'), (Config(A, 1, later=((B, 1, 1),)), 'a person has to decide')):
             self.assertRegex((lab.check(c) or [''])[0], why); self.assertRaises(LabError, lab.configure, c)
         self.assertEqual((lab.experiments(), lab.check(Config(A, 1, sheet='200x100', stocks=('4mm MS',)))), ([], []))
         self.assertRegex(self.lab(sheets={'4mm MS': ['100x100']}).check(Config(A, 1))[0], 'no sheet size')
@@ -115,7 +116,7 @@ class ByHand(Case):                                                       # A1
 
     def test_later_work(self):
         lab = self.lab(fillers={B: ['B-1']}, parts={B: {'accept': ['B-2']}})
-        e = self.done(lab, units=1, strategy='repeat_fill', stocks=('4mm MS',), later=((A, 1, 1), (B, 1, 2)))
+        e = self.done(lab, units=1, stocks=('4mm MS',), later=((A, 1, 1), (B, 1, 2)))
         self.assertEqual((e['totals']['pulled'], e['by_stock']['4mm MS']['later_left']), (1, 4))         # the half that is free takes A-2; B-1 is too long for the rest
         self.assertEqual(self.done(lab, units=1, stocks=('4mm MS',))['totals']['pulled'], 0)
 
@@ -174,12 +175,12 @@ class ByHand(Case):                                                       # A1
 
         class Counted(Rectangles):
             def place(self, *a): laid.append(1); time.sleep(0.05); return super().place(*a)
-        for lab in labs: id = lab.configure(Config(A, 1, strategy='operator'))['id']; lab._ready[id]['engines'] = [Counted()]
+        for lab in labs: id = lab.configure(Config(A, 1))['id']; lab._ready[id]['engines'] = [Counted()]
         ts = [threading.Thread(target=lab.run, args=(id,)) for lab in labs]
         for t in ts: t.start()
         for t in ts: t.join()
         self.assertEqual([lab.results(id)['status'] for lab in labs], ['done'] * 4)
-        n = len(laid); self.assertEqual(sum(bool(lab._made.get(id)) for lab in labs), 1); alone = self.lab(folder=None); alone._ready = {alone.configure(Config(A, 1, strategy='operator'))['id']: labs[0]._ready[id]}
+        n = len(laid); self.assertEqual(sum(bool(lab._made.get(id)) for lab in labs), 1); alone = self.lab(folder=None); alone._ready = {alone.configure(Config(A, 1))['id']: labs[0]._ready[id]}
         laid.clear(); alone.run(id); self.assertEqual(n, len(laid))
 
     def test_a_program_that_was_killed(self):
@@ -279,14 +280,14 @@ class ByHand(Case):                                                       # A1
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err): code = main([s, *a])
             return code, json.loads(out.getvalue()) if out.getvalue() else err.getvalue()
-        code, e = say('try', A, '2', '--strategy', 'operator', '--set', 'stocks=["4mm MS"]', '--png', os.path.join(self.folder, 'p'))
+        code, e = say('try', A, '2', '--set', 'stocks=["4mm MS"]', '--png', os.path.join(self.folder, 'p'))
         self.assertEqual((code, e['totals']['sheets'], len(e['pictures'])), (0, 2, 1))
         self.assertEqual(say('show', e['id'])[1]['id'], e['id']); self.assertEqual(say('recommend', e['id'])[1]['recommended'], e['id']); self.assertEqual(say('models')[1], [A, B])
         self.assertEqual(say('try', A, '0')[0], 1); self.assertIn('no experiment', say('show', 'E1')[1])
 
 
 class Tools(Case):                                                        # A2
-    CONFIG = dict(model=A, units=4, strategy='operator', profile=None, engine=None, assemblies=None, stocks=None, sheet=None, kit=None, later=[], seconds=5, seed=1)
+    CONFIG = dict(model=A, units=4, profile=None, engine=None, assemblies=None, stocks=None, sheet=None, later=[], seconds=5, seed=1)
 
     def test_every_tool(self):
         lab = self.lab(); ask = lambda name, **d: (json.loads(use(lab, name, d)[0]), use(lab, name, d)[1])
@@ -315,7 +316,7 @@ class Tools(Case):                                                        # A2
         out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong)
         with open(os.path.join(self.folder, 'table.csv'), 'w') as f: f.write('x,y\n1,2\n')
         out, wrong = use(lab, 'list_models', {}); self.assertTrue(wrong); self.assertIn('table.csv: not a part table', out); self.assertNotIn(self.folder, out)
-        out, wrong = use(lab, 'validate_configuration', dict(model=A, units=1, strategy='auto', profile=None, engine=None, assemblies=None, stocks=None, sheet=None, kit=None, later=[], seconds=5, seed=1)); self.assertNotIn(self.folder, out)
+        out, wrong = use(lab, 'validate_configuration', dict(model=A, units=1, profile=None, engine=None, assemblies=None, stocks=None, sheet=None, later=[], seconds=5, seed=1)); self.assertNotIn(self.folder, out)
         for text, clean in (('/a/b c/d.csv: bad', 'd.csv: bad'), (r"it's 'C:\a\b\c.exe' x", "it's 'c.exe' x"), ('38 / 32 / 5 and CF/TN', '38 / 32 / 5 and CF/TN'), (str(FileNotFoundError(2, 'x', r'C:\Users\a\b.json')), "[Errno 2] x: 'b.json'"), (r'\\server\share\a b\c.csv: bad', 'c.csv: bad')): self.assertEqual(no_paths(text), clean)
 
     def test_many_experiments(self):
@@ -358,7 +359,7 @@ class Conversation(Case):                                                 # A3
         """Settings, two trials, a recommendation, and an answer in Arabic digits that is all from the engine."""
         lab = self.lab()
         id = lambda h, k: json.loads(h[-1][1][k][1])['id']
-        m = Script([('get_model_parts', {'model': A}), ('get_engineering_rules', {})], [('configure_experiment', self.RUN), ('configure_experiment', self.RUN | {'strategy': 'hybrid'})], lambda h: [('run_nesting', {'id': id(h, k), 'wait_seconds': 60}) for k in (0, 1)],
+        m = Script([('get_model_parts', {'model': A}), ('get_engineering_rules', {})], [('configure_experiment', self.RUN), ('configure_experiment', self.RUN | {'seed': 2})], lambda h: [('run_nesting', {'id': id(h, k), 'wait_seconds': 60}) for k in (0, 1)],
                    lambda h: [('recommend_solution', {'ids': [id(h, 0), id(h, 1)], 'goals': ['sheets']})], 'أحسن حل ٦ ألواح لـ ٤ وحدات، والاستغلال ٨٧٪', 'تمام')
         c = Copilot(lab, m, log=os.path.join(self.folder, 'log', 'usage.jsonl'))
         a = c.ask('عايز أقل عدد ألواح لـ 4 وحدات')
@@ -374,12 +375,12 @@ class Conversation(Case):                                                 # A3
         a = c.ask('and?'); self.assertEqual((a.text, a.unsourced), ('still 55%', ('55',)))
 
     def test_numbers(self):
-        h = [('user', 'for 30 units, 1,200 mm'), ('results', [(Call('1', 'configure_experiment', {'units': 30, 'kit': 7, 'seconds': 12.5, 'later': [{'model': 'x', 'units': 45, 'day': 1}], 'seed': 58}), json.dumps({'u': 0.8725, 'cut': 437.41, 'd': -6, 'ids': ['E12ab', 'b'], 's': '4mm MS 2440x1220'}), False)])]
-        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', 'kit of 7', '45 units', 'الهالك 437 م2', '٤٣٧م٢', '437 m2', '437 m²', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم', 'لـ30 وحدة', 'و٣٠وحدة'): self.assertEqual(unsourced(text, h), [], text)
+        h = [('user', 'for 30 units, 1,200 mm'), ('results', [(Call('1', 'configure_experiment', {'units': 30, 'seconds': 12.5, 'later': [{'model': 'x', 'units': 45, 'day': 1}], 'seed': 58}), json.dumps({'u': 0.8725, 'cut': 437.41, 'd': -6, 'ids': ['E12ab', 'b'], 's': '4mm MS 2440x1220'}), False)])]
+        for text in ('87%', '87.3 %', '87.25%', '0.87', '437 m', '437.4', '6 fewer', '30', '1200', '1,200.0', '2440×1220', '4mm', '45 units', 'الهالك 437 م2', '٤٣٧م٢', '437 m2', '437 m²', 'model 12007E17M15', '1. first\n2. second', '2 experiments', 'E99', '٨٧٫٣٪', '4 مم', 'لـ30 وحدة', 'و٣٠وحدة'): self.assertEqual(unsourced(text, h), [], text)
         for text, wrong in (('88%', ['88']), ('437.5', ['437.5']), ('5 fewer', ['5']), ('31 and 31', ['31']), ('9mm', ['9']), ('٩٠٪', ['90']), ('وفرنا بـ37 لوح', ['37']), ('و٣٧لوح', ['37']), ('600%', ['600']), ('seed 58', ['58'])): self.assertEqual(unsourced(text, h), wrong, text)
 
     def test_what_an_error_adds_is_a_source(self):
-        lab = self.lab(); given = dict(model=A, units=37, strategy='auto', profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet='100x300', kit=None, later=[], seconds=5, seed=1)
+        lab = self.lab(); given = dict(model=A, units=37, profile=None, engine=None, assemblies=None, stocks=['4mm MS'], sheet='100x300', later=[], seconds=5, seed=1)
         def h(name, d): return [('results', [(Call('1', name, d), *use(lab, name, d))])]
         for name in ('validate_configuration', 'configure_experiment'):
             self.assertEqual(unsourced('100x100 or 200x100, not 300', h(name, given)), ['300']); self.assertEqual(unsourced('from 1 to 1000, not 5000', h(name, given | {'units': 5000})), ['5000']); self.assertEqual(unsourced('at most 60, not 61', h(name, given | {'units': 60, 'seconds': 61})), ['61'])
@@ -410,7 +411,7 @@ class Conversation(Case):                                                 # A3
         self.assertEqual(Copilot(lab, Script(*[look] * 5), Budget(calls=3)).ask('q').stop, 'budget')
         a = Copilot(lab, Script('99 sheets', usd=2.0)).ask('q'); self.assertEqual((a.text, a.unsourced), ('99 sheets', ('99',)))                   # no money left to ask again: told, not hidden
         a = Copilot(lab, Script('99 sheets'), Budget(calls=1)).ask('q'); self.assertEqual((a.text, a.unsourced), ('99 sheets', ('99',)))
-        ids = [lab.configure(Config(A, n, strategy='operator'))['id'] for n in (1, 2)]
+        ids = [lab.configure(Config(A, n))['id'] for n in (1, 2)]
         m = Script([('run_nesting', {'id': i, 'wait_seconds': 60}) for i in (*ids, ids[0])], 'done')
         Copilot(lab, m, Budget(experiments=1)).ask('q')
         self.assertEqual([wrong for _, _, wrong in m.seen[1][-1][1]], [False, True, False]); self.assertEqual(lab.results(ids[1])['status'], 'configured')

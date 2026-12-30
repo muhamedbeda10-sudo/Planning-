@@ -10,14 +10,14 @@ trials can be made by hand, on the same service, and that does not need the API.
 
 ```bash
 python -m nestlab.copilot settings.json parts MODEL                                          # by hand
-python -m nestlab.copilot settings.json try MODEL 30 --strategy auto --png pictures
+python -m nestlab.copilot settings.json try MODEL 30 --png pictures
 python -m nestlab.copilot settings.json compare ID ID
 python -m nestlab.copilot settings.json chat --usd 0.5                                       # with the copilot
 ```
 
 | | What | How |
 |---|---|---|
-| A1 | `Lab`: experiments | Checks a configuration against what a person approved (`settings.json`: rule profiles, sheet sizes, strategies, engines, decisions about open parts, limits), lays it in the background, stores its numbers, compares and ranks. The id comes from the settings, the rules, the engines and the shapes: the same trial is not laid twice, and changed data are another trial. Numbers and names are stored, no geometry. Several programs may use one folder: they see each other's trials and proposals, and do not lay one twice |
+| A1 | `Lab`: experiments | Checks a configuration against what a person approved (`settings.json`: rule profiles, sheet sizes, engines, decisions about open parts, limits), lays it in the background, stores its numbers, compares and ranks. The id comes from the settings, the rules, the engines and the shapes: the same trial is not laid twice, and changed data are another trial. Numbers and names are stored, no geometry. Several programs may use one folder: they see each other's trials and proposals, and do not lay one twice |
 | A2 | `TOOLS`: 17 typed tools | Each one is a method of the lab with a closed schema, which is checked here again. A wrong call is an answer the model can read. No tool approves, changes a rule, decides about an open part, or reaches the plan. `propose_to_a_person` writes a proposal; `Lab.decide`, which is no tool, answers it |
 | A3 | `Copilot`: the conversation | Knows no provider. Limits: cost of the conversation, calls for one question, trials. Every number of an answer is looked for in the results of the tools and the words of the user; one that is in neither is asked about once and then named in `Answer.unsourced`. Use and cost of every call can be logged, without texts |
 | A4 | `Claude`: the provider | The Claude API (`claude-opus-5-6` unless another model is named). The only file with the package `anthropic`, which is not in `requirements.txt`: it is needed for the copilot alone. The key is read from the environment of the server |
@@ -26,7 +26,7 @@ python -m nestlab.copilot settings.json chat --usd 0.5                          
 
 | | Copilot | Person |
 |---|---|---|
-| Choose an approved profile, sheet, strategy, kit, engine | yes | yes |
+| Choose an approved profile, sheet and engine; how the pieces are laid is chosen by neither (every way that fits is tried, the best one taken) | yes | yes |
 | Run, compare, rank and explain trials | yes | yes |
 | Use what a person decided about open parts | yes | yes |
 | Decide about an open part, approve a profile or a sheet size | no | `settings.json` |

@@ -3,20 +3,23 @@
 import { Download, X } from "lucide-react";
 import { Button, DataTable, Facing, Failed, Fold, IconButton, Loading, Notice, Section, type Column } from "hadi-ui";
 import { nestLab, type Comparison } from "@/lib/nestLab";
-import { better, distance, figure, GOALS, notLaid, strategyTitle, type Goal } from "@/lib/nestLabCalc";
+import { better, distance, figure, GOALS, notLaid, trialName, type Goal } from "@/lib/nestLabCalc";
 import { useApi } from "@/lib/useApi";
 import { Code, exportAs, useTable } from "../bits";
 import { Picks } from "./parts";
 
 type Row = Comparison["experiments"][number];
-const title = (e: Row) => strategyTitle(e.strategy);
-
 /** Trials of the same pieces, and the one the chosen order of goals puts first: two of them held against each other, more in a
  *  table. A person decides. */
 export function Compare({ ids, goals, all, onGoals, onClose }: { ids: string[]; goals: Goal[]; all: Goal[]; onGoals: (g: Goal[]) => void; onClose: () => void }) {
   const { data: c, error, reload } = useApi(goals.length ? `compare:${ids.join()}:${goals.join()}` : null, () => nestLab.compare(ids, goals));
   const table = useTable();
   const r = c?.recommendation, first = c?.experiments[0];
+  /** what tells it apart; two of the same settings (the library changed between them) are numbered */
+  const title = (e: Row) => {
+    const n = trialName(e.config), same = c?.experiments.filter((x) => trialName(x.config) === n) ?? [];
+    return same.length > 1 ? `${n} (${same.indexOf(e) + 1})` : n;
+  };
   const name = (id: string) => { const e = c?.experiments.find((x) => x.id === id); return e ? title(e) : id; };
   /** how far a trial is from the first one */
   const away = (e: Row, g: Goal) => {
@@ -24,7 +27,7 @@ export function Compare({ ids, goals, all, onGoals, onClose }: { ids: string[]; 
     return d === undefined ? null : <small data-tone={b > 0 ? "success" : b < 0 ? "danger" : undefined}>{distance(g, d)}</small>;
   };
   const columns: Column<Row>[] = [
-    { id: "strategy", header: "Way of nesting", pinned: true, width: 160, value: title, cell: (e) => <b>{title(e)}{e.ok ? "" : " (not valid)"}</b> },
+    { id: "trial", header: "Trial", pinned: true, width: 220, value: title, cell: (e) => <b>{title(e)}{e.ok ? "" : " (not valid)"}</b> },
     ...all.map((g): Column<Row> => ({ id: g, header: GOALS[g].short, kind: "number", width: 105, value: (e) => e[g], about: { counts: GOALS[g].title }, cell: (e) => {
       const best = c?.best_of_each[g], one = best && best.length < (c?.experiments.length ?? 0) && best.includes(e.id);
       return <span className="pg-away">{one ? <b>{figure(g, e[g])}</b> : <span>{figure(g, e[g])}</span>}{away(e, g)}</span>;

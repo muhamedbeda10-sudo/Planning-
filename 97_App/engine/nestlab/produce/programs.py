@@ -68,7 +68,7 @@ class Program:
     """One layout, cut `runs` times."""
     run: Run                             # with this one sheet
     runs: int
-    part: str                            # kit, rest or mixed
+    part: str                            # kit, repeated, rest or mixed
 
     @property
     def report(self) -> Report: return self.run.reports[0]
@@ -102,6 +102,8 @@ class Result:
     rest: int = 0                        # units after the last whole kit
     pulled: dict[str, int] = field(default_factory=dict)         # pieces for something else, by the name they were given
     notes: tuple[str, ...] = ()
+    way: str = ''                        # how it was laid, and every way that was tried: (name, sheets, programs)
+    tried: tuple[tuple[str, int, int], ...] = ()
 
     @property
     def sheets(self) -> int: return sum(p.runs for p in self.programs)

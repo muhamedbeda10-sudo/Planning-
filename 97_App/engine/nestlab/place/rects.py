@@ -11,7 +11,7 @@ from ..rules import Placement, orientations
 from .job import EngineError, Job, Proposal, distances
 
 Rect = tuple[float, float, float, float]         # x1, y1, x2, y2
-EPS = 1e-9
+EPS = 1e-6                               # as the plan judges whether a part fits (nesting._edge_for)
 SORTS = (lambda w, h: (-w * h, -max(w, h)), lambda w, h: (-max(w, h), -min(w, h)), lambda w, h: (-min(w, h), -max(w, h)))
 SCORES = (lambda r, w, h: (min(r[2] - r[0] - w, r[3] - r[1] - h), max(r[2] - r[0] - w, r[3] - r[1] - h), r[1], r[0]),
           lambda r, w, h: ((r[2] - r[0]) * (r[3] - r[1]) - w * h, r[1], r[0]),

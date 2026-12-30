@@ -3,8 +3,8 @@
 # compare table needs (sheets, scrap %, programs). Rectangles (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses) + the operator's own programs where the build would reuse them (D174: nesting._patterns_first, the
 # rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The one way to nest
-# (Repeat + fill, nest_modes.MODE, ADR 0073) is applied the way the build applies it: unit-repeat kits (kit size K searched
-# per block, D163; the mixed layout instead when it dominates the repeat, D180 + D209), then the free space of each sheet
+# (nest_modes.MODE, ADR 0073) is applied as far as rectangles go: unit-repeat kits (kit size K searched
+# per block, D163) or the mixed layout, chosen as the build chooses (R12), then the free space of each sheet
 # takes same material + thk + size pieces of the later days of the week: a model already on that sheet first, then fillers
 # (D167 / NR31); pulled pieces leave their own day (that day's nest is reduced).
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the
@@ -121,6 +121,17 @@ def _nest_block(R, SW, SH, edge, lib=None):
         ne.MARGIN = m0
 
 
+def _lay_block(R, SW, SH, lib=None):
+    """-> (sheet edge, sheets, layout kind) of a block, over the edges the build nests it with (nesting._edges: the usual one
+    first, fewer sheets wins)"""
+    lays = []
+    for edge in N._edges(R, SW, SH):
+        bins, lay = _nest_block(R, SW, SH, edge, lib)
+        if lay != 'repeat': bins = N.consolidate(bins, SW, SH, edge)      # #432: low-use sheets merged, as the build
+        lays.append((edge, bins, lay))
+    return min(lays, key=lambda x: len(x[1]))
+
+
 def _pull(lib, bins, D, di, days, mt, t):
     """fill the free space of `bins` with pieces of the same material + thk (any sheet size, #432) from the later days of the week; D rows
     of the source days lose those pieces. Which pieces as the build (nesting.PULL_SCOPE, NR31): same_model_fillers (D167) =
@@ -183,9 +194,7 @@ def preview(L, sched, lib=None, keep_sheets=True, rects=True, days=None, rows=No
                 continue                                # a day that is not shown, and no later day has this material + thk: it takes nothing
             SW, SH = [int(x) for x in sz.split('x')]
             R = _rows(lib, blk.assign(rid=blk.index, pull_from=''), t)
-            edge = N._edge_for(R, SW, SH)
-            bins, lay = _nest_block(R, SW, SH, edge, lib)
-            if lay != 'repeat': bins = N.consolidate(bins, SW, SH, edge)      # #432: low-use sheets merged, as the build
+            edge, bins, lay = _lay_block(R, SW, SH, lib)
             m0 = ne.MARGIN; ne.MARGIN = edge
             try: got = _pull(lib, bins, D, di, days, mt, t)
             finally: ne.MARGIN = m0

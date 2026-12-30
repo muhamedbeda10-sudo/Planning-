@@ -18,7 +18,7 @@ import shapely
 from shapely import affinity
 
 from ..rules import Placement, Turning
-from .job import EngineError, Job, Proposal, distances
+from .job import EngineError, Job, OutOfTime, Proposal, distances
 from .sizes import edge_angles, least_width, sizes
 
 SAFETY = 20.0                            # the clock stops a run after this many times its budget
@@ -76,7 +76,7 @@ class Nestbolt:
                         '--time-limit', f'{limit:g}'], d, limit + 60)
             try: report, layout = (_read(os.path.join(d, 'out', name)) for name in ('report.json', 'layout.json'))
             except (OSError, ValueError) as e: raise EngineError(f'the result cannot be read: {e}') from e
-        if not report.get('repeatable'): raise EngineError(f'the clock stopped it after {limit:g} s')
+        if not report.get('repeatable'): raise OutOfTime(f'the clock stopped it after {limit:g} s')
         rows = {s['id']: (s['stock_id'], []) for s in layout['sheets']}
         for p in layout['placements']:
             t = p['transform']
@@ -86,7 +86,8 @@ class Nestbolt:
     def _call(self, arguments: list[str], folder: str | None, limit: float = 20.0) -> str:
         if not os.path.isfile(self.program): raise EngineError('the program is not there: give its path or set NESTBOLT')
         try: r = subprocess.run([os.path.abspath(self.program), *arguments], cwd=folder, capture_output=True, text=True, timeout=limit)
-        except (OSError, subprocess.TimeoutExpired) as e: raise EngineError(f'the program did not run: {e}') from e
+        except subprocess.TimeoutExpired as e: raise OutOfTime(f'the program did not end: {e}') from e
+        except OSError as e: raise EngineError(f'the program did not run: {e}') from e
         if r.returncode: raise EngineError(r.stderr.strip()[-300:] or f'the program ended with {r.returncode}')
         return r.stdout
 
