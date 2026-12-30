@@ -1,6 +1,6 @@
 # The ways of a block (R11 to R14 of docs/tasks/README.md): the one door from a plan's nesting to the nesting lab (nestlab.produce).
-# nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout, kits of
-# 1 to 3 units, and one full sheet that is repeated. The lab lays them and judges every
+# nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout and one
+# full sheet that is repeated (kits of whole units are nest_modes.search_kit's). The lab lays them and judges every
 # sheet with its validator; the plan's own check (nest_sparrow_adapter.check) judges them again here. Which way is taken is
 # nestlab.produce.strategy.pick, asked by nest_modes.choose.
 #   - A part type = the plan's own program signature (nesting._gsig: outline, L, W): two rows of one drawing are one type, so a
@@ -26,7 +26,7 @@ from nestlab.produce import Search, ways                                      # 
 from nestlab.produce.strategy import WORTH, Offer, pick                       # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
 
-VERSION = 'ways 1'                       # part of the cache key: another search here is another file
+VERSION = 'ways 2'                       # part of the cache key: another search here is another file
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
 
 
@@ -42,20 +42,16 @@ def _polygon(outlines, r):
     return g if g.geom_type == 'Polygon' else Polygon(pt.poly.exterior)
 
 
-def job(R, SW, SH, outlines, edge, gap, seed, unit=None, units=0):
-    """(cache file, plain data of the block for solve(), {name: [(rid, pieces)]}). unit = {rid: pieces of one unit}"""
+def job(R, SW, SH, outlines, edge, gap, seed):
+    """(cache file, plain data of the block for solve(), {name: [(rid, pieces)]})."""
     rows = collections.OrderedDict()
     for r in R.sort_values('rid').itertuples():
         if int(r.qty) > 0: rows.setdefault(type_of(r), []).append(r)
     shape = {t: _polygon(outlines, rs[0]) for t, rs in rows.items()}
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
-    one = collections.Counter()
-    for t, rs in rows.items():
-        for r in rs: one[name[t]] += (unit or {}).get(int(r.rid), 0)
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
-    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), unit=dict(one) if unit else None, units=int(units))
-    raw = json.dumps([VERSION, BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed),
-                      sorted((data['unit'] or {}).items()), int(units), _rules()], default=str)
+    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed))
+    raw = json.dumps([VERSION, BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
 
@@ -80,7 +76,7 @@ def solve(path, d):
     import nest_hybrid as HY
     needs = [Need(Shape.of_polygon(n, shapely.from_wkb(g)), q) for n, g, q in d['parts']]
     got = ways(needs, Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))), _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)),
-               Search(seed=d['seed'], budget=BUDGET), d['unit'], d['units'])
+               Search(seed=d['seed'], budget=BUDGET))
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
     with open(tmp, 'wb') as f: pickle.dump(out, f)

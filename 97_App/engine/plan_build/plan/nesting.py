@@ -516,10 +516,7 @@ def _kit_search(lib, d, R, SW, SH, edge, err, engine=None):
     return NM.search_kit(rows, SW * SH, layout, NM_KS)[1]
 
 
-def _ways_job(lib, R, SW, SH, edge):
-    """nest_ways.job of the block rows, with the pieces of one unit where the block is whole units of one type"""
-    P = NM.plan_repeat(R.to_dict('records'), 1); k = P['kits'][0] if len(P['kits']) == 1 and not P['rest'] else None
-    return NW.job(R, SW, SH, lib.O, edge, ne.GAP, _NSCFG.seed, k and k['canon'], k['units'] if k else 0)
+def _ways_job(lib, R, SW, SH, edge): return NW.job(R, SW, SH, lib.O, edge, ne.GAP, _NSCFG.seed)
 
 
 def _wants_ways(bins): return TRUE_SHAPES and len(bins) > 1          # one sheet is one program: there is nothing to win
@@ -527,7 +524,7 @@ def _wants_ways(bins): return TRUE_SHAPES and len(bins) > 1          # one sheet
 
 def _other_ways(lib, d, R, SW, SH, edge, lay):
     """R12: the other ways of the block into lay['cands']: today's kits (_kit_search: D163, D211) and the ways of the nesting lab
-    (nest_ways: free, kits of 1 to 3 units, a repeated sheet; the models of the block together)."""
+    (nest_ways: free, a repeated sheet; the models of the block together)."""
     slow = []
     try:
         for c in _kit_search(lib, d, R, SW, SH, edge, lay['err']): lay['cands'].append(c)
@@ -817,21 +814,29 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     for (mt, t, sz) in dict.fromkeys((b_['mat'], b_['thk'], b_['size']) for b_ in dbl):
         ix = [i for i, b_ in enumerate(dbl) if (b_['mat'], b_['thk'], b_['size']) == (mt, t, sz) and b_['bins']]
         if not ix: continue
-        # transactional: pull on copies, keep only if the source days' sheets to issue (incl. D039 drawn) do not go up
-        Wc = W.copy(); grpc = [copy.deepcopy(dbl[i]) for i in ix]; loadc = dict(load); ledc = []
-        nxt2 = _pull_key(d, di, days, mt, t, sz, grpc, Wc, lib, STD, loadc, ledc, nxt)
-        if not ledc: continue
         def cost(X):                             # sheets of the later days per sheet size (#432: a pull may come from any size)
             c = collections.Counter()
             for (dd, mch, sz_), blk in X[X.day.isin(_horizon(days, di)) & (X.mat == mt) & ((X.thk - t).abs() < 1e-6) & (X.qty > 0)].groupby(['day', 'machine', 'size'], sort=True):
                 b_ = _nest(lib, dd, mch, mt, t, sz_, blk, fast=True); c[sz_] += max(b_['issue'], len(b_['bins']))
             return c
-        if (mt, t) not in c0s: c0s[(mt, t)] = cost(W)
-        c0 = c0s[(mt, t)]
-        if any(v > c0[k] for k, v in cost(Wc).items()): continue
-        W = Wc; c0s.clear()
-        for i, b_ in zip(ix, grpc): dbl[i] = b_
-        load.clear(); load.update(loadc); ledger.extend(ledc); nxt = nxt2
+        cut = lambda bs: sum(len(same_program(b_)) for b_ in bs)
+        # transactional: pull on copies, keep only if the source days' sheets to issue (incl. D039 drawn) do not go up. First the
+        # pieces that every run of a program takes (R12a). Then the exchange rate of R12 applied to R12a: one run of a repeated
+        # program may take more than the other runs and be a program of its own, when the later days save a sheet for fewer
+        # programs than one sheet is worth
+        for one_run in (False, True):
+            grp = [dbl[i] for i in ix]
+            if one_run and all(len(g) == 1 for b_ in grp for g in same_program(b_)): break
+            Wc, grpc, loadc, ledc = W.copy(), copy.deepcopy(grp), dict(load), []
+            nxt2 = _pull_key(d, di, days, mt, t, sz, grpc, Wc, lib, STD, loadc, ledc, nxt, one_run)
+            if not ledc: continue
+            if (mt, t) not in c0s: c0s[(mt, t)] = cost(W)
+            c0, c1 = c0s[(mt, t)], cost(Wc)
+            if any(v > c0[k] for k, v in c1.items()): continue
+            if one_run and (sum(c0.values()) - sum(c1.values())) * NM.worth() <= cut(grpc) - cut(grp): continue
+            W = Wc; c0s[(mt, t)] = c1
+            for i, b_ in zip(ix, grpc): dbl[i] = b_
+            load.clear(); load.update(loadc); ledger.extend(ledc); nxt = nxt2
     return nxt, W
 
 
@@ -865,7 +870,8 @@ def same_program(bk):
     return list(g.values())
 
 
-def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
+def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=False):
+    """one_run: only the last run of each program takes pieces (the exception of R12a, see _pull_wide)"""
     if True:
         models = set(m for b_ in grp for m in b_['rows'][b_['rows'].pull_from == ''].model)
         # #432 (ADR 0044): pieces of the same material + thk on ANY sheet size (a piece that fits this sheet's free space)
@@ -889,7 +895,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt):
                 share = sh0 / q0 * rs
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net0 = float(W.at[i0, 'net']) / q0 if has_net else 0.0
                 net_pc = net0 * rs
-                order = sorted(same_program(bk), key=lambda g: (-len(g), bk['bins'][g[0]].used(), g[0]))      # R12a: a program that is cut most often chooses first
+                order = sorted([g[-1:] for g in same_program(bk)] if one_run else same_program(bk), key=lambda g: (-len(g), bk['bins'][g[0]].used(), g[0]))      # R12a: a program that is cut most often chooses first
                 if needs_sheet(k):                   # D167: only the sheets that hold this model
                     R_ = bk['rows']; mo_ = dict(zip(R_.rid.astype(int), R_.model)); fl_ = dict(zip(R_.rid.astype(int), R_.filler))
                     on_ = sheet_models(bk['bins'], lambda key: mo_.get(int(key)), lambda key: not fl_.get(int(key), True))

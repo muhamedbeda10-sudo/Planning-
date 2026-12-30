@@ -68,6 +68,10 @@ class SamePiecesEveryRun(unittest.TestCase):
         self.assertEqual(self.pulled(8), (6, 1, 6))                             # two stay on their own day
         self.assertEqual(self.pulled(5), (6, 1, 0))                             # not one for every run
 
+    def test_one_run_alone_when_it_saves_a_sheet(self):
+        self.assertEqual(self.pulled(1), (6, 2, 1))                             # one program more, and the later day has no sheet left to cut
+        with mock.patch.object(N.NM, 'worth', lambda: 1): self.assertEqual(self.pulled(1), (6, 1, 0))
+
 
 if __name__ == '__main__':
     unittest.main()

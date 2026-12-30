@@ -22,7 +22,7 @@ from ..rules import Profile, Sheet
 from .programs import Program, programs
 from .repeat import Search
 
-FULLER = (0.03, 0.0, -0.04, -0.08)       # how much fuller than the sheets of the free layout a repeated sheet must be: each is a way
+FULLER = (0.03, 0.0, -0.08)       # how much fuller than the sheets of the free layout a repeated sheet must be: each is a way
 KITS = (1, 2, 3)                         # units of a kit
 TRIES = 14                               # layouts that are tried for one repeated sheet
 FULL = (0.5, 0.97)                       # a sheet is not reckoned emptier or fuller than this when the runs are guessed

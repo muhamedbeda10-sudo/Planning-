@@ -318,6 +318,12 @@ def cut_metrics(sheets, touch=0.1):
     return dict(pierces=int(P), gross_mm=round(G, 1), shared_mm=round(S, 1), net_mm=round(G - S, 1))
 
 
+def worth():
+    """programs that one sheet is worth (R12), in the choice of a way and in the exception of R12a (nesting._pull_wide)"""
+    import nest_ways as NW                                 # the door to the lab; not at the top: the app reads this module for its settings alone
+    return rule('programs_a_sheet', NW.WORTH)
+
+
 def choose(base, cands, s, length=lambda c: 0.0):
     """The way a block is laid (R12): base = the free layout, cands = the others, each a dict(name, sheets, programs, k = units of
     its kit). -> (the one taken, the reason). The choice itself has one place, nestlab.produce.strategy.pick; here are the plan's
@@ -328,7 +334,7 @@ def choose(base, cands, s, length=lambda c: 0.0):
     c = next((c for c in cands if c.get('batch')), None)
     if c and limit_ok(c['sheets'], base['sheets'], lim):
         return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
-    import nest_ways as NW                                 # the door to the lab; not at the top: the app reads this module for its settings alone
+    import nest_ways as NW                                 # as in worth()
     o, why = NW.pick([NW.Offer(c['name'], c['sheets'], c['programs'], int(c.get('k') or 0), c) for c in (base, *cands)],
-                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), rule('programs_a_sheet', NW.WORTH))
+                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth())
     return o.what, why
