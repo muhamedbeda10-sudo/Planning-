@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, manual_plan, free_nest, nest_lab, library
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library
 
 CFG = load_config()
 _TL = threading.local()
@@ -83,6 +83,12 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):
         pass
 
+    last = False                        # the answer ends the connection (_door)
+
+    def end_headers(self):
+        if self.last: self.send_header('Connection', 'close')
+        super().end_headers()
+
     def _send(self, code, body, ctype='application/json; charset=utf-8', extra=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
@@ -150,7 +156,7 @@ class H(BaseHTTPRequestHandler):
         """a file in the folders of the plans or the free nestings, where all the screens offer is. Nothing else of the
         app's data (L004): the database, the uploads and the lists stand beside them"""
         p = os.path.normpath(os.path.join(CFG['library_root'], rel))
-        if not (inside(os.path.join(CFG['library_root'], '90_Plans'), p) or inside(free_nest.ROOT, p)) or not os.path.isfile(p):
+        if not (inside(os.path.join(CFG['library_root'], '90_Plans'), p) or not self.token and inside(free_nest.ROOT, p)) or not os.path.isfile(p):
             raise FileNotFoundError(rel)
         return p
 
@@ -257,9 +263,38 @@ class H(BaseHTTPRequestHandler):
         self._send(403, dict(error="Refused: this change did not come from the planner's own page. Open the planner and do it there"), extra={'Connection': 'close'})
         return True
 
+    token = None            # the token this request came with (/api/v1/, core/api_token); None on every other call
+
+    def _door(self):
+        """/api/v1/...: let in by its token alone, before its body is read, then answered by the same route without /v1. Its call
+        is written to the audit first, under the token's name, and its connection serves nothing after it: what a body leaves
+        behind is never read as a next call, one without a token. -> True when it is refused (answered here, the connection closes)."""
+        self.token, self.last = None, False
+        u = urllib.parse.urlparse(self.path)
+        if not (u.path + '/').startswith(api_token.PREFIX): return False
+        route = u.path[len(api_token.PREFIX):]; no = None
+        try: t = api_token.enter(self.headers.get('Authorization'), self.command, route); name = t['name']
+        except api_token.Refused as e: no, name = e, e.name
+        try:
+            if name:
+                db._audit(conn(), f'{name} (token)', 'api_calls', f'{self.command} {route}'[:200], 'insert', None, dict(taken=not no), 'app', str(no or ''))
+        except Exception as e:
+            traceback.print_exc(); no = api_token.Refused(500, f'The call could not be written to the audit, so it was not done ({type(e).__name__})')
+        self.last = self.close_connection = True
+        if no:
+            self._send(no.code, dict(error=str(no)), extra={**({'WWW-Authenticate': 'Bearer'} if no.code == 401 else {}), **({'Retry-After': '60'} if no.code == 429 else {})})
+            return True
+        self.token = t; self.path = '/api/' + route + ('?' + u.query if u.query else '')
+        return False
+
+    def _token_build(self, b):
+        """what a token's build may not bring: nesting settings, which the screen's build saves for every plan after it"""
+        if self.token and b.get('nest_settings'): raise ValueError('A token brings no nesting settings: they are changed on the planner\'s own page')
+        return dict(by=self.token['name']) if self.token else {}
+
     def do_GET(self):
-        if not self._read_or_close(): return
         self._unprefix()
+        if self._door() or not self._read_or_close(): return
         if self._locked(): return
         u = urllib.parse.urlparse(self.path); q = Params({k: v[-1] for k, v in urllib.parse.parse_qs(u.query).items()})
         if BASE_PATH and not self.prefix and not self.proxied and not u.path.startswith('/api/'):
@@ -376,8 +411,9 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
-        if self._foreign() or not self._read_or_close(): return
+        if self._foreign(): return
         self._unprefix()
+        if self._door() or not self._read_or_close(): return
         if self._locked(): return
         u = urllib.parse.urlparse(self.path)
         try:
@@ -391,7 +427,7 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'),
-                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit')))
+                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit'), **self._token_build(b)))
             if u.path == '/api/run/cancel':         # stop the build that runs now (run_id: the one meant, never the next one)
                 return self._send(200, runner.cancel(CFG, self._json()['run_id'], conn()))
             if u.path == '/api/nest_settings':
@@ -431,7 +467,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.rebatch(CFG, b['path'], b.get('picks') or {}))
             if u.path == '/api/plan/nest':          # Beda 03-12: plan first, then 'Generate nesting' on it
                 b = self._nest_body()
-                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('days')))
+                return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('days'), **self._token_build(b)))
             if u.path == '/api/plan/replan':        # ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan
                 return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn()))
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
