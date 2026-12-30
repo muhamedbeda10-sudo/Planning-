@@ -60,11 +60,12 @@ Each becomes a row of `01_Decisions_Log.csv` in the release that brings it. Real
 | R7 | An upload is held to the size limit of every upload (30 MB), to a time limit, and is read in a process of its own, one at a time. The model's number is checked against its pattern and never becomes a path by itself (H002). Two screens answering one project: the later save of the same answer is refused and shows the other (H001, H009) | |
 | R8 | Pieces for a unit, and the assembly, are never taken from a drawing. They are proposed from today's data by size, thickness and material, the model's own rows first, then the same part in other models, each with where it came from. A proposal counts only once a person confirmed the list. What has no proposal is typed once | 29 of 31 proposed, 2 typed |
 | R9 | A sheet part that today's data holds for the model and the drawing does not show is never dropped by itself: it stands under Needs an answer with "Keep" and "Leave out", one by one or all together. A kept one is cut from today's data as before | 9 kinds: Keep all |
-| R10 | A trial and its cutting files go through the plan's own nesting and the one export (`nest_dxf.write_all`, pull request 142): no second export, and nothing of the lab's in a file that is cut. A trial writes to no plan, backlog or machine | |
+| R10 | A trial is laid as a block of a plan is, and its cutting files come from the one export (`nest_dxf.write_all`, pull request 142): no second export. A trial writes to no plan, backlog or machine | |
 | R11 | The fixed rules do not change with the way: the gap, the edge, turning, the units of a program, the validator's checks. A way that would need one to give is not laid | |
-| R12 | Every block is laid in each way that fits it, the projects of the block together, and one is taken: the fewest sheets; among those the fewest programs; among those the shortest cut; then the smaller kit. A block on a day that gave pieces to an earlier day takes no sheet more than today | 26 sheets in 21 programs against 26 in 4: the second |
+| R12 | Every block is laid in each way that fits it, the projects of the block together, and with the programs already made earlier in the week tried too. One is taken: the fewest sheets; among those the fewest programs; among those the shortest cut; then the smaller kit. A block on a day that gave pieces to an earlier day takes no sheet more than today (#479) | 26 sheets in 21 programs against 26 in 4: the second |
+| R12a | New with the repeated sheet: a program that is cut several times takes pieces of a later day into its free room only when every run of it takes the same ones | A sheet cut 12 times and a later day that needs 5 of a part: none of that part is taken |
 | R13 | The search is held to a time for a block; when it ends, the best way laid so far is taken and the block says so | |
-| R14 | Release 3 goes out only when a whole real week, nested before and after on the same plan, has no more sheets and fewer programs. The figures stand in its pull request | |
+| R14 | Release 3 goes out only when a whole real week, nested before and after on the same plan with its pieces of later days, has no more sheets and fewer different layouts, counted on the sheets as they are cut in the end. The figures stand in its pull request | |
 | R15 | For a model with a confirmed project the plan's sheet parts are the project's (shape, thickness, material, pieces for a unit, assembly), with the kept parts of R9; its profiles, saw and fin rows stay from today's data. A model without one is planned as today. Nothing of today's data is deleted | |
 | R16 | The shapes the plan nests for such a model are the drawing's own, made into points finely enough (0.01 mm) for the export to find the arcs again | |
 | R17 | The release check compares the plan with the source in force for each model, and names it | |
@@ -118,16 +119,18 @@ Done when:
 How: R10. The files, their ZIP and index as a free nesting gives them.
 Done when:
 - the files of a trial are those `nest_dxf.write_all` writes for the same layout. Test: `trial files`.
-- no file of the lab's export is reachable from the page. Test: the guard of `test_one_way_guards.py`.
+- the lab's own export (`nestlab/place/export.py`) is called by no page and no plan. Test: the guard of `test_one_way_guards.py`.
 
 ## T020 · The ways of a block, and the choice
-How: where a block's layout is chosen today (`plan_build/plan/nesting.py`, the block's `nest_choice`): the ways of R12 are laid and one is taken by R12, R13. The settings of the nesting get nothing new to pick: the choice is by the figures.
+How: the choice between the ways has one place, `nestlab/produce/strategy.py`, over the lab's placers and its one validator. `plan_build/plan/nesting.py` calls it for each block and keeps what belongs to the day (#479, NR30, NR36); a trial calls the same. The lab's `produce` becomes part of a plan with this release and by this plan's yes: the guard `NestingLabApart` of `test_one_way_guards.py` is changed to say exactly which modules a plan may call, and the files still come from `nest_dxf.write_all` (R10). This call was not tried when the plan was written: its first task is to try it on one block, and to say so if it does not hold. The settings of the nesting get nothing new to pick: the choice is by the figures.
 Done when:
 - on blocks the test makes, where the best way is known, that way is taken; a tie in sheets goes to the fewer programs. Tests: `way taken`, `tie on sheets`.
 - a block of two models is laid with both on a sheet where that needs no more sheets. Test: `mixed block`.
 - a block that may take no extra sheet takes none. Test: `no extra sheet kept`.
+- a program cut several times takes a later day's pieces only as R12a says. Test: `same pieces every run`.
+- a kit never holds more units than the rule of a program allows (NR43). Test: `kit within the rule`.
 - R14, in the pull request.
-Question: the kit is 1 to 3 units, as the owner said; a larger kit is a proposal for later, with its figures.
+Question: none. The kit is 1 to 3 units, as the owner said; a larger kit, and one sheet more where it saves five programs or more, are proposals with their figures, and hang on the owner's answer to the card about the sheet allowance, which is open.
 
 ## T021 · The choice is told
 How: `nest_blocks.csv` holds for each block the way taken and the sheets and programs of each other way; the plan's Nesting and a trial show them in the block beside the list.
