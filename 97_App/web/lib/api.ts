@@ -177,7 +177,7 @@ export interface FreeLine { model: string; assy: string; part: string; thk: numb
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */
 export interface FreeJob {
-  id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "failed";
+  id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "stopped" | "failed";
   progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
 }
 export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number }
@@ -485,6 +485,10 @@ export const api = {
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
   freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", { lines }),
+  /** What a free nesting nested, as it was given. */
+  freeLines: (id: string) => call<{ lines: FreeLine[] }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
+  freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),

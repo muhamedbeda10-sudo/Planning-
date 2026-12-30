@@ -142,3 +142,16 @@ def test_release_item_4_reads_a_profile_line_with_its_pieces_cut_already(tmp_pat
     assert check(CAP=collections.Counter({('Sun', 'M1', 'S2', 'MO1', 'TN', 'angle'): 1})) != []    # another SO's line
     prof[0][8] = 0                                                               # a line with no units is never whole units
     assert check() == [('Sun', 'profile', 'Angle PCs', 0, 5)]
+
+
+def test_the_older_rows_pieces_come_off_the_line_of_the_same_mo(tmp_path, monkeypatch):
+    """By the MO: the backlog has the order as S1, this week's sheet as S-1: the pieces cut for it come off the new line, a re-plan's
+    (units the accepted plan keeps) by what a unit of that line takes"""
+    rows = dict(WALLS, so='S-1')
+    g = _plan(tmp_path, monkeypatch, [_piece('Wall', 10)], rows=rows, prof={})
+    assert [(r.day, r.mo, r.so, r.qty) for r in g['L'].itertuples()] == [('Mon', 'MO1', 'S-1', 6), ('Sun', 'MO2', 'S-1', 4)]
+    g = _plan(tmp_path, monkeypatch, [_piece('Wall', 10, held=1)], rows=rows, prof={})          # a wall is 4 a unit: 4 stay with the kept day
+    assert [(r.day, r.mo, r.qty) for r in g['L'].itertuples()] == [('Sun', 'MO1', 2), ('Mon', 'MO1', 8), ('Sun', 'MO2', 4)]
+    # without an MO the sales order says which line it is
+    g = _plan(tmp_path, monkeypatch, [_piece('Wall', 10, held=1, mo='-')], rows=dict(rows, mo='-'), prof={})
+    assert list(g['L'].qty) == [8, 8, 4]

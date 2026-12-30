@@ -26,6 +26,9 @@ def unit_rows(models, work):
     """the plan's own Bodor rows of ONE unit of each model, every plan group (plan.py run in `work`) -> DataFrame"""
     import pandas as pd
     os.makedirs(work, exist_ok=True)
+    P = parts_source.load(); laser = set(P.model[P.machine.astype(str).str.startswith(parts_source.LASER)])
+    models = [m for m in models if m in laser]
+    if not models: return pd.DataFrame()         # a model the library names without one laser part: plan.py has no row to work on
     for f in ('A.pkl', 'B.pkl'): shutil.copy(os.path.join(SRC, f), os.path.dirname(os.path.abspath(work)))
     with open(os.path.join(work, 'sched.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump({DAY: [dict(model=m, assy=a, units=1, so='FREE', mo='FREE') for m in models for a in ASSYS]}, f)

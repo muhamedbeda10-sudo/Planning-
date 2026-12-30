@@ -417,7 +417,7 @@ def report(P, days, orders, obj, mo_of):
             for a in x['assy']:
                 units[(x['model'], x['so'], x.get('mo') or mo_of(x['model'], x['so']), a)] += 1
                 L = late_days(x['due'][a], date)
-                if L: late_u += 1; late_rows.append(dict(day=k, model=x['model'], so=x['so'], assy=a, set_k=x['k'], due=str(x['due'][a]), late_days=L))
+                if L: late_u += 1; late_rows.append(dict(day=k, model=x['model'], so=x['so'], mo=x.get('mo') or mo_of(x['model'], x['so']), assy=a, set_k=x['k'], due=str(x['due'][a]), late_days=L))
             for b, v in V[s].items(): load[b] += v
         sched[k] = [dict(model=m, so=so, mo=mo, assy=a, units=n) for (m, so, mo, a), n in units.items()]
         sets_plan += [dict(model=m, day=k, sets=n) for m, n in nsets.items()]

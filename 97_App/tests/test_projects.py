@@ -226,7 +226,7 @@ class Proposed(Case):
 
     def test_saw_or_laser(self):
         """a solid rectangle goes to the saw whatever its size, with nothing asked; a person gives one back to the laser, and that stays"""
-        self.data([*DATA, *[row(f'S-{n}', M, 5, n, w, 1) for n, w in ((400, 100), (410, 150), (2400, 900))]]); new = [*SHEET, *box(0, -300, 400, 100), *box(0, -500, 410, 150), text('5mm', 50, -780), *box(0, -1700, 2400, 900)]
+        self.data([*DATA, *[row(f'S-{n}', M, t, n, w, 1) for t, n, w in ((5, 400, 100), (5, 410, 150), (3, 2400, 900))]]); new = [*SHEET, *box(0, -300, 400, 100), *box(0, -500, 410, 150), *box(0, -1700, 2400, 900)]
         self.new(*new); x = self.one(); self.assertEqual(x['questions'], []); on = lambda x: {p['length']: p['machine'] for p in x['parts']}
         self.assertEqual(on(x), {200: 'laser', 210: 'laser', 220: 'laser', 400: 'saw', 410: 'saw', 2400: 'saw'})
         x = self.say(x, (dict(key='part:' + self.part(x, 2400)['key'], seen=0), dict(machine='laser'))); self.assertEqual((on(x)[2400], on(x)[410], x['questions']), ('laser', 'saw', []))
