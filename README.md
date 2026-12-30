@@ -33,7 +33,7 @@ and `python -m pytest engine/nestlab`
 | `97_App/app.py`, `97_App/core` | the app server (Python standard library) |
 | `97_App/engine` | the build engine: scheduler, plan build, nesting (`nestbolt` binary with its licence) |
 | `97_App/web` | the screens (Next.js); `web/out` is the built site the server shows |
-| `97_App/db`, `97_App/data/atc.db` | the database (source of truth, audit log); the library CSVs are its exports |
+| `97_App/db`, `97_App/data/atc.db` | the database: the plans' backlog, actual cuts and the audit log |
 | `10_TX_Library`, `02_Machines`, `80_Data_Log` (report gaps) | the library |
 | `90_Plans` | plans built by the app (made on first build) |
 | `98_Backup` | backups and deleted items (made when needed) |

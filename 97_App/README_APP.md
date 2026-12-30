@@ -8,9 +8,8 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
   `library.py` (library CSV tables), `db.py` (SQLite, D066), `common.py`.
 - **Planner** `99_Scripts/tx/scheduler` (D065): `make_demand.py` adapter is copied into each plan folder (every plan is the scheduler's, ADR 0073);
   `simulate.py` runs what-ifs in `data/sims/<id>`.
-- **Database** `data/atc.db` (D066, D171): `db/migrations/*.sql`; at start only `app_runs` is synced with its CSV
-  (the library tables stay the planner's own files, ADR 0110). CLI
-  `tools/db_sync.py status|sync|export`. Tests `tests/test_db.py`, `tests/test_nesting.py`.
+- **Database** `data/atc.db`: the plans' backlog and actual cuts and the audit log, made by `db/migrations/*.sql`. The library is not in it:
+  it is this repo's CSV files (ADR 0110). Tests `tests/test_db.py`.
 - `tools/nest_bench/`: nesting bench, re-nests every operator CypNest program and compares sheets (read-only; see its README).
 - **UI** `web/` (Next.js static export, design + components from Beda's repo, read-only reference clone in
   `_ref/Production-Control`). Build: `tools\build_web.cmd` -> `web/out`, served by app.py at `/`. `web/out` is committed: the server image copies it, with no Node build of its own. `npm run build` also writes `out/.source-hash`; the planner image workflow fails when
@@ -63,8 +62,7 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
 - Plans come only from the ONE build (`99_Scripts/tx/plan_build`) through the demand-file runner copied into
   `90_Plans/TX_APP_<date-time>_<demand>/`; parameters in its sched_params.json and the build's environment (the copy stays the engine's own text, ADR 0073).
 - Nesting ON = the build's engine (hybrid, D060); nesting OFF = quantities only (`nesting.no_nest`, #644).
-- The app does not edit `99_Scripts`. Library CSVs change only through the database layer (audit + export + backup in
-  `98_Backup/<date>_app_db/`); no editing screen yet.
+- The app does not edit `99_Scripts`. The library's CSVs change only in this repository (a pull request), never in the app.
 
 ## Data written by the app
 `data/atc.db`, `data/app_runs.csv`, `data/demand_inbox/`, `data/tracker_inbox/`, `data/sims/`, `data/day_exports/`,

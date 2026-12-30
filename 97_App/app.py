@@ -10,7 +10,6 @@ from core import plans, runner, nesting, db, nest_settings, trash, access_key, m
 
 CFG = load_config()
 _TL = threading.local()
-SYNC = dict(result=None)          # the last sync of the database with its CSVs (D171)
 
 
 def conn():
@@ -21,14 +20,6 @@ def conn():
     return c
 
 
-def db_sync():
-    """At start: the app's own files (app_runs) meet the database. The library tables stay files (db.CSV_OWNED): the
-    database neither takes them in nor writes them back."""
-    try:
-        SYNC['result'] = db.sync_all(conn(), only=db.CSV_OWNED)
-    except Exception as e:      # the app still works on the CSVs if the DB cannot sync
-        traceback.print_exc(); SYNC['result'] = dict(errors=[str(e)])
-    return SYNC['result']
 WEB = os.path.join(APP_DIR, 'web', 'out')          # the screens (Next.js static export, committed: README_APP.md)
 for _e, _m in (('.js', 'text/javascript'), ('.css', 'text/css'), ('.svg', 'image/svg+xml'), ('.ico', 'image/x-icon'),
                ('.woff2', 'font/woff2'), ('.txt', 'text/plain'), ('.json', 'application/json')):
@@ -513,16 +504,6 @@ def main():
         atexit.register(runner.end_excel_helper, CFG)
     except Exception as e:
         print('Excel cleanup failed:', e)
-    r = db_sync()
-    print(f'Database: {db.db_path()}  sync: ' + ', '.join(f'{k} {len(v)}' for k, v in r.items() if isinstance(v, (list, dict))))
-    names = lambda xs: ', '.join(str(x.get('table', x)) if isinstance(x, dict) else str(x) for x in xs)
-    older = [x for x in r.get('exported') or [] if x.get('csv_older')]
-    if older:
-        print('  CSV went back to an older content; the database kept its rows and wrote the file again:', names(older))
-    if r.get('conflicts'):
-        print('  BOTH THE DATABASE AND THE CSV CHANGED (nothing taken in; settle it with core.db.resolve_conflict on the server):', names(r['conflicts']))
-    if r.get('errors'):
-        print('  DATABASE SYNC ERRORS:', '; '.join(f"{x.get('table')}: {x.get('error')}" if isinstance(x, dict) else str(x) for x in r['errors']))
     print(f'ATC planning app v{VERSION} -> {url}   (keep this window open while you work)')
     if '--no-browser' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

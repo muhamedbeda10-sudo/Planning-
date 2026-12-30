@@ -180,7 +180,7 @@ class Builds(unittest.TestCase):
 
     def test_the_app_ends_its_build_when_it_ends(self):
         with mock.patch.object(app.ThreadingHTTPServer, 'serve_forever', side_effect=SystemExit), mock.patch.object(runner, 'close') as end, \
-                mock.patch.object(app.signal, 'signal'), mock.patch.object(app, 'db_sync', return_value={}), mock.patch.object(sys, 'argv', ['app.py', '--no-browser']), mock.patch.dict(os.environ, ATC_PORT='0'):
+                mock.patch.object(app.signal, 'signal'), mock.patch.object(sys, 'argv', ['app.py', '--no-browser']), mock.patch.dict(os.environ, ATC_PORT='0'):
             with self.assertRaises(SystemExit): app.main()
         end.assert_called_once_with()
 
