@@ -1,0 +1,187 @@
+"""The build as the app runs it (runner.start), with a stand-in for the engine's script: a build is stopped on request with
+everything it started (POST /api/run/cancel), and a plan is built again from its own copies, not from the upload.
+The stand-in run_thu.py says who runs, then waits for the file `go` beside the demand folder and ends as a good build."""
+import json, os, shutil, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+from http.server import ThreadingHTTPServer
+from unittest import mock
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, APP)
+import app  # noqa: E402
+from core import backlog, db, plans, runner, trash  # noqa: E402
+from core.common import read_csv  # noqa: E402
+
+BUILD = '''import json, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); name = os.environ['PLAN_NAME']
+child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])
+with open(os.path.join(here, 'pids.tmp'), 'w') as f: json.dump([os.getpid(), child.pid], f)
+os.replace(os.path.join(here, 'pids.tmp'), os.path.join(here, 'pids.json'))
+xl = os.path.join(here, f'Cutting_Plan_TX_{name}_v1.xlsx')
+open(xl, 'w').close()                                  # as the engine: the Excel is there before its release check
+while not os.path.exists(os.environ['TEST_GO']): time.sleep(0.02)
+child.kill(); child.wait()
+with open(os.path.join(here, f'{name}_v1_release_check.txt'), 'w') as f: f.write('RELEASE OK (1/1)\\n')
+with open(os.path.join(here, 'demand_all.csv'), 'w') as f: f.write('model,so,mo,assy,open_units,source,due,kind\\nM1,S1,MO1,CF,2,weekly plan,2026-12-05,new\\n')
+with open(os.path.join(here, 'schedule_report.json'), 'w') as f: json.dump(dict(per_day=[dict(day='05-Dec Sat', date='2026-12-05')]), f)
+'''
+
+
+def alive(pid):
+    """a process that runs (one that ended and waits to be collected does not)"""
+    try:
+        with open(f'/proc/{pid}/stat') as f: return f.read().rpartition(')')[2].split()[0] not in 'ZX'
+    except OSError: return False
+
+
+def files(folder):
+    return {os.path.relpath(os.path.join(d, n), folder): (runner._sha(os.path.join(d, n)), os.path.getmtime(os.path.join(d, n))) for d, _, ns in os.walk(folder) for n in ns}
+
+
+@unittest.skipUnless(os.path.isdir('/proc'), 'reads the processes from /proc')
+class Builds(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.addCleanup(t.cleanup); self.root = t.name
+        for d in ('runner', 'data', '10_TX_Library', '90_Plans'): os.makedirs(os.path.join(self.root, d))
+        self.w('runner/run_thu.py', BUILD); self.w('runner/make_day.py', ''); self.w('10_TX_Library/tx_models.csv', 'model_id,status\nM1,COMPLETE\n')
+        self.go = os.path.join(self.root, 'go'); data = os.path.join(self.root, 'data')
+        self.cfg = dict(app.CFG, library_root=self.root, runner_dir=os.path.join(self.root, 'runner'), python=sys.executable)
+        for p in (mock.patch.dict(os.environ, dict(ATC_DB_PATH=os.path.join(data, 'atc.db'), TEST_GO=self.go)),
+                  mock.patch.object(app, 'CFG', self.cfg), mock.patch.object(runner, 'DATA_DIR', data), mock.patch.object(trash, 'DATA_DIR', data),
+                  mock.patch.object(runner, 'RUNS_CSV', os.path.join(data, 'app_runs.csv')), mock.patch.object(runner, 'NEST_CACHE_DIR', os.path.join(data, 'nest_cache')),
+                  mock.patch.dict(runner._STATE, dict(run_id=None, proc=None, log=None, started=None, folder=None, waiter=None)),
+                  mock.patch.object(app, '_TL', threading.local())):
+            p.start(); self.addCleanup(p.stop)
+        self.c = db.open_db(); self.addCleanup(self.c.close)
+        self.addCleanup(self.settle)
+        self.did = self.upload('WEEK.xlsx')
+
+    def settle(self):
+        """no build of a test outlives it"""
+        runner.end_tree(runner._STATE['proc'])
+        if runner._STATE['waiter']: runner._STATE['waiter'].join(10)
+
+    def w(self, rel, text):
+        with open(os.path.join(self.root, rel), 'w', encoding='utf-8') as f: f.write(text)
+
+    def upload(self, name, units=2):
+        import pandas as pd
+        p = os.path.join(self.root, 'x.xlsx'); pd.DataFrame([dict(Bom='M1', SO='S1', CF=units, TC=None, TN=None, CB=None)]).to_excel(p, index=False)
+        with open(p, 'rb') as f: return runner.save_upload(name, f.read())
+
+    def start(self, **kw):
+        r = runner.start(self.cfg, self.did, '2026-12-05', [], False, **kw); time.sleep(1.1)      # run ids are by the second
+        return r['run_id'], os.path.join(self.root, r['folder'])
+
+    def finish(self):
+        open(self.go, 'w').close(); runner._STATE['waiter'].join(20); os.remove(self.go)
+
+    def pids(self, folder):
+        for _ in range(500):
+            if os.path.exists(os.path.join(folder, 'pids.json')):
+                with open(os.path.join(folder, 'pids.json')) as f: return json.load(f)
+            time.sleep(0.02)
+        self.fail('the build did not start')
+
+    def row(self, rid): return next(r for r in read_csv(runner.RUNS_CSV)[1] if r['run_id'] == rid)
+
+    def excel(self, rid): return runner.excel_of_run(self.cfg, rid)
+
+    def post(self, path, body):
+        s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            req = urllib.request.Request(f'http://127.0.0.1:{s.server_address[1]}/planning{path}', method='POST', data=json.dumps(body).encode())
+            with urllib.request.urlopen(req, timeout=20) as r: return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+        finally: s.shutdown(); s.server_close()
+
+    # ---- a build is stopped
+    def test_a_preview_is_stopped_with_all_it_started_and_the_next_one_starts(self):
+        rid, folder = self.start(); pids = self.pids(folder)
+        self.assertTrue(all(map(alive, pids)))
+        with self.assertRaisesRegex(RuntimeError, 'being built now'): runner.start(self.cfg, self.did, '2026-12-05', [], False)
+        t = time.monotonic()
+        self.assertEqual(self.post('/api/run/cancel', dict(run_id=rid)), (200, dict(run_id=rid, status='cancelled')))
+        self.assertLess(time.monotonic() - t, 5)
+        self.assertFalse(runner.busy()['run']); self.assertEqual([p for p in pids if alive(p)], [])
+        st = runner.status()
+        self.assertEqual((st['running'], st['runs'][0]['run_id'], st['runs'][0]['status'], st['runs'][0]['excel']), (False, rid, 'cancelled', ''))
+        self.assertTrue(os.path.isfile(os.path.join(folder, 'CANCELLED')))
+        a = self.c.execute("SELECT * FROM audit_log WHERE table_name='builds'").fetchall()
+        self.assertEqual([(x['row_key'], json.loads(x['after_json'])['status']) for x in a], [(rid, 'cancelled')])
+        r2, f2 = self.start(); self.pids(f2); self.finish()
+        self.assertEqual(self.row(r2)['status'], 'done')
+
+    def test_a_stopped_build_is_no_plan(self):
+        """its Excel can be there already, without its release check"""
+        rid, folder = self.start(); self.pids(folder); time.sleep(0.2); runner.cancel(self.cfg, rid, self.c); rel = self.excel(rid)
+        self.assertIsNotNone(rel); self.assertEqual(plans.list_plans(self.cfg), [])
+        with self.assertRaisesRegex(ValueError, 'release check is not OK'): runner.accept_plan(self.cfg, rel, self.c)
+        with self.assertRaisesRegex(ValueError, 'stopped before it was finished'): runner.nest_existing(self.cfg, rel, self.c)
+        trash.delete_run(self.cfg, rid, self.c); self.assertEqual(self.row(rid)['status'], 'deleted')
+
+    def test_only_the_build_that_was_meant(self):
+        r1, f1 = self.start(); self.pids(f1); runner.cancel(self.cfg, r1, self.c)
+        r2, f2 = self.start(); pids = self.pids(f2)
+        for late in (r1, 'R-none', None):                          # pressed twice, or too late: the build after it goes on
+            with self.assertRaisesRegex(RuntimeError, 'not running any more'): runner.cancel(self.cfg, late, self.c)
+        self.assertEqual(self.post('/api/run/cancel', {}), (400, dict(error='run_id is required')))
+        self.assertTrue(all(map(alive, pids))); self.finish()
+        self.assertEqual((self.row(r1)['status'], self.row(r2)['status']), ('cancelled', 'done'))
+        with self.assertRaisesRegex(RuntimeError, 'not running any more'): runner.cancel(self.cfg, r2, self.c)
+        self.assertEqual(self.row(r2)['status'], 'done')
+
+    def test_a_build_that_ends_at_the_same_moment_keeps_its_result(self):
+        rid, folder = self.start(); self.pids(folder)
+        with mock.patch.object(runner, 'end_tree', lambda p: open(self.go, 'w').close()):
+            with self.assertRaisesRegex(RuntimeError, 'ended at the same moment'): runner.cancel(self.cfg, rid, self.c)
+        os.remove(self.go); self.assertEqual(self.row(rid)['status'], 'done'); self.assertFalse(runner.is_cancelled(folder))
+
+    def test_the_nesting_of_an_accepted_plan_leaves_the_plan_as_it_was(self):
+        rid, folder = self.start(); self.pids(folder); self.finish(); rel = self.excel(rid)
+        runner.accept_plan(self.cfg, rel, self.c)
+        now = lambda: (files(folder), self.row(rid), [[tuple(r) for r in self.c.execute(f'SELECT * FROM {t}')] for t in ('open_demand', 'open_demand_pieces', 'plan_replans')])
+        was = now()
+        n = runner.nest_existing(self.cfg, rel, self.c); nf = os.path.join(self.root, n['folder']); pids = self.pids(nf)
+        runner.cancel(self.cfg, n['run_id'], self.c)
+        self.assertEqual([p for p in pids if alive(p)], []); self.assertEqual(now(), was)
+        self.assertEqual(runner.nests_of(self.cfg, rid), []); self.assertTrue(backlog.is_accepted(self.c, rid))
+        time.sleep(1.1); n = runner.nest_existing(self.cfg, rel, self.c); self.pids(os.path.join(self.root, n['folder'])); self.finish()      # and it can be nested again
+        self.assertEqual([x[0] for x in runner.nests_of(self.cfg, rid)], [n['run_id']])
+
+    def test_the_app_ends_and_starts_again(self):
+        rid, folder = self.start(); pids = self.pids(folder)
+        with mock.patch.object(runner, '_CLOSING', threading.Event()):
+            runner.close(); runner._STATE['waiter'].join(10)
+        self.assertEqual([p for p in pids if alive(p)], []); self.assertEqual(self.row(rid)['status'], 'running')
+        with mock.patch.dict(runner._STATE, run_id=None): runner.close_cut_builds(self.cfg)
+        self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('failed', runner.CUT_BUILD))
+
+    # ---- a plan is built again from its own copies
+    def test_nesting_after_the_upload_was_deleted(self):
+        rid, folder = self.start(); self.pids(folder); self.finish(); rel = self.excel(rid)
+        with open(os.path.join(folder, 'input', 'WEEK.xlsx'), 'rb') as f: sent = f.read()
+        trash.delete_upload(self.cfg, 'demand', self.did, self.c)
+        with self.assertRaises(FileNotFoundError): runner.start(self.cfg, self.did, '2026-12-05', [], False)       # New plan still needs its upload
+        n = runner.nest_existing(self.cfg, rel, self.c); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
+        self.assertEqual(self.row(n['run_id'])['status'], 'done')
+        with open(os.path.join(nf, 'input', 'WEEK.xlsx'), 'rb') as f: self.assertEqual(f.read(), sent)
+        time.sleep(1.1); self.assertEqual(runner.list_demand(self.cfg), [])
+
+    def test_its_plan_tracker_too(self):
+        with open(os.path.join(self.root, 'x.xlsx'), 'rb') as f: tid = runner.save_tracker(self.cfg, 'tracker.xlsx', f.read())
+        rid, folder = self.start(tracker_id=tid); self.pids(folder); self.finish()
+        trash.delete_upload(self.cfg, 'tracker', tid, self.c)
+        n = runner.nest_existing(self.cfg, self.excel(rid), self.c); nf = os.path.join(self.root, n['folder']); self.pids(nf); self.finish()
+        self.assertTrue(os.path.isfile(os.path.join(nf, 'input', 'tracker.xlsx')))
+
+    def test_which_copy_is_read(self):
+        f = os.path.join(self.root, 'p'); os.makedirs(os.path.join(f, 'input')); at = lambda n: os.path.join(f, 'input', n)
+        for n in ('A.xlsx', 'tracker.xlsx', 'pLAN 1.xlsx'): open(at(n), 'w').close()
+        self.assertEqual(runner._own_demand(f, dict(demand='A.xlsx')), at('A.xlsx'))
+        self.assertIsNone(runner._own_demand(f, dict(demand='tracker.xlsx', tracker='t')))       # that file is the plan's Plan Tracker
+        for p in ({}, dict(demand='gone.xlsx')): self.assertIsNone(runner._own_demand(f, p))     # a plan that keeps none: the upload
+        open(at('weekly_plan.xlsx'), 'w').close()                # a weekly plan named as the runner's own file: this is the whole one
+        self.assertEqual(runner._own_demand(f, dict(demand='pLAN 1.xlsx')), at('weekly_plan.xlsx'))
+
+
+if __name__ == '__main__':
+    unittest.main()

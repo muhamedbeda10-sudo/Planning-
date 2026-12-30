@@ -41,6 +41,17 @@ def background(cmd):
     return ([nice, '-n', '10'] if nice else []) + list(cmd), {}
 
 
+def end_tree(p):
+    """end a background process at once, with everything it started (its solver workers, LibreOffice): it was started as a
+    group of its own (Popen start_new_session). Nothing when it has ended by itself."""
+    import signal, subprocess
+    if p is None or p.poll() is not None: return
+    if os.name == 'nt': subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
+    else:
+        try: os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+
+
 def read_csv(path):
     """(columns, rows as dicts). UTF-8, BOM tolerated."""
     if not os.path.exists(path):

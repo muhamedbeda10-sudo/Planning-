@@ -5,7 +5,7 @@ first plan day, plan method, priority list (option B), nesting on/off.
 The parameters go to the build in sched_params.json and its environment; the folder's own copies of the scripts are
 the engine's, unchanged (ADR 0073: every rule of the build is the scripts' own text)."""
 import datetime as dt, functools, json, os, re, shutil, subprocess, threading, time
-from .common import DATA_DIR, append_row, update_row, read_csv, inside, background
+from .common import DATA_DIR, append_row, update_row, read_csv, inside, background, end_tree
 from .library import model_ids
 from .plans import parse_check, release_ok
 
@@ -13,7 +13,7 @@ RUNS_CSV = os.path.join(DATA_DIR, 'app_runs.csv')
 RUN_COLS = ['run_id', 'created_at', 'demand_file', 'mode', 'per_day', 'start_date', 'priority_first', 'nesting',
             'folder', 'status', 'exit_code', 'seconds', 'excel', 'release', 'error']
 ASSY = ['CF', 'TC', 'TN', 'CB']
-_STATE = dict(run_id=None, proc=None, log=None, started=None, folder=None)
+_STATE = dict(run_id=None, proc=None, log=None, started=None, folder=None, waiter=None)
 _LOCK = threading.Lock()
 
 
@@ -351,6 +351,20 @@ def _demand_path(did):
     return p
 
 
+def _plan_input(folder, name):
+    """a file the plan folder keeps under input/, None when it is not there"""
+    p = os.path.join(folder, 'input', os.path.basename(name or ''))
+    return p if os.path.isfile(p) else None
+
+
+def _own_demand(folder, p):
+    """the demand file as it was received, from the plan folder's own copies (p = its app_run_params.json): a plan is built
+    again from them, so deleting the upload does not stop it. None for a plan that keeps none: the upload is read."""
+    own = p.get('demand') or ''
+    if own.lower() == 'tracker.xlsx' and p.get('tracker'): own = ''      # that name holds the plan's Plan Tracker
+    return _plan_input(folder, 'weekly_plan.xlsx') or _plan_input(folder, own)
+
+
 def _wp_module(cfg):
     import sys
     if cfg['scheduler_dir'] not in sys.path:
@@ -372,12 +386,12 @@ def _order_lines(orders):
     return list(out.values())
 
 
-def preview_weekly(cfg, did, lead_days=4, sheet=None):
+def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
     """Beda's weekly plan workbook (WEEK-nn sheet, D068): one row per model + SO with the units this plan will cut
     (day quantities + carried balances); rows with no day, models not in the library -> warnings (left out)."""
     W = _wp_module(cfg)
     lib = model_ids(cfg)
-    wp = W.read_weekly_plan(_demand_path(did), set(lib), lead_value(lead_days), sheet or None)
+    wp = W.read_weekly_plan(path or _demand_path(did), set(lib), lead_value(lead_days), sheet or None)
     rows = []
     for r in W.as_demand_rows(wp):
         row = dict(model=r['Bom'], so=r['SO'], **{a: r[a] for a in ASSY})
@@ -404,16 +418,17 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None):
                 orders=len(wp['orders']), balances=len(bal), undated=wp['undated'], not_in_library=wp['not_in_library']))
 
 
-def is_weekly(cfg, did):
-    return _wp_module(cfg).is_weekly_plan(_demand_path(did))
+def is_weekly(cfg, did, path=None):
+    return _wp_module(cfg).is_weekly_plan(path or _demand_path(did))
 
 
-def preview(cfg, did, sheet=None):
-    """Profile the demand file before it is used (columns, empty/odd values, models not in the library)."""
+def preview(cfg, did, sheet=None, path=None):
+    """Profile the demand file before it is used (columns, empty/odd values, models not in the library). path = the file
+    itself, a plan folder's own copy of the upload `did` (_own_demand)."""
     import pandas as pd
-    p = _demand_path(did)
-    if is_weekly(cfg, did):
-        return preview_weekly(cfg, did, sheet=sheet)
+    p = path or _demand_path(did)
+    if is_weekly(cfg, did, path):
+        return preview_weekly(cfg, did, sheet=sheet, path=path)
     D = pd.read_excel(p)
     D.columns = [str(c).strip() for c in D.columns]
     miss = [c for c in ['Bom', 'SO'] + ASSY if c not in D.columns]
@@ -467,7 +482,7 @@ def work_days(start, n):
     return out
 
 
-def _write_demand(did, pv, dest):
+def _write_demand(did, pv, dest, path=None):
     """the demand file as the runner reads it; a row with every cell blank = already finished (dropped: the runner
     cannot take a model with no open unit). A weekly plan -> its plannable units per model + SO (the scheduler reads the
     weekly plan itself for the due dates and MOs; this file is the run's record)."""
@@ -478,11 +493,11 @@ def _write_demand(did, pv, dest):
     empty = [r['model'] for r in pv['rows'] if r['sets'] == 0]
     if empty:
         import pandas as pd
-        D = pd.read_excel(_demand_path(did)); D.columns = [str(c).strip() for c in D.columns]
+        D = pd.read_excel(path or _demand_path(did)); D.columns = [str(c).strip() for c in D.columns]
         D = D[D.Bom.notna() & ~D.Bom.astype(str).str.strip().isin(empty)]
         D.to_excel(dest, index=False)
     else:
-        shutil.copy(_demand_path(did), dest)
+        shutil.copy(path or _demand_path(did), dest)
 
 
 # ---------------- what-if simulation (no Excel) ----------------
@@ -809,7 +824,10 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
             if wait:
                 raise ValueError(f'Enter the actual cuts of the accepted plan {wait} first (Plans -> that plan -> Actual cuts)'
                                  ' and its open units are the backlog of this plan')
-        pv = preview(cfg, did, sheet)
+        prev = (_folder_json(snapshot_from, 'app_run_params.json') or {}) if snapshot_from else None
+        src = (_own_demand(snapshot_from, prev) if snapshot_from else None) or _demand_path(did)
+        tracker = tracker_id and ((_plan_input(snapshot_from, 'tracker.xlsx') if snapshot_from else None) or _tracker_path(cfg, tracker_id))
+        pv = preview(cfg, did, sheet, path=src)
         if not pv['ok']:
             raise ValueError('The demand file has errors: ' + ' | '.join(pv['errors']))
         sd = dt.date.fromisoformat(start_date)
@@ -828,7 +846,6 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 raise ValueError('Nesting days must be days of the plan: ' + ', '.join(sorted(have)))
         models = {r['model'] for r in pv['rows'] if r['sets'] > 0}
         first = [m for m in first if m in models]
-        prev = (_folder_json(snapshot_from, 'app_run_params.json') or {}) if snapshot_from else None
         machines = plan_machines(prev)      # #256: read before anything is saved; a nested build keeps its preview's
         if nesting and nest_vals:      # Beda 02-12 13:16: nesting choices of this plan -> nest_settings.json, read by the build
             from . import nest_settings
@@ -845,17 +862,17 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         run_id = 'R' + now.strftime('%Y%m%d-%H%M%S')
         folder = os.path.join(cfg['library_root'], '90_Plans', f"TX_APP_{now:%Y-%m-%d_%H%M%S}_{stem}")
         os.makedirs(os.path.join(folder, 'input'))
-        shutil.copy(_demand_path(did), os.path.join(folder, 'input', orig))           # as received
-        _write_demand(did, pv, os.path.join(folder, 'input', 'pLAN 1.xlsx'))           # the runner reads input/pLAN 1.xlsx
+        shutil.copy(src, os.path.join(folder, 'input', orig))           # as received
+        _write_demand(did, pv, os.path.join(folder, 'input', 'pLAN 1.xlsx'), src)           # the runner reads input/pLAN 1.xlsx
         for f in cfg['runner_files']:
             shutil.copy(os.path.join(src_dir, f), folder)
         tracker_file = None
-        if tracker_id:
-            shutil.copy(_tracker_path(cfg, tracker_id), os.path.join(folder, 'input', 'tracker.xlsx')); tracker_file = 'input/tracker.xlsx'
+        if tracker:
+            shutil.copy(tracker, os.path.join(folder, 'input', 'tracker.xlsx')); tracker_file = 'input/tracker.xlsx'
         shutil.copy(os.path.join(cfg['scheduler_dir'], 'make_demand.py'), os.path.join(folder, 'make_demand.py'))   # scheduler adapter
         wpf = None
         if pv.get('kind') == 'weekly_plan':
-            wpf = 'input/weekly_plan.xlsx'; shutil.copy(_demand_path(did), os.path.join(folder, wpf))
+            wpf = 'input/weekly_plan.xlsx'; shutil.copy(src, os.path.join(folder, wpf))
         SP = sched_params(cfg, start_date, first, tracker_file, scenario, lead_days, wpf, per_day_units, plan_method, build_days,
                           manual_days, fit)
         if wpf: SP['weekly_sheet'] = pv['weekly']['sheet']        # the week sheet Beda picked (D069)
@@ -893,6 +910,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         log = os.path.join(folder, 'app_run.log')
         lf = open(log, 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', 'run_thu.py', 'v1'])
+        if os.name != 'nt': kw['start_new_session'] = True        # its own group: cancel ends it with its solver workers and LibreOffice
         proc = subprocess.Popen(cmd, cwd=folder, env=env, stdout=lf, stderr=subprocess.STDOUT, **kw)
         _STATE.update(run_id=run_id, proc=proc, log=log, started=now.isoformat(timespec='seconds'), folder=folder)
         row = dict(run_id=run_id, created_at=now.isoformat(timespec='seconds'), demand_file=orig,
@@ -903,6 +921,12 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
 
         def wait():
             t0 = time.time(); rc = proc.wait(); lf.close()
+            if rc and _CLOSING.is_set(): return      # the app ends and took the build with it: the next start closes its row (close_cut_builds)
+            if rc and run_id in _CANCEL:
+                with open(os.path.join(folder, CANCELLED), 'w', encoding='utf-8') as f: f.write(CANCEL_TEXT + '\n')
+                update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(status='cancelled', exit_code=str(rc), seconds=str(int(time.time() - t0)), error=CANCEL_TEXT))
+                end_excel_helper(cfg)
+                return
             ck = os.path.join(folder, f'{name}_v1_release_check.txt')
             # D082: a nesting build is scheduled as its preview (a D211 new-batch build moves days on purpose: not compared)
             st, err, rel = finish_status(rc, xl, ck, log, os.path.join(snapshot_from, '_run', 'plan', 'sched.json') if snapshot_from and nesting else None,
@@ -915,8 +939,44 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 except Exception as e:
                     update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(error=f'nested, but its pieces cut ahead are not recorded on plan {nest_of}: {e}'))
             end_excel_helper(cfg)
-        threading.Thread(target=wait, daemon=True).start()
+        _STATE['waiter'] = threading.Thread(target=wait, daemon=True); _STATE['waiter'].start()
         return dict(run_id=run_id, folder=row['folder'])
+
+
+CANCELLED = 'CANCELLED'      # the mark in the folder of a build that was stopped on request: it holds no whole plan
+CANCEL_TEXT = 'Stopped on request before it was finished'
+_CLOSING = threading.Event()
+_CANCEL = set()              # the run ids a stop was asked for: their waiter closes the row as cancelled
+
+
+def is_cancelled(folder):
+    return os.path.exists(os.path.join(folder, CANCELLED))
+
+
+def cancel(cfg, run_id, conn=None, by='Beda (app)'):
+    """Stop the build that runs now, with everything it started: its row reads cancelled, its folder carries the mark
+    CANCELLED, and the next build can start. run_id = the build meant: a stop pressed twice, or one that comes late, never
+    ends the build after it. The nesting of a plan, an accepted one too, can be stopped at any moment: it is built in a
+    folder of its own, and its pieces cut ahead reach the plan's records only after it is done (link_nests)."""
+    with _LOCK:
+        proc, waiter = _STATE['proc'], _STATE['waiter']
+        if run_id != _STATE['run_id'] or not _alive(proc):
+            raise RuntimeError('This build is not running any more, so there is nothing to stop')
+        _CANCEL.add(run_id); end_tree(proc)
+    waiter.join(10)
+    row = next((r for r in read_csv(RUNS_CSV)[1] if r['run_id'] == run_id), {})
+    if row.get('status') != 'cancelled':
+        raise RuntimeError('This build ended at the same moment: look at its result in the builds list')
+    if conn is not None:
+        from . import db
+        # 'builds', not the table's name: under 'app_runs' it counts as a database edit against the file (trash.delete_run)
+        db._audit(conn, by, 'builds', run_id, 'update', dict(status='running'), dict(status='cancelled'), 'app', 'build stopped on request'); conn.commit()
+    return dict(run_id=run_id, status='cancelled')
+
+
+def close():
+    """the app ends: the build that runs ends with it (its group is its own, so nothing else would end it on a PC)"""
+    _CLOSING.set(); end_tree(_STATE['proc'])
 
 
 CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an update or a restart)'
@@ -934,6 +994,9 @@ def close_cut_builds(cfg):
         if r.get('status') != 'running' or r['run_id'] == _STATE['run_id']:
             continue
         xl = [x for x in glob.glob(os.path.join(cfg['library_root'], r['folder'], 'Cutting_Plan*.xlsx')) if not os.path.basename(x).startswith('~$')] if r.get('folder') else []
+        if r.get('folder') and is_cancelled(os.path.join(cfg['library_root'], r['folder'])):      # stopped on request, the app ended before its row was closed
+            update_row(RUNS_CSV, RUN_COLS, 'run_id', r['run_id'], dict(status='cancelled', error=CANCEL_TEXT)); out.append(r['run_id'])
+            continue
         update_row(RUNS_CSV, RUN_COLS, 'run_id', r['run_id'],
                    dict(status='failed', error=CUT_BUILD, excel=os.path.relpath(max(xl, key=os.path.getmtime), cfg['library_root']) if xl else ''))
         out.append(r['run_id'])
@@ -1176,6 +1239,8 @@ def _built_params(folder):
     p = _folder_json(folder, 'app_run_params.json')
     if p is None:
         raise ValueError('This plan was not built by the app, so its inputs are unknown')
+    if is_cancelled(folder):
+        raise ValueError('This build was stopped before it was finished; build the plan again from New plan')
     if p.get('nesting'):
         raise ValueError('This plan already has nesting')
     if not p.get('demand_id'):
