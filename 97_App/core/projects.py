@@ -17,6 +17,7 @@ ROOT = os.path.join(DATA_DIR, 'projects')
 MODEL = re.compile(r'\d{5}E\d{2}M\d{2}')            # H002: nothing else becomes a folder
 PLAN_READS = False                                  # release 4 turns the plan to the confirmed lists; until then the page says that it does not
 READ_SECONDS = 180
+SAME_AREA, PLAIN = 0.03, 0.9                         # a row's area says the same within 3 %; a part that fills less of its rectangle is a shape: its size alone does not tell what it is
 FIT = 2.0                                           # mm: a drawn part and a row of today's data this close in length and width are the same size
 GROUPS = ('TN', 'TC', 'CF', 'CB')
 MACHINES = ('laser', 'saw', 'none')
@@ -89,7 +90,7 @@ def _number(x):
 
 
 def rows(cfg):
-    """the sheet parts of today's data, [{id, model, name, group, assembly, thickness, material, length, width, pieces, machine}]: what the
+    """the sheet parts of today's data, [{id, model, name, group, assembly, thickness, material, length, width, area, pieces, machine}]: what the
     laser cuts, and what the saw cuts of a sheet"""
     path = os.path.join(cfg['library_root'], '10_TX_Library', 'tx_cut_parts.csv')
     sign = (path, os.stat(path).st_mtime_ns, os.stat(path).st_size)
@@ -101,7 +102,7 @@ def rows(cfg):
                 if not (laser or saw) or not r['in_cut_set'].strip().startswith('Yes'): continue
                 a, b = _number(r['L_mm']), _number(r['W_mm'])
                 out.append(dict(id=r['part_id'], model=r['model_id'], name=r['part_name'], group=r['plan_group'].strip(), assembly=r['assembly'].strip(), thickness=_number(r['thk_mm']), material=material(r['material']),
-                                length=max(a, b) if a and b else None, width=min(a, b) if a and b else None, pieces=_number(r['qty_per_unit']), machine='laser' if laser else 'saw'))
+                                length=max(a, b) if a and b else None, width=min(a, b) if a and b else None, area=_number(r.get('area_mm2')), pieces=_number(r['qty_per_unit']), machine='laser' if laser else 'saw'))
             _DATA.update(sign=sign, rows=out)
         return _DATA['rows']
 
@@ -284,7 +285,15 @@ def _carried(answers, old, found, same, placed):
 def _answers(model, version): return _load(_at(model, version, 'answers.json'), {})
 
 
-def _fits(p, r): return r['length'] is not None and abs(r['length'] - p['length']) <= FIT and abs(r['width'] - p['width']) <= FIT
+def _fits(p, r):
+    """a part and a row of the data (or another part) are of one size. The data has a shape's box as it is drawn, which is not its least
+    rectangle where that lies slanted: either will do. An area that both have decides against it"""
+    if r['length'] is None or r.get('area') and abs(r['area'] - p['area']) > SAME_AREA * r['area']: return False
+    b = p['box']; drawn = sorted((b[2] - b[0], b[3] - b[1]), reverse=True)
+    return any(abs(r['length'] - a) <= FIT and abs(r['width'] - w) <= FIT for a, w in ((p['length'], p['width']), drawn))
+
+
+def _plain(p): return p['area'] >= PLAIN * p['length'] * p['width']
 
 
 def _stock(s): return None if s is None else (s[0], material(s[1]))
@@ -306,14 +315,15 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
+    had = Counter((r['thickness'], r['material']) for r in own if r['thickness'])
     if a.get('thickness'): stock = (a['thickness'], a['material'])
-    elif col is not None and col == near and col[0]: stock = col
-    else:
+    elif col is not None and col == near and col[0] and (col[0] in {t for t, _ in had} if had else not p.get('far')): stock = col
+    else:                                                                         # headings that agree are asked too where every row of this size is of another thickness: its own heading may be missing. So may that of a part that stands far from all of them
         said = [s for s in dict.fromkeys((col, near)) if s]
         some = [s for s in said if s[0]]; bare = [s[1] for s in said if not s[0]]
-        likely = Counter((r['thickness'], r['material']) for r in (own or [r for r in data if _fits(p, r)]) if r['thickness'] and (not said or r['material'] in {s[1] for s in said}))
-        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (bare or not said)]
-        return out, dict(kind='material' if bare and not some else 'thickness' if said else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
+        likely = Counter((r['thickness'], r['material']) for r in (own or [r for r in data if _fits(p, r)]) if r['thickness'] and (own or not said or r['material'] in {s[1] for s in said}))
+        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (own or bare or not said)]
+        return out, dict(kind='material' if bare and not some else 'thickness' if said and (had or not p.get('far')) else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], other=bool(bare and had and not any(m in bare for _, m in had)), choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
     out['thickness'], out['material'] = stock; out['led'] = p['led'] and not a.get('thickness')
     shut = saw = False; row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
     if row is None:
@@ -328,8 +338,8 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
             if alone and len({r['group'] for r in same}) == 1 and all(_whole(r['pieces']) for r in same):         # drawn once for all of them: a left and a right one, say
                 n = sum(int(r['pieces']) for r in same); choices.append(_said(same[0]) | dict(of='together', name=', '.join(r['name'] for r in same), pieces=n, value=dict(row=same[0]['id'], pieces=n, also=[r['id'] for r in same[1:]])))
             return out, dict(kind='row', choices=choices)
-        elif not same and len(own) == 1: row = own[0]                              # the drawing is right about the thickness; the page says that the data had another
-        elif own: return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
+        elif len(own) == 1 and stock in (col, near): row = own[0]                 # the drawing is right about the thickness; the page says that the data had another
+        elif own and stock in (col, near): return out, dict(kind='row', choices=[_said(r) | dict(value=dict(row=r['id'])) for r in own])
     if row is not None:
         out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'], data=[row['thickness'], row['material']])
         saw = row['machine'] == 'saw'
@@ -338,10 +348,11 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
         by = Counter((int(r['pieces']), r['group'], r['assembly']) for r in others); saw = bool(others) and all(r['machine'] == 'saw' for r in others)
         name = Counter(r['name'] for r in others).most_common(1)[0][0] if others else ''
         choices = [dict(pieces=n, group=g, assembly=s, models=k, value=dict(pieces=n, group=g, assembly=s)) for (n, g, s), k in by.most_common(4)]
-        if len(by) == 1: out.update(name=name, pieces=choices[0]['pieces'], group=choices[0]['group'], assembly=choices[0]['assembly'], basis='others', models=choices[0]['models'], share='size', fits={r['id'] for r in others})
+        if len(by) == 1 and (_plain(p) or any(r['area'] for r in others)): out.update(name=name, pieces=choices[0]['pieces'], group=choices[0]['group'], assembly=choices[0]['assembly'], basis='others', models=choices[0]['models'], share='size', fits={r['id'] for r in others})
         elif not (a.get('pieces') and a.get('group')): return out | dict(name=name), dict(kind='pieces', choices=choices)
         else: out['name'] = name
     if a.get('pieces'): out.update(pieces=a['pieces'], basis='typed')
+    if 'name' in a: out['name'] = a['name'].strip()
     if a.get('group'): out.update(group=a['group'], assembly=a.get('assembly', out['assembly'] if a['group'] == out['group'] else ''))
     if not out['pieces'] or not out['group']: return out, dict(kind='pieces', choices=[])
     if saw and not a.get('machine'): out['machine'] = 'saw'                          # today's data cuts it there already
@@ -385,7 +396,7 @@ def _look(cfg, model, version):
         listed.append(one)
         if q is None: continue
         one['open'] = q['kind']
-        same = [q['kind'], q.get('bare')] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
+        same = [q['kind'], q.get('bare'), *([q['choices']] if q['other'] else [])] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
         ask(same, item(k, part=p['key']), **q)
     _share(listed, asked, item)
     for p in (*listed, *out): p.pop('fits', None); p.pop('share', None)
@@ -396,7 +407,7 @@ def _look(cfg, model, version):
         q = dict(its[0][1])
         if q['kind'] == 'material':                                          # one answer for all of them: what any of them could be
             q['material'] = q['bare'][0]; q['choices'] = [_stock_choice(t, m) for (t, m), _ in Counter((c['thickness'], c['material']) for _, x in its for c in x['choices']).most_common(4)]
-        questions.append(dict(id=hashlib.sha256(one.encode()).hexdigest()[:10], items=[i for i, _ in its], **{k: v for k, v in q.items() if k not in ('of', 'bare')}))
+        questions.append(dict(id=hashlib.sha256(one.encode()).hexdigest()[:10], items=[i for i, _ in its], **{k: v for k, v in q.items() if k not in ('of', 'bare', 'other')}))
     return dict(found=found, answers=answers, parts=listed, out=out, missing=missing, questions=questions)
 
 
@@ -483,7 +494,7 @@ def _checked(key, v, found, data, model):
     if kind == 'left' and (g := next((g for g in found['left_out'] if g['key'] == what), None)) and yes('back', 'out'):
         if v.get('back') and not g['parts']: raise ValueError('Nothing in this can be cut as it is drawn')
         return v
-    if kind == 'part' and any(p['key'] == what for p in _all(found)) and v and not set(v) - {'thickness', 'material', 'pieces', 'group', 'assembly', 'row', 'also', 'machine', 'out'}:
+    if kind == 'part' and any(p['key'] == what for p in _all(found)) and v and not set(v) - {'thickness', 'material', 'pieces', 'group', 'assembly', 'row', 'also', 'machine', 'name', 'out'}:
         number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         if ('thickness' in v) != ('material' in v): raise ValueError('Thickness and material go together')
         if 'thickness' in v and not (number(v['thickness']) and 0.3 <= v['thickness'] <= 60): raise ValueError('A thickness is a number from 0.3 to 60 mm')
@@ -491,6 +502,7 @@ def _checked(key, v, found, data, model):
         if 'pieces' in v and not (number(v['pieces']) and v['pieces'] == int(v['pieces']) and 1 <= v['pieces'] <= MOST_PIECES): raise ValueError(f'Pieces for a unit: a whole number from 1 to {MOST_PIECES}')
         if 'group' in v and v['group'] not in GROUPS: raise ValueError('The assembly is one of ' + ', '.join(GROUPS))
         if 'assembly' in v and not (isinstance(v['assembly'], str) and len(v['assembly']) <= 60): raise ValueError('The name of an assembly is a text')
+        if 'name' in v and not (isinstance(v['name'], str) and len(v['name']) <= 60 and v['name'].isprintable()): raise ValueError('The name of a part is a text of up to 60 letters')
         if 'machine' in v and v['machine'] not in MACHINES: raise ValueError('The machine is one of ' + ', '.join(MACHINES))
         if 'also' in v and not ('row' in v and 'pieces' in v and isinstance(v['also'], list) and all(isinstance(i, str) and any(r['id'] == i and r['model'] == model for r in data) for i in v['also'])): raise ValueError('also: other rows of this model, with the row and the pieces')
         if 'row' in v and not any(r['id'] == v['row'] and r['model'] == model for r in data): raise ValueError(f"{model} has no part {str(v['row'])[:40]} in today's data")

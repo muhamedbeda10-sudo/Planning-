@@ -23,6 +23,9 @@ def row(id, model, thk, L, W, pieces, name='', group='TN', material='M.S', machi
 
 
 DATA = [row('A-1', M, 5, 200, 100, 2, 'Wall'), row('A-2', M, 5, 210, 100, 4, 'Base'), row('B-1', OTHER, 3, 220, 100, 6, 'Lid', 'TC')]
+def ring(*pts): return [replace(plate(0, 0)[0], start=a, end=b) for a, b in zip(pts, pts[1:] + pts[:1])]
+
+
 SHEET = [*plate(0, 0), *plate(0, -150, 210), text('5mm', 50, 160), *plate(1000, 0, 220), text('3mm', 1050, 160)]          # Wall, Base; Lid
 
 
@@ -76,6 +79,10 @@ class Case(unittest.TestCase):
     def one(self, v='', model=M): return self.ok(f'one?model={model}&version={v}')
 
     def ask(self, x, kind): return [q for q in x['questions'] if q['kind'] == kind]
+
+    def settle(self, x):
+        """the heading is right, whatever today's data has"""
+        say = [(i, q['choices'][0]['value']) for q in x['questions'] if q['kind'] == 'thickness' for i in q['items']]; return self.say(x, *say) if say else x
 
     def part(self, x, L): return next(p for p in x['parts'] if abs(p['length'] - L) < 0.5)
 
@@ -237,7 +244,7 @@ class Proposed(Case):
         for more in (row('A-8', M, 5, 205, 100, 6, 'Rib'), row('B-7', OTHER, 5, 205, 100, 6, 'Lid'), row('A-7', M, 10, 205, 100, 7, 'Foot')):
             with self.subTest(more['part_id']):
                 self.data([*pair, more]); self.new(*plate(0, 0, 201.5), *plate(0, -150, 204.5), text('5mm', 50, 160), *([] if more['model_id'] == OTHER else plate(1000, 0, 300)))
-                x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.say(x, (i(204.5), None), (i(201.5), both))
+                x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.settle(self.say(x, (i(204.5), None))); x = self.say(x, (i(201.5), both))
                 self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5)['name'], self.part(x, 204.5).get('open')), (3, '', None))
 
     def test_typed_pieces_still_ask_which_row(self):
@@ -276,17 +283,17 @@ class Proposed(Case):
         self.data(DATA); self.new(*SHEET, *plate(1000, -150, 230), model=OTHER); self.assertEqual(self.one(model=OTHER)['missing'], [])                 # one part has no assembly yet
 
     def test_other_thickness_in_the_data(self):
-        """5 drawn, 10 in the data: the drawing is right, the name and the count come with it, and the difference is said"""
-        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); p = self.part(x, 200)
+        """5 drawn, 10 in the data: asked; the drawing is right, so the name and the count come with it and the difference is said"""
+        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); self.ask(x, 'thickness'); x = self.settle(x); p = self.part(x, 200)
         self.assertEqual((x['questions'], p['thickness'], p['pieces'], p['name'], p['data']), ([], 5, 2, 'Wall', [10, 'MS']))
         self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), row('A-3', M, 8, 200, 100, 1, 'Eye'), *DATA[1:]]); q, = self.one()['questions']; self.assertEqual((q['kind'], [(c['name'], c['thickness']) for c in q['choices']]), ('row', [('Wall', 10), ('Eye', 8)]))
 
     def test_an_answer_changes_no_other_part(self):
         """5 and 8 mm drawn, 5 and 10 mm in the data: the 5 mm one is the Wall whatever is said of the other; said to be the Wall too, they share its count"""
-        self.data([*DATA, row('A-3', M, 10, 200, 100, 4, 'Eye')]); self.new(*SHEET, *plate(2000, 0), text('8mm', 2050, 160)); x = self.one(); q, = x['questions']; at = lambda x, t: next(p for p in x['parts'] if p['length'] == 200 and p['thickness'] == t)
+        self.data([*DATA, row('A-3', M, 10, 200, 100, 4, 'Eye')]); self.new(*SHEET, *plate(2000, 0), text('8mm', 2050, 160)); x = self.settle(self.one()); q, = x['questions']; at = lambda x, t: next(p for p in x['parts'] if p['length'] == 200 and p['thickness'] == t)
         self.assertEqual((q['kind'], at(x, 5)['name'], at(x, 5)['pieces']), ('row', 'Wall', 2)); say = {c['name']: c['value'] for c in q['choices']}
-        y = self.say(x, (q['items'][0], say['Eye'])); self.assertEqual((y['questions'], at(y, 5)['pieces'], at(y, 8)['pieces']), ([], 2, 4))
-        y = self.say(y, (dict(key=q['items'][0]['key'], seen=1), say['Wall'])); q, = y['questions']; self.assertEqual((q['kind'], q['total'], at(y, 5)['name']), ('share', 2, 'Wall'))
+        y = self.say(x, (q['items'][0], say['Eye'] | dict(thickness=8, material='MS'))); self.assertEqual((y['questions'], at(y, 5)['pieces'], at(y, 8)['pieces']), ([], 2, 4))
+        y = self.say(y, (dict(key=q['items'][0]['key'], seen=2), say['Wall'] | dict(thickness=8, material='MS'))); q, = y['questions']; self.assertEqual((q['kind'], q['total'], at(y, 5)['name']), ('share', 2, 'Wall'))
 
     def test_left_out_then_confirmed(self):
         """also a part whose count came from other models"""
@@ -308,6 +315,27 @@ class Proposed(Case):
     def test_a_material_with_no_thickness_is_asked_once(self):
         self.data([*DATA, row('A-8', M, 5, 240, 100, 1, material='S.S')]); self.new(*SHEET, *plate(2000, 0, 240), *plate(2000, -150, 250), text('S.S', 2050, 160)); x = self.one(); q, = self.ask(x, 'material')
         self.assertEqual((len(q['items']), q['choices'][0]['value']), (2, dict(thickness=5, material='SS'))); x = self.say(x, *[(i, q['choices'][0]['value']) for i in q['items']]); self.assertEqual((self.part(x, 240)['pieces'], [q['kind'] for q in x['questions']]), (1, ['pieces']))
+
+    def test_a_shape_that_leans_is_found_by_its_drawn_box(self):
+        """the data has the box as drawn and the area; the least rectangle round the shape is another size, which fits a part of another model"""
+        rib = ring((0, -400), (40, -400), (110, -350), (110, -340), (70, -340), (0, -390)); wide, high = 110, 60
+        self.data([*DATA, dict(row('A-7', M, 5, wide, high, 12, 'Rib'), area_mm2=3100)]); self.new(*SHEET, *rib); x = self.one(); p = next(p for p in x['parts'] if p['name'] == 'Rib')
+        self.assertEqual((p['pieces'], p['basis'], x['questions']), (12, 'model', [])); self.assertGreater(p['length'], wide + 2)
+        self.data([*DATA, dict(row('A-7', M, 5, wide, high, 12, 'Rib'), area_mm2=5000)]); self.new(*SHEET, *rib); q, = self.one()['questions']; self.assertEqual(q['kind'], 'pieces')          # another area: another part
+        self.data([*DATA, row('B-7', OTHER, 5, p['length'], p['width'], 1, 'Support')]); self.new(*SHEET, *rib); q, = self.one()['questions']; self.assertEqual((q['kind'], q['choices'][0]['pieces']), ('pieces', 1))   # a shape is not another model's by its size alone
+
+    def test_the_data_has_another_thickness_than_the_heading(self):
+        """its own heading may be missing: asked, whatever the headings agree on"""
+        self.data([*DATA, row('A-9', M, 16, 170, 150, 4, 'Lug'), row('A-8', M, 5, 240, 100, 1, material='S.S')]); self.new(*SHEET, *plate(0, -300, 170, 150)); x = self.one(); q, = self.ask(x, 'thickness')
+        self.assertEqual([(c['thickness'], len(c['heading'])) for c in q['choices']], [(5, 2), (16, 0)]); y = self.say(x, (q['items'][0], q['choices'][1]['value'])); self.assertEqual((y['questions'], self.part(y, 170)['pieces']), ([], 4))
+        self.new(*SHEET, *plate(2000, 0, 240), *plate(2000, -300, 170, 150), text('S.S', 2050, 160)); a, b = sorted(self.ask(self.one(), 'material'), key=lambda q: q['choices'][0]['thickness'])
+        self.assertEqual([(q['choices'][0]['thickness'], q['choices'][0]['material'], len(q['items'])) for q in (a, b)], [(5, 'SS', 1), (16, 'MS', 1)])
+
+    def test_a_part_that_was_taken_for_another(self):
+        """a person types a thickness that neither its heading nor the row of its size has: it is another part, without that name and count. The name is a person's to give"""
+        self.new(); x = self.one(); i = lambda: dict(key='part:' + self.part(x, 200)['key'], seen=self.part(x, 200)['seen']); x = self.say(x, (i(), dict(thickness=16, material='MS'))); q, = x['questions']; self.assertEqual((q['kind'], self.part(x, 200)['name']), ('pieces', ''))
+        x = self.say(x, (i(), dict(pieces=4, group='TN', name=' Lug '))); p = self.part(x, 200); self.assertEqual((p['name'], p['pieces'], p['thickness'], x['questions']), ('Lug', 4, 16, []))
+        for bad in ('a' * 61, 'a\nb', 5): self.refused('name of a part', 'answer', dict(model=M, version=1, answers=[dict(i(), value=dict(name=bad))]), 400)
 
     def test_headings_differ(self):
         self.new(*plate(0, 0), text('8mm', 50, 1500), *plate(700, 0, 210), text('5mm', 260, 30)); x = self.one(); q, = self.ask(x, 'thickness'); self.assertEqual([c['thickness'] for c in q['choices']], [8, 5]); self.assertEqual(self.part(self.say(x, (q['items'][0], q['choices'][1]['value'])), 200)['name'], 'Wall')

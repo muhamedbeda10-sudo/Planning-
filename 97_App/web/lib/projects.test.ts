@@ -81,6 +81,8 @@ test("where the parts are cut, and what differs from today's data", () => {
   assert.equal(machinesText(v), "3 parts: 2 laser, 1 saw");
   assert.deepEqual(differed(v).map((p) => p.data![0]), [6]);
   assert.equal(choiceLabel({ id: "q", kind: "thickness", items: [] }, { thickness: 6, material: "MS", heading: ["above"], value: {} }), "6 mm MS, the heading above it");
+  assert.equal(choiceLabel({ id: "q", kind: "thickness", items: [] }, { thickness: 6, material: "MS", heading: ["above", "nearest"], value: {} }), "6 mm MS, the heading");
+  assert.equal(choiceLabel({ id: "q", kind: "thickness", items: [] }, { thickness: 16, material: "MS", heading: [], value: {} }), "16 mm MS, today's data");
 });
 
 test("what a question points at, and what is left out but not asked about", () => {

@@ -37,6 +37,9 @@ MAX_PICTURE = 600                        # lines: a larger heap is a view of the
 MAX_CLOSE = 0.5                          # mm: a gap up to this may be closed by a person's press (R4)
 MAX_GAP = 25.0                           # mm: a wider opening is no gap in an outline, the lines are just loose
 LEAST_OUTLINE = 10.0                     # mm: lines smaller than this both ways are no outline with a gap
+FAR_HEADING, FAR_PART = 2000.0, 1200.0   # mm: a part further than this from every heading, and from every part that a heading leads to, stands under none
+FACES, TOUCH = 3, 1.0                    # this many parts that touch (mm) are the faces of a view: parts to cut are drawn apart
+PLATE_ROUND, PLATE_OPEN = 0.6, 0.15      # an outline larger than every sheet is a plate, not a frame, where this share of what is in it is round holes, all of it little, and no text
 PLAIN = 'MS'                             # what a heading means that names no material (R2)
 SOLID = 1.0                              # mm: nothing may be cut deeper than this into a rectangle that a saw could cut
 CHORD = 0.01                             # mm: curves that are no line and no arc are followed this closely (R16)
@@ -44,6 +47,7 @@ MODEL = r'\d{5}E\d{2}M\d{2}'
 LEFT = {'picture': 'a picture: joined lines with very many loose ends', 'frame': 'a frame: larger than every sheet',
         'open': 'lines that close no outline', 'small': 'an outline smaller than any part', 'defect': 'an outline that cannot be cut as it is drawn',
         'mark': 'lines on a part that close no outline: a mark, or a cut that was not drawn to its end', 'pitch': 'the circle that holes stand on',
+        'faces': 'outlines that touch each other: the faces of a view',
         'island': 'an outline inside a hole: it falls out with it'}
 
 
@@ -56,6 +60,7 @@ class Drawn:
     nearest: Stock | None                # the heading it stands nearest to; `column` where nearness agrees with it
     notes: tuple[str, ...] = ()          # codes of parts.FINDINGS: what a person may want to look at
     led: bool = False                    # another heading stands nearer: only its neighbours say that `column` is right
+    far: bool = False                    # no heading stands near it, nor near the parts beside it: its own may be missing
     marked: bool = False                 # lines that close no outline lie on it: listed as a `mark`
 
     @property
@@ -121,12 +126,16 @@ def read_project(drawing: Drawing) -> Read:
     said = [(t, s) for t in texts if (s := read_stock(t.text)) and s != Stock(None, None)]
     heads = [(t, Stock(s.thickness, s.material or PLAIN)) for t, s in said]
     pictures, rest = _pictures(lines)
-    frames, r = _frames(drawing, rest)
+    frames, plates, r = _frames(drawing, rest, texts)
     parts, defects = _drawn(r, heads)
-    parts = _named(parts)
+    parts, faces = _faces(parts, r)
+    near = _near([d.box for d in parts], heads)
+    parts = _named([replace(d, far=bool(heads) and not n) for d, n in zip(parts, near)])
     around = [d.box for d in parts]
     make = lambda r_: _drawn(r_, heads, around)
     left = [_picture(drawing, c, make) for c in pictures] + [_frame(p, parts, make, r0) for p, r0 in frames]
+    left += [Left(k := _place_key('faces', b), 'faces', b, tuple(e for d in ds for e in _of(d.checked.part, r)), _own(ds, k)) for ds in faces for b in [union_bbox([d.box for d in ds])]]
+    left += [Left(k := _place_key('defect', p.outline.bbox), 'defect', p.outline.bbox, _of(p, r0), _own(make(replace(r0, parts=(p,), small=(), findings=()))[0], k), why='oversize') for p, r0 in plates]
     left += [Left(_place_key('defect', c.part.outline.bbox), 'defect', c.part.outline.bbox, _of(c.part, r), why=c.defects[0].code) for c in defects]
     left += [Left(_place_key('small', p.outline.bbox), 'small', p.outline.bbox, _of(p, r), *_sound(p, parts, make, r)) for p in r.small]
     gaps, loose, held = _gaps(drawing, r, parts, make)
@@ -189,17 +198,51 @@ def _oversize(b: BBox) -> bool:
     return w > LARGEST_SHEET[0] or h > LARGEST_SHEET[1]
 
 
-def _frames(drawing: Drawing, lines: list[Entity]) -> tuple[list[tuple[Part, Recognition]], Recognition]:
-    """the outlines larger than every sheet, each with the reading it stood in, and the reading without them. A frame inside a
+def _frames(drawing: Drawing, lines: list[Entity], texts: Sequence[Text] = ()) -> tuple[list[tuple[Part, Recognition]], list[tuple[Part, Recognition]], Recognition]:
+    """the outlines larger than every sheet, each with the reading it stood in, the plates among them (their
+    holes are no parts), and the reading without them. A frame inside a
     frame shows only once the outer one is gone"""
-    frames: list[tuple[Part, Recognition]] = []
+    frames: list[tuple[Part, Recognition]] = []; plates: list[tuple[Part, Recognition]] = []
     while True:
         r = recognise(connect(replace(drawing, entities=tuple(lines))), frames='off')
         big = [p for p in r.parts if _oversize(p.outline.bbox)]
-        if not big: return frames, r
-        frames += [(p, r) for p in big]
-        used = {e.entity for p in big for e in p.outline.edges}
+        if not big: return frames, plates, r
+        whole = [p for p in big if _plate(p, texts)]; plates += [(p, r) for p in whole]
+        frames += [(p, r) for p in big if p not in whole]
+        used = {e.entity for p in big for l in (p.loops() if p in whole else [p.outline]) for e in l.edges}
         lines = [e for n, e in enumerate(r.topology.drawing.entities) if n not in used]
+
+
+def _plate(p: Part, texts: Sequence[Text]) -> bool:
+    x1, y1, x2, y2 = p.outline.bbox; round_ = sum(4 * math.pi * h.area > 0.99 * h.length ** 2 for h in p.holes)
+    return (max(x2 - x1, y2 - y1) <= LARGEST_SHEET[0] and round_ >= max(1, PLATE_ROUND * len(p.holes)) and not p.islands and p.outline.area - p.net_area <= PLATE_OPEN * p.outline.area
+            and not any(x1 <= t.insert[0] <= x2 and y1 <= t.insert[1] <= y2 for t in texts))
+
+
+def _faces(parts: list[Drawn], r: Recognition) -> tuple[list[Drawn], list[list[Drawn]]]:
+    """(the parts, the views): FACES parts and more that touch, with whatever else stands among them"""
+    if len(parts) < FACES: return parts, []
+    shapes = [polygon(d.checked.part.outline, r.topology.snap_tol) for d in parts]
+    of = list(range(len(parts)))
+    for i, j in zip(*shapely.STRtree(shapes).query(shapes, predicate='dwithin', distance=TOUCH)):
+        if of[i] != of[j]: a, b = of[i], of[j]; of = [b if o == a else o for o in of]
+    many = [k for k, n in sorted(Counter(of).items()) if n >= FACES]
+    for k in many:
+        hull = shapely.union_all([s for s, o in zip(shapes, of) if o == k]).convex_hull
+        of = [k if o not in many and hull.contains(s) else o for s, o in zip(shapes, of)]
+    return [d for d, o in zip(parts, of) if o not in many], [[d for d, o in zip(parts, of) if o == k] for k in many]
+
+
+def _near(boxes: list[BBox], heads: list[tuple[Text, Stock]]) -> list[bool]:
+    """does a heading stand by it, or by a part that leads to it"""
+    gap = lambda a, b: math.hypot(max(0.0, a[0] - b[2], b[0] - a[2]), max(0.0, a[1] - b[3], b[1] - a[3]))
+    near = [any(gap(b, (_span(t)[0], t.insert[1], _span(t)[1], t.insert[1] + t.height)) <= FAR_HEADING for t, _ in heads) for b in boxes]
+    todo = [b for b, n in zip(boxes, near) if n]
+    while todo:
+        a = todo.pop()
+        for i, b in enumerate(boxes):
+            if not near[i] and gap(a, b) <= FAR_PART: near[i] = True; todo.append(b)
+    return near
 
 
 def _of(p: Part, r: Recognition) -> tuple[Entity, ...]:
@@ -214,6 +257,7 @@ def _frame(p: Part, parts: list[Drawn], make, r: Recognition) -> Left:
 
 def _sound(p: Part, parts: list[Drawn], make, r: Recognition) -> tuple[tuple[Drawn, ...], tuple[str, ...]]:
     """(the part, if it can be cut; the keys of the parts that stand inside it)"""
+    if p.outline.area < 1: return (), ()                    # one line drawn twice runs out and back: nothing to cut
     got, _ = make(replace(r, parts=(p,), small=(), findings=()))
     shape = polygon(p.outline, r.topology.snap_tol)
     return _own(got, _place_key('frame', p.outline.bbox)), tuple(d.key for d in parts if shape.contains(shapely.box(*d.box).centroid) and d.box != p.outline.bbox) if got else ()
@@ -428,7 +472,7 @@ def as_data(found: Read) -> dict:
     def part(d: Drawn) -> dict:
         m, p = d.checked.measures, d.checked.part
         return dict(key=d.key, box=box(d.box), length=round(m.box.length, 3), width=round(m.box.width, 3), area=round(m.net_area, 1), cut=round(m.cut_length, 1), holes=m.holes,
-                    islands=len(p.islands), solid=d.solid, led=d.led, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes])
+                    islands=len(p.islands), solid=d.solid, led=d.led, far=d.far, column=stock(d.column), nearest=stock(d.nearest), notes=list(d.notes), outline=_curves(p.outline), inside=[_curves(h) for h in p.holes])
 
     def drawn(lines) -> list[list]:
         """only to be looked at: [x1, y1, x2, y2, …] for each line, no finer than the eye sees it (a picture has thousands)"""
