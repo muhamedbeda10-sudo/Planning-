@@ -1,11 +1,7 @@
 """ATC cutting planning app. Runs on the server in its container (Dockerfile); for development: python app.py.
 Stdlib web server (127.0.0.1 by default; ATC_HOST in the container). Reads the library; calls the existing build scripts; never edits
 library CSVs or scripts."""
-<<<<<<< HEAD
 import atexit, gzip, json, mimetypes, os, re, signal, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
-=======
-import atexit, json, mimetypes, os, re, signal, sys, threading, traceback, urllib.parse, urllib.request, webbrowser
->>>>>>> e4f4e842280b2ea4b4170f062c2dfd78332eb0aa
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
