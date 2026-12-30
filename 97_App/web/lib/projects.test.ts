@@ -38,12 +38,13 @@ test("thicknesses: thinnest first, a colour that stays, none last", () => {
 
 test("what an answer sends", () => {
   const items = [{ key: "part:a", seen: 2, part: "a" }, { key: "part:b", seen: 3, part: "b" }];
-  const q = { id: "q", kind: "share", items, total: 4, outlines: 2, each: 2 } as Question;
+  const q = { id: "q", kind: "share", items, total: 4, whole: 4, outlines: 2, each: 2 } as Question;
   assert.deepEqual(allOf(q, { keep: true }), [{ key: "part:a", seen: 2, value: { keep: true } }, { key: "part:b", seen: 3, value: { keep: true } }]);
   assert.deepEqual(shareAnswers(q, {}).map((a) => a.value), [{ pieces: 2 }, { pieces: 2 }]);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 3 }, "part:b": { pieces: 1 } }).map((a) => a.value), [{ pieces: 3 }, { pieces: 1 }]);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 4 }, "part:b": { pieces: 0 } }).map((a) => a.value), [{ pieces: 4 }, { out: true }]);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 0 }, "part:b": { pieces: 0 } }), []);
+  assert.deepEqual(shareAnswers({ ...q, items: [items[0]], total: 1, whole: 4 }, { "part:a": { pieces: 0 } }).map((a) => a.value), [{ out: true }]);      // the others have their count
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: null } }), []);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 1.5 } }), []);
   // a row of the table of pieces goes out once it has pieces and an assembly, typed or known
@@ -57,7 +58,8 @@ test("the words of the questions", () => {
   const q = (o: Partial<Question>) => ({ id: "q", items: [], ...o }) as Question;
   const v = view({ headings: [{ text: "S.S", at: [0, 0], stock: [null, "SS"] }] });
   assert.equal(questionTitle(q({ kind: "material" }), v), "SS: which thickness?");
-  assert.equal(questionTitle(q({ kind: "share", total: 4, outlines: 2 }), v), "2 outlines of one size share 4 pieces: how many is each?");
+  assert.equal(questionTitle(q({ kind: "share", total: 4, whole: 4, outlines: 2 }), v), "2 outlines of one size share 4 pieces: how many is each?");
+  assert.equal(questionTitle(q({ kind: "share", total: 1, whole: 4, outlines: 1, items: [{ key: "part:a", seen: 0, part: "a" }] }), v), "1 outline of a size with 4 pieces, 1 not given yet: how many is it?");
   assert.equal(choiceLabel(q({ kind: "row" }), { of: "together", pieces: 4, value: {} }), "Drawn once for both: 4 pieces");
   assert.equal(choiceLabel(q({ kind: "row" }), { name: "Skid bar", pieces: 1, group: "TN", value: {} }), "Skid bar · 1 piece · Tank");
   assert.equal(choiceLabel(q({ kind: "pieces" }), { pieces: 6, group: "TC", models: 3, value: {} }), "6 pieces · Top cover, from 3 models");

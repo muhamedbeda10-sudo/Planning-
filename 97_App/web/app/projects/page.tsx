@@ -12,7 +12,7 @@ import { useUpload, type Kept } from "@/components/pages/projects/Upload";
 import { projects } from "@/lib/api";
 import { mayLeave } from "@/lib/leave";
 import { PLAN_NOTE, planReads, waits, type Project as Row } from "@/lib/projects";
-import { useApi } from "@/lib/useApi";
+import { useApi, usePoll } from "@/lib/useApi";
 
 // Projects: a model's combined drawing, uploaded once, is kept. The list of them; a project opens beside it (?model=&version=)
 // and, enlarged, as a page of its own (&full=1).

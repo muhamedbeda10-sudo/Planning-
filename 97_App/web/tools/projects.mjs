@@ -52,7 +52,7 @@ const twoWalls = (m) => drawing(`walls-${m}`, title(m), text("5mm", 100, 300), p
 const twoBars = (m) => drawing(`bars-${m}`, title(m), text("3mm", 100, 300), plate(0, 0, 500, 100));
 /** every kind of question but "no heading", which a drawing with any heading does not have */
 const everything = () => drawing("everything", text(`${OTHER} - 5U`, 0, 900),
-  text("5mm", 100, 300), plate(0, 0, 600, 200), plate(0, -300, 620, 200), plate(0, -600, 700, 250), plate(0, -900, 800, 260),
+  text("5mm", 100, 300), plate(0, 0, 600, 200), line(200, 60, 500, 60), plate(0, -300, 620, 200), plate(0, -600, 700, 250), plate(0, -900, 800, 260),
   text("8mm", 100, -1000), plate(0, -1300, 440, 200),
   text("3mm", 1600, 300), plate(1500, 0, 500, 100), rect(1500, -300, 900, 80), rect(1500, -500, 900, 100),
   text("8mm", 2600, 300), plate(2500, 0, 400, 180),
