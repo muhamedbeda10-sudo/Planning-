@@ -48,15 +48,15 @@ def _helper(*a):
     _start(*a)
 
 
-def arranged(b, thickness: float, processes: int | None = None, others: Sequence = ()) -> list[Program] | None:
-    """others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
+def arranged(b, thickness: float, processes: int | None = None, others: Sequence = (), passes: int = len(OFFERS)) -> list[Program] | None:
+    """passes: how often the whole block is looked at again, at most (a week of many blocks takes fewer). others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
     m = b.profile.margins; true = next((e for e in b.engines if e.name == 'nestbolt'), None)
     r = Rows({k: (s.polygon, b.wanted[k]) for k, s in b.shapes.items()}, b.sheet.length, b.sheet.width, max(m.left, m.right, m.bottom, m.top), thickness)
     if not all(r.tiles.values()): return None
     n = processes or min(4, os.cpu_count() or 1)
     if n > 1 and 'fork' in multiprocessing.get_all_start_methods():
-        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map).made(others)          # a process that dies is an error, not a wait
-    else: _start(r, true, b.profile); done = _Plan(r, map).made(others)
+        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map).made(others, passes)          # a process that dies is an error, not a wait
+    else: _start(r, true, b.profile); done = _Plan(r, map).made(others, passes)
     if done is None: return None
     out = []
     # a slanted part lies along one of its own long sides, as the operator lays it: that turn and its quarters are the ways it may lie
@@ -75,7 +75,7 @@ def arranged(b, thickness: float, processes: int | None = None, others: Sequence
 # ---------------------------------------------------------------------- the work of one process
 def _full(a):
     """The best sheets of an offer: [(worth, end, sheet)]."""
-    r, engine, profile = _AT; counts, seed, tries, solves = a; rng = random.Random(seed); best = {}; room = r.L * r.H
+    r, engine, profile = _AT; counts, seed, tries, solves = a; rng = random.Random(seed); best = {}; room = r.L * r.H; want = sum(counts.values())
 
     def add(sheet):
         if not sheet: return
@@ -83,18 +83,20 @@ def _full(a):
         if key not in best or e < best[key][1]: best[key] = r.worth(c) + r.whole(c) * room, e, sheet
     for _ in range(tries): add(r.rows(counts, rng))
     one = r.filled(counts) < NEARLY * room
+    if any(len(s) == want for *_, s in best.values()): engine = None              # all of it lies there already
     for i in range(solves * (2 if one else 1) if engine else 0): add(r.solve(counts, rng, engine, profile, None, one and i % 2 == 0))
     return sorted(best.values(), key=lambda x: (-round(x[0] / 3000), x[1]))[:3]
 
 
 def _pressed(a):
-    """All of it on one sheet, as short as it goes: in rows, and by the engine only where that is 30 mm shorter."""
-    r, engine, profile = _AT; counts, seed, tries, solves = a; rng = random.Random(seed); best = None; length = r.L
+    """All of it on one sheet, as short as it goes: in rows, and by the engine only where that is 30 mm shorter. fits: that it lies there is enough."""
+    r, engine, profile = _AT; counts, seed, tries, solves, fits = a; rng = random.Random(seed); best = None; length = r.L
     for _ in range(tries):
         s = r.rows(counts, rng, length, True)
         if s and (best is None or r.end(s) < best[0] - 0.5): best = r.end(s), s; length = best[0] + r.edge - 1
     least = r.filled(counts) / (r.H - 2 * r.edge); ask = r.L if best is None else best[0] * 0.6 + least * 0.4
     for _ in range(solves if engine else 0):
+        if best and (fits or best[0] - 30 <= least + r.edge): break                # no layout can be so much shorter
         s = r.solve(counts, rng, engine, profile, min(r.L, ask + r.edge), True)
         if s is None: ask = r.L if best is None else (ask + best[0]) / 2; continue
         e = r.end(s)
@@ -132,24 +134,24 @@ class _Plan:
             sheets = [(p.runs, r.joined(p.pieces)) for p in w.programs]
             if all(c for _, c in sheets): ways.append(sheets)
         kinds = {tuple(sorted(c.items())): c for sheets in ways for _, c in sheets}
-        work = [(k, (c, 500 + 10 * i + j, PRESSED, 2)) for i, (k, c) in enumerate(kinds.items()) for j in range(2)]; best = {}
+        work = [(k, (c, 500 + 10 * i + j, PRESSED, 2, True)) for i, (k, c) in enumerate(kinds.items()) for j in range(2)]; best = {}
         for (k, _), got in zip(work, self.share(_pressed, [x for _, x in work])):
             if got and (k not in best or got[0] < best[k][0]): best[k] = got
         for sheets in ways:
             laid = [(m, best.get(tuple(sorted(c.items())))) for m, c in sheets]
             if all(s for _, s in laid): self.done.append([(m, s[1]) for m, s in laid])
 
-    def made(self, others: Sequence = ()) -> list | None:
+    def made(self, others: Sequence = (), passes: int = len(OFFERS)) -> list | None:
         self._again(others)
         least = math.ceil(self.r.filled(self.r.full) / self.room - 1e-6); best = None
-        for i, offers in enumerate(OFFERS):                                      # a pass knows the sheets of those before it, and starts with another one
+        for i, offers in enumerate(OFFERS[:passes]):                                    # a pass knows the sheets of those before it, and starts with another one
             self._search(offers, 2 * max(0, i - 1)); before = best
             best = min(((self._sheets(d), len(d)) for d in self.done), default=None)
             if i and best and best == before and (best[0] <= least or best[1] == 1): break
         if not self.done: return None
         least = min(self._sheets(d) for d in self.done)
         cost = lambda d: (self._sheets(d) - least) * (WORTH - 0.5) + len(d); few = min(map(cost, self.done))
-        return self._neat(min((self._last(d) for d in sorted((d for d in self.done if cost(d) == few), key=self._left)[:LASTS]), key=self._left))
+        return self._neat(min((self._last(d) for d in sorted((d for d in self.done if cost(d) == few), key=self._left)[:min(LASTS, max(1, passes - 1))]), key=self._left))
 
     def _left(self, d) -> tuple[float, float]:
         """The clean ends: the longest (in tenths of a sheet), then all of them together. The more the better: the least first."""
@@ -220,7 +222,7 @@ class _Plan:
                 rest = pool - r.counts(s)
                 if rest: ways[tuple(sorted(rest.items()))] = r.filled(r.counts(s)), s, rest
         ways = sorted(ways.values(), key=lambda x: -x[0])[:8]; each = max(1, 8 // max(1, len(ways)))
-        work = [(i, (dict(w[2]), 900 + i * 10 + j, PRESSED, 6)) for i, w in enumerate(ways) for j in range(each)]
+        work = [(i, (dict(w[2]), 900 + i * 10 + j, PRESSED, 6, False)) for i, w in enumerate(ways) for j in range(each)]
         for (i, _), got in zip(work, self.share(_pressed, [w for _, w in work])):
             if got and got[0] < best[0] - 0.5: best = got[0], ([(1, ways[i][1])] if ways[i][1] else []) + [(1, got[1])]
         return head + best[1]

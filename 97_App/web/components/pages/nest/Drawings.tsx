@@ -16,15 +16,21 @@ const shotId = (s: Shot) => `${s.block}:${s.layout.layout}`;
 const pieces = (l: NestLayout) => `L${l.layout}${l.sheets ? ` ×${l.sheets}` : ""}${l.pieces ? ` · ${l.pieces} pcs` : ""}`;
 const checks = (l: NestLayout) => l.dxf_check ?? 0;
 const CHECK = "on the red CHECK layer";
+/** Places where two cuts run less than 2 mm apart: the machine would cut both. */
+const near = (l: NestLayout) => l.dxf_near ?? 0;
+const NEAR = "with two cuts less than 2 mm apart";
+const places = (n: number) => `${n} ${n === 1 ? "place" : "places"}`;
 
 /** The layout's DXF, cut-ready (one cutting program; cut `sheets` times). */
 const Dxf = ({ l, main }: { l: NestLayout; main?: boolean }) => l.dxf
-  ? <a className={`hd-btn${main ? " hd-btn-main" : ""}`} href={urls.download(l.dxf)} download title={checks(l) ? `${checks(l)} piece(s) ${CHECK}: ${l.dxf_check_text ?? ""}` : "Cut-ready DXF: every piece from its drawing"}><FileDown aria-hidden /><span>DXF</span></a>
+  ? <a className={`hd-btn${main ? " hd-btn-main" : ""}`} href={urls.download(l.dxf)} download title={[checks(l) && `${checks(l)} piece(s) ${CHECK}: ${l.dxf_check_text ?? ""}`, near(l) && `${places(near(l))} ${NEAR}: ${l.dxf_near_text ?? ""}`].filter(Boolean).join(". ") || "Cut-ready DXF: every piece from its drawing"}><FileDown aria-hidden /><span>DXF</span></a>
   : null;
-/** The pieces that were not drawn from their own outline, each with its number on the drawing. */
-const Check = ({ l }: { l: NestLayout }) => checks(l) > 0
-  ? <Notice tone="danger"><b>DXF: {checks(l)} piece(s) {CHECK}.</b> Replace them in CypCut before cutting. <Code>{l.dxf_check_text}</Code></Notice>
-  : null;
+/** What must be put right before cutting: the pieces that were not drawn from their own outline, and the places where two cuts
+ *  run side by side, each piece with its number on the drawing. */
+const Check = ({ l }: { l: NestLayout }) => <>
+  {checks(l) > 0 && <Notice tone="danger"><b>DXF: {checks(l)} piece(s) {CHECK}.</b> Replace them in CypCut before cutting. <Code>{l.dxf_check_text}</Code></Notice>}
+  {near(l) > 0 && <Notice tone="danger"><b>DXF: {places(near(l))} {NEAR}.</b> Join the two lines or move the part in CypCut before cutting. <Code>{l.dxf_near_text}</Code></Notice>}
+</>;
 
 /** The drawings: `large` with the reasons in full, for the block beside the list; else a small one each. */
 export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: boolean; onOpen: (id: string) => void }) {
@@ -46,7 +52,10 @@ export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: bool
                 {large && l.image && <a className="hd-btn hd-btn-quiet hd-btn-icon" href={urls.image(l.image)} target="_blank" rel="noreferrer" aria-label="Open the image on its own" title="Open the image on its own"><ExternalLink aria-hidden /></a>}
               </span>
               {!large && s.review && <Status tone="warning">Review</Status>}
-              {large ? <Check l={l} /> : checks(l) > 0 && <Status tone="danger">DXF: {checks(l)} {CHECK}</Status>}
+              {large ? <Check l={l} /> : <>
+                {checks(l) > 0 && <Status tone="danger">DXF: {checks(l)} {CHECK}</Status>}
+                {near(l) > 0 && <Status tone="danger">DXF: {places(near(l))} {NEAR}</Status>}
+              </>}
             </figcaption>
           </figure>
         );
@@ -57,11 +66,12 @@ export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: bool
 
 /** A block's DXF files in a table: how many, and the pieces in them that must be replaced before cutting. */
 export function DxfCount({ layouts }: { layouts: NestLayout[] }) {
-  const files = dxfFiles(layouts), bad = layouts.reduce((a, l) => a + checks(l), 0);
-  return bad ? <Status tone="danger">{files}, {bad} to replace</Status> : files || "—";
+  const files = dxfFiles(layouts), bad = layouts.reduce((a, l) => a + checks(l), 0), close = layouts.reduce((a, l) => a + near(l), 0);
+  const todo = [bad && `${bad} to replace`, close && `${places(close)} too close`].filter(Boolean).join(", ");
+  return todo ? <Status tone="danger">{files}, {todo}</Status> : files || "—";
 }
 export const dxfFiles = (layouts: NestLayout[]) => layouts.filter((l) => l.dxf).length;
-export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout: true arcs, and an edge two parts share is one line. To replace: pieces on the red CHECK layer, to be put right in CypCut before cutting." };
+export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout: true arcs, and an edge two parts share is one line. To replace: pieces on the red CHECK layer, to be put right in CypCut before cutting. Too close: two cuts less than 2 mm apart." };
 
 /** How many pictures are shown at once. */
 export const PAGE = 60;

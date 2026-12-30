@@ -12,6 +12,8 @@
 #   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
 #     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
+#   * Two cuts of two pieces less than 2 mm apart (D246: nest_tidy.press brings them together or apart where the sheet has the
+#     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _CHECK: no surprise at the machine.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
 import csv, io, math, os, re, zipfile
@@ -30,7 +32,7 @@ OVERLAP_MM2 = 0.01       # #430 (D068 / release item 11): two pieces may touch (
 L_CUT, L_CHECK, L_SHEET = 'CUT', 'CHECK', 'SHEET'
 _ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 INDEX_COLS = ['file', 'day', 'nest_day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
-              'parts', 'check', 'day_zip', 'use_pct', 'remnant']
+              'parts', 'check', 'near_cuts', 'near_text', 'day_zip', 'use_pct', 'remnant']
 
 
 def safe(s):
@@ -165,6 +167,18 @@ def _as_nested(x, reason):
     x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[])
 
 
+def near_cuts(pcs):
+    """pcs = layout()'s pieces -> a line for every two pieces whose cuts run a hair apart (nest_ways.strips, the rule of the press), the longest first"""
+    import nest_ways                                 # the door to the lab
+    P = [x['poly'] for _, x in pcs]; by = {}
+    for length, near, wide, _, a, b in nest_ways.strips(P): by.setdefault((a, b), []).append((length, near, wide))
+    out = []
+    for (a, b), s in sorted(by.items(), key=lambda kv: (-round(sum(x[0] for x in kv[1]), 1), kv[0])):
+        c = P[a].buffer(2).intersection(P[b].buffer(2)).centroid; lo, hi = max(0.0, min(x[1] for x in s)), max(x[2] for x in s)
+        out.append(f"#{pcs[a][0]} and #{pcs[b][0]} near x {c.x:.0f}, y {c.y:.0f}: {lo:.2f}{f' to {hi:.2f}' if hi - lo > 0.05 else ''} mm apart over {sum(x[0] for x in s):.0f} mm")
+    return out
+
+
 def overlaps(pieces, hairline=0.0):
     """pairs (i, j) of pieces whose shapes share more than OVERLAP_MM2 (touching is fine). hairline > 0 (an operator program
     sheet, NR40): each piece shrunk by it first."""
@@ -224,7 +238,8 @@ def write_all(blocks, out_dir, O, day_labels=None):
         for k, (b, n) in enumerate(bk['lay'], 1):
             bad = []; pcs = layout(bk, b, O, RW, bad)
             chk = [(no, x['reason']) for no, x in pcs if not x['exact']]
-            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk else '') + '.dxf'
+            near = near_cuts(pcs) if not bad and not getattr(b, 'program', None) and not getattr(b, 'hairline', 0.0) else []          # an operator program is cut as the operator made it
+            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk or near else '') + '.dxf'
             if bad:                        # #430: never a cut file with an overlap (the nest itself overlaps: a nest bug).
                 name = ''                  # The layout gets no file; its index row says why, the other layouts go on.
                 chk = [(pcs[i][0], f'NOT WRITTEN: overlaps #{pcs[j][0]} (nest this block again)') for i, j in bad]
@@ -236,7 +251,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
             rows.append(dict(file=name, day=dl, nest_day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
                              sheet=bk['size'], layout=k, repeat=n, pieces=len(pcs), check_pieces=len(chk),
                              parts='; '.join(f"#{no} {RW.at[no, 'model']} {RW.at[no, 'assy']} {RW.at[no, 'part']} x{c}" for no, c in sorted(cnt.items())),
-                             check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), day_zip=dz,
+                             check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), near_cuts=len(near), near_text='; '.join(near), day_zip=dz,
                              use_pct=round(100 * b.used() / (bk['W'] * bk['H'])),          # #432: under NR42 = cut from a remnant
                              remnant='cut from a remnant' if k in bk.get('low_use', ()) else ''))
     def index(rs):

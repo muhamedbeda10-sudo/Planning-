@@ -1,6 +1,6 @@
 # The ways of a block (R11 to R14 of docs/tasks/README.md): the one door from a plan's nesting to the nesting lab (nestlab.produce).
 # nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout and one
-# full sheet that is repeated (kits of whole units are nest_modes.search_kit's), and with NEST_ROWS=1 the operator's way in
+# full sheet that is repeated (kits of whole units are nest_modes.search_kit's), and with NEST_ROWS over 0 the operator's way in
 # straight rows (nestlab.produce.arrange). The lab lays them and judges every
 # sheet with its validator; the plan's own check (nest_sparrow_adapter.check) judges them again here. Which way is taken is
 # nestlab.produce.strategy.pick, asked by nest_modes.choose.
@@ -22,7 +22,7 @@ import nest_sparrow_adapter as nsa
 _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'), os.path.join(_CLR.CL, '97_App', 'engine'))
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
-from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
+from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles, strips       # noqa: E402
 from nestlab.produce import arranged, Block, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
@@ -35,8 +35,9 @@ class RowsFailed(Exception):
 
 
 def rows_on():
-    """the way in rows is one of the ways: free nesting asks for it (free_nest.py), a plan build only with NEST_ROWS=1 (D246: a week takes 2.5 times as long)"""
-    return os.environ.get('NEST_ROWS', '0') == '1'
+    """the way in rows is one of the ways, and how often it looks at a block again, at most: free nesting 6 times (free_nest.py); a plan build only
+    with NEST_ROWS set (D246), 2 is enough there: on the blocks of week 49 the passes after the first one found nothing better"""
+    return int(os.environ.get('NEST_ROWS') or 0)
 
 
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
@@ -77,8 +78,8 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
     data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), thk=float(R.thk.iloc[0]) if 'thk' in R.columns else 0.0,
-                rows=rows_on() and not gap)                  # in rows the parts touch: a block with a gap is not laid so
-    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS) if data['rows'] else ())], default=str)
+                rows=0 if gap else rows_on())                 # in rows the parts touch: a block with a gap is not laid so
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ())], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
 
@@ -107,7 +108,7 @@ def solve(path, d):
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     if d.get('rows'):
-        try: g = arranged(b, d['thk'], others=got)
+        try: g = arranged(b, d['thk'], others=got, passes=d['rows'])
         except Exception as e: raise RowsFailed(f'{type(e).__name__}: {str(e)[:60]}', out) from e
         if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'

@@ -10,6 +10,6 @@ from .nestbolt import Nestbolt
 from .ranking import Objective, better, rank
 from .rects import Rectangles
 from .settle import settle
-from .strips import close
+from .strips import close, strips
 
 __all__ = ['EngineError', 'ExportError', 'InHoles', 'Job', 'Metrics', 'Need', 'Nestbolt', 'Objective', 'OutOfTime', 'Rectangles', 'Run', 'better', 'close', 'metrics', 'rank', 'run', 'run_first', 'settle', 'with_room', 'write_sheet']

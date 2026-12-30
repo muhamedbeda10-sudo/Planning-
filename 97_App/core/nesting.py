@@ -286,6 +286,7 @@ def _build(root, xlsx, cands):
             L['dxf'] = rel(f) if f and os.path.exists(f) else None
             L['dxf_check'] = _i(x.get('check_pieces'))
             L['dxf_check_text'] = x.get('check') or ''
+            L['dxf_near'], L['dxf_near_text'] = _i(x.get('near_cuts')), x.get('near_text') or ''          # none in a nesting made before D246
         drawn = _i(r.get('drawing_sheets')); util = _f(r.get('drawing_util_pct'))
         rm = rem.get(tab, dict(remnant_sheets=0, offcuts=0, offcut_m2=0.0))
         by_day.setdefault(d, []).append(dict(

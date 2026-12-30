@@ -104,7 +104,7 @@ def nest(job):
     t0 = time.time()
     J = json.load(open(os.path.join(job, 'job.json'), encoding='utf-8'))
     os.environ.setdefault('NEST_CACHE', os.path.join(job, 'work', 'nest_cache'))   # the app passes its shared cache (D082)
-    os.environ.setdefault('NEST_ROWS', '1')          # the way in rows too (nest_ways.rows_on)
+    os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
     import pandas as pd
     import nesting, nest_dxf
     nesting.PROGRESS = True
@@ -183,7 +183,8 @@ def result_block(bk, dxf):
     for k, (b, n) in enumerate(bk['lay'], 1):
         x = dxf.get((bk['tab'], k)) or {}
         lay.append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k), dxf=f"nest_dxf/{x['file']}" if x.get('file') else None,
-                        dxf_check=int(x.get('check_pieces') or 0), dxf_check_text=x.get('check', '')))
+                        dxf_check=int(x.get('check_pieces') or 0), dxf_check_text=x.get('check', ''),
+                        dxf_near=int(x.get('near_cuts') or 0), dxf_near_text=x.get('near_text', '')))
     return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
                 util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
                 layouts=lay,

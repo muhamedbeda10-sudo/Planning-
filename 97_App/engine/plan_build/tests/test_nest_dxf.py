@@ -106,6 +106,14 @@ class Check(unittest.TestCase):
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='High')]))
         self.assertEqual(r['check_pieces'], 0)
 
+    def test_two_cuts_a_hair_apart_are_said(self):
+        """D246: where the sheet has no room to bring them together the file says it; touching, or with room for two cuts, it does not"""
+        R = {'geo:R': dict(PLATE, outer=[[0, 0], [100, 0], [100, 60], [0, 60]], holes=[], circles=[], bbox=[100, 60])}; row = dict(L=100.0, W=60.0, outline='geo:R')
+        for gap, said in ((0.0, 0), (0.5, 1), (1.6, 1), (3.0, 0)):
+            with tempfile.TemporaryDirectory() as d: r = X.write_all([block([P(1, 3, 3, 100, 60), P(2, 103 + gap, 3, 100, 60)], [row, dict(row, no=2)])], d, R)[0]
+            self.assertEqual((r['near_cuts'], r['check_pieces'], r['file'].endswith('_CHECK.dxf')), (said, 0, bool(said)), gap)
+            if gap == 1.6: self.assertEqual(r['near_text'], '#1 and #2 near x 104, y 33: 1.60 mm apart over 60 mm')
+
     def test_shape_that_does_not_match_goes_to_check(self):
         g = Polygon([(0, 0), (320, 0), (320, 120), (0, 120)])                  # a plain rectangle where the drawing has a notch
         r, _ = self.name_and_layers(block([P(1, 0, 0, 1, 1, geom=affinity.translate(g, 500, 500))], [{}]))
