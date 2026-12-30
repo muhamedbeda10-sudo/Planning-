@@ -77,7 +77,7 @@ def cut_time_notes(ct):
     if not ct:
         return []
     hm = ct.get('handling_min') or {}
-    pct = ', '.join(f'{m} at {p:g} %' + (f', {hm[m]:g} min a sheet' if hm.get(m) else '') for m, p in sorted((ct.get('speed_pct') or {}).items()))
+    pct = ', '.join(f'{m} at {p:g} %' + (f', {hm[m]:g} min a 1220 x 2440 sheet' if hm.get(m) else '') for m, p in sorted((ct.get('speed_pct') or {}).items()))
     out = [f"Bodor hours: {ct.get('source')}" + (f' ({pct})' if pct else '')]
     if ct.get('estimated'):
         out.append('No laser parameters of their own, read from another row: ' + '; '.join(ct['estimated']))

@@ -142,7 +142,7 @@ function Lasers({ lasers, order, simId }: { lasers: SimLasers; order: (day: stri
       <div className="hd-stack">
         {nested && <p><b>Nested with Repeat + fill</b> (rectangles; the true-shape nest is Generate nesting): {[nest("base", base), nest("what-if", scenario)].filter(Boolean).join(" · ")}</p>}
         <DataTable {...table} label="Lasers, day by day" noun={{ one: "row", other: "rows" }} rows={work(base, scenario, order)} columns={columns} rowKey={(r) => r.key} pageSize={30} phone="cards" onExport={exportAs(`${simId}_lasers`, columns)}
-          note={timed && notes ? <>Hours: cut length and pierces by the laser parameters × each laser&apos;s speed ({Object.entries(notes.speed_pct).map(([m, p]) => `${m} ${num(p, 0)}%`).join(" · ")}){handling.some(([, h]) => h > 0) ? <>, and sheet handling ({handling.map(([m, h]) => `${m} ${num(h, 1)} min`).join(" · ")} a sheet)</> : ", with no sheet handling"}.{notes.estimated.length > 0 && <> Estimated from a nearby row: {notes.estimated.join(", ")}.</>}</> : undefined} />
+          note={timed && notes ? <>Hours: cut length and pierces by the laser parameters × each laser&apos;s speed ({Object.entries(notes.speed_pct).map(([m, p]) => `${m} ${num(p, 0)}%`).join(" · ")}){handling.some(([, h]) => h > 0) ? <>, and sheet handling ({handling.map(([m, h]) => `${m} ${num(h, 1)} min`).join(" · ")} a 1220 x 2440 sheet)</> : ", with no sheet handling"}.{notes.estimated.length > 0 && <> Estimated from a nearby row: {notes.estimated.join(", ")}.</>}</> : undefined} />
         {notCut.length > 0 && (
           <>
             <Notice tone="warning">These plates have no laser to cut them on their day.</Notice>
