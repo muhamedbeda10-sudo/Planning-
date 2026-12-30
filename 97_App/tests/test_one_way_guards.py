@@ -15,9 +15,9 @@ SKIP_DIRS = {'tests', 'node_modules', 'out', '.next', '__pycache__', 'data', 'ne
 # the switches that chose a way to nest, removed with the ways themselves: none comes back under its old name
 REMOVED = ('NEST_MODE', 'REPEAT_EXTRA_MAX', 'NEST_EDGE', 'NEST_SPARROW_DAYS', 'NEST_LOOP', 'NEST_METHODS', 'NestMethodPicker')
 # `nest_mode` is no setting any more: the engine writes the one mode with every block (nest_modes.MODE, nesting.py) and
-# the settings file drops the old key (nest_settings.GONE)
+# the settings file takes in the known options only
 LAB = 'nestlab'      # the Nesting lab (docs/nesting/): a package of its own, never part of a plan (NestingLabApart below)
-NEST_MODE_FILES = {'engine/plan_build/plan/nest_modes.py', 'engine/plan_build/plan/nesting.py', 'core/nest_settings.py'}
+NEST_MODE_FILES = {'engine/plan_build/plan/nest_modes.py', 'engine/plan_build/plan/nesting.py'}
 
 # Engine scripts a person runs by hand, each with why it stays. Nothing else in the engine may be without a caller.
 HAND_RUN = {
