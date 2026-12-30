@@ -11,9 +11,9 @@ STUBS = {
     'plan.py': NAP + "import json, pandas as pd; pd.DataFrame([dict(a=1)]).to_pickle('L.pkl'); open('erp_fix.csv', 'w').write('a\\n'); open('sched.json', 'w').write('{}')\n",
     'batch_study.py': NAP, 'nest_preview.py': NAP,
     'build_xlsx3.py': CHILD + "import json; json.dump(dict(flags=[], prof={}), open('other.json', 'w')); json.dump({}, open('fingerprint.json', 'w')); open('raw_plan.xlsx', 'w').close()\n"
-                      "open(os.environ['NEST_COUNT'], 'a').write('solve k1 2.0\\nhit k1 0\\nfail k2 1.0\\n'); C.lap('nesting')\n" + NAP + "C.lap('drawings')\n",
+                      "open(os.environ['NEST_COUNT'], 'a').write('solve k1\\nhit k1\\nfail k2\\n'); C.lap('nesting')\n" + NAP + "C.lap('drawings')\n",
     'office.py': "import os, shutil, time\ndef recalc(files, out):\n    time.sleep(0.3); os.makedirs(out, exist_ok=True); [shutil.copy(f, out) for f in files]\n",
-    'release_check2.py': CHILD + "open(os.environ['NEST_COUNT'], 'a').write('hit k1 0\\nhit k1 0\\nfail k2 1.0\\n'); C.alongside('beside', 9); C.lap('nesting again'); print('RELEASE OK')\n"}
+    'release_check2.py': CHILD + "open(os.environ['NEST_COUNT'], 'a').write('hit k1\\nhit k1\\nfail k2\\n'); C.alongside('beside', 9); C.lap('nesting again'); print('RELEASE OK')\n"}
 DEMAND = NAP + "import json; json.dump(dict(per_day=[dict(day='D1', date='2026-12-01')]), open('schedule_report.json', 'w'))\n"
 
 
@@ -43,8 +43,8 @@ class Build(unittest.TestCase):
         self.assertEqual([p['part'] for p in S['workbook and nesting']['parts']], ['nesting', 'drawings'])
         self.assertNotIn('parts', S['plan rows'])                          # a stage with no clock of its own does not show another one's parts
         # a nest solved in a stage and read again there is no hit; one solved before is one, however often it is read; a failed one starts again
-        self.assertEqual([(S[k]['solver_starts'], S[k].get('failed'), S[k]['cache_hits']) for k in ('workbook and nesting', 'release check')], [(2, 1, 0), (1, 1, 1)])
-        self.assertEqual((t['solver_starts'], t['failed']), (3, 2))
+        self.assertEqual([(S[k]['solver_starts'], S[k]['failed'], S[k]['cache_hits']) for k in ('workbook and nesting', 'release check')], [(2, 1, 0), (1, 1, 1)])
+        self.assertEqual((t['solver_starts'], t['failed'], t['cache_hits']), (3, 2, 1))      # the stages' together
         self.assertEqual([p.get('alongside') for p in S['release check']['parts']], [True, None])
         self.assertIn('nesting again', r.stdout)
 
@@ -54,8 +54,8 @@ class Build(unittest.TestCase):
 
     def test_half_a_line_is_left_for_the_next_look(self):
         with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, 'c'); open(p, 'w').write('solve a 1\nsol'); s = stage_clock.counts(p); self.assertEqual(s, (1, 0, 0, 10))
-            open(p, 'a').write('ve b 1\nhit a 0\n'); self.assertEqual(stage_clock.counts(p, s[3])[:3], (1, 0, 1))
+            p = os.path.join(d, 'c'); open(p, 'w').write('solve a\nsol'); s = stage_clock.counts(p); self.assertEqual(s, (1, 0, 0, 8))
+            open(p, 'a').write('ve b\nhit a\n'); self.assertEqual(stage_clock.counts(p, s[3])[:3], (1, 0, 1))
             self.assertEqual(stage_clock.counts(None), (0, 0, 0, 0)); self.assertEqual(stage_clock.counts(os.path.join(d, 'none'))[:3], (0, 0, 0))
 
 

@@ -5,7 +5,7 @@
 # - Deterministic (D035): Nestbolt --repeatable with a fixed seed; result cached by a content hash of the shapes and their
 #   quantities (same shapes -> same file -> same placements, whatever the rows are called; never solved twice).
 import clroot as _CLR  # D059 portable paths
-import os, json, hashlib, pickle, time
+import os, json, hashlib, pickle
 import shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity
@@ -51,16 +51,15 @@ def _key(R, SW, SH, outlines, cfg, engine_ver):
     is named by its place in the order shape signature, then quantity (then the row id, only between two that are the same
     in both), and that name is all the solver and the cache file see. rids[place] = the row of this call at that place, so
     the same kit under other row ids (another day, another plan, a build without the pulls) is the same file."""
-    parts, qty = {}, {}
+    parts, pcs = {}, {}
     for x in R.itertuples():
         k = int(x.rid); o = outlines.get(x.outline) if isinstance(x.outline, str) else None
-        parts[k] = _part(o, x.L, x.W, str(k)); qty[k] = qty.get(k, 0) + int(x.qty)
-    order = sorted((_shape_sig(pt), qty[k], k) for k, pt in parts.items())
-    rids = [k for _, _, k in order]; types = {}
-    for i, k in enumerate(rids):
-        types[str(i)] = parts[k]; parts[k].key = str(i)
+        parts[k] = _part(o, x.L, x.W, str(k)); pcs[k] = pcs.get(k, 0) + int(x.qty)
+    order = sorted((_shape_sig(pt), pcs[k], k) for k, pt in parts.items()); types, qty, rids = {}, {}, {}
+    for i, (_, n, k) in enumerate(order):
+        p = parts[k].key = str(i); types[p], qty[p], rids[p] = parts[k], n, k
     sig = json.dumps(['by shape', [(g, n) for g, n, _ in order], SW, SH, cfg.__dict__, engine_ver], default=str)
-    return types, {str(i): n for i, (_, n, _) in enumerate(order)}, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl'), rids
+    return types, qty, os.path.join(CACHE, hashlib.sha256(sig.encode()).hexdigest()[:24] + '.pkl'), rids
 
 
 def _hyb_ver():
@@ -100,14 +99,14 @@ def _hybrid_solve(qty, types, SW, SH, cfg):
     return [[(k.split('##')[0], g) for k, g in s] for s in res['sheets']]
 
 
-def _count(what, path, seconds=0.0):
+def _count(what, path):
     """B4: one line per nest asked for in the file of env NEST_COUNT (the build's own, run_thu.py; its worker processes
     write to it too): 'hit' = taken from the cache, 'solve' = the solver was started and gave the nest, 'fail' = started
     and gave none (never cached, so the next one that asks starts it again). A side note: never in the way of a nest."""
     f = os.environ.get('NEST_COUNT')
     if not f: return
     try:
-        with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{what} {os.path.basename(path)[:-4]} {seconds:.1f}\n')
+        with open(f, 'a', encoding='utf-8') as fh: fh.write(f'{what} {os.path.basename(path)[:-4]}\n')
     except OSError: pass
 
 
@@ -120,18 +119,17 @@ def nest_rows(R, SW, SH, outlines, cfg, engine_ver=None):
     if os.path.exists(path):
         sheets, _ = pickle.load(open(path, 'rb')); _count('hit', path)
     else:
-        t0 = time.time()
         try: sheets = _hybrid_solve(qty, types, SW, SH, cfg)
-        except BaseException: _count('fail', path, time.time() - t0); raise
+        except BaseException: _count('fail', path); raise
         os.makedirs(CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
         pickle.dump((sheets, None), open(tmp, 'wb')); os.replace(tmp, path)   # atomic: parallel workers never see half a file
-        _count('solve', path, time.time() - t0)
-    bins = [to_bin([(rids[int(k)], affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
+        _count('solve', path)
+    bins = [to_bin([(rids[k], affinity.translate(affinity.rotate(g, 90, origin=(0, 0)), SW, 0)) for k, g in row], SW, SH, cfg.edge)
             for row in sheets]                                             # long side -> sheet y (no mirror)
     # S4 again on the layout exactly as it leaves here (plan frame, true outlines incl. holes, cached or new; D068):
     # any overlap > OVERLAP_TOL, piece outside the sheet or missing piece raises -> nesting.py draws the block with
     # rectangles and flags it in Review. A layout with an overlap is never returned.
-    bad = check(bins, {rids[int(k)]: int(v) for k, v in qty.items()}, cfg.gap, cfg.edge)
+    bad = check(bins, {rids[k]: int(v) for k, v in qty.items()}, cfg.gap, cfg.edge)
     if bad: raise RuntimeError(f'S4 geometry check: {bad[0]}' + (f' (+{len(bad) - 1} more)' if len(bad) > 1 else ''))
     return bins
 

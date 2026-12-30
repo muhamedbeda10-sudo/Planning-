@@ -8,8 +8,7 @@ anything, and a clock that cannot write never stops a build.
 
 solver_starts = nests given to the solver (each starts Nestbolt a few times), the ones that gave no nest too (`failed`:
 nothing is kept of those, so whoever asks next starts the solver again). cache_hits = nests that were solved before the
-stage began; the build's own total leaves out the nests that the build itself solved in an earlier stage, so it can be less
-than its stages together. Both are counted from the lines that nest_sparrow_adapter writes in the file of env NEST_COUNT.
+stage (or the part) began, this build's own from an earlier stage too. The build's figures are its stages' together. Both are counted from the lines that nest_sparrow_adapter writes in the file of env NEST_COUNT.
 
 run_thu.py keeps the build's clock; build_xlsx3.py and release_check2.py keep one of their own beside them (PARTS), which
 run_thu.py takes in as the parts of their stage."""
@@ -38,13 +37,13 @@ class Clock:
         """out = the file, written again after every lap (a build that stops leaves what it had); key = its list's name"""
         self.out, self.count, self.key = out, count or os.environ.get('NEST_COUNT'), key
         self.t0 = self.last = time.time() if t0 is None else t0
-        self.pos = counts(self.count)[3]; self.first = self.pos; self.laps = []
+        self.pos = counts(self.count)[3]; self.laps = []
 
     def lap(self, name, **more):
         """the stage `name` ends here (it began where the last one ended); more = what else its row says"""
         now = time.time(); s, f, h, self.pos = counts(self.count, self.pos)
-        self.laps.append(dict({self.key[:-1]: name, 'seconds': round(now - self.last, 1), 'solver_starts': s, 'cache_hits': h},
-                              **({'failed': f} if f else {}), **{k: v for k, v in more.items() if v}))
+        self.laps.append(dict({self.key[:-1]: name, 'seconds': round(now - self.last, 1), 'solver_starts': s, 'failed': f, 'cache_hits': h},
+                              **{k: v for k, v in more.items() if v}))
         self.last = now; self.write()
 
     def alongside(self, name, seconds):
@@ -52,8 +51,7 @@ class Clock:
         self.laps.append({self.key[:-1]: name, 'seconds': round(seconds, 1), 'alongside': True})
 
     def write(self, **more):
-        s, f, h, _ = counts(self.count, self.first)
-        d = dict(total_s=round(self.last - self.t0, 1), solver_starts=s, **({'failed': f} if f else {}), cache_hits=h, **more)
+        d = dict(total_s=round(self.last - self.t0, 1), **{k: sum(x.get(k, 0) for x in self.laps) for k in ('solver_starts', 'failed', 'cache_hits')}, **more)
         d[self.key] = self.laps
         try:
             with open(self.out + '.tmp', 'w', encoding='utf-8', newline='\n') as fh: json.dump(d, fh, ensure_ascii=False, indent=1)
@@ -61,10 +59,11 @@ class Clock:
         except OSError as e: print('stage times not written:', e)
 
 
-def parts(folder, clear=False):
-    """the parts a child program left in `folder` ([] when none); clear = before it starts: never an older run's"""
+def take_parts(folder):
+    """the parts that the child program which just ended left in `folder` ([] when it keeps no clock); taken away, so that the
+    next one's are never these"""
     p = os.path.join(folder, PARTS)
     try:
-        if clear: os.path.exists(p) and os.remove(p); return []
-        with open(p, encoding='utf-8') as f: return json.load(f)['parts']
+        with open(p, encoding='utf-8') as f: r = json.load(f)['parts']
+        os.remove(p); return r
     except (OSError, ValueError, KeyError): return []

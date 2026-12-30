@@ -19,9 +19,9 @@ CK = stage_clock.Clock(os.path.join(HERE, 'stage_times.json'), env['NEST_COUNT']
 
 
 def run(args, *, stage, cwd=PLAN, out=None):
-    stage_clock.parts(PLAN, clear=True); t = time.time(); r = subprocess.run([PY] + args, cwd=cwd, env=env, stdout=out or subprocess.DEVNULL, stderr=subprocess.STDOUT if out else None)
-    print(f'  [{" ".join(args)} {time.time() - t:.0f} s] exit {r.returncode}', flush=True)
-    CK.lap(stage, parts=stage_clock.parts(PLAN)); return r.returncode
+    r = subprocess.run([PY] + args, cwd=cwd, env=env, stdout=out or subprocess.DEVNULL, stderr=subprocess.STDOUT if out else None)
+    CK.lap(stage, parts=stage_clock.take_parts(PLAN))
+    print(f'  [{" ".join(args)} {CK.laps[-1]["seconds"]:.0f} s] exit {r.returncode}', flush=True); return r.returncode
 
 
 if run([os.path.join(HERE, 'make_demand.py'), 'rates'], cwd=HERE, stage='demand, first pass'): sys.exit('demand (rates) failed')
