@@ -88,7 +88,7 @@ export default function Plans() {
       >
         <label className="search-box">
           <Search size={14} aria-hidden />
-          <input type="search" data-bar-search maxLength={256} className="ctl" aria-label="Find a plan or folder" placeholder="Plan or folder…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" maxLength={256} className="ctl" aria-label="Find a plan or folder" placeholder="Plan or folder…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <select className="ctl" aria-label="Plans by source" value={src} onChange={(e) => setSrc(e.target.value as Src)}>
           <option value="all">All sources</option>
