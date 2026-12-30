@@ -1,4 +1,4 @@
-import { ASSY, type Assy, type Plan } from "@/lib/api";
+import { ASSY, type Assy, type Plan, type PlanCapacity } from "@/lib/api";
 
 export const ASSY_NAME: Record<string, string> = { TN: "Tank", CB: "Cable box", TC: "Top cover", CF: "Core frame" };
 
@@ -6,6 +6,9 @@ export const ASSY_NAME: Record<string, string> = { TN: "Tank", CB: "Cable box", 
 export const unitsText = (u: Partial<Record<Assy, number>> | undefined) => ASSY.filter((a) => u?.[a]).map((a) => `${a} ${u![a]}`).join(" · ");
 /** The units of every assembly together. */
 export const unitsTotal = (u: Partial<Record<Assy, number>> | null | undefined) => ASSY.reduce((s, a) => s + (u?.[a] ?? 0), 0);
+
+/** The units of each assembly that did not fit in the week. */
+export const overflowUnits = (c: Pick<PlanCapacity, "overflow">) => Object.fromEntries(ASSY.map((a) => [a, c.overflow.filter((r) => r.assy === a).reduce((n, r) => n + Number(r.units || 0), 0)])) as Record<Assy, number>;
 
 /** The day's Bodor total as the day sheet states it (its Total row). */
 export const dayIssue = (p: Plan, d: string) => {
@@ -40,3 +43,6 @@ export const splitDay = (d: string) => {
 };
 
 export const planHref = (path: string, extra = "") => `/plans/view/?path=${encodeURIComponent(path)}${extra}`;
+
+/** "WEEK - 49 PLAN.xlsx / WEEK-49", "Cutting_Plan_TX_WEEK-49PLAN_by_model_v1.xlsx" -> "Week 49"; a name with no week -> "" */
+export const weekOf = (name: string | null | undefined) => { const w = /week\W*(\d+)/i.exec(name ?? "")?.[1]; return w ? `Week ${w}` : ""; };

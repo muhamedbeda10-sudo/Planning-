@@ -5,11 +5,11 @@ Ask A007, decision D230. The owner's yes to this plan: 2026-12-29, on a card. Re
 |---|---|---|---|---|
 | T001 | What stands on every screen, read before and after (`97_App/web/tools/screens.mjs`) | 1 | done | |
 | T002 | The frame: menu, first line, search, message, ATC's look, light and dark | 1 | done | T001 |
-| T003 | Plans: what wants a decision, the list, a plan beside it | 2 | ready | T002 |
-| T004 | A plan: what stands over every tab, and Overview | 2 | ready | T002 |
-| T005 | A plan: Days | 3 | waiting | T004 |
-| T006 | A plan: Actual cuts | 3 | waiting | T004 |
-| T007 | A plan: Nesting | 4 | waiting | T004 |
+| T003 | Plans: what wants a decision, the list, a plan beside it | 2 | done | T002 |
+| T004 | A plan: what stands over every tab, and Overview | 2 | done | T002 |
+| T005 | A plan: Days | 3 | ready | T004 |
+| T006 | A plan: Actual cuts | 3 | ready | T004 |
+| T007 | A plan: Nesting | 4 | ready | T004 |
 | T008 | Free nesting | 4 | waiting | T002 |
 | T009 | New plan, divided anew: inputs beside the preview; what-if, manual | 5 | waiting | T007 |
 | T010 | Nesting lab | 6 | waiting | T007 |

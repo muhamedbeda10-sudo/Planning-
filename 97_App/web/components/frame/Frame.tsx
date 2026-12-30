@@ -8,11 +8,10 @@ import { AppShell, Banner, CommandPalette, DataStamp, HadiProvider, IconButton, 
 import { api, BASE, type DemandFile } from "@/lib/api";
 import { planLabel } from "@/lib/format";
 import { look } from "@/lib/look";
-import { planHref } from "@/lib/plan";
+import { planHref, weekOf } from "@/lib/plan";
 import { setTheme, useDark } from "@/lib/theme";
 import { useApi, usePoll } from "@/lib/useApi";
 import { popupOpen } from "@/components/Modal";
-import { Old } from "./Old";
 import { isOn, PAGES } from "./menu";
 
 // The application's frame: Hadi's (hadi-ui) with ATC's logo and colours. The menu at the side, the day of the data at the
@@ -39,7 +38,7 @@ function useServer() {
 }
 
 /** "WEEK - 49 PLAN.xlsx" → "Week 49 workbook"; any other name as it is. */
-const workbook = (f: DemandFile) => { const w = /week\W*(\d+)/i.exec(f.name)?.[1]; return w ? `Week ${w} workbook` : f.name; };
+const workbook = (f: DemandFile) => (weekOf(f.name) ? `${weekOf(f.name)} workbook` : f.name);
 
 /** The newest demand workbook, read once for all pages and again on another page or after a build (one may have come in);
  *  undefined while it is not known, null when there is none or it could not be read. */
@@ -82,8 +81,8 @@ export function Frame({ children }: { children: ReactNode }) {
   const server = useServer();
   const newest = useNewestWorkbook(path, server.running);
   const [search, setSearch] = useState(false);
-  // not over a window of the kit of before: a page picked there would close it, a save in it still running
-  const openSearch = (open: boolean) => setSearch(open && !popupOpen());
+  // not over a window, of the kit of before or the library's: a page picked there would close it, a save in it still running
+  const openSearch = (open: boolean) => setSearch(open && !popupOpen() && !document.querySelector(".hd-dialog:not(.hd-palette)"));
   const here = PAGES.find((p) => isOn(path, p));
   return (
     <HadiProvider fullPage locale="en-GB" density="compact" look={look} theme={dark ? "dark" : "light"} link={Link}>
@@ -97,7 +96,7 @@ export function Frame({ children }: { children: ReactNode }) {
           banner={server.down ? <Banner kind="offline">The planner does not answer. What you typed is still on the page; it tries again by itself.</Banner> : undefined}
           foot={<IconButton label={dark ? "Light" : "Dark"} aria-label="Switch between light and dark mode" icon={dark ? <Sun /> : <Moon />} onClick={() => setTheme(dark ? "light" : "dark")} />}
         >
-          <Old>{children}</Old>
+          {children}
         </AppShell>
         <Search open={search} onOpen={openSearch} />
       </ToastProvider>

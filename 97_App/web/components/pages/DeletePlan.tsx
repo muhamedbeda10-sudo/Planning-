@@ -1,0 +1,57 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ClipboardList, Trash2 } from "lucide-react";
+import { Button, Dialog, IconButton } from "hadi-ui";
+import { useToast } from "@/components/Toast";
+import type { DeleteCheck } from "@/lib/api";
+import { planHref } from "@/lib/plan";
+import { LinkButton } from "./bits";
+
+/** Delete, asked first. Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes it in the change history,
+ *  and the window says so. `check` is asked when the window opens: what the server would refuse (an accepted plan, D223) is not
+ *  offered, the window says why and leads to the plan's Actual cuts; `onActuals` opens them where that plan is the page itself. */
+export function DeletePlan({ what, detail, check, onDelete, onDone, onActuals }: {
+  what: string; detail: ReactNode; check: () => Promise<DeleteCheck>; onDelete: () => Promise<unknown>; onDone: () => void; onActuals?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [no, setNo] = useState<DeleteCheck | null>(null);      // the server's refusal
+  const toast = useToast();
+  // an answer that does not come leaves the window as it was: the delete itself refuses too
+  const ask = () => { setAsking(true); check().then((r) => setNo(r.ok ? null : r), () => undefined).finally(() => setAsking(false)); };
+  const close = () => setOpen(false);
+  const go = async () => {
+    setBusy(true);
+    try { await onDelete(); toast("Deleted (kept in 98_Backup)"); setOpen(false); onDone(); }
+    catch (e) { toast((e as Error).message, true); ask(); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <IconButton label={`Delete ${what}`} icon={<Trash2 />} onClick={() => { setNo(null); setOpen(true); ask(); }} />
+      {no ? (
+        <Dialog open={open} onClose={close} title="This plan cannot be deleted" actions={<>
+          <Button onClick={close}>Close</Button>
+          {no.actuals && (onActuals
+            ? <Button variant="main" icon={<ClipboardList />} onClick={() => { close(); onActuals(); }}>Open Actual cuts</Button>
+            : <LinkButton main icon={<ClipboardList />} href={planHref(no.actuals, "&tab=actuals")}>Open Actual cuts</LinkButton>)}
+        </>}>
+          <div className="pg-words"><p><b>{what}</b></p><p>{no.reason}.</p></div>
+        </Dialog>
+      ) : (
+        <Dialog open={open} onClose={() => { if (!busy) close(); }} kind="alert" title="Delete this plan?" actions={<>
+          <Button onClick={close} disabled={busy}>Cancel</Button>
+          <Button variant="danger" icon={<Trash2 />} busy={busy || asking} onClick={go}>Delete</Button>
+        </>}>
+          <div className="pg-words">
+            <p><b>{what}</b></p>
+            <p>{detail}</p>
+            <p>It is moved to <b>98_Backup/&lt;date&gt;_deleted</b> and recorded in the change history, so it can be put back by hand.</p>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
