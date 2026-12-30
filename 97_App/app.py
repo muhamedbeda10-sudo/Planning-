@@ -472,6 +472,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/plan/cuts':          # the filled file is the body; only dry_run=false writes. A refused file: its report, each reason named
                 q = Params({k: v[-1] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}); dry = q.get('dry_run', 'true')
                 if dry not in ('true', 'false'): raise ValueError('dry_run is true or false')
+                if len(self._body() or b'') > cut_import.MAX_FILE: return self._send(413, dict(error=f'Too large: the file of the actual cuts is at most {cut_import.MAX_FILE // (1024 * 1024)} MB'))
                 r = cut_import.apply(conn(), q['plan'], self._body(), dry_run=dry == 'true')
                 if r['ok'] or r['dry_run']: return self._send(200, r)
                 return self._send(409 if r['stale'] else 400, dict(r, error=r['errors'][0]['error'] + (f" (and {len(r['errors']) - 1} more)" if len(r['errors']) > 1 else '')))

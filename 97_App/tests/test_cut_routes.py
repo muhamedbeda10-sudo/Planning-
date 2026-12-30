@@ -1,5 +1,5 @@
 """E5: the actual cuts by a file over the server: the template, the trial and the writing of it (rules: test_cut_import.py)."""
-import http.client, io, json, os, sys, tempfile, threading, unittest
+import http.client, io, json, os, sys, tempfile, threading, unittest, zipfile
 from http.server import ThreadingHTTPServer
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +51,16 @@ class CutRoutes(unittest.TestCase):
         old = self.filled(4, 4); backlog.set_actuals(self.c, 'R1', [dict(model='M1', so='S1', mo='0042', assy=a, cut=2) for a in ('TC', 'TN')])
         code, r, _ = self.ask('POST', '?plan=R1&dry_run=false', old); self.assertEqual((code, r['stale'], self.cuts()), (409, True, [2, 2]))
         code, r, _ = self.ask('POST', '?plan=R1&dry_run=false', b'not a workbook'); self.assertEqual(code, 400); self.assertIn('not an Excel file', r['error'])
+
+    def test_a_file_without_end(self):
+        code, r, _ = self.ask('POST', '?plan=R1', b'x' * (1024 * 1024 + 1)); self.assertEqual((code, 'at most 1 MB' in r['error']), (413, True))
+        out = io.BytesIO(self.filled(4, 4))
+        with zipfile.ZipFile(out, 'a', zipfile.ZIP_DEFLATED) as z: z.writestr('xl/more.xml', b'0' * (21 * 1024 * 1024))
+        self.assertLess(len(out.getvalue()), 100000)
+        with mock.patch.object(openpyxl, 'load_workbook', side_effect=AssertionError('it was opened')):
+            for dry in ('true', 'false'):
+                code, r, _ = self.ask('POST', '?plan=R1&dry_run=' + dry, out.getvalue()); self.assertEqual((code, r['ok']), (200 if dry == 'true' else 400, False)); self.assertIn('far larger', r['errors'][0]['error'])
+        self.assertEqual(self.cuts(), [])
 
     def test_what_is_left_out_or_not_known(self):
         f = self.filled(4, 4)
