@@ -7,7 +7,7 @@ from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
 import app  # noqa: E402
-from core import backlog, db, plans, runner, trash  # noqa: E402
+from core import backlog, db, nest_settings, plans, runner, trash  # noqa: E402
 from core.common import read_csv  # noqa: E402
 
 BUILD = '''import json, os, subprocess, sys, time
@@ -40,7 +40,8 @@ def files(folder):
 class Builds(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.addCleanup(t.cleanup); self.root = t.name
-        for d in ('runner', 'data', '10_TX_Library', '90_Plans'): os.makedirs(os.path.join(self.root, d))
+        for d in ('runner', 'data', '10_TX_Library/nesting', '90_Plans'): os.makedirs(os.path.join(self.root, d))
+        shutil.copy(os.path.join(APP, '..', nest_settings.RULES), os.path.join(self.root, nest_settings.RULES))
         self.w('runner/run_thu.py', BUILD); self.w('runner/make_day.py', ''); self.w('10_TX_Library/tx_models.csv', 'model_id,status\nM1,COMPLETE\n')
         self.go = os.path.join(self.root, 'go'); data = os.path.join(self.root, 'data')
         self.cfg = dict(app.CFG, library_root=self.root, runner_dir=os.path.join(self.root, 'runner'), python=sys.executable)
