@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Download, FileWarning, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
+import { CalendarDays, ClipboardList, Download, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
 import { Failed, Figure, Figures, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
@@ -20,7 +20,9 @@ import { Conflicts, CutAlready, Trimmed } from "./Before";
 import { Capacity, CapacityFirst, useCapacity } from "./Capacity";
 import { Checks } from "./Checks";
 import { Days } from "./Days";
+import { Files } from "./Files";
 import { FitDays } from "./FitDays";
+import { LeftOver } from "./LeftOver";
 import { Nesting, type NestRuns } from "./Nesting";
 import { Overview } from "./Overview";
 import { ReplanAction, ReplanBuild, ReplanMoves } from "./Replan";
@@ -92,7 +94,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
           <button type="button" className="pg-state" onClick={() => setChecks(true)} title="Open the release check"><Release check={p.check} /></button>
           {/* a re-plan that was started stands under the bar: a second one would be a plan of its own */}
           {p.app_run && !replanRun && <ReplanAction path={p.path} rp={replan} onStarted={setReplanRun} />}
-          {p.flags_path && <LinkButton download icon={<FileWarning />} href={urls.download(p.flags_path)} title="Plan flags (Excel)">Flags</LinkButton>}
+          <Files plan={p} />
           <LinkButton download icon={<Download />} href={urls.download(p.path)} title="The plan's workshop file">Excel</LinkButton>
           {/* only where the planner runs on this computer: the server has no screen to open a folder on (open_folder_here) */}
           {ping.data?.open_folder && <IconButton label="Open the plan folder in Windows" icon={<FolderOpen />} onClick={() => api.openFolder(p.path).then(() => toast("Folder opened in Windows"), (e: Error) => toast(e.message, true))} />}
@@ -118,6 +120,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
               <Figure value={num(k.lines)} label="Laser lines" />
             </Figures>
             <CapacityFirst cap={cap} />
+            <LeftOver plan={p} cap={cap} />
             <FitDays path={p.path} />
             <Overview plan={p} onDay={openDay} />
             <Capacity cap={cap} onDay={openDay} />

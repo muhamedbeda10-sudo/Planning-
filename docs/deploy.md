@@ -12,7 +12,7 @@ Nothing at run time (ADR 0110): separate images, Coolify applications, addresses
 
 **After a merge the same files are not tested again** (D240). `.github/hadi-tested.mjs` (a copy of `bin/hadi-tested.mjs` of the Hadi repository; it is changed there) asks GitHub whether both jobs passed on the pull request for exactly these files. If so, the run on `main` builds the image, checks Nestbolt and the health check, pushes and redeploys. In every other case everything runs: `main` had moved on, the merge changed a file, a run by hand or started again, no answer. So take `main` into the branch, let both jobs pass, then merge.
 
-The image on `main` is built anew from the tested files. Python, LibreOffice and the libraries come from the layers `main` keeps (`:buildcache`), which a pull request reads too, so they are the same ones; only when the base image, or `requirements.txt` in that same merge, changed in between can an unpinned library (pypdf, matplotlib, pillow) differ from the tested one. The step "Tested already?" says in the log which way it went.
+The image on `main` is built anew from the tested files. Its Python, system packages, libraries and Nestbolt are compared with those of the tested image (`scripts/image-contents.sh`; the pull request's check carries the number): another number, or none, and the planner's tests run again. The steps "Tested already?" and "What the image is made of" say in the log which way it went.
 
 It pushes `atc-planner:latest` and redeploys only on `main` **and** when the repository variable `PLANNER_LIVE_HERE` is `true`. Any other value: a merge to `main` builds and tests only, and changes nothing on the server.
 
@@ -62,14 +62,14 @@ A later release that adds a migration changes that: its own note must say whethe
 It works without anything else. Its copilot stays off until the package `anthropic` is in the image and `ANTHROPIC_API_KEY` is set in Coolify.
 
 ## The door for a program (`/api/v1/`, D233)
-A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
+A program (a Claude session) reads the plans, uploads a week's workbook, starts a build and generates nesting over `/planning/api/v1/...`, with `Authorization: Bearer <token>`. What each scope opens is one list, `97_App/core/api_token.py`; accept, delete, writing actual cuts, settings, re-plan, batch sizes and stopping a build are open to no token. 60 calls a minute a token; each call is in the audit under the token's name.
 
-**Status: the code is there, the address is not open.** The login page still answers every call from outside before the planner sees it, and no token exists until one is made. The owner said yes to opening it on 2026-12-30: `/api/v1/` alone, a call without a good token refused, no accept and no delete by a token. The two steps below come after the release that holds the door is on the server (a version without the door knows no such address and answers 404).
+**Status: open since 2026-12-30**, on the owner's yes: `/api/v1/` alone, a call without a good token refused, no accept and no delete by a token. Seen from outside, signed out: 401 on it, the login on everything else. The text of a token is on the server only. The two steps, as they were done:
 
 1. **The login page lets the path through**, by a proxy file of its own (`planner-api-v1.yaml`, beside `planner-busy.yaml`; the proxy reads it by itself): a router for the planner's host with the rule ``PathRegexp(`^/planning/api/v1/[a-z_/]+$`)``, GET, HEAD and POST, a priority above the planner's own router, the planner's service, no login middleware, 5 calls a second from one address (20 at once). That path alone; letters, `_` and `/` only, so no `..` and no `%`. Everything else keeps its sign-in, `/planning/api/busy` as it is today. Check from outside, signed out: `/planning/api/v1/plans` answers 401 with the planner's own words; `/planning/api/plans`, `/planning/api/v1/../plans` and `/planning/api/v1/%2e%2e/plans` (`curl --path-as-is`) show the login or answer 401.
 2. **A token is made** in the container (Coolify > `atc-planner` > Terminal):
    `cd /app/97_App && python -m core.api_token make <name> run --days 90` (or `read`). Its text is shown once: it goes into the settings of whoever calls, never into a repository or a conversation. Where `PLANNING_SHARED_KEY` is set, the caller sends it too (`X-Planning-Key`). `list` shows the names, scopes and last days; `close <name>` ends one at once, without a restart.
 
-The cut file (its template and its trial, for a `run` token) is not in the list yet: it comes with the routes of that file (E5); its apply stays the owner's.
+Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing the cuts stays the owner's.
 
 Closed again: remove the file of step 1, or `close` every token; either is enough. The file of the tokens (`97_App/data/api_tokens.json`, in the data volume) holds their sha256 only.

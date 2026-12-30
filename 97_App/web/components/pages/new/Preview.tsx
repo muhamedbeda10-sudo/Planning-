@@ -26,7 +26,7 @@ function pivot(p: Plan) {
   return { rows: [...rows.values()].sort((a, b) => a.thk - b.thk || a.material.localeCompare(b.material)), days: p.days.filter((d) => some.has(d)) };
 }
 
-/** What the inputs give (Beda 03-12, two steps): the plan built at once by the scheduler, without nesting. The sheets are the
+/** What the inputs give (Beda 03-12, two steps): the plan built by the scheduler on Build, without nesting. The sheets are the
  *  plan's own count before nesting. */
 export function Preview({ run, path }: { run: RunRow; path: string }) {
   const plan = useApi(`plan:${path}`, () => api.plan(path));

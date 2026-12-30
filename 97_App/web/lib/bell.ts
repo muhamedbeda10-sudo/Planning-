@@ -23,11 +23,12 @@ function ofRun(r: RunRow, last: boolean): Omit<BellNote, "read"> {
   return { id, when, preview, title: `The ${nest ? "nesting" : "build"} of ${what} stopped`, body: last || !r.error ? "The build log says why" : r.error, href: "/new/#build-log" };
 }
 
-const ended = (runs: RunRow[]) => runs.filter((r) => r.status !== "running").sort((a, b) => b.created_at.localeCompare(a.created_at));
+/** One that was stopped on request is no news: the person did it. */
+const ended = (runs: RunRow[]) => runs.filter((r) => r.status !== "running" && r.status !== "cancelled").sort((a, b) => b.created_at.localeCompare(a.created_at));
 /** The previews before the last one: they are over, and no news again when the last one is deleted. */
 export const pastPreviews = (runs: RunRow[], read: readonly string[]) => ended(runs).filter((r) => r.nesting !== "yes").slice(1).map(idOf).filter((id) => !read.includes(id));
 
-/** The newest first. Every change of New plan's inputs builds a preview: only the last one of them is told. */
+/** The newest first. A week is tried in several previews: only the last one of them is told. */
 export function bellNotes(runs: RunRow[], jobs: FreeJob[], read: readonly string[] | null): BellNote[] {
   const over = ended(runs), preview = over.find((r) => r.nesting !== "yes");
   const free = jobs.filter((j) => j.state === "done" || j.state === "failed").map((j) => ({

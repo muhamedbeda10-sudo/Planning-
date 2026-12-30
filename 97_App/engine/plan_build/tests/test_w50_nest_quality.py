@@ -11,6 +11,7 @@ import math, os, sys, tempfile, types, unittest
 PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
 sys.path.insert(0, PLAN)
 import pandas as pd
+import pytest
 import nest_engine as ne
 import nesting as N
 import nest_dxf as X
@@ -110,6 +111,7 @@ class Pairs431(unittest.TestCase):
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+@pytest.mark.xdist_group('w50_fill')      # one worker builds it once (half a minute to two)
 class FillMergeFlag432(unittest.TestCase):
     """the thick plates of W50, nested with rectangles (the pull logic is the same, the test runs in seconds), pull-ahead on.
     Before #432 (D167, same sheet size): 44 sheets drawn, 13 under 40% (16 mm 4%, 20 mm 5%)."""

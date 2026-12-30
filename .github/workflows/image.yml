@@ -40,7 +40,8 @@ env:
 
 # A merge tests nothing twice: "Tested already?" (hadi-tested.mjs, copied from the Hadi repository's bin/) asks GitHub whether
 # both jobs passed on the pull request for exactly these files. Anything uncertain (main had moved on, a run by hand or
-# again, no answer) = everything runs. The image is always built and must always start.
+# again, no answer) = everything runs. The image is always built and must always start, and its tests are left out only
+# when it is made of the same libraries as the one that was tested (scripts/image-contents.sh).
 jobs:
   # the planning screens (97_App/web): lint, types, tests, and the committed build (out/) made from this source
   web:
@@ -159,8 +160,21 @@ jobs:
           done
           docker logs planner; exit 1
 
+      # the image is built again after a merge: the tests are left out only when it is made of the same as the tested one
+      - name: What the image is made of
+        id: contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ steps.tested.outputs.passed }}
+        run: |
+          if [ "$TESTED" = yes ]; then
+            scripts/image-contents.sh "$IMAGE:${{ github.sha }}" "Build and test the planner image"
+          else
+            made=$(scripts/image-contents.sh "$IMAGE:${{ github.sha }}"); echo "::notice::$made"
+          fi
+
       - name: Planner tests (app, plan build, scheduler, nesting lab) inside the image
-        if: steps.tested.outputs.passed != 'yes'
+        if: steps.tested.outputs.passed != 'yes' || steps.contents.outputs.same != 'yes'
         # a hung test fails here, with its log, instead of at the job's limit
         timeout-minutes: 25
         run: |
