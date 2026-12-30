@@ -197,7 +197,7 @@ export function viewOf(boxes: Box[], room = 0.02, least = 0): Box {
 export interface Stock { id: string; text: string; color: number | null; count: number }
 export const stockId = (x: { thickness: number | null; material: string | null }) => (x.thickness ? stockText(x.thickness, x.material) : "");
 /** the usual thicknesses, each with a colour of the eight: it stays that colour while answers come in and in other drawings */
-const PLATES = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 25, 30];
+const PLATES = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30];
 const colorOf = (t: number) => (PLATES.filter((x) => x < t).length % 8) + 1;
 /** the thicknesses of a drawing, the thinnest first; parts with none come last */
 export function stocksOf(parts: Part[]): Stock[] {

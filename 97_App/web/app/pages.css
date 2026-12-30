@@ -204,6 +204,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 @media (pointer: coarse) { .pg-project-draw .hd-zoomable > .hd-zoom { position: static; } }      /* a finger's buttons would cover the drawing */
 .pg-project-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4); align-items: start; }
 .pg-project-draw { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-2); min-inline-size: 0; background: var(--hd-surface); }
+.hd-main .pg-project-draw:not(.hd-panel *) { background: var(--hd-bg); }      /* as a page of its own it lies on the page's ground */
 .pg-project-top[data-open] > .pg-project-draw { position: sticky; inset-block-start: 0; z-index: 3; padding-block-end: var(--hd-space-2); border-block-end: 1px solid var(--hd-border); }
 .pg-project-ask { position: relative; z-index: 0; min-inline-size: 0; }      /* a table in it keeps its layers under the drawing */
 .pg-project-top[data-open] > .pg-project-ask :is(button, input, select) { scroll-margin-block-start: calc(var(--pg-draw-box) + 200px); }      /* a field reached by Tab is not left under the drawing */
