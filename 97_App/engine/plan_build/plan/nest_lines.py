@@ -190,10 +190,10 @@ def program(pieces):
     polys = [x['poly'] for x in pieces]; around = shapely.STRtree(polys)
     C = []                                               # every contour of the sheet, with its polygon
     for n, x in enumerate(pieces):
-        C += [dict(piece=n, hole=True, circle=(cx, cy, r), shape=Point(cx, cy).buffer(r)) for cx, cy, r in x['circles']]
-        for c in x.get('letters', ()):                    # before the hole they lie in; none where another piece lies there
-            g = Polygon(c); es = contour(c)
+        for g in sorted(map(Polygon, x.get('letters', ())), key=lambda g: g.area):          # the innermost first, before the hole they lie in, round or not; none where another piece lies there
+            es = contour(g.exterior.coords)
             if es and not any(j != n and polys[int(j)].intersection(g).area > OVERLAP_MM2 for j in around.query(g, predicate='intersects')): C.append(dict(piece=n, hole=True, shape=g, **(dict(circle=es[1:]) if es[0] == 'circle' else dict(edges=es))))
+        C += [dict(piece=n, hole=True, circle=(cx, cy, r), shape=Point(cx, cy).buffer(r)) for cx, cy, r in x['circles']]
         for g in getattr(x['poly'], 'geoms', [x['poly']]):
             near = [polys[int(j)] for j in around.query(g, predicate='dwithin', distance=max(EVEN_SAG_MM)) if j != n]
             for hole, rg in [(False, g.exterior), *((True, h) for h in g.interiors)]:

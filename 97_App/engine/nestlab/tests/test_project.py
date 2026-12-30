@@ -136,6 +136,7 @@ class Project(Base):
         """a small loop in a hole is a line of the part, nothing to ask about"""
         x = self.go(*box(0, 0, 500, 300), *box(100, 100, 40, 60), *box(110, 120, 20, 20), text('5mm', 50, 400)); p, = as_data(x)['parts']
         self.assertEqual((x.left_out, len(p['inside']), len(p['letters']), len(p['letters'][0])), ((), 1, 1, 4))
+        x = self.go(*box(0, 0, 500, 300), *box(100, 100, 200, 120), *box(110, 120, 20, 20), text('5mm', 50, 400)); p, = as_data(x)['parts']; self.assertEqual(([l.kind for l in x.left_out], p['letters']), (['island'], []))          # in a window: it may be a part of its own
 
     def test_led_by_its_neighbours(self):
         """another heading is nearer, the outline beside it leads to the one above: taken, and said"""

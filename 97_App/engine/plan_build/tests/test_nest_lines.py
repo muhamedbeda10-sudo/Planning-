@@ -5,7 +5,7 @@ sys.path.insert(0, PLAN)
 import ezdxf, shapely
 from ezdxf import path as dxfpath
 from shapely import affinity
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 import nest_lines as L
 import nest_dxf as X
 
@@ -191,6 +191,11 @@ class Order(unittest.TestCase):
         size = lambda c: round(shapely.union_all([LineString(L.along(e)) for e in c['edges']]).length)
         self.assertEqual([size(c) for c in L.program([letter])], [80, 200, 2000]); self.assertEqual([size(c) for c in L.program([letter, piece(box(105, 105, 125, 125))])], [80, 200, 2000])
         self.assertEqual([c['piece'] for c in L.program([letter, piece(box(105, 105, 125, 125))])], [1, 0, 0])
+
+    def test_letters_from_the_inside_out(self):
+        """nothing is cut in a disc that has fallen out: also in a round hole, and a loop within a loop"""
+        ring = lambda r: list(Point(200, 200).buffer(r, quad_segs=16).exterior.coords)
+        got = L.program([dict(piece(box(0, 0, 500, 500), circles=[(200, 200, 45)]), letters=[ring(20), ring(8), ring(14)])]); self.assertEqual([round(c['circle'][2]) if c['kind'] == 'circle' else 'out' for c in got], [8, 14, 20, 45, 'out'])
 
     def test_it_opens_on_its_sheet(self):
         d = ezdxf.read(io.StringIO(X.to_dxf(dict(W=1220, H=2440), [(1, piece(box(3, 3, 323, 123)))]))); self.assertEqual((tuple(d.header['$EXTMIN'])[:2], tuple(d.header['$EXTMAX'])[:2]), ((0, 0), (1220, 2440)))
