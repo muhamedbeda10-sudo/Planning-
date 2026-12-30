@@ -51,7 +51,7 @@ class Counts(Base):
 
     def test_answered_on_the_page_meanwhile(self):
         x = self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); f = self.file(lambda r: dict(pieces=2, assembly='TN')); x = self.one(model=M2)
-        self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(pieces=7, group='TC'))); s, a = self.send(f); self.assertEqual(s, 400); self.assertIn('answered on the page', a['error']); self.assertEqual(self.one(model=M2)['parts'][0]['pieces'], 7)
+        self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(pieces=7, group='TC'))); s, a = self.send(f); self.assertEqual(s, 400); self.assertIn('answered after the file', a['error']); self.assertEqual(self.one(model=M2)['parts'][0]['pieces'], 7)
 
     def test_another_thickness_brings_no_other_count(self):
         """the filled cells stand as they are, also where today's data has a part of that size in the new thickness with another count"""
@@ -72,6 +72,19 @@ class Counts(Base):
         self.data([row('S', M2, 3, 333, 100, 4, machine='Saw / manual')]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2)
         f = self.file(lambda r: dict(thickness_mm=3, material='MS')); self.assertFalse(self.rows[0]['machine']); self.assertEqual(self.send(f)[0], 200); a, = self.one(model=M2)['parts']
         self.assertEqual((a['machine'], a['pieces']), ('saw', 4)); self.assertEqual(self.send(f)[0], 200)
+
+    def test_a_count_of_the_data_is_nobodys_word(self):
+        """two outlines come to share one row of the data: its count, which stood in the file, is asked and not taken, however often the file is sent; one that is typed is taken"""
+        self.data([row('S', M2, 5, 333, 100, 4), row('T', M2, 6, 333, 100, 2)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), *plate(3000, 0, 333), text('6mm', 3050, 160), model=M2)
+        f = self.file(lambda r: dict(thickness_mm=5) if r['thickness_mm'] == 6 else None); self.assertEqual(sorted(r['pieces'] for r in self.rows), [2, 4])
+        for _ in range(3):
+            self.assertEqual(self.send(f)[0], 200); x = self.one(model=M2); self.assertEqual(len(x['questions']), 1, x['questions']); self.assertNotIn(4, [p['pieces'] for p in x['parts']])
+        self.assertEqual(self.send(self.file(lambda r: dict(pieces=2, assembly='TN')))[0], 200); x = self.one(model=M2); self.assertEqual(([p['pieces'] for p in x['parts']], x['questions']), ([2, 2], []))
+
+    def test_taken_out_on_the_page_meanwhile(self):
+        self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); x = self.one(model=M2); old = [self.file(lambda r, v=v: v) for v in (dict(pieces=3, assembly='TN'), dict(name='Side'))]
+        self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(out=True)))
+        for f in old: self.assertEqual(self.send(f)[0], 400); self.assertEqual(len(self.one(model=M2)['out']), 1)
 
     def test_the_pictures_go_with_their_rows(self):
         self.new()

@@ -39,7 +39,7 @@ def template(cfg, model=None):
         off = {p['key'] for p in gone}
         for n, p in enumerate(sorted([*parts, *gone], key=lambda p: (p['key'] in off, p['thickness'] or 0, -p['length'], -p['width'])), 1):
             out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=_now(p, {})['machine'],
-                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=p['name'], key=p['key'], seen=(answers.get('part:' + p['key']) or {}).get('rev', 0), picture=p))
+                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=p['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{p['pieces'] or ''}/{p['group'] or ''}", picture=p))
     if not out: raise FileNotFoundError('No project waits for its counts: upload a drawing first')
     return out
 
@@ -114,11 +114,18 @@ def _filled(x):
     return v
 
 
+def _seen(x):
+    """(the part's answer the file was made on, the count and the assembly that stood in its row then)"""
+    a = (_text(x['seen']).split('/') + ['', ''])[:3]
+    return _units(a[0]), _units(a[1]) if a[1] else None, a[2]
+
+
 def _wanted(v, p, out, said):
     """the filled cells against the part as it stands -> the answer they give, {} where they say nothing new. ValueError: it cannot be taken.
     said = what a person answered of the part before: a count that waits for another answer is not on the part yet"""
     if v.get('pieces') == 0: return {} if out else dict(out=True)
-    if out and 'pieces' not in v: return {}                       # taken out, and nothing said against it
+    if out and v and 'pieces' not in v: raise ValueError('this part is taken out: write its pieces to bring it back, or 0')
+    if not v: return {}
     now = _now(p, said)
     if not out and not _apart(v, now): return {}
     if 'pieces' in v and not (v.get('group') or now['group']): raise ValueError('it has pieces and no assembly')
@@ -166,11 +173,15 @@ def apply(cfg, body, dry_run=True):
                 p = b['parts'].get(key) or b['gone'].get(key)
                 if p is None: raise ValueError('the project has no such part any more: download the counts again')
                 was = b['answers'].get('part:' + key) or {}
-                v = _filled(x); want = _wanted(v, p, key in b['gone'], was.get('value') or {}); b['said'].append((i, key, v))
+                v = _filled(x); rev, count, group = _seen(x)
+                if p.get('open') == 'share' and v.get('pieces') == count and not (was.get('value') or {}).get('pieces'):      # today's count, now asked between several parts: nobody typed it
+                    v.pop('pieces', None)
+                    if v.get('group') == group: v.pop('group', None)
+                want = _wanted(v, p, key in b['gone'], was.get('value') or {}); b['said'].append((i, key, v))
                 if not want: same += 1; continue
                 if b['done']: raise ValueError('this project is confirmed: press Change the list on its page first')
                 now = _now(p, was.get('value') or {})          # answered since: taken where the file only adds to it, as when the same file is filled further
-                if _units(x['seen']) != was.get('rev', 0) and (key in b['gone'] or 'out' in want or _apart({k: n for k, n in v.items() if now[k] is not None}, now)): raise ValueError('this part was answered on the page after the file was made, and the file says another thing: download the counts again')
+                if rev != was.get('rev', 0) and (key in b['gone'] or 'out' in want or _apart({k: n for k, n in v.items() if now[k] is not None}, now)): raise ValueError('this part was answered after the file was made, and the file says another thing: download the counts again')
                 projects._checked('part:' + key, want, b['found'], data, m)
                 b['give'].append(dict(key='part:' + key, seen=was.get('rev', 0), value=want))
             except ValueError as e: errors.append(dict(row=i, model=m, error=str(e)))
