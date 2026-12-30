@@ -5,7 +5,7 @@ import { Button, DateInput, Dialog, emptyState, Field, Link, Notice, NumberInput
 import { downloadCsv, releaseState, signed } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
 
-// What the pages that have moved over to the library (hadi-ui) share.
+// What the pages share.
 
 /** The order and the filters of a table, while its page is open: a table with a `name` alone keeps them in the browser, and a
  *  filter of one plan would hide the rows of the next one. The views somebody saves are still kept, by the name. */

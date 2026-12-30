@@ -2,7 +2,7 @@
 
 import { Job, Notice } from "hadi-ui";
 import { useBuildRun, type RunWords } from "@/lib/buildRun";
-import { planHref } from "@/lib/plan";
+import { planHref } from "@/lib/format";
 import { LinkButton } from "./bits";
 
 /** A build that a page started: where it is, then the new plan it made or why it stopped. A build that ended badly may have

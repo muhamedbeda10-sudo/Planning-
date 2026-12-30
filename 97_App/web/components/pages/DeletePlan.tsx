@@ -5,7 +5,7 @@ import { ClipboardList, Trash2 } from "lucide-react";
 import { Button, Dialog, IconButton } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import type { DeleteCheck } from "@/lib/api";
-import { planHref } from "@/lib/plan";
+import { planHref } from "@/lib/format";
 import { LinkButton } from "./bits";
 
 /** Delete, asked first. Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes it in the change history,

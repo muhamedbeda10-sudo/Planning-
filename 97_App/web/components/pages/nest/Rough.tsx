@@ -7,7 +7,7 @@ import { api, type NestPreview, type PreviewPart, type PreviewSheet } from "@/li
 import { num } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
 import { nestTitle } from "@/lib/planInputs";
-import { LazySheet, modelColors, SheetDefs, sheetLabel, SheetSvg, sheetTitle } from "@/components/plan/SheetSketch";
+import { LazySheet, modelColors, SheetDefs, sheetLabel, SheetSvg, sheetTitle } from "./SheetSketch";
 import { useToast } from "@/components/Toast";
 import { exportAs, Stale, useTable } from "../bits";
 import { More, PAGE } from "./Drawings";

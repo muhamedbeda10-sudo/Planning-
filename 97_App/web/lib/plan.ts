@@ -42,7 +42,6 @@ export const splitDay = (d: string) => {
   return /^\d/.test(m[1]) ? { date: m[1], wd: m[2] } : { date: m[2], wd: m[1] };
 };
 
-export const planHref = (path: string, extra = "") => `/plans/view/?path=${encodeURIComponent(path)}${extra}`;
-
-/** "WEEK - 49 PLAN.xlsx / WEEK-49", "Cutting_Plan_TX_WEEK-49PLAN_by_model_v1.xlsx" -> "Week 49"; a name with no week -> "" */
-export const weekOf = (name: string | null | undefined) => { const w = /week\W*(\d+)/i.exec(name ?? "")?.[1]; return w ? `Week ${w}` : ""; };
+/** The machines and assemblies that are over their capacity, the one that is worst first (work and no capacity at all, then the most days). */
+export const machinesOver = (c: Pick<PlanCapacity, "resources"> | null) => [...(c?.resources ?? [])].filter((r) => r.over_days > 0)
+  .sort((a, b) => Number(!!b.no_capacity) - Number(!!a.no_capacity) || b.over_days - a.over_days || (b.peak_util ?? 0) - (a.peak_util ?? 0));
