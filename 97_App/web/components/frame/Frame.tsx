@@ -110,7 +110,7 @@ function Shell({ dark, children }: { dark: boolean; children: ReactNode }) {
         brand={<Brand works={server.running} />} mark={<Mark works={server.running} />} top="corner" menu="narrow" bottomBar
         title={here?.label ?? "Planner"}
         items={PAGES.map((p) => ({ href: p.href, label: p.label, short: p.short, icon: p.sign, group: p.group, current: isOn(path, p) }))}
-        start={<Stamp newest={newest} running={server.running} />}
+        start={at === "/new" ? undefined : <Stamp newest={newest} running={server.running} />}      // New plan says its week itself
         onSearch={() => openSearch(true)} searchWords="Page or plan"
         story={(STORIES as readonly string[]).includes(at) ? <StoryButton open={story === at} onOpen={() => setStory(at)} /> : undefined}
         notifications={<Bell path={path} runs={server.runs} />}

@@ -12,7 +12,7 @@ import { useToast } from "@/components/Toast";
 import { Code, Delta } from "../bits";
 
 // D190 manual plan (Beda 04-12, grill of 14 answers on spec #54): Beda places the units of each order line on the days
-// himself. The editor opens on the automatic plan (Batch by model, ADR 0073; or the saved draft, or empty), checks the
+// himself. The editor opens on the automatic plan (one model at a time, ADR 0073; or the saved draft, or empty), checks the
 // day limits, TN + TC and the totals at once in the page, and asks the engine (core/manual_plan.check) for its rules and
 // the numbers next to that plan. Units past the week go on the days after the week end (not built). Laptop: drag a card;
 // phone: Move.
@@ -37,12 +37,13 @@ function storeSession(key: string, sid: string) {
 }
 
 type Pick = { kind: "row"; date: string; index: number } | { kind: "unplaced"; key: string };
-const TITLE = "Manual plan";
+const TITLE = "Placed by hand";
 const Frame = ({ children }: { children: ReactNode }) =>
   <Section title={TITLE} note="You place the units on the days. Hard rules stop the build; late units and backlog that is not first are warnings.">{children}</Section>;
 
-export function Manual({ base, blocked, onLayout, onBuild, building }: {
+export function Manual({ base, blocked, onLayout, onBuild, building, built }: {
   base: ManualStartBody | null; blocked: string | null; /** The days as they stand on the board, told at each change. */ onLayout: (layout: Layout) => void; onBuild: (layout: Layout) => void; building: boolean;
+  /** Its preview stands: the plan is then the one main answer of the page. */ built: boolean;
 }) {
   const key = base ? JSON.stringify(base) : null;
   const [sid, setSid] = useState<{ key: string; id: string } | null>(null);
@@ -80,24 +81,24 @@ export function Manual({ base, blocked, onLayout, onBuild, building }: {
   }, 3000, !!id && !st?.ready && !st?.error);
   const session = useApi(id && st?.ready ? `manual:${id}` : null, () => api.manualSession(id!));
 
-  if (!base) return <Frame><p className="hd-muted">{blocked ?? "Pick a demand file first."}</p></Frame>;
+  if (!base) return <Frame><p className="hd-muted">{blocked ?? "Pick the week first."}</p></Frame>;
   if (!id) return (
     <Frame>
       <div className="hd-stack">
         {startErr && <Notice tone="danger">{startErr}</Notice>}
         <div className="hd-row">
-          <Button variant="main" busy={starting} disabled={!!blocked} onClick={start}>Open the manual editor</Button>
-          <span className="hd-muted">{blocked ?? "It plans the week by Batch by model first, then opens on that plan."}</span>
+          <Button variant="main" busy={starting} disabled={!!blocked} onClick={start}>Open the editor</Button>
+          <span className="hd-muted">{blocked ?? "It plans the week one model at a time first, then opens on that plan."}</span>
         </div>
       </div>
     </Frame>
   );
-  if (st?.error) return <Frame><Failed title="The manual editor could not be prepared" onRetry={start}><span className="pg-log" dir="ltr">{st.error}</span></Failed></Frame>;
-  if (!session.data) return <Frame>{session.error ? <Failed title="The manual plan could not be read" onRetry={session.reload}>{session.error}</Failed> : <Loading rows={6} label="Planning the week for the editor" />}</Frame>;
-  return <Frame><Editor key={id} s={session.data} onLayout={onLayout} onBuild={onBuild} building={building} /></Frame>;
+  if (st?.error) return <Frame><Failed title="The editor could not be prepared" onRetry={start}><span className="pg-log" dir="ltr">{st.error}</span></Failed></Frame>;
+  if (!session.data) return <Frame>{session.error ? <Failed title="The days could not be read" onRetry={session.reload}>{session.error}</Failed> : <Loading rows={6} label="Planning the week for the editor" />}</Frame>;
+  return <Frame><Editor key={id} s={session.data} onLayout={onLayout} onBuild={onBuild} building={building} built={built} /></Frame>;
 }
 
-function Editor({ s, onLayout, onBuild, building }: { s: ManualSession; onLayout: (l: Layout) => void; onBuild: (l: Layout) => void; building: boolean }) {
+function Editor({ s, onLayout, onBuild, building, built }: { s: ManualSession; onLayout: (l: Layout) => void; onBuild: (l: Layout) => void; building: boolean; built: boolean }) {
   const toast = useToast();
   const [layout, setLayout] = useState<Layout>(s.draft?.layout ?? s.methods[s.best].layout);
   useEffect(() => { onLayout(layout); }, [layout, onLayout]);
@@ -216,7 +217,7 @@ function Editor({ s, onLayout, onBuild, building }: { s: ManualSession; onLayout
       {fresh && <Compare r={fresh} />}
 
       <div className="hd-row">
-        <Button variant="main" icon={<Hammer />} busy={building} disabled={!canBuild} onClick={() => (warnings.length ? setConfirm(true) : onBuild(layout))}>Build the preview from this plan</Button>
+        <Button variant={built ? undefined : "main"} icon={<Hammer />} busy={building} disabled={!canBuild} onClick={() => (warnings.length ? setConfirm(true) : onBuild(layout))}>Build the preview from this plan</Button>
         {errors ? <b data-tone="danger">Fix what stops the build first ({errors})</b> : <span className="hd-muted">{fresh ? "The same build as every method: Excel, release check, then Generate nesting." : "Checking…"}</span>}
       </div>
 
@@ -329,7 +330,7 @@ function Issues({ local, line, fresh, checking, checkErr }: {
   );
 }
 
-/** The manual plan next to the automatic plan it is set against (ADR 0073: Batch by model). */
+/** The days placed by hand next to the automatic plan they are set against (ADR 0073: one model at a time). */
 function Compare({ r }: { r: ManualCheck }) {
   const auto = PLAN_METHODS.find((m) => m.id === r.compare.best)?.title ?? r.compare.best;
   return (

@@ -2,16 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileDown } from "lucide-react";
-import { Against, Beside, Button, DataTable, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Menu, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
-import { api, downloadFile, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull } from "@/lib/api";
+import { Against, Beside, Button, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Menu, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
+import { api, downloadFile, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull, type NestValues } from "@/lib/api";
 import { fileDay, num, pct, signed } from "@/lib/format";
-import { usePoll, type Loaded } from "@/lib/useApi";
+import { useApi, usePoll, type Loaded } from "@/lib/useApi";
+import { nestValuesBad } from "@/lib/nestValues";
 import { useToast } from "@/components/Toast";
-import { Code, exportAs, LinkButton, Stale, useTable } from "../bits";
+import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { DayPicker } from "../DayPicker";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
+import { NestSettings } from "../nest/NestSettings";
 import { Rough } from "../nest/Rough";
 
 // A plan's nesting. Before it is made: the way to it, the batches that go into it, and the rough one. Once made: its
@@ -23,8 +25,8 @@ const LISTS: Record<string, string> = {
 };
 
 type Made = Extract<Read, { available: true }>;
-/** The builds started here, kept by the page over its views. */
-export interface NestRuns { nest: string | null; batch: string | null }
+/** The builds started here and the nesting settings typed here, kept by the page over its views. */
+export interface NestRuns { nest: string | null; batch: string | null; settings: NestValues | null }
 
 export function Nesting({ path, nest, preview, runs, onRuns }: {
   path: string; nest: Loaded<Read>; preview: Loaded<NestPreview>; runs: NestRuns; onRuns: (r: NestRuns) => void;
@@ -39,13 +41,27 @@ export function Nesting({ path, nest, preview, runs, onRuns }: {
   return (
     <>
       {stale}
-      <Generate asNotice path={path} days={preview.data?.days ?? []} run={runs.nest} onRun={(id) => onRuns({ ...runs, nest: id })}>
-        <div>
-          <b>No nesting for this plan.</b> {n.reason}
-        </div>
-      </Generate>
+      <FirstNesting path={path} reason={n.reason} preview={preview} runs={runs} onRuns={onRuns} />
       {batch}
       <Rough path={path} preview={preview} />
+    </>
+  );
+}
+
+/** The way to a plan's nesting: its days, and the settings it is made with (kept when it starts, or without it for the next build). */
+function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; reason: string; preview: Loaded<NestPreview>; runs: NestRuns; onRuns: (r: NestRuns) => void }) {
+  const settings = useApi("nest_settings", api.nestSettings), values = runs.settings ?? settings.data?.values ?? null;
+  const status = useApi("status", api.runStatus);      // a build that runs reads them: they are not changed under it
+  usePoll(status.reload, 15000, true);
+  return (
+    <>
+      <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>
+      <Section title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
+        <Generate path={path} days={preview.data?.days ?? []} values={values} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
+          onRun={(id) => { onRuns({ ...runs, nest: id }); settings.reload(); status.reload(); }}>
+          <NestSettings settings={settings} value={values} onChange={(v) => onRuns({ ...runs, settings: v })} running={!!status.data?.running} />
+        </Generate>
+      </Section>
     </>
   );
 }
@@ -134,7 +150,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
         {held.length > 0 && <Against title={under ? `Under the operator's use on ${under} of ${held.length} sheet sizes he has nested` : "On no sheet size under the operator's use"} words={{ actual: "This nesting", plan: "Operator" }}
           items={[...held].sort((a, b) => (a.diff_pts ?? 0) - (b.diff_pts ?? 0)).map((r) => ({ label: size(r), actual: r.use_pct, plan: r.operator_pct, unit: "%", better: "more" }))} />}
         <Fold title="Use per thickness, every sheet size" count={parts.length}>
-          <DataTable {...table} label="Use per thickness" noun={{ one: "sheet size", other: "sheet sizes" }} rows={parts} columns={USE} rowKey={size} phone="cards" onExport={exportAs("nest_use_per_thickness", USE)} />
+          <Table {...table} label="Use per thickness" noun={{ one: "sheet size", other: "sheet sizes" }} rows={parts} columns={USE} rowKey={size} phone="cards" onExport={exportAs("nest_use_per_thickness", USE)} />
         </Fold>
       </div>
     </Section>
@@ -229,12 +245,12 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
             <OneBlock b={row} shots={shots.filter((x) => x.block === row.tab)} onOpen={setLarge} />
           </SidePanel>
         )}>
-          <DataTable name="nest-blocks" {...tables.blocks} label="Nesting blocks" noun={{ one: "block", other: "blocks" }} rows={d.blocks} columns={SEEN} rowKey={(b) => b.tab} rowTone={(b) => (b.review ? "warning" : undefined)} phone="cards" full
+          <Table name="nest-blocks" {...tables.blocks} label="Nesting blocks" noun={{ one: "block", other: "blocks" }} rows={d.blocks} columns={SEEN} keep={["issue_sheets", "remnant_sheets", "dxf"]} rowKey={(b) => b.tab} rowTone={(b) => (b.review ? "warning" : undefined)} phone="cards" full
             openKey={open} onOpen={(b) => setOpen(b.tab)} onShown={setShown} onExport={exportAs(`nest_blocks_${fileDay(d.day)}`, BLOCKS)} note="A block is a machine, a material, a thickness and a sheet size. It opens with its drawings and DXF files." />
         </Beside>
       )}
       {list === "drawings" && (drawn.length ? <AllDrawings shots={drawn} onOpen={setLarge} /> : <Empty title="No drawings for this day" />)}
-      {list === "pulls" && <DataTable name="nest-pulls" {...tables.pulls} label="Parts pulled ahead into this day" noun={{ one: "part", other: "parts" }} rows={pulled} columns={PULLS} rowKey={(p) => String(p.n)} phone="cards" pageSize={100}
+      {list === "pulls" && <Table name="nest-pulls" {...tables.pulls} label="Parts pulled ahead into this day" noun={{ one: "part", other: "parts" }} rows={pulled} columns={PULLS} rowKey={(p) => String(p.n)} phone="cards" pageSize={100}
         none={pulled.length ? undefined : "No part was pulled ahead into this day."} onExport={exportAs(`pull_ahead_${fileDay(d.day)}`, PULLS)} />}
       <DrawingWindow shots={shots} at={large} onAt={setLarge} />
     </>
