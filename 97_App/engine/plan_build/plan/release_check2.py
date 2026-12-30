@@ -386,6 +386,16 @@ def pair_violation(gap, tol, a, b, ga=None, gb=None):
     return ga.distance(gb) < gap - 0.11 or ga.intersection(gb).area > tol
 
 
+def fallback_warnings(nbk):
+    """B5: the blocks of nest_blocks.csv that were drawn with rectangles because their true-shape nest gave none (column
+    `fallback` = the reason, empty for every other block; a file from before it has no such column) -> lines for item 11."""
+    if 'fallback' not in nbk.columns: return []
+    fb = nbk[nbk.fallback.fillna('').astype(str).str.strip() != '']
+    return ([f'WARNING (no failure): {len(fb)} of {len(nbk)} blocks nested as rectangles, not true shapes: they may take more sheets than they need']
+            + [f'WARNING {r.day}, block {r.block}: {r.fallback}' for r in fb.itertuples()]) if len(fb) else []
+
+
+warn = {}         # item -> lines said under it, whatever its verdict: they never make an item fail
 # ---- 11 nest geometry (independent of the engine): every piece inside the sheet, no overlap (gap kept), placed size = part
 #      size, issued sheets >= drawn sheets per block, no pull into a raised block
 NR = pd.read_csv(_CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv').set_index('rule_id').value
@@ -464,6 +474,7 @@ if NEST and os.path.exists(NP) and os.path.exists(NB):
         for b in NBk[NBk.day == d].itertuples():
             k = (b.machine, b.material, float(b.thk_mm), sz(b.sheet))
             if V[d]['issue'].get(k, (None,))[0] != b.plan_issue: res[11].append((d, k, 'Excel issue', V[d]['issue'].get(k, (None,))[0], 'nest issue', b.plan_issue))
+    warn[11] = fallback_warnings(NBk)
     rz = NBk[NBk.raised_from_net.astype(str).str.len() > 0]; rz = rz[rz.raised_from_net.astype(str) != 'nan']
     info.append((f'Nest geometry: {len(P_)} placements checked pairwise (gap {GAP_:g} mm{" = common line, touching allowed, overlap <= %g mm2" % OVL_TOL_ if GAP_ <= 0.05 else ""}, edge {EDGE_:g} mm; '
                  f'{sum(1 for v in BE_.values() if float(v) < EDGE_ - 1e-6)} blocks at edge_min {EDGE_MIN_:g} mm); drawn {int(NBk.drawing_sheets.sum())} <= issued {int(NBk.plan_issue.sum())}; '
@@ -591,7 +602,7 @@ NAMES = {1: 'Every row = named BOM part (no Rest/Other/unlisted/"not shown"; no 
 ok = True
 for k, v in res.items():
     print(f'{k}. {"PASS" if not v else "FAIL"}  {NAMES[k]}' + (f'  ({len(v)})' if v else ''))
-    for e in v[:10]: print('     ', e)
+    for e in v[:10] + warn.get(k, []): print('     ', e)
     ok &= not v
 for t, x in info:
     print('INFO', t)
