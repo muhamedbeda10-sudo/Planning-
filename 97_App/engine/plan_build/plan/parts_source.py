@@ -49,7 +49,7 @@ def listed(C):
 
 def renamed(name):
     """{(model, plan group, a part's name in an earlier plan): (plan group, its name in this one)}: the pieces cut ahead under the names of
-    today's data, or of another version of the project, belong to the same parts (names.json beside the plan's library, T022). `name` =
+    another version of the project belong to the same parts (names.json beside the plan's library, T022). `name` =
     how the build names a part (canon_name). A name that would mean two parts of this plan means none."""
     called = lambda p: name(p['name']) + (f" ({round(p['L'])}×{round(p['W'])})" if p['laser'] and p['L'] and p['W'] else '')
     out = {}

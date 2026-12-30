@@ -324,7 +324,7 @@ def _mine(x):
         n=min(n,round(first*q))+max(0,n-round((first+held)*q)) if q else 0
     return max(n,int(x.get('sure') or 0))
 _of={**{(k[0],k[2],k[3]):1 for k in _rows},**{(pl['model'],pl['assy'],_pname(pl['part'])):1 for v in prof.values() for pl in v}} if CA_IN else {}
-_now=parts_source.renamed(canon_name) if CA_IN else {}       # T022: cut under the name the part had before its project, or in another version of it
+_now=parts_source.renamed(canon_name) if CA_IN else {}       # T022: cut under the name the part had in another version of its project
 for x in CA_IN:
     if not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part']))):
         _was=x['part']; x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))

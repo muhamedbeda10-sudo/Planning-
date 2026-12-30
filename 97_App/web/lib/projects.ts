@@ -30,7 +30,7 @@ export interface Version { version: number; file: string; at: string; confirmed:
 export interface Project { model: string; use: number | null; latest: Version; file: string; versions: number }
 export interface Reading { id: string; state: "reading" | "read" | "refused" | "kept"; file: string; why: string; model?: string | null; units?: number | null; parts?: number | null; known?: boolean | null }
 /** a model of a plan: the version of its drawing the plan was made from and the one in use now, null = today's data */
-export interface Drawing { model: string; version: number | null; use: number | null; /** its assemblies whose sheet parts the drawing does not show */ undrawn?: Group[] }
+export interface Drawing { model: string; version: number | null; use: number | null; /** its assemblies whose sheet parts the drawing does not show */ undrawn?: Group[]; /** pieces cut ahead that no row of the plan takes */ loose?: number }
 export interface List { projects: Project[]; /** models of today's data that have no drawing yet */ without: string[]; reading: Reading | null }
 export interface View {
   model: string; version: number; use: number | null; versions: Version[]; confirmed: string | null; known: boolean;
@@ -141,6 +141,7 @@ export function drawingLines(all: Drawing[]) {
   return {
     made: all.filter((d) => d.version).map((d) => `${d.model} (version ${d.version})`),
     undrawn: all.filter((d) => d.undrawn?.length).map((d) => `${d.model}: ${d.undrawn!.map(assemblyName).join(", ")}`),
+    loose: all.filter((d) => d.loose).map((d) => `${d.model}: ${many(d.loose!, "piece")}`),
     need: all.filter((d) => !d.version && !d.use).map((d) => d.model),
     changed: all.filter((d) => d.version !== d.use).map((d) => `${d.model}: the plan was made from ${from(d.version)}, ${d.use ? `version ${d.use} is in use now` : "now it is planned from the old data"}.`),
   };

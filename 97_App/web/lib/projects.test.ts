@@ -92,9 +92,10 @@ test("what a question points at, and what is left out but not asked about", () =
 });
 
 test("a plan says which models came from their drawing, which need one, and which changed since", () => {
-  const d = drawingLines([{ model: "A", version: 1, use: 1, undrawn: ["CF", "CB"] }, { model: "B", version: null, use: null }, { model: "C", version: 1, use: 2 }, { model: "D", version: null, use: 1 }, { model: "E", version: 2, use: null }]);
+  const d = drawingLines([{ model: "A", version: 1, use: 1, undrawn: ["CF", "CB"], loose: 4 }, { model: "B", version: null, use: null }, { model: "C", version: 1, use: 2 }, { model: "D", version: null, use: 1 }, { model: "E", version: 2, use: null }]);
   assert.deepEqual(d.made, ["A (version 1)", "C (version 1)", "E (version 2)"]);
   assert.deepEqual(d.need, ["B"]);
+  assert.deepEqual(d.loose, ["A: 4 pieces"]);
   assert.deepEqual(d.undrawn, ["A: Core frame, Cable box"]);
   assert.deepEqual(d.changed, ["C: the plan was made from version 1, version 2 is in use now.", "D: the plan was made from the old data, version 1 is in use now.", "E: the plan was made from version 2, now it is planned from the old data."]);
 });

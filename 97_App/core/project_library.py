@@ -5,6 +5,7 @@ For a model with a confirmed project in use the drawing is the whole of its shee
 that the saw cuts there, goes out, and the confirmed parts come in with their own shape, thickness, material and count. Its profiles and fins
 stay today's data's. 10_TX_Library itself is only read. With no project in use nothing is written and every build is as before."""
 import csv, json, math, os, shutil
+from collections import Counter
 from . import projects
 from .common import read_csv
 
@@ -58,10 +59,11 @@ def sources(folder, name=SOURCES):
 
 def drawings(folder, models):
     """[{model, version, use, undrawn}] of a plan's models: the version of the project it was made from and the one in use now, None =
-    today's data; its assemblies whose sheet parts the drawing does not show, so the plan does not cut them.
+    today's data; its assemblies whose sheet parts the drawing does not show, so the plan does not cut them; loose: pieces cut ahead that no
+    row of it takes.
     Empty where no drawing plays a part: the plan reads none and none of its models has one in use."""
-    was, now, not_drawn = sources(folder), in_use(), sources(folder, UNDRAWN)
-    return [dict(model=m, version=was.get(m), use=now.get(m), undrawn=not_drawn.get(m, [])) for m in models] if any(m in was or m in now for m in models) else []
+    was, now, not_drawn = sources(folder), in_use(), sources(folder, UNDRAWN); loose = _loose(folder) if was else {}
+    return [dict(model=m, version=was.get(m), use=now.get(m), undrawn=not_drawn.get(m, []), loose=max(0, loose.get(m, 0)) if m in was else 0) for m in models] if any(m in was or m in now for m in models) else []
 
 
 def write(cfg, folder, like=None):
@@ -70,12 +72,10 @@ def write(cfg, folder, like=None):
     if like is not None:
         if not of_plan(like): return None
         shutil.copytree(of_plan(like), out); return out
-    use = in_use(); cols, rows = read_csv(home(PARTS)); names = _names(cfg, use)
-    if not use and not names: return None
+    use = in_use()
+    if not use: return None
+    cols, rows = read_csv(home(PARTS))
     os.makedirs(os.path.join(out, 'geometry'))
-    if names:
-        with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(names, f, ensure_ascii=False)
-    if not use: return out                          # projects taken out of use: their parts' names alone, every file is today's
     lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
     undrawn = {m: [g for g in projects.GROUPS if g in x['missing'] or any(p['group'] == g for p in x['parts']) and not any(p['group'] == g and p['machine'] != 'none' for p in x['parts'])] for m, x in lists.items()}
     icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
@@ -100,6 +100,7 @@ def write(cfg, folder, like=None):
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
     with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
+    with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(_names(use), f, ensure_ascii=False)
     with open(os.path.join(out, UNDRAWN), 'w', encoding='utf-8', newline='\n') as f: json.dump({m: g for m, g in undrawn.items() if g}, f)
     return out
 
@@ -109,31 +110,30 @@ def _called(p):
     return p['label'] + ('' if p['machine'] == 'laser' else f" ({round(p['length'])}×{round(p['width'])})")
 
 
-def _names(cfg, use):
-    """[[model, a part under an earlier name, the same part in this plan]] for every model that has a confirmed list, in use or not: the
-    pieces of it that were cut ahead carry the name of the plan that cut them. The same part, and one alone on either side, is of the same
-    thickness and material and, against today's data, on the row it was taken for with its size and area; between two lists, of the same
-    shape, holes and all, in the same assembly. Any other part's pieces stay said as taken by no row: too many cut is better than too few."""
-    out = []; stock = lambda p: (p['thickness'], p['material'])
-    try: models = [m for m in sorted(os.listdir(projects.ROOT)) if projects.MODEL.fullmatch(m)]
-    except FileNotFoundError: return out
-    for m in models:
-        lists = {v: [p for p in x['parts'] if p['machine'] != 'none'] for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}
-        if not lists: continue
-        lists[0] = [r for r in projects.rows(cfg) if r['model'] == m]; target = use.get(m, 0); now = lists.pop(target)
-        for v, old in lists.items():
-            def same(p, q):
-                if stock(p) != stock(q): return False
-                if v and target: return (projects._shape(p['key']), p['group']) == (projects._shape(q['key']), q['group'])
-                part, row = (p, q) if v else (q, p); return row['id'] in (part.get('row'), *part.get('also', ())) and projects._fits(part, row)
+def _names(use):
+    """[[model, a part under its name in another version, the same part in this plan]]: the pieces of it that were cut ahead carry the name
+    of the plan that cut them. The same part has the same thickness, material, assembly and shape, holes and all, and is one alone on
+    either side. The names of today's data are left out on purpose: its plan may have cut a row in the thickness or material of the ERP, so
+    its pieces are said as taken by no row, `loose`, and a person decides."""
+    out = []; same = lambda p: (p['thickness'], p['material'], p['group'], projects._shape(p['key']))
+    side = lambda p: dict(group=p['group'], name=_called(p), L=p['length'], W=p['width'], laser=p['machine'] == 'laser')
+    for m, target in use.items():
+        lists = {v: [p for p in x['parts'] if p['machine'] != 'none'] for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}; now = lists.pop(target)
+        for old in lists.values():
             for p in old:
-                to = [q for q in now if same(p, q)]
-                if len(to) == 1 and (not (v and target) or sum(same(o, to[0]) for o in old) == 1): out.append([m, _side(p), _side(to[0])])
+                to = [q for q in now if same(q) == same(p)]
+                if len(to) == 1 and sum(same(q) == same(p) for q in old) == 1: out.append([m, side(p), side(to[0])])
     return out
 
 
-def _side(p):
-    drawn = 'label' in p; return dict(group=p['group'], name=_called(p) if drawn else p['name'], L=p['length'], W=p['width'], laser=p['machine'] == 'laser')
+def _loose(folder):
+    """{model: the pieces cut ahead that no row of the plan takes}. A re-plan leaves some with the day it keeps: not counted there"""
+    cols, given = read_csv(os.path.join(folder, 'backlog_pieces_in.csv')) if os.path.exists(os.path.join(folder, 'backlog_pieces_in.csv')) else ([], [])
+    if 'units_held' in cols or not os.path.exists(os.path.join(folder, 'cut_already.csv')): return {}
+    n = Counter()
+    for r in given: n[r['model']] += int(float(r['qty_cut_ahead'] or 0))
+    for r in read_csv(os.path.join(folder, 'cut_already.csv'))[1]: n[r['model']] -= int(float(r['qty'] or 0))
+    return n
 
 
 def _write(path, cols, rows):
