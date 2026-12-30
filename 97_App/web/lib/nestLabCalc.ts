@@ -1,21 +1,17 @@
-// What the Nesting lab screen works out by itself (no server, no React): names, the trials one click starts, and how a
-// figure of a trial reads. The figures themselves always come from the server (core/nest_lab.py).
+// What the Nesting lab screen works out by itself (no server, no React): the trial one click starts, what tells trials apart,
+// and how a figure of a trial reads. The figures themselves always come from the server (core/nest_lab.py).
+import { wayTitle } from "./nestWays.ts";
 
 export type Goal = "complete" | "sheets" | "programs" | "utilisation" | "cut_length" | "pierces" | "pulled";
 export type TrialStatus = "configured" | "queued" | "running" | "done" | "failed";
 
 export interface TrialConfig {
-  model: string; units: number; strategy: string; stocks?: string[] | null; assemblies?: string[] | null; sheet?: string | null;
-  kit?: number | null; later?: [string, number, number][]; seconds?: number; seed?: number; engine?: string | null; profile?: string | null;
+  model: string; units: number; stocks?: string[] | null; assemblies?: string[] | null; sheet?: string | null;
+  later?: [string, number, number][]; seconds?: number; seed?: number; engine?: string | null; profile?: string | null;
+  /** only a trial made before 2026-12-30 has these two: a person picked the way then. The server refuses them now */
+  strategy?: string; kit?: number | null;
 }
-
-export const STRATEGIES: Record<string, { title: string; hint: string }> = {
-  operator: { title: "Operator", hint: "A kit repeated as in CypNest: few cutting programs" },
-  repeat_fill: { title: "Repeat + fill", hint: "The repeated kit; free room is filled with the parts of later units" },
-  hybrid: { title: "Full hybrid", hint: "Everything laid freely: fewest sheets, many cutting programs" },
-  auto: { title: "Auto", hint: "The kit while it costs at most one sheet or 3 % more, otherwise free" },
-};
-export const strategyTitle = (name: string) => STRATEGIES[name]?.title ?? name;
+export const USUAL_SECONDS = 2;     // of search, for one sheet (engine/nestlab/copilot/lab.py Config.seconds)
 
 export const GOALS: Record<Goal, { title: string; short: string; more: boolean }> = {
   complete: { title: "Complete units", short: "Complete", more: true },
@@ -45,23 +41,19 @@ export function distance(goal: Goal, v: number): string {
 /** 1 = better, -1 = worse, 0 = the same */
 export const better = (goal: Goal, v: number): 1 | 0 | -1 => (v === 0 ? 0 : v > 0 === GOALS[goal].more ? 1 : -1);
 
-/** One trial for each chosen strategy. What is not set is left out, so the server's own defaults hold; a kit and later units go only to
- *  the strategies that take them (`kinds`), because the server refuses them for the others. */
-export function trials(f: {
-  model: string; units: number; strategies: string[]; stocks: string[]; assemblies: string[]; sheet: string; kit: number | null; seconds: number | null;
-  later: { model: string; units: number }[]; kinds: { name: string; kit: boolean; pull: boolean }[];
-}): TrialConfig[] {
+/** The trial of the form. What is not set is left out, so the server's own defaults hold. */
+export function trialConfig(f: {
+  model: string; units: number; stocks: string[]; assemblies: string[]; sheet: string; seconds: number | null; later: { model: string; units: number }[];
+}): TrialConfig {
   const later = f.later.filter((l) => l.model && l.units > 0).map((l, i): [string, number, number] => [l.model, l.units, i + 1]);
-  const takes = (strategy: string) => f.kinds.find((k) => k.name === strategy);
-  return f.strategies.map((strategy) => ({
-    model: f.model, units: f.units, strategy,
+  return {
+    model: f.model, units: f.units,
     ...(f.stocks.length ? { stocks: f.stocks } : {}),
     ...(f.assemblies.length ? { assemblies: f.assemblies } : {}),
     ...(f.sheet ? { sheet: f.sheet } : {}),
-    ...(f.kit && takes(strategy)?.kit ? { kit: f.kit } : {}),
     ...(f.seconds ? { seconds: f.seconds } : {}),
-    ...(later.length && takes(strategy)?.pull ? { later } : {}),
-  }));
+    ...(later.length ? { later } : {}),
+  };
 }
 
 /** the sheet sizes that every one of these stocks has: one size is used for all of them */
@@ -95,12 +87,16 @@ export const notLaidShort = (n: Parameters<typeof notLaid>[0]) => notLaid({ ...n
 /** the settings of a trial in a line, without what is the default */
 export function settingsLine(c: TrialConfig): string {
   return [
+    c.strategy ? wayTitle(c.strategy) : "",
+    c.kit ? `${c.kit} unit${c.kit === 1 ? "" : "s"} repeated` : "",
     c.stocks?.length ? [...c.stocks].sort(byStock).join(", ") : "all thicknesses",
     c.assemblies?.length ? c.assemblies.join(" + ") : "",
     c.sheet ? `sheet ${c.sheet}` : "",
-    c.kit ? `kit of ${c.kit}` : "",
     c.later?.length ? `filled with ${c.later.map(([m, u]) => `${u} × ${m}`).join(", ")}` : "",
     c.engine ? `engine ${c.engine}` : "",
-    c.seconds ? `${c.seconds} s of search` : "",
+    c.seconds && c.seconds !== USUAL_SECONDS ? `${c.seconds} s of search` : "",
   ].filter(Boolean).join(" · ");
 }
+
+/** what tells a trial apart in a line: its units and its settings */
+export const trialName = (c: TrialConfig) => `${c.units} units · ${settingsLine(c)}`;

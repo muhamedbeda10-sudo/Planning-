@@ -1,17 +1,14 @@
-// Run: npm test (node --test). The Nesting lab screen: the trials one click starts, and how figures read.
+// Run: npm test (node --test). The Nesting lab screen: the trial one click starts, what tells trials apart, and how figures read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { better, byStock, distance, figure, notLaid, notLaidShort, settingsLine, sharedSizes, trials, whole } from "./nestLabCalc.ts";
+import { better, byStock, distance, figure, notLaid, notLaidShort, settingsLine, sharedSizes, trialConfig, trialName, whole } from "./nestLabCalc.ts";
 
-const form = { model: "M1", units: 30, strategies: ["operator", "hybrid"], stocks: [], assemblies: [], sheet: "", kit: null, seconds: null, later: [],
-  kinds: [{ name: "operator", kit: true, pull: false }, { name: "hybrid", kit: false, pull: true }, { name: "auto", kit: true, pull: true }] };
+const form = { model: "M1", units: 30, stocks: [], assemblies: [], sheet: "", seconds: null, later: [] };
 
-test("one trial for each way of nesting; what is not set is left to the server", () => {
-  assert.deepEqual(trials(form), [{ model: "M1", units: 30, strategy: "operator" }, { model: "M1", units: 30, strategy: "hybrid" }]);
-  assert.deepEqual(trials({ ...form, strategies: ["auto"], stocks: ["4mm MS"], assemblies: ["TN"], sheet: "3000x1500", kit: 4, seconds: 5, later: [{ model: "M2", units: 6 }, { model: "", units: 3 }, { model: "M3", units: 2 }] }),
-    [{ model: "M1", units: 30, strategy: "auto", stocks: ["4mm MS"], assemblies: ["TN"], sheet: "3000x1500", kit: 4, seconds: 5, later: [["M2", 6, 1], ["M3", 2, 2]] }]);
-  // the server refuses a kit for a free layout and later units for the operator's way
-  assert.deepEqual(trials({ ...form, kit: 4, later: [{ model: "M2", units: 6 }] }), [{ model: "M1", units: 30, strategy: "operator", kit: 4 }, { model: "M1", units: 30, strategy: "hybrid", later: [["M2", 6, 1]] }]);
+test("one trial, and no way to pick: what is not set is left to the server", () => {
+  assert.deepEqual(trialConfig(form), { model: "M1", units: 30 });
+  assert.deepEqual(trialConfig({ ...form, stocks: ["4mm MS"], assemblies: ["TN"], sheet: "3000x1500", seconds: 5, later: [{ model: "M2", units: 6 }, { model: "", units: 3 }, { model: "M3", units: 2 }] }),
+    { model: "M1", units: 30, stocks: ["4mm MS"], assemblies: ["TN"], sheet: "3000x1500", seconds: 5, later: [["M2", 6, 1], ["M3", 2, 2]] });
 });
 
 test("a sheet size is offered only where every chosen stock has it", () => {
@@ -46,6 +43,9 @@ test("what was not laid is always said, thinner stocks first", () => {
 });
 
 test("the settings of a trial in a line", () => {
-  assert.equal(settingsLine({ model: "M1", units: 30, strategy: "auto" }), "all thicknesses");
-  assert.equal(settingsLine({ model: "M1", units: 30, strategy: "auto", stocks: ["4mm MS"], kit: 4, later: [["M2", 6, 1]], seconds: 10 }), "4mm MS · kit of 4 · filled with 6 × M2 · 10 s of search");
+  assert.equal(settingsLine({ model: "M1", units: 30, seconds: 2 }), "all thicknesses");
+  assert.equal(settingsLine({ model: "M1", units: 30, stocks: ["4mm MS"], later: [["M2", 6, 1]], seconds: 10 }), "4mm MS · filled with 6 × M2 · 10 s of search");
+  // a trial made before 2026-12-30 names what a person picked
+  assert.equal(settingsLine({ model: "M1", units: 30, strategy: "repeat_fill", kit: 4 }), "Repeat + fill · 4 units repeated · all thicknesses");
+  assert.equal(trialName({ model: "M1", units: 30, stocks: ["4mm MS"] }), "30 units · 4mm MS");
 });

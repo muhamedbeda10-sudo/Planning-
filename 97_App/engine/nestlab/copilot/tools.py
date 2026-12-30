@@ -32,11 +32,11 @@ TEXT, WHOLE = {'type': 'string'}, {'type': 'integer'}
 LIST = {'type': 'array', 'items': TEXT}
 ID, IDS = {**TEXT, 'description': 'id of an experiment'}, {**LIST, 'description': 'ids of experiments'}
 CONFIG = _object(
-    model=TEXT, units={**WHOLE, 'description': 'complete units'}, strategy={**TEXT, 'description': 'name of an approved strategy'}, profile={**_maybe(TEXT), 'description': 'name of an approved rule profile; null = the only one there is'},
+    model=TEXT, units={**WHOLE, 'description': 'complete units'}, profile={**_maybe(TEXT), 'description': 'name of an approved rule profile; null = the only one there is'},
     engine={**_maybe(TEXT), 'description': 'null = all approved engines, the best result is taken'}, assemblies={**_maybe(LIST), 'description': 'null = the whole model'}, stocks={**_maybe(LIST), 'description': "such as '4mm MS'; null = all"},
-    sheet={**_maybe(TEXT), 'description': "an approved size such as '2440x1220'; null = the first one of each stock"}, kit={**_maybe(WHOLE), 'description': 'units laid together and repeated; null = the engine searches the best'},
+    sheet={**_maybe(TEXT), 'description': "an approved size such as '2440x1220'; null = the first one of each stock"},
     later={'type': 'array', 'items': _object(model=TEXT, units=WHOLE, day={**WHOLE, 'description': '1 = the next day'}), 'description': 'work of later days that may fill free room; empty = none'},
-    seconds={'type': 'number', 'description': 'search time for one layout; 10 is usual'}, seed=WHOLE)
+    seconds={'type': 'number', 'description': 'search time for one sheet; 2 is usual'}, seed=WHOLE)
 
 
 def _config(d: dict) -> Config:
@@ -58,11 +58,11 @@ TOOLS = (
     Tool('list_models', 'The models of the part table.', _object(), lambda lab, d: lab.models()),
     Tool('get_model_parts', 'The parts of a model with their stock, count for a unit and size, and which of them wait for a decision of a person. Nothing is laid while a part waits.', _object(model=TEXT), lambda lab, d: lab.parts(d['model'])),
     Tool('get_available_materials', 'The approved sheet sizes of every stock.', _object(), lambda lab, d: lab.materials()),
-    Tool('get_engineering_rules', 'The approved rule profiles, strategies, engines, limits and the preferences the factory approved. They can be chosen, not changed.', _object(), lambda lab, d: lab.rules()),
+    Tool('get_engineering_rules', 'The approved rule profiles, engines, limits and the preferences the factory approved. They can be chosen, not changed.', _object(), lambda lab, d: lab.rules()),
     Tool('get_production_demand', 'The units the plan asks for, by assembly. model null = all models.', _object(model=_maybe(TEXT)), lambda lab, d: lab.demand(d['model'])),
     Tool('get_operator_patterns', 'The cutting programs the operator made for a model: sheet, runs, pieces, utilisation.', _object(model=TEXT), lambda lab, d: lab.operator(d['model'])),
     Tool('validate_configuration', 'Checks a configuration and says what is wrong with it. Nothing is stored.', CONFIG, _validate),
-    Tool('configure_experiment', 'Checks a configuration and stores it as an experiment. The same configuration gives the same id. Nothing is laid yet.', CONFIG, lambda lab, d: lab.configure(_config(d), by='copilot')),
+    Tool('configure_experiment', 'Checks a configuration and stores it as an experiment. How the pieces are laid is not chosen: every way that fits is tried and the best one taken (fewest sheets, then fewest programs). The same configuration gives the same id. Nothing is laid yet.', CONFIG, lambda lab, d: lab.configure(_config(d), by='copilot')),
     Tool('run_nesting', 'Lays an experiment and waits up to wait_seconds (at most 120). If it is still running, ask get_nesting_results later.', _object(id=ID, wait_seconds={'type': 'number'}), lambda lab, d: lab.run(d['id'], max(0.0, min(float(d['wait_seconds']), 120.0)))),
     Tool('get_nesting_results', 'State, progress and numbers of an experiment, in all and for each stock. cut_length is in metres.', _object(id=ID), lambda lab, d: lab.results(d['id'])),
     Tool('list_experiments', f'The {LATEST} newest experiments. model null = all.', _object(model=_maybe(TEXT)), lambda lab, d: _latest(lab, d['model'])),

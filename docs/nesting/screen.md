@@ -8,8 +8,9 @@ program was opened in the software of the cutting machine yet.
 
 ## What a person does there
 
-1. **Trials**: pick a model, the units, one or more ways of nesting (one trial each), the thicknesses and assemblies; if wanted the sheet size, the kit, the search time
-   and later units for the free room. Open a trial for its figures, each thickness and a drawing of every cutting program. Tick two or more to compare them by the
+1. **Trials**: pick a model, the units, the thicknesses and assemblies; if wanted the sheet size, the search time and later units for the free room. How the pieces are
+   laid is not picked: every way that fits is laid and the best one taken. Open a trial for its figures, each thickness with the way taken and the ways that were
+   tried, and a drawing of every cutting program. Tick two or more to compare them by the
    goals that matter, in order; the first one is a recommendation.
 2. **Parts and sheets**: a part the library is not sure of is used or left out by a named person; a sheet size the operator never cut is added. Until every open part of a
    model is decided, a trial of it is refused.

@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Button, DataTable, Failed, Figure, Figures, Fold, Loading, Notice, Section, type Column } from "hadi-ui";
 import { num } from "@/lib/format";
 import { nestLab, type Program, type StockResult, type TrialResult } from "@/lib/nestLab";
-import { byStock, figure, notLaid, settingsLine, strategyTitle } from "@/lib/nestLabCalc";
+import { byStock, figure, notLaid, settingsLine } from "@/lib/nestLabCalc";
+import { reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { useApi, usePoll } from "@/lib/useApi";
 import { Code, exportAs, useTable } from "../bits";
 import { PictureWindow } from "../nest/Drawings";
+import { WaysTried } from "../nest/Ways";
 import { TrialState } from "./parts";
 
 type StockRow = StockResult & { stock: string };
@@ -16,12 +18,15 @@ const piecesOf = (n: number) => (n === 1 ? "1 piece" : `${n} pieces`);
 const times = (n: number) => (n === 1 ? "once" : `${n} times`);
 const margins = (r: StockRow) => r.margins.map((m) => (new Set(m).size === 1 ? `${m[0]}` : m.join("/"))).join(", ");
 
+/** the way taken; a trial made before 2026-12-30 says only its kit */
+const taken = (r: StockRow) => wayTitle(r.way ?? (r.kit ? `kit ${r.kit}` : "free"));
+
 const COLUMNS: Column<StockRow>[] = [
   { id: "stock", header: "Thickness", pinned: true, width: 110, value: (r) => r.stock, cell: (r) => <b><Code>{r.stock}</Code></b> },
   { id: "sheet", header: "Sheet", width: 110, value: (r) => r.sheet },
   { id: "sheets", header: "Sheets", kind: "number", width: 80, value: (r) => r.sheets },
   { id: "programs", header: "Programs", kind: "number", width: 95, value: (r) => r.programs },
-  { id: "kit", header: "Kit", width: 90, value: (r) => r.kit, cell: (r) => (r.kit ? <Code>{r.kit}{r.rest ? ` + ${r.rest}` : ""}</Code> : "free"), about: { counts: "Units in the repeated kit, and the units laid after it" } },
+  { id: "way", header: "Way taken", width: 190, value: taken, cell: (r) => <>{taken(r)}{r.rest ? `, ${r.rest} units after` : ""}</>, about: { counts: "How the pieces of this thickness were laid, and the units laid after the repeated ones" } },
   { id: "utilisation", header: "Use", kind: "number", width: 85, value: (r) => r.utilisation, cell: (r) => figure("utilisation", r.utilisation) },
   { id: "waste_m2", header: "Waste (m²)", kind: "number", width: 100, value: (r) => r.waste_m2, cell: (r) => num(r.waste_m2, 1) },
   { id: "offcut_m2", header: "Of it, one strip (m²)", kind: "number", width: 120, value: (r) => r.offcut_m2, cell: (r) => num(r.offcut_m2, 1) },
@@ -49,10 +54,10 @@ function Result({ t, onAgain }: { t: TrialResult; onAgain: (id: string) => void 
   const drawn = shots.filter((s) => s.picture);
   const missed = notLaid(t.not_laid);
   const broken = Object.entries(t.violations).filter(([, v]) => Object.keys(v).length);
-  const short = rows.filter((r) => Object.keys(r.missing).length), notes = rows.flatMap((r) => r.notes.map((n) => `${r.stock}: ${n}`));
-  const x = t.totals;
+  const short = rows.filter((r) => Object.keys(r.missing).length), notes = rows.flatMap((r) => r.notes.map((n) => `${r.stock}: ${reasonWords(n)}`));
+  const x = t.totals, tried = rows.filter((r) => r.tried?.length);
   return (
-    <Section title={`${strategyTitle(t.strategy)}, ${t.units} units`} note={settingsLine(t.config)} end={<TrialState t={t} />}>
+    <Section title={`${t.units} units`} note={settingsLine(t.config)} end={<TrialState t={t} />}>
       <div className="hd-stack">
         {t.status !== "done" && (
           <Notice tone={t.status === "failed" ? (t.why === "stopped" ? "warning" : "danger") : "info"}>
@@ -77,6 +82,11 @@ function Result({ t, onAgain }: { t: TrialResult; onAgain: (id: string) => void 
         {broken.map(([stock, v]) => <Notice key={stock} tone="danger"><Code>{stock}: {Object.entries(v).map(([k, n]) => `${k} ${typeof n === "object" ? JSON.stringify(n) : String(n)}`).join("; ")}</Code></Notice>)}
         {short.map((r) => <Notice key={r.stock} tone="danger"><Code>{r.stock}</Code>: missing <Code>{Object.entries(r.missing).map(([p, n]) => `${n} × ${p}`).join(", ")}</Code></Notice>)}
         {rows.length > 0 && <DataTable {...table} label="By thickness" noun={{ one: "thickness", other: "thicknesses" }} rows={rows} columns={COLUMNS} rowKey={(r) => r.stock} zoom={false} phone="cards" onExport={exportAs(`trial_${t.id}`, COLUMNS)} />}
+        {tried.length > 0 && (
+          <Fold title="The ways that were tried">
+            <div className="hd-stack">{tried.map((r) => <div key={r.stock}><b><Code>{r.stock}</Code></b><WaysTried ways={shownWays(r.tried!, r.way!)} /></div>)}</div>
+          </Fold>
+        )}
         {notes.length > 0 && <Fold title="How it was laid" count={notes.length}><ul className="pg-list">{notes.map((n, i) => <li key={i}><Code>{n}</Code></li>)}</ul></Fold>}
         {drawn.length > 0 && (
           <Section level={3} title="Cutting programs" note={`${shots.length}`}>

@@ -5,7 +5,7 @@ import { Decisions, Sign, Story, StoryColumns, StoryRows, type Decision, type St
 import { api, ASSY, type Backlog } from "@/lib/api";
 import { num, planHref, planLabel, releaseState, stamp, weekOf } from "@/lib/format";
 import { nestLab } from "@/lib/nestLab";
-import { figure, notLaid, strategyTitle } from "@/lib/nestLabCalc";
+import { figure, notLaid, trialName } from "@/lib/nestLabCalc";
 import { cutsDue } from "@/lib/nextPlan";
 import { dayStats, machinesOver, overflowUnits, planKpis, unitsText, unitsTotal } from "@/lib/plan";
 import { useApi } from "@/lib/useApi";
@@ -107,9 +107,9 @@ async function lab(): Promise<Parts> {
   const done = list.experiments.filter((t) => t.status === "done"), last = done[0], x = last?.totals, open = parts.waiting_for_a_person.length;
   const missed = last && notLaid(last.not_laid);
   return {
-    question: { title: "Which way of nesting is better for a model?", text: "Trials only: no plan is changed.", lit: [".hd-pagebar"] },
-    now: { title: x ? `${strategyTitle(last.strategy)}, ${last.units} units: ${num(x.sheets)} sheets at ${figure("utilisation", x.utilisation)}` : `${model} has no finished trial yet`, text: `${num(done.length)} finished trials of ${model}.`, lit: ['[data-table="lab-trials"]', ".hd-section"] },
+    question: { title: "How many sheets and cutting programs does a model take?", text: "Trials only: no plan is changed.", lit: [".hd-pagebar"] },
+    now: { title: x ? `${trialName(last.config)}: ${num(x.sheets)} sheets at ${figure("utilisation", x.utilisation)}` : `${model} has no finished trial yet`, text: `${num(done.length)} finished trials of ${model}.`, lit: ['[data-table="lab-trials"]', ".hd-section"] },
     meaning: { title: open ? `${open} of its parts wait for an answer` : missed ? `Not in its figures: ${missed}` : "Every part of the model is sure", text: open ? "A trial starts only after somebody decides them." : undefined, lit: [".hd-pagebar"] },
-    decide: { title: "What to do", text: open ? "Open Parts and sheets and say for each part whether it is right." : done.length > 1 ? "Tick two trials of the same units and compare them." : "Set a trial up and start it: one for each way of nesting.", lit: ['[data-table="lab-trials"]', ".hd-section"] },
+    decide: { title: "What to do", text: open ? "Open Parts and sheets and say for each part whether it is right." : done.length > 1 ? "Tick two trials of the same units and compare them." : "Set a trial up and start it: every way that fits is laid and the best one taken.", lit: ['[data-table="lab-trials"]', ".hd-section"] },
   };
 }

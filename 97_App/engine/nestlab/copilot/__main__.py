@@ -1,7 +1,7 @@
 """The lab from the command line. By hand, without any API:
 
     python -m nestlab.copilot settings.json parts MODEL
-    python -m nestlab.copilot settings.json try MODEL 30 --strategy auto --seconds 10 [--set later='[["MODEL", 20, 1]]'] [--png folder]
+    python -m nestlab.copilot settings.json try MODEL 30 --seconds 2 [--set later='[["MODEL", 20, 1]]'] [--png folder]
     python -m nestlab.copilot settings.json run ID [--png folder]                                 # one that is configured already
     python -m nestlab.copilot settings.json list | show ID | compare ID ID | recommend ID ID --goals complete,sheets
     python -m nestlab.copilot settings.json proposals | decide 1 yes --by NAME
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ('parts', 'operator'): sub.add_parser(name).add_argument('model')
     sub.add_parser('list').add_argument('model', nargs='?')
     for name in ('show', 'utilisation', 'completeness', 'validation'): sub.add_parser(name).add_argument('id')
-    t = sub.add_parser('try'); t.add_argument('model'); t.add_argument('units', type=int); t.add_argument('--strategy', default='repeat_fill'); t.add_argument('--seconds', type=float, default=10.0)
+    t = sub.add_parser('try'); t.add_argument('model'); t.add_argument('units', type=int); t.add_argument('--seconds', type=float, default=2.0)
     t.add_argument('--set', action='append', default=[], metavar='NAME=JSON', help='any other setting of an experiment'); t.add_argument('--png', metavar='FOLDER')
     u = sub.add_parser('run'); u.add_argument('id'); u.add_argument('--png', metavar='FOLDER')
     c = sub.add_parser('compare'); c.add_argument('ids', nargs='+'); c.add_argument('--operator', action='store_true')
@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.what in ('try', 'run'):
             if a.what == 'try':
                 more = {k: json.loads(v) for k, _, v in (x.partition('=') for x in a.set)}
-                id = lab.configure(Config(a.model, a.units, a.strategy, seconds=a.seconds, **more))['id']
+                id = lab.configure(Config(a.model, a.units, seconds=a.seconds, **more))['id']
             else: id = a.id
             out = lab.run(id)
             if a.png and out['status'] == 'done':
