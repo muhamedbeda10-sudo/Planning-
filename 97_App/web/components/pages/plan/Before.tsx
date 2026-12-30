@@ -45,7 +45,7 @@ export function Conflicts({ path }: { path: string }) {
       )) },
   ];
   return (
-    <Section title={open ? `${open} backlog conflict${open > 1 ? "s" : ""} to decide` : "Backlog conflicts, all decided"} note="The weekly workbook and the backlog give different units. The build used the workbook value; choose which one is right.">
+    <Section title={open ? `${open} backlog conflict${open > 1 ? "s" : ""} to decide` : "Backlog conflicts, all decided"} note="The weekly workbook and the backlog do not agree on these units. The note of each row says what the build did with it; choose which one is right.">
       <DataTable label="Backlog conflicts" noun={{ one: "row", other: "rows" }} rows={rows} columns={columns} rowKey={by} rowTone={(r) => (chosen[r.at] ? undefined : "warning")} phone="cards" zoom={false} pageSize={25} />
     </Section>
   );

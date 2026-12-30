@@ -9,6 +9,7 @@ import { ASSY_NAME } from "@/lib/plan";
 import { changed as told, useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { ASSEMBLY, LINE, useTable } from "../bits";
+import { CutsFile } from "./CutsFile";
 
 // Actual cuts of an accepted plan (Beda 03-12, audit: the backlog comes from what was really cut). After the week, the units
 // really cut per model + SO + MO + assembly are entered here; planned - cut stays open and is the next plan's backlog. The
@@ -59,6 +60,17 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
   const put = (r: ActualRow, v: string) => setVal((x) => ({ ...x, [key(r)]: v }));
 
   const fillShop = () => setVal((v) => ({ ...v, ...Object.fromEntries(edit.filter((r) => (v[key(r)] ?? "") === "").map((r) => [key(r), String(r.in_workshop)])) }));
+  /** The new records under what was typed here: where both changed a row, it is marked. Not read: the next save is refused again and asks again. */
+  const beside = () => api.planActuals(path).then((now) => {
+    const m = mergeActuals(data.rows, val, now.rows, changed);
+    setData(now); setVal(m.val); setChanged(m.changed); setRefused("read"); allRows();
+  }, () => undefined);
+  /** A file was applied: its records are shown, and nothing typed here is lost to them. */
+  const fromFile = async () => {
+    if (typed) { setRefused("unread"); await beside(); }
+    else await api.planActuals(path).then((now) => { setData(now); setVal(recorded(now)); }, () => setRefused("unread"));
+    onSaved(); told("backlog");
+  };
   const save = async () => {
     setBusy(true);
     try {
@@ -70,10 +82,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
       toast((e as Error).message, true);
       if (e instanceof ApiError && e.status === 409) {
         setRefused("unread");
-        await api.planActuals(path).then((now) => {
-          const m = mergeActuals(data.rows, val, now.rows, changed);
-          setData(now); setVal(m.val); setChanged(m.changed); setRefused("read"); allRows();
-        }, () => undefined);      // not read: the next save is refused again and asks again
+        await beside();
       }
     }
     setBusy(false);
@@ -104,7 +113,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
         {refused ? (
           <div ref={notice}>
             <Notice tone="danger">
-              <b>Not saved yet.</b> These actual cuts changed while this page was open: saved from another screen, or taken by a later plan. What you typed is still here.
+              <b>Not saved yet.</b> These actual cuts changed while this page was open: saved from another screen or from a file, or taken by a later plan. What you typed is still here.
               {" "}{refused === "unread" ? "The new figures could not be read: save again to see them." : !marked.length ? "Nothing in it clashes with yours: save again." : marked.length === 1 ? "1 row is marked: look at it, then save again." : `${marked.length} rows are marked: look at them, then save again.`}
               {marked.length > 0 && <p className="pg-next"><Button aria-pressed={onlyMarked} onClick={look}>{onlyMarked ? "Show all rows" : "Show only the marked rows"}</Button></p>}
             </Notice>
@@ -112,6 +121,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
         ) : data.entered
           ? <Notice tone="success">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Notice>
           : <Notice tone="warning">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Notice>}
+        {edit.length > 0 && <CutsFile planId={data.plan_id} typed={typed} disabled={busy} onApplied={fromFile} />}
         <Figures label="Open units after the actual cuts">
           {ASSY.map((a) => <Figure key={a} value={open[a]} label={`${ASSY_NAME[a]} (${a}) open`} note={`of ${data.totals[a]?.planned ?? 0} planned`} />)}
         </Figures>

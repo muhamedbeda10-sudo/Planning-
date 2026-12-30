@@ -7,10 +7,11 @@ import { progressText } from "@/lib/buildRun";
 import { modeText, num, planHref, stamp } from "@/lib/format";
 import { exportAs, LinkButton, Release, useFind, useTable } from "../bits";
 import { DeletePlan } from "../DeletePlan";
+import { StopBuild } from "../StopBuild";
 
-const STATE: Record<string, { tone: "info" | "success" | "warning" | "danger"; word: string }> = {
+const STATE: Record<string, { tone: "info" | "success" | "warning" | "danger" | "neutral"; word: string }> = {
   running: { tone: "info", word: "Running" }, done: { tone: "success", word: "Done" },
-  release_failed: { tone: "danger", word: "Release check failed" }, failed: { tone: "danger", word: "Failed" },
+  release_failed: { tone: "danger", word: "Release check failed" }, failed: { tone: "danger", word: "Failed" }, cancelled: { tone: "neutral", word: "Stopped" },
 };
 const NONE: RunRow[] = [];
 
@@ -27,12 +28,12 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
     { id: "start_date", header: "First day", width: 110, value: (r) => r.start_date },
     { id: "nesting", header: "Nesting", width: 95, value: (r) => (r.nesting === "yes" ? "Yes" : "No") },
     { id: "seconds", header: "Seconds", kind: "number", width: 95, value: (r) => (r.seconds ? Number(r.seconds) : null) },
-    { id: "status", header: "Status", width: 220, value: (r) => r.status, cell: (r) => <span className="hd-row"><Status tone={STATE[r.status]?.tone ?? "unknown"}>{STATE[r.status]?.word ?? r.status}</Status>{r.error && <small className="pg-two" title={r.error}>{r.error}</small>}</span> },
+    { id: "status", header: "Status", width: 220, value: (r) => r.status, cell: (r) => <span className="hd-row"><Status tone={STATE[r.status]?.tone ?? "unknown"}>{STATE[r.status]?.word ?? r.status}</Status>{r.error && r.status !== "cancelled" && <small className="pg-two" title={r.error}>{r.error}</small>}</span> },
     { id: "release", header: "Release check", width: 150, value: (r) => r.release, cell: (r) => (r.release ? <Release check={{ verdict: r.release }} /> : <span className="hd-muted">—</span>) },
     { id: "excel", header: "Plan", width: 140, sortable: false, filterable: false, value: (r) => r.excel, cell: (r) => (
       <span className="hd-row">
         {r.excel && <LinkButton href={planHref(r.excel)}>Open</LinkButton>}
-        {r.status !== "running" && <DeletePlan thing="build" what={`Build ${r.run_id}`} detail={r.excel ? "The build's row and its plan file." : "The build's row (no plan file was made)."}
+        {r.status === "running" ? r.run_id === status?.run_id && <StopBuild runId={r.run_id} nesting={r.nesting === "yes"} onStopped={onRetry} /> : <DeletePlan thing="build" what={`Build ${r.run_id}`} detail={r.excel ? "The build's row and its plan file." : "The build's row (no plan file was made)."}
           check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={onRetry} />}
       </span>
     ) },
@@ -47,7 +48,7 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
       <div className="hd-stack">
         {error && <Notice tone="warning" action={<Button onClick={onRetry}>Try again</Button>}>The builds could not be read again, so this may be out of date: {error}</Notice>}
         <DataTable name="builds" {...table} label="Builds" noun={{ one: "build", other: "builds" }} rows={find.rows} columns={shown} rowKey={(r) => r.run_id} pageSize={15} phone="cards" toolbar={find.box}
-          onExport={exportAs("runs", columns)} empty={<Empty title="No builds yet">Pick a demand file: its plan is built at once.</Empty>} />
+          onExport={exportAs("runs", columns)} empty={<Empty title="No builds yet">Pick a demand file and press Build.</Empty>} />
         <div ref={log} id="build-log" className="pg-at">
           <Fold key={seeLog} title={status.running ? `Build log of ${status.run_id}, ${["running since " + stamp(status.started), progressText(status)].filter(Boolean).join(" · ")}` : "Log of the last build"} open={seeLog > 0}>
             {status.log ? <pre className="pg-log" dir="ltr" tabIndex={0} aria-live="polite">{status.log}</pre> : <p className="hd-muted">No log yet.</p>}
