@@ -99,6 +99,14 @@ class CutFile(unittest.TestCase):
             for i in (2, 3): ws.cell(i, 3).value = 101; ws.cell(i, 4).value = 42.0
         self.assertTrue(self.apply(self.file('4', 1.0, ' 0 ', edit=numbers))['applied'])
 
+    def test_a_column_moved_on_its_own_is_refused(self):
+        self.c.execute("UPDATE open_demand SET planned_units=9, open_units=9 WHERE assy='CF'"); before = self.state()
+        def sort_one(ws): ws.cell(3, 6).value, ws.cell(4, 6).value = ws.cell(4, 6).value, ws.cell(3, 6).value
+        r = self.apply(self.file(1, 1, 1, edit=sort_one))
+        self.assertEqual([(e['assy'], e['error'][:23]) for e in r['errors']], [('TN', 'the planned units are 4'), ('CF', 'the planned units are 9')])
+        r = self.apply(self.file(1, 1, 1, edit=lambda ws: setattr(ws.cell(1, 9), 'value', 'cut')))
+        self.assertIn('the column cut twice', r['errors'][0]['error']); self.assertEqual(self.state(), before)
+
     def test_what_is_no_such_file(self):
         other = openpyxl.Workbook(); other.active.append(['a', 'b']); b = io.BytesIO(); other.save(b)
         for f, text in ((b'nothing', 'not an Excel file'), (b.getvalue(), 'no column plan_id'),

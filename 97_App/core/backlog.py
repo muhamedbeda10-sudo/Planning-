@@ -34,10 +34,9 @@ def _key(r):
 
 
 def match_key(k):
-    """(model, so, mo, assy) -> the line it is when two plans, or a plan and the backlog, are set against each other: by its
-    MO, whatever the sales order's text (one order written S1 in a week and S-1 in the next was planned twice); a line with
-    no MO ('' or '-') by its sales order. The rows themselves keep their own key (KEY). The engine's side of the same rule:
-    engine/scheduler/open_demand.py match_key"""
+    """(model, so, mo, assy) -> the line by its MO, whatever the sales order's text (one order written S1 in a week and S-1 in the
+    next was planned twice); a line with no MO ('' or '-') by its sales order. Asked only when a row's own key (KEY) finds
+    nothing: an MO that truly stands under two sales orders stays two lines (engine/scheduler/open_demand.py same_line)"""
     m, so, mo, a = k
     return (m, '', mo, a) if mo not in ('', '-') else (m, so, '', a)
 
@@ -386,7 +385,7 @@ def merge(conn, new_demand, new_plan_id=None):
     """the new demand plus the backlog it does not already list. Returns (rows, carried_keys, in_workbook_keys).
     new_demand: dicts with model, so, mo, assy, open_units, due. TN and TC of one SO/MO go together: if the workbook
     lists one of the pair, both count as listed."""
-    have = {match_key(_key(r)) for r in new_demand}
+    have = {x for r in new_demand for x in (_key(r), match_key(_key(r)))}
     pair = {k[:3] for k in have if k[3] in ('TN', 'TC')}
     rows = [dict(r) for r in new_demand]; carried = []; listed = []
     for b in open_rows(conn, exclude_plan=new_plan_id):
@@ -649,7 +648,7 @@ def record_nest_pieces(conn, plan_id, nests, until=None):
 def after_release(conn, plan_id, folder, source_plan='', check=False, week=None, future=None, replan=None):
     """a build passed release: record its units, then settle the backlog it saw. A backlog row the plan lists as
     kind 'backlog <plan>' -> carried; one its workbook lists itself -> closed ('workbook'), both by the line (match_key: its
-    MO, whatever the sales order's text); one the build named in backlog_conflicts.csv stays open; of a plan still running
+    MO, whatever the sales order's text); one the plan does not cut and names in backlog_conflicts.csv stays open; of a plan still running
     (future, as the build read it) only its past days' units (carry part). check (the app's accept) =
     refuse what accept_refusal(week) names (ValueError), read in the same write transaction as the record.
     ONE transaction (audit 03-12: a data error after record_plan left the plan recorded and the old backlog changed, and
@@ -661,8 +660,9 @@ def after_release(conn, plan_id, folder, source_plan='', check=False, week=None,
     days it keeps."""
     used = {}
     for r in read_csv(os.path.join(folder, 'demand_all.csv'))[1]:
-        used.setdefault(match_key(_key(r)), set()).add(r.get('kind') or '')
-    pairs = {k[:3] for k in used if k[3] in ('TN', 'TC')}
+        used.setdefault(_key(r), set()).add(r.get('kind') or '')
+    lines = {x for k in used for x in (k, match_key(k))}          # each line the plan holds, by its own key and by its MO
+    pairs = {k[:3] for k in lines if k[3] in ('TN', 'TC')}
     conf = _conflict_keys(folder)
     with Tx(conn):
         if check and not is_accepted(conn, plan_id):
@@ -675,11 +675,11 @@ def after_release(conn, plan_id, folder, source_plan='', check=False, week=None,
             k = _key(b); pk = (b['plan_id'],) + k; mk = match_key(k)
             if b['future']:
                 part[pk] = b['open_units']
-            if pk in conf or k in conf:       # first: the plan may hold the same MO's units under another sales order
-                held.append(pk)               # workbook and backlog disagree: stays open until Beda chooses (resolve())
-            elif f'backlog {b["plan_id"]}' in used.get(mk, ()) or (b['plan_id'] in chain and mk in used):
+            if f'backlog {b["plan_id"]}' in used.get(k, ()) or (b['plan_id'] in chain and mk in lines and pk not in conf):
                 carried.append(pk)
-            elif mk in used or (mk[3] in ('TN', 'TC') and mk[:3] in pairs):
+            elif pk in conf or k in conf:
+                held.append(pk)               # workbook and backlog disagree: stays open until Beda chooses (resolve())
+            elif mk in lines or (mk[3] in ('TN', 'TC') and mk[:3] in pairs):
                 listed.append(pk)
         n = record_plan(conn, plan_id, folder, source_plan)     # an accepted plan again: RuntimeError
         carry(conn, plan_id, carried, listed, part)

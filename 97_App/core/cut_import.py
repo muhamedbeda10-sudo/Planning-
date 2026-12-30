@@ -86,6 +86,8 @@ def read_file(file):
         head = [_text(c).lower() for c in next(it, ())]
         miss = [c for c in COLS if c not in head]
         if miss: raise ValueError('The file has no column ' + ', '.join(miss) + ': fill the file as it was downloaded')
+        twice = [c for c in COLS if head.count(c) > 1]
+        if twice: raise ValueError('The file has the column ' + ', '.join(twice) + ' twice: fill the file as it was downloaded')
         at = {c: head.index(c) for c in COLS}; out = []
         for i, r in enumerate(it, 2):
             if i > MAX_ROWS: raise ValueError(f'The sheet has more than {MAX_ROWS} rows: fill the file as it was downloaded')
@@ -107,7 +109,9 @@ def _check(plan_id, rows, given):
         if k not in have: err(i, k, 'this row is closed or taken by a later plan' if k in known else 'the plan has no such row'); continue
         if k in cuts: err(i, k, 'this row is in the file twice'); continue
         top = backlog._kept(have[k]); n = _units(x['cut']); cuts[k] = n
-        if n is None or not 0 <= n <= top:
+        if _units(x['planned_units']) != top:          # a column sorted or pasted on its own: the cuts stand beside other rows
+            err(i, k, f'the planned units are {top}, the file says {_text(x["planned_units"]) or "nothing"}: fill the file as it was downloaded')
+        elif n is None or not 0 <= n <= top:
             err(i, k, 'no actual cut filled in (0 when none was cut)' if not _text(x['cut']) else
                 f'the actual cut must be a whole number from 0 to {top}, got {_text(x["cut"])!r}')
     for k in have:
