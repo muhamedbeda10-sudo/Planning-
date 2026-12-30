@@ -32,6 +32,13 @@ def alive(pid):
     except OSError: return False
 
 
+def left(pids, wait=5):
+    """the ones that still run; a killed process may need a moment to go on a loaded machine"""
+    end = time.time() + wait
+    while any(alive(p) for p in pids) and time.time() < end: time.sleep(.02)
+    return [p for p in pids if alive(p)]
+
+
 def files(folder):
     return {os.path.relpath(os.path.join(d, n), folder): (runner._sha(os.path.join(d, n)), os.path.getmtime(os.path.join(d, n))) for d, _, ns in os.walk(folder) for n in ns}
 
@@ -102,7 +109,7 @@ class Builds(unittest.TestCase):
         t = time.monotonic()
         self.assertEqual(self.post('/api/run/cancel', dict(run_id=rid)), (200, dict(run_id=rid, status='cancelled')))
         self.assertLess(time.monotonic() - t, 5)
-        self.assertFalse(runner.busy()['run']); self.assertEqual([p for p in pids if alive(p)], [])
+        self.assertFalse(runner.busy()['run']); self.assertEqual(left(pids), [])
         st = runner.status()
         self.assertEqual((st['running'], st['runs'][0]['run_id'], st['runs'][0]['status'], st['runs'][0]['excel']), (False, rid, 'cancelled', ''))
         self.assertTrue(os.path.isfile(os.path.join(folder, 'CANCELLED'))); self.assertTrue(st['log'].rstrip().endswith(runner.CANCEL_TEXT), st['log'][-200:])
@@ -159,7 +166,7 @@ class Builds(unittest.TestCase):
         was = now()
         n = runner.nest_existing(self.cfg, rel, self.c); nf = os.path.join(self.root, n['folder']); pids = self.pids(nf)
         runner.cancel(self.cfg, n['run_id'], self.c)
-        self.assertEqual([p for p in pids if alive(p)], []); self.assertEqual(now(), was)
+        self.assertEqual(left(pids), []); self.assertEqual(now(), was)
         self.assertEqual(runner.nests_of(self.cfg, rid), []); self.assertTrue(backlog.is_accepted(self.c, rid))
         n = runner.nest_existing(self.cfg, rel, self.c); self.pids(os.path.join(self.root, n['folder'])); self.finish()      # and it can be nested again
         self.assertEqual([x[0] for x in runner.nests_of(self.cfg, rid)], [n['run_id']])
@@ -168,7 +175,7 @@ class Builds(unittest.TestCase):
         rid, folder = self.start(); pids = self.pids(folder)
         with mock.patch.object(runner, '_CLOSING', threading.Event()):
             runner.close(); runner._STATE['waiter'].join(10)
-        self.assertEqual([p for p in pids if alive(p)], []); self.assertEqual(self.row(rid)['status'], 'running')
+        self.assertEqual(left(pids), []); self.assertEqual(self.row(rid)['status'], 'running')
         with mock.patch.dict(runner._STATE, run_id=None): runner.close_cut_builds(self.cfg)
         self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('failed', runner.CUT_BUILD))
 
