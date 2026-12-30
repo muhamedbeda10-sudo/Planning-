@@ -340,6 +340,11 @@ class Proposed(Case):
                 while x['questions']: q, = x['questions']; got.append(q['kind']); x = self.say(x, (q['items'][0], q['choices'][0]['value']))
                 self.assertEqual((got, self.part(x, 200)['name'], self.part(x, 200)['pieces'], self.part(x, 200)['thickness']), (kinds, 'Wall', 2, 5))
 
+    def test_other_models_have_another_thickness(self):
+        """no row of this model has the size, and every other model cuts it of 10 mm: asked; where one of them agrees with the heading it is not"""
+        self.data([*DATA, row('B-5', OTHER, 10, 340, 100, 6, 'Lid')]); self.new(*SHEET, *plate(0, -300, 340)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], [c['thickness'] for c in q['choices']]), ('thickness', [5, 10]))
+        self.data([*DATA, row('B-5', OTHER, 10, 340, 100, 6, 'Lid'), row('B-6', OTHER, 5, 340, 100, 6, 'Lid')]); self.assertEqual(self.one()['questions'], [])
+
     def test_a_leaning_rectangle_has_one_size(self):
         c = 100 / 2 ** 0.5; self.data([*DATA, row('A-7', M, 5, 3 * c, 3 * c, 12, 'Square')]); self.new(*SHEET, *ring((0, -400), (2 * c, -400 + 2 * c), (c, -400 + 3 * c), (-c, -400 + c))); self.assertNotIn('Square', [p['name'] for p in self.one()['parts']])
 
