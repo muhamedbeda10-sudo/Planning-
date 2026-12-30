@@ -6,9 +6,9 @@ decisions_log.jsonl), settings.json (made from the library and the decisions, re
 A trial is laid by a program of its own (nestlab.copilot run), one at a time and at a low priority, so the planner's pages
 stay quick and a crash of the engine does not reach them. The copilot needs the package anthropic and ANTHROPIC_API_KEY in the
 environment of the server; without them everything else works."""
-import atexit, contextlib, csv, dataclasses, datetime as dt, importlib.util, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
+import atexit, contextlib, csv, dataclasses, datetime as dt, importlib.util, json, os, re, shutil, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
-from .common import DATA_DIR, background
+from .common import DATA_DIR, background, end_tree
 from . import runner
 
 ROOT = os.path.join(DATA_DIR, 'nest_lab')
@@ -259,7 +259,7 @@ def _run(cfg, id):
     log = os.path.join(ROOT, 'run.log')
     cmd = [cfg['python'], '-m', 'nestlab.copilot', _own(id), 'run', id, '--png', os.path.join(ROOT, 'pictures', id)]
     cmd, own = background(cmd)
-    if os.name != 'nt': own['start_new_session'] = True          # _kill ends it with the engine it started
+    if os.name != 'nt': own['start_new_session'] = True          # end_tree ends it with the engine it started
     with open(log, 'w', encoding='utf-8') as f:
         with _L:
             if id in _STOPPED or _CLOSED.is_set(): return
@@ -271,23 +271,15 @@ def _run(cfg, id):
     with open(log, encoding='utf-8', errors='replace') as f: _SAID[id] = (f.read().strip().splitlines() or [''])[-1][:300]
 
 
-def _kill(p):
-    if p is None or p.poll() is not None: return
-    if os.name == 'nt': subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)       # with the engine it started
-    else:
-        try: os.killpg(p.pid, signal.SIGKILL)
-        except ProcessLookupError: pass
-
-
 def close():
     """the app ends: what waits is not laid any more, what runs is stopped"""
     _CLOSED.set(); _QUEUE.shutdown(wait=False, cancel_futures=True)
-    with _L: _kill(_PROC['proc'])
+    with _L: end_tree(_PROC['proc'])
     for id in list(_JOBS):
         if _PROC['id'] != id: _after(id)
 
 
-atexit.register(lambda: _kill(_PROC['proc']))
+atexit.register(lambda: end_tree(_PROC['proc']))
 
 
 def running(): return _PROC['proc'] is not None or any(not j.done() for j in list(_JOBS.values()))
@@ -381,7 +373,7 @@ def stop(cfg, id):
         if lab(cfg).laid(id): raise RuntimeError('It is laid, its drawings are being made: a moment')
         _STOPPED.add(id)
         if job.cancel(): _after(id)
-        elif _PROC['id'] == id: _kill(_PROC['proc'])
+        elif _PROC['id'] == id: end_tree(_PROC['proc'])
     return dict(ok=True)
 
 

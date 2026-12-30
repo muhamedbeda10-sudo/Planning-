@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, manual_plan, free_nest, nest_lab
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, manual_plan, free_nest, nest_lab, library
 
 CFG = load_config()
 _TL = threading.local()
@@ -304,6 +304,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.result(CFG, q.get('id')))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)
                 return self._file(self._lib_file(q['path']))
+            if u.path == '/api/library/tables':         # the library's tables, read only
+                return self._send(200, library.list_tables(CFG))
+            if u.path == '/api/library/table':
+                return self._send(200, library.get_table(CFG, q['name']))
             if u.path == '/api/trackers':
                 return self._send(200, runner.list_trackers(CFG))
             if u.path == '/api/sim/status':
@@ -388,6 +392,8 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'),
                                                     build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit')))
+            if u.path == '/api/run/cancel':         # stop the build that runs now (run_id: the one meant, never the next one)
+                return self._send(200, runner.cancel(CFG, self._json()['run_id'], conn()))
             if u.path == '/api/nest_settings':
                 b = self._json()
                 return self._send(200, nest_settings.save(CFG, b.get('values') or {}, busy=runner.status()['running'], conn=conn()))
@@ -547,7 +553,7 @@ def main():
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))       # docker stop / a redeploy: the app ends the way it does on Ctrl+C
     try: srv.serve_forever()
-    finally: nest_lab.close()
+    finally: runner.close(); nest_lab.close()
 
 
 if __name__ == '__main__':

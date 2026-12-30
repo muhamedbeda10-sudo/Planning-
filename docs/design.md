@@ -57,3 +57,10 @@ The parts to nest (whole units of a model, or one part of it), the free nestings
 
 ## Settings (`/settings/`)
 Light, dark or as the computer; the size of the text and the room between the rows; whether the planner runs and its version, with What is new. Gone (D236): the addresses of the page and the API, the versions of the parts, the sentences on how the planner is made. All of it is kept in this browser.
+
+## Agreed, not in use before its release (the sheet laser, `docs/tasks/README.md`)
+- **The menu** (release 5): Plans, Projects, Nest, New plan; Settings at the foot. Free nesting and Nesting lab leave it; their addresses lead to Nest. The weekly round: Drawing, Demand, Check, Accept, Nest, Cutting files, Actual cuts. A build goes on into its nesting.
+- **Projects (`/projects/`)** (release 1): Upload drawing in the first line. The list: project, drawing and version, parts read, what waits, what the plan reads. A project opens beside the list: the drawing with its parts coloured by thickness, what was left out in grey; beside it only what needs an answer, each with its answers as buttons; what is settled is one counted line that opens the whole table; Different from today's data; Confirm; Earlier versions; Use today's data again.
+- **Nest (`/nest/`)** (release 2): projects with units and loose parts of several models; the trials with stop, again and delete; a trial with its figures, each thickness, its drawings and its cutting files; the way taken for each block and the figures of the others (release 3).
+- Until each release, the lines above it in this file stay in force.
+

@@ -2,8 +2,8 @@
 plan. The engine does the work (engine/plan_build/plan/free_nest.py: the plan's own rows of the parts, the plan's own
 nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log, work/, out/) and runs one at a time, in
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
-import datetime as dt, json, os, re, shutil, signal, subprocess, tempfile, threading, time
-from .common import DATA_DIR, background
+import datetime as dt, json, os, re, shutil, subprocess, tempfile, threading, time
+from .common import DATA_DIR, background, end_tree
 from . import runner
 from .library import model_ids
 
@@ -156,19 +156,13 @@ def start(cfg, lines):
         return dict(id=jid)
 
 
-def _end(proc):
-    """the job with the solver workers it started"""
-    try: os.killpg(proc.pid, signal.SIGKILL) if os.name != 'nt' else proc.kill()
-    except OSError: proc.kill()
-
-
 def stop(jid):
     """stop the free nesting that runs now. jid = the one meant: a stop that comes late never ends the one after it"""
     jid, f = _folder(jid); mark = os.path.join(f, _STOPPED)
     with runner._LOCK:
         proc = _JOB['proc']
         if jid != _JOB['id'] or not runner._alive(proc): raise RuntimeError('This free nesting is not running any more, so there is nothing to stop')
-        open(mark, 'w').close(); _end(proc)
+        open(mark, 'w').close(); end_tree(proc)
     proc.wait(10)
     if os.path.exists(os.path.join(f, 'out', 'result.json')):       # it ended at the same moment: its result stands
         os.remove(mark); raise RuntimeError('This free nesting ended at the same moment: its result is in the list')
@@ -185,7 +179,7 @@ def _wait(proc, lf):
     try:
         proc.wait(timeout=JOB_TIMEOUT_S)
     except subprocess.TimeoutExpired:
-        _end(proc); proc.wait()
+        end_tree(proc); proc.wait()
         lf.write(f'\nStopped after {JOB_TIMEOUT_S // 3600} hours\n')
     lf.close()
 
