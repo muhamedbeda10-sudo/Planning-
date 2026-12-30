@@ -66,6 +66,6 @@ A program (a Claude session) reads the plans, uploads a week's workbook, starts 
 2. **A token is made** in the container (Coolify > `atc-planner` > Terminal):
    `cd /app/97_App && python -m core.api_token make <name> run --days 90` (or `read`). Its text is shown once: it goes into the settings of whoever calls, never into a repository or a conversation. Where `PLANNING_SHARED_KEY` is set, the caller sends it too (`X-Planning-Key`). `list` shows the names, scopes and last days; `close <name>` ends one at once, without a restart.
 
-The cut file (its template and its trial, for a `run` token) is not in the list yet: it comes with the routes of that file (E5); its apply stays the owner's.
+Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing the cuts stays the owner's.
 
 Closed again: remove the file of step 1, or `close` every token; either is enough. The file of the tokens (`97_App/data/api_tokens.json`, in the data volume) holds their sha256 only.

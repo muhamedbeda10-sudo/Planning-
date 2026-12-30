@@ -79,5 +79,6 @@ office.reap ends only those a killed build left, at app start and before each bu
 - `POST /api/run/cancel` `{run_id}` stops the build that runs, with everything it started: its row reads `cancelled`, its folder holds the mark `CANCELLED` and is no plan. Another `run_id`, or nothing running: 409. An accepted plan and the records stay as they are.
 - `GET /api/plan` lists the plan's other files in `files` (the nesting PDF, `stage_times.json`, `late.csv`, `backlog_same.csv`: those that are there), each fetched by `/api/download`.
 - A plan is nested from its own copy of the week's workbook, so the upload may be deleted after the build.
+- The actual cuts by a file (D231): `GET /api/plan/cuts/template?plan=<plan_id>` gives the .xlsx to fill in, `POST /api/plan/cuts?plan=<plan_id>&dry_run=true` with the filled file as the body tells what it would do and writes nothing; `dry_run=false` writes it, as saving the Actual cuts screen does. Left out, it is a trial. A refused file answers 400, 409 when the records changed after it was made, with each reason in `errors`; a trial answers 200 with `ok: false`.
 - `GET /api/library/tables`, `GET /api/library/table?name=`: the library's tables, read only; an unknown name is 404.
 - Inside the PC frame every route change posts `{type: "planning:location", href}` to the parent (its own origin only).
