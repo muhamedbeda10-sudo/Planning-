@@ -63,7 +63,7 @@ class RunnerAudit(unittest.TestCase):
         eng = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine')
         self.assertFalse(os.path.exists(os.path.join(eng, 'runner', 'nonest.py')))
         rt = open(os.path.join(eng, 'runner', 'run_thu.py'), encoding='utf-8').read()
-        self.assertNotIn('nonest', rt); self.assertIn("run(['build_xlsx3.py'])", rt); self.assertIn("run(['release_check2.py', XL]", rt)
+        self.assertNotIn('nonest', rt); self.assertIn("run(['build_xlsx3.py'], stage=", rt); self.assertIn("run(['release_check2.py', XL]", rt)
         plan = os.path.join(eng, 'plan_build', 'plan')
         rc = open(os.path.join(plan, 'release_check2.py'), encoding='utf-8').read()
         bx = open(os.path.join(plan, 'build_xlsx3.py'), encoding='utf-8').read()
