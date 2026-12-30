@@ -7,6 +7,7 @@
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); PLAN = os.path.join(os.path.dirname(HERE), 'plan'); sys.path.insert(0, PLAN)
 sys.path.append(os.path.normpath(os.path.join(HERE, '..', '..', '..')))      # 97_App: the app's own reader of machines.csv (core.library)
+import pandas as pd
 import pytest
 import cut_time as CT
 from core import library
@@ -37,6 +38,22 @@ def test_the_plants_sheet_with_the_handling_of_the_machines_file():
     assert tm.minutes('Bodor 1', 'MS HR', 5.0, 0, 0, sheets=1) == tm.minutes('Bodor 2', 'MS HR', 5.0, 0, 0, sheets=1) == 8.0
     assert tm.minutes('Bodor 1', 'MS HR', 5.0, **SHEET) == pytest.approx(25.9)              # a row with no sheets: no handling
     assert tm.notes([('Bodor 1', 'MS HR', 5.0)])['handling_min'] == {'Bodor 1': 8.0}        # said beside the plan's hours
+
+
+def test_a_plans_rows_carry_the_handling_of_their_sheets(monkeypatch):
+    """the way of a build (weigh, share_day): a row's minutes hold 8 x its STANDARD sheets ('std'), not its own sheets; with
+    the machines' handling taken out, exactly that much less, on each laser and in the day's hours"""
+    monkeypatch.setattr(CT, 'geometry', lambda L: [(21000.0, 54.0)] * len(L))
+    big = 1500 * 3000 / (1220 * 2440)
+    rows = dict(day='Sun', model=['A', 'B'], thk=5.0, mat='MS HR', sheets=[2.0, 1.0], std=[2 * big, 1.0])
+
+    def day(ms):
+        L, tm = pd.DataFrame(rows), CT.Timer(ms, CT.table(ROOT)); tm.weigh(L, ['Bodor 1', 'Bodor 2'])
+        return L, tm.share_day(L, ['Bodor 1'])[1]['Bodor 1']
+    (L, h), (L0, h0) = day(library.plan_machines(ROOT)), day(MS)
+    for k in ('min:Bodor 1', 'min:Bodor 2'):
+        assert list(L[k] - L0[k]) == pytest.approx([16 * big, 8])
+    assert list(L0['min:Bodor 1']) == pytest.approx([25.9, 25.9]) and h - h0 == pytest.approx(16 * big + 8)
 
 
 def test_each_laser_reads_its_own_rows():
