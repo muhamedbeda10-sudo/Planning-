@@ -46,5 +46,5 @@ export const nowRead = (read: readonly string[] | null, ids: string[]) => [...(r
  *  on (`R20261229-164101`), and the words before it say so. */
 export const bellTasks = (pending: PendingActuals[]) => pending.map((w) => ({
   id: `cuts:${w.plan_id}`, title: `Enter the actual cuts of ${cutsDue(w).name}`, body: `${w.units} units. The next plan waits for them. Its plan was built on`,
-  when: /^R(\d{4})(\d\d)(\d\d)/.exec(w.plan_id)?.slice(1).join("-") ?? "", href: cutsDue(w).href,
+  when: /^R(\d{4})(\d\d)(\d\d)/.exec(w.plan_id)?.slice(1).join("-"), href: cutsDue(w).href,
 }));

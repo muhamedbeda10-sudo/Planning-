@@ -60,7 +60,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-cut.hd-input::placeholder { color: var(--hd-muted); opacity: 0.65; font-weight: 400; font-style: italic; }
 .hd-savebar .hd-status { white-space: normal; }
 .pg-next { margin-block-start: var(--hd-space-2); }
-@media (max-width: 640px) { .pg-lists .hd-segmented { flex-wrap: wrap; } }
 /* a long list that scrolls in a box of its own */
 @media (min-width: 1024px) { .pg-box { display: flex; flex-direction: column; block-size: max(420px, calc(100dvh - 130px)); } .pg-box[data-low] { block-size: 480px; } }
 /* the bar that saves stands over the weekly round's, and a message stands clear of it */
@@ -210,22 +209,10 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-decide > li > div.hd-grow { flex: 1 1 320px; min-inline-size: 0; }
 .pg-stock { min-inline-size: 80px; }
 .pg-said { white-space: pre-wrap; overflow-wrap: anywhere; }
-.pg-away { display: inline-grid; justify-items: end; line-height: 1.3; }
+.pg-away { display: inline-grid; justify-items: start; line-height: 1.3; }
 .pg-away > small { font-size: var(--hd-fs-note); font-weight: 400; }
 .pg-away > small[data-tone="success"] { color: var(--hd-success); }
 .pg-away > small[data-tone="danger"] { color: var(--hd-danger); }
-/* the library's conversation takes the whole window or a panel beside the page: here it is a part of the page */
-.pg-talk .hd-assistant { position: static; inline-size: auto; block-size: min(70dvh, 640px); padding: 0; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); overflow: hidden; }
-/* two held against each other: the library's hidden head row shares the width in three, so its names stand off its columns */
-.hd-facing-facts { table-layout: auto; }
-.hd-facing-facts tbody td { inline-size: 42.7%; }
-.hd-facing-said { white-space: nowrap; }
-@media (max-width: 767px) {
-  .hd-facing-heads { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .hd-facing-heads > :empty, .hd-facing-bar { display: none; }
-  .hd-facing-value { justify-content: flex-start !important; flex-direction: row !important; }
-  .pg-away { justify-items: start; }
-}
 
 /* a table: what every row says the same stands once above it, and a row stays one line (components/pages/bits Table) */
 .pg-lines { display: contents; }

@@ -61,11 +61,9 @@ export function Copilot({ o, model, talk, onTalk, onChange }: { o: Overview; mod
   if (busy) turns.push({ id: "now", from: "assistant", text: "Working on it. A trial can take some minutes.", state: "writing" });
   if (lost) turns.push({ id: "lost", from: "person", text: lost.text }, { id: "why", from: "assistant", state: "failed", error: lost.why });
   return (
-    <div className="pg-talk">
-      <Assistant name="Copilot" turns={turns} onSend={(text) => void ask(text)} busy={busy} suggestions={turns.length ? undefined : [EXAMPLE]}
-        onNew={busy || !turns.length ? undefined : () => { setT(null); setLost(null); onTalk(null); }} onRetry={lost && lost.text.length <= LONGEST ? () => void ask(lost.text) : undefined}
-        note={`Ask in Arabic or English. This conversation: $${(t?.usd ?? 0).toFixed(2)} of $${o.copilot.usd_talk.toFixed(2)}. Today: $${o.copilot.usd_today.toFixed(2)} of $${o.copilot.usd_day.toFixed(2)}.`} />
-    </div>
+    <Assistant inPage name="Copilot" turns={turns} onSend={(text) => void ask(text)} busy={busy} suggestions={turns.length ? undefined : [EXAMPLE]}
+      onNew={busy || !turns.length ? undefined : () => { setT(null); setLost(null); onTalk(null); }} onRetry={lost && lost.text.length <= LONGEST ? () => void ask(lost.text) : undefined}
+      note={`Ask in Arabic or English. This conversation: $${(t?.usd ?? 0).toFixed(2)} of $${o.copilot.usd_talk.toFixed(2)}. Today: $${o.copilot.usd_today.toFixed(2)} of $${o.copilot.usd_day.toFixed(2)}.`} />
   );
 }
 
