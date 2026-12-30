@@ -1,6 +1,7 @@
 # Release checklist (Beda 01-12-2026, README 2b) for the W48 TX plan v2.4 (Excel only, BOM drop-down filter).
 # A plan is sent ONLY if every item passes. "Marked"/estimated rows do NOT pass item 1.
 import clroot as _CLR  # D059 portable paths
+import parts_source
 import glob, openpyxl, json, math, re, collections, subprocess, shutil, os, sys, time
 import stage_clock
 _CK = stage_clock.Clock(stage_clock.PARTS)        # B4: the seconds of each part of this check, beside it (not in the report: that has no clock in it)
@@ -13,7 +14,7 @@ L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = p
 EXPECTED_UNITS = sum(u['units'] for v in S.values() for u in v)      # the schedule's units (the demand file's, make_demand.py)
 NEST = os.environ.get('NEST', '0') == '1'      # the build nests (Generate nesting): items 9 and 11 check the nesting, else N/A
 O = json.load(open('other.json')); PR = pd.DataFrame(_pr := [x for v in O['prof'].values() for x in v], columns=None if _pr else MC.PROFILE_LINE); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
-M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
+M = pd.read_csv(parts_source.file('tx_models.csv')); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
 # D184 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
 # only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
@@ -217,7 +218,7 @@ tot = 0
 # D073 fix: a scheduled unit of an assembly that has NO part in the library cut list (part list missing, e.g. dry-type 64024 / 64025:
 # no TN / TC / CB part list) can have no plan row. It counts as flagged when its model is not shown complete (item 7 checks the flag
 # and gap count) AND the day sheet shows it in 'Units without a part list in the library (not planned)'; else it stays a failure.
-_CP6 = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_cut_parts.csv')
+_CP6 = pd.read_csv(parts_source.path())
 _HAS6 = set(map(tuple, _CP6[['model_id', 'plan_group']].astype(str).values))
 _ST6 = dict(zip(M.model_id, M.status)); _NOP6 = collections.Counter()
 def _np_rows(d):
@@ -493,7 +494,7 @@ elif NEST: res[11].append(('nest csv missing', NP, NB))
 else: info.append(('Item 11 nest drawing / remnants: N/A (no nesting in this plan, Beda 02-12)', ''))
 # ---- 12 plan = FULL BOM cut-part list of the library (tx_cut_parts.csv), not the plan's own demand:
 #      every Bodor part (in_cut_set Yes / Yes (size TBD)) and every profile part of every scheduled unit, qty = qty/unit x units
-CP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_cut_parts.csv')
+CP = pd.read_csv(parts_source.path())
 def bname(p):   # D073: names compared through the plan's rule for a leading rating tag ('(1KV_4500A) X' = 'X (1KV_4500A)')
     p = re.sub(r'\s*\(\d+×\d+\)$', '', str(p).split(PULLTAG)[0]).strip()
     return re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', p).strip().lower()

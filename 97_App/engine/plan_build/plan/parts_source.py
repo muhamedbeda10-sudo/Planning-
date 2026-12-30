@@ -10,15 +10,23 @@ FILE = os.path.join('10_TX_Library', 'tx_cut_parts.csv')
 LASER = 'Bodor laser'                    # a laser part's machine starts with this (plan.py, release_check2 item 12)
 CUT = ('Yes', 'Yes (size TBD)')          # a laser part is cut only when its in_cut_set is one of these (item 12's rule)
 GRP = {'TN': 'TN', 'MB': 'TN', 'FF': 'TN', 'CF': 'CF', 'TC': 'TC', 'AR': 'TC', 'CB': 'CB'}   # detailed group -> plan group
+DRAWN = 'Drawn part'                     # kind of a part of a confirmed project (T022): its drawing's own shape, thickness, material and count
 PLAN_GROUPS = ('TN', 'TC', 'CF', 'CB')   # the only plan groups a library row may name (the app's Cut parts table holds the same list)
 
 
-def path(root=None):
-    """the library's cut parts file (root = the planner's root; left out = the build's own, clroot.CL)"""
+def file(name, root=None):
+    """a file of the library as this build reads it (root = the planner's root; left out = the build's own, clroot.CL). Env PLAN_LIBRARY
+    names a plan's own folder of library files (T022, R15): the app writes there, once, the files that a confirmed project changes, so that
+    each script reads one source and a later version of the project changes no plan that was built. A file not there = 10_TX_Library's"""
+    own = os.environ.get('PLAN_LIBRARY')
+    if own and os.path.exists(os.path.join(own, name)): return os.path.join(own, name)
     if root is None:
         import clroot              # here, not at the top: the scheduler loads this file by its path, with its own root
         root = clroot.CL
-    return os.path.join(root, FILE)
+    return os.path.join(root, '10_TX_Library', name)
+
+
+def path(root=None): return file(os.path.basename(FILE), root)
 
 
 def load(root=None):

@@ -66,7 +66,8 @@ def plan_machines(root=None):
 
 def model_ids(cfg):
     _, rows = read_csv(os.path.join(cfg['library_root'], '10_TX_Library/tx_models.csv'))
-    return {r['model_id']: r for r in rows}
+    from . import project_library
+    return project_library.model_ids({r['model_id']: r for r in rows})
 
 
 def _machines(cols, rows):

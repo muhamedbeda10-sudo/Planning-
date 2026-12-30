@@ -147,7 +147,7 @@ def check(cfg, sid, layout):
         li, lo = os.path.join(t, 'layout.json'), os.path.join(t, 'check.json')
         json.dump(lay, open(li, 'w', encoding='utf-8'))
         try:
-            r = subprocess.run([cfg['python'], _script(cfg), 'check', f, li, lo], cwd=f, env=runner.engine_env(), capture_output=True,
+            r = subprocess.run([cfg['python'], _script(cfg), 'check', f, li, lo], cwd=f, env=runner.engine_env(f), capture_output=True,
                                text=True, timeout=CHECK_TIMEOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         except subprocess.TimeoutExpired:
             raise RuntimeError('The check took too long')

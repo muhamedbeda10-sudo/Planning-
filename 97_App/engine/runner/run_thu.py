@@ -16,7 +16,7 @@ env['NEST_COUNT'] = os.path.join(RUN, 'nest_count.log')
 # B2: the app's data folder keeps the batch study of each model (study_cache.py); a build that is not the app's (no such folder) keeps none
 if 'STUDY_CACHE' not in env and os.path.isdir(_D := os.path.join(os.path.dirname(os.path.dirname(SRC)), 'data')): env['STUDY_CACHE'] = os.path.join(_D, 'study_cache')
 sys.path.insert(0, PLAN)
-import stage_clock
+import stage_clock, parts_source
 CK = stage_clock.Clock(os.path.join(HERE, 'stage_times.json'), env['NEST_COUNT'], 'stages', T0); CK.lap('copying the build code')
 
 
@@ -86,7 +86,7 @@ pd.DataFrame([dict(day=x['day'], model=x['model'], so=x['so'], mo=x['mo'], assy=
     os.path.join(HERE, 'cut_already.csv'), index=False, lineterminator='\n')
 # build record: code + input hashes (D035 same inputs -> same plan)
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
-rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('A.pkl', 'B.pkl')] + [os.path.join(CL, '10_TX_Library', 'tx_cut_parts.csv')]
+rec = {os.path.relpath(p, CL): h(p) for p in sorted(glob.glob(os.path.join(SRC, 'plan', '*.py'))) + [os.path.join(SRC, f) for f in ('A.pkl', 'B.pkl')] + [parts_source.path(CL)]
        + sorted(p for d in ('geometry', 'place', 'produce', 'rules') for p in glob.glob(os.path.join(CL, '97_App', 'engine', 'nestlab', d, '**', '*.py'), recursive=True))       # the ways of a block (nest_ways.py)
        + [os.path.join(HERE, 'input', 'pLAN 1.xlsx'), os.path.join(PLAN, 'sched.json')]
        + [p for p in [os.path.join(PLAN, 'sched_week.json'), BK, os.path.join(PLAN, 'machines.json')] if os.path.exists(p)]}      # D184: the plan the days made are days of; #256 the machines

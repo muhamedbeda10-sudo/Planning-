@@ -347,9 +347,9 @@ def write_from_outputs(out_dir, O, geo_index):
 
 if __name__ == '__main__':          # python nest_dxf.py <PLAN_OUT of a nested build>   (the app's "Make DXF files", #376)
     import sys, traceback
-    import nesting
+    import nesting, parts_source
     try:
-        rs = write_from_outputs(os.path.abspath(sys.argv[1]), nesting.outlines(), os.path.join(nesting.GEO, GEO_INDEX))
+        rs = write_from_outputs(os.path.abspath(sys.argv[1]), nesting.outlines(), parts_source.file('geometry/' + GEO_INDEX))
     except Exception as e:
         traceback.print_exc()
         sys.exit(failed(e))

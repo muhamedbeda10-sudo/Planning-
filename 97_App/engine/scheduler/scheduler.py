@@ -586,13 +586,13 @@ def load_inputs(P, here):
     if P.get('weekly_plan_file'):       # D068: Beda's weekly plan workbook = demand + due dates (orders carry their MO)
         import csv, weekly_plan
         cl = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-        with open(os.path.join(cl, '10_TX_Library', 'tx_models.csv'), encoding='utf-8-sig') as f:
+        PS = parts_source(cl)
+        with open(PS.file('tx_models.csv', cl), encoding='utf-8-sig') as f:
             lib = {r['model_id'] for r in csv.DictReader(f)}
         wp = weekly_plan.read_weekly_plan(os.path.join(here, P['weekly_plan_file']), lib, int(P.get('lead_days', LEAD_DAYS)),
                                           P.get('weekly_sheet'))
         orders = wp.pop('orders')
         # an assembly with a cut part whose quantity is missing in the library cannot be built (plan.py stops): left out, listed
-        PS = parts_source(cl)
         LP = PS.load(cl)
         LP = LP[LP.qty_per_unit.isna() & LP.in_cut_set.isin(PS.CUT)]
         bad = {(r.model, r.grp): r.part for r in LP.itertuples()}

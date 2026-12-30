@@ -1,6 +1,7 @@
 # W48 TX cutting plan - Excel with ONE BOM drop-down (Summary!C5) that filters every sheet (Beda 01-12-2026).
 # Plain Excel formulas only (SUMIFS / COUNTIFS / INDEX / MATCH / CEILING) - works in Excel 2010+, Excel mobile, LibreOffice.
 import clroot as _CLR  # D059 portable paths
+import parts_source
 import stage_clock; _CK = stage_clock.Clock(stage_clock.PARTS)      # B4: the parts of this stage of the build
 import pandas as pd, json, math, re, collections, openpyxl, os
 import nesting
@@ -15,7 +16,7 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.formatting.rule import FormulaRule
 
 L = pd.read_pickle('L.pkl'); O = json.load(open('other_plan.json' if os.path.exists('other_plan.json') else 'other.json')); S = json.load(open('sched.json'))   # other_plan.json = plan.py's copy (nest_plan.py re-run)
-M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv')
+M = pd.read_csv(parts_source.file('tx_models.csv'))
 DAYS = list(S.keys())
 # D184 (Beda 04-12: a day of a build is that day of the week plan): sched_week.json = the days of the plan that DAYS are days of,
 # when the build makes only some of them. L.pkl holds the rows of all of them; the nesting walks through them and gives back the
@@ -125,7 +126,7 @@ def status_text(st, n):
 
 
 STAT = dict(zip(M.model_id, M.status))
-_CPL = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_cut_parts.csv'); HASPART = set(map(tuple, _CPL[['model_id', 'plan_group']].astype(str).values))
+_CPL = pd.read_csv(parts_source.path()); HASPART = set(map(tuple, _CPL[['model_id', 'plan_group']].astype(str).values))
 NOTPLANNED = UNITS[[(m_, a_) not in HASPART for m_, a_ in zip(UNITS.model, UNITS.assy)]]   # D073: no part list -> flagged, not planned
 _GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv'); NGAP = _GP.groupby(_GP.columns[0]).size().to_dict()   # D073: gap count per model
 
@@ -388,8 +389,8 @@ def _shv():
 BI = wb.create_sheet('Build info')
 BI['A1'] = 'BUILD INFO  -  plans are code: the same inputs always give the same plan (D035)'; BI['A1'].font = Font(name=F, bold=True, size=13)
 hdr(BI, 3, ['Item', 'Value'])
-INPUTS = [_CLR.CL + '/10_TX_Library/tx_cut_parts.csv', _CLR.CL + '/10_TX_Library/geometry/tx_part_size_decisions.csv', _CLR.CL + '/10_TX_Library/geometry/tx_geometry.json', _CLR.CL + '/10_TX_Library/geometry/tx_part_geometry_index.csv', _CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv', nesting.NM.settings_file(),
-          _CLR.CL + '/10_TX_Library/tx_models.csv', _CLR.CL + '/10_TX_Library/tx_gaps.csv',
+INPUTS = [parts_source.path(), _CLR.CL + '/10_TX_Library/geometry/tx_part_size_decisions.csv', parts_source.file('geometry/tx_geometry.json'), parts_source.file('geometry/tx_part_geometry_index.csv'), _CLR.CL + '/10_TX_Library/nesting/tx_nest_rules.csv', nesting.NM.settings_file(),
+          parts_source.file('tx_models.csv'), _CLR.CL + '/10_TX_Library/tx_gaps.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_outlines.json', _CLR.CL + '/10_TX_Library/nesting/tx_nest_util.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_nest_shape.csv', _CLR.CL + '/10_TX_Library/nesting/tx_group_area_factor.csv',
           nesting.NP.PATH,                                       # D164 operator pattern library

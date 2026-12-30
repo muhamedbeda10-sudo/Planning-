@@ -179,13 +179,14 @@ def make_dxf(cfg, plan_rel):
 
 
 def _dxf_job(cfg, out_dir):
+    from . import project_library
     from .runner import engine_env
     script = os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'nest_dxf.py')
     cmd, kw = background([cfg['python'], '-u', script, out_dir])
     err = None                  # the engine writes nest_dxf/ERROR.txt itself when the export fails
     try:
         subprocess.run(cmd, cwd=os.path.dirname(script), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env=engine_env(CL_ROOT=cfg['library_root']), timeout=DXF_TIMEOUT_S, **kw)
+                       env=engine_env(project_library.above(out_dir), CL_ROOT=cfg['library_root']), timeout=DXF_TIMEOUT_S, **kw)
     except subprocess.TimeoutExpired:      # never 'running' for ever (busy() would hold the app's stop / update)
         err = f'DXF export failed: stopped after {DXF_TIMEOUT_S // 60} minutes'
     except Exception as e:      # the engine could not be started

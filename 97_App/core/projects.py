@@ -88,6 +88,14 @@ def _number(x):
     except (TypeError, ValueError): return None
 
 
+def _of_laser(r): return r['machine'].startswith('Bodor laser')
+
+
+def sheet_part(r):
+    """a row of today's data that a drawing takes the place of: whatever the laser is said to cut, and what the saw cuts of a sheet"""
+    return _of_laser(r) or 'saw' in r['machine'].lower() and r['kind'] in ('Sheet part', 'Flat bar')
+
+
 def rows(cfg):
     """the sheet parts of today's data, [{id, model, name, group, assembly, thickness, material, length, width, pieces, machine}]: what the
     laser cuts, and what the saw cuts of a sheet"""
@@ -97,8 +105,8 @@ def rows(cfg):
         if _DATA['sign'] != sign:
             out = []
             for r in read_csv(path)[1]:
-                laser, saw = r['machine'].startswith('Bodor laser'), 'saw' in r['machine'].lower() and r['kind'] in ('Sheet part', 'Flat bar')
-                if not (laser or saw) or not r['in_cut_set'].strip().startswith('Yes'): continue
+                laser = _of_laser(r)
+                if not sheet_part(r) or not r['in_cut_set'].strip().startswith('Yes'): continue
                 a, b = _number(r['L_mm']), _number(r['W_mm'])
                 out.append(dict(id=r['part_id'], model=r['model_id'], name=r['part_name'], group=r['plan_group'].strip(), assembly=r['assembly'].strip(), thickness=_number(r['thk_mm']), material=material(r['material']),
                                 length=max(a, b) if a and b else None, width=min(a, b) if a and b else None, pieces=_number(r['qty_per_unit']), machine='laser' if laser else 'saw'))

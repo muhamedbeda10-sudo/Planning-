@@ -4,7 +4,7 @@ nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log,
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
 import datetime as dt, json, os, re, shutil, subprocess, tempfile, threading, time
 from .common import DATA_DIR, background, end_tree
-from . import runner
+from . import project_library, runner
 from .library import model_ids
 
 ROOT = os.path.join(DATA_DIR, 'free_nest')
@@ -26,8 +26,8 @@ def _script(cfg):
     return os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'free_nest.py')
 
 
-def _env(cfg, **extra):
-    return runner.engine_env(CL_ROOT=cfg['library_root'], **extra)
+def _env(cfg, folder, **extra):
+    return runner.engine_env(folder, CL_ROOT=cfg['library_root'], **extra)
 
 
 def running():
@@ -40,11 +40,11 @@ def models(cfg):
 
 
 def _stamp(cfg):
-    """what a model's parts are read from, as one stamp: the library's cut parts and the engine's assemblies / ERP pickles.
+    """what a model's parts are read from, as one stamp: the library's cut parts, the confirmed projects and the engine's assemblies / ERP pickles.
     A change gives new parts"""
     base = os.path.join(cfg['engine_dir'], 'plan_build')
     files = [os.path.join(cfg['library_root'], '10_TX_Library', 'tx_cut_parts.csv')] + [os.path.join(base, f) for f in ('A.pkl', 'B.pkl')]
-    return tuple(os.stat(f).st_mtime_ns for f in files if os.path.exists(f))
+    return (*(os.stat(f).st_mtime_ns for f in files if os.path.exists(f)), project_library.stamp())
 
 
 def parts(cfg, model):
@@ -68,8 +68,9 @@ def parts_of(cfg, models):
             os.makedirs(PARTS_DIR, exist_ok=True)
             tmp = tempfile.mkdtemp(dir=PARTS_DIR); work = os.path.join(tmp, 'work')
             try:
+                project_library.write(cfg, tmp)
                 try:
-                    r = subprocess.run([cfg['python'], _script(cfg), 'parts', work, *missing], cwd=tmp, env=_env(cfg), capture_output=True,
+                    r = subprocess.run([cfg['python'], _script(cfg), 'parts', work, *missing], cwd=tmp, env=_env(cfg, tmp), capture_output=True,
                                        text=True, timeout=PARTS_TIMEOUT_S, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 except subprocess.TimeoutExpired:
                     raise RuntimeError(f'Reading the parts of {what} took more than {PARTS_TIMEOUT_S // 60} minutes')
@@ -141,12 +142,13 @@ def start(cfg, lines):
         os.makedirs(folder)
         with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds')), f, indent=1)
+        project_library.write(cfg, folder)
         os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])
         if os.name != 'nt': kw['start_new_session'] = True        # its own group: a stop ends its solver workers too
         try:
-            proc = subprocess.Popen(cmd, cwd=folder, env=_env(cfg, NEST_CACHE=runner.NEST_CACHE_DIR), stdout=lf, stderr=subprocess.STDOUT, **kw)
+            proc = subprocess.Popen(cmd, cwd=folder, env=_env(cfg, folder, NEST_CACHE=runner.NEST_CACHE_DIR), stdout=lf, stderr=subprocess.STDOUT, **kw)
         except OSError:
             lf.close(); shutil.rmtree(folder, ignore_errors=True)
             raise

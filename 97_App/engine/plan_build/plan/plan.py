@@ -8,7 +8,7 @@ MADE=list(json.load(open('sched.json')))      # the days this build makes
 # sched_week.json = the schedule of the plan they are days of. The Bodor rows (L.pkl) are made for ALL its days, so the pieces
 # cut ahead (D076) and the pull-ahead of the nesting are those of the week plan; profiles, fins and flags only for the days made
 S=json.load(open('sched_week.json' if os.path.exists('sched_week.json') else 'sched.json'))
-GRP=parts_source.GRP
+GRP=parts_source.GRP; DRAWN=set(P.model[P.kind==parts_source.DRAWN])
 A['grp']=A.set_group.map(GRP)      # P carries its plan group (grp) from the library
 def canon_name(p):
     # D073: a drawing label that starts with a rating tag '(1KV_4500A) Non magnetic plate' -> 'Non magnetic plate (1KV_4500A)'
@@ -71,6 +71,16 @@ def nm(r):
     p=str(r.part).strip()
     if r.L_mm==r.L_mm and r.W_mm==r.W_mm and r.L_mm: p+=f' ({int(round(r.L_mm))}×{int(round(r.W_mm))})'
     return p
+
+# T022 (R15, R21): the parts of a confirmed project are cut as its list says them: the drawing's thickness and material, never those of
+# the ERP rows. Their sheet: of the sizes the operator has cut in that material and thickness the one used best (the least sheet area),
+# a larger one for a part it does not hold; none known = 1220x2440
+_USE=pd.read_csv(parts_source.file('nesting/tx_nest_util.csv')); _USE=_USE[(_USE.layout_type=='all')&_USE.sheet.isin(SH)]
+def holds(size,r): return max(r.L_mm,r.W_mm)<=SH[size][1] and min(r.L_mm,r.W_mm)<=SH[size][0]
+def drawn_size(r):
+    u=_USE[(_USE.material==str(r.material).replace(' HR',''))&((_USE.thk_mm-r.thk_mm).abs()<0.01)].sort_values(['util_wavg_pct','sheet'],ascending=[False,True])
+    known=list(u.sheet) or ['1220x2440']
+    return next((s for s in dict.fromkeys(known+['1220x2440','1500x3000']) if holds(s,r)),known[0])
 
 def area_net(r): return (ar(r) or 0)*r.qty_per_unit
 def map_thk(m,g,bod,e):
@@ -165,8 +175,8 @@ for day,rows in S.items():
     lines=[]; plines=[]; flines=[]
     for u in rows:
         m,g,n=u['model'],u['assy'],u['units']
-        e=ERP[(ERP.model==m)&(ERP.grp==g)]
-        parts=P[(P.model==m)&(P.grp==g)]
+        parts=P[(P.model==m)&(P.grp==g)]; drawn=m in DRAWN
+        e=ERP[(ERP.model==m)&(ERP.grp==g)&(not drawn)]
         bod=parts[parts.machine.str.startswith('Bodor laser')]
         bod,notes=map_thk(m,g,bod,e)
         for x in notes: flags.append((day,m,g)+x)
@@ -234,6 +244,10 @@ for day,rows in S.items():
         et=set(e.thk_mm.round(2))
         for _,r in bod.iterrows():
             if round(r.thk_mm,2) not in et:
+                if drawn:
+                    size=drawn_size(r); x=r.L_mm*r.W_mm*r.qty_per_unit*n/(SH[size][0]*SH[size][1])
+                    if not holds(size,r): flags.append((day,m,g,r.thk_mm,f'part does not fit a sheet of {size}: {r.part}',0,0))
+                    lines.append(dict(day=day,model=m,so=u['so'],mo=u['mo'],assy=g,thk=r.thk_mm,size=size,mat=r.material,part=nm(r),units=n,qty=int(round(r.qty_per_unit))*n,sheets=CT.row_sheets(x/UTIL,x/UTIL),floor=x/UTIL,conf=r.confidence,kind='part',note='',L=r.L_mm,W=r.W_mm,net=x)); continue
                 if not (r.L_mm==r.L_mm and r.W_mm==r.W_mm): flags.append((day,m,g,r.thk_mm,'no size, thk not in ERP: '+str(r.part),0,0)); continue
                 x=r.L_mm*r.W_mm*r.qty_per_unit*n/(1220*2440*UTIL)
                 lines.append(dict(day=day,model=m,so=u['so'],mo=u['mo'],assy=g,thk=r.thk_mm,size='1220x2440',mat='MS HR',part=nm(r),units=n,qty=int(round(r.qty_per_unit))*n,sheets=round(x,2),conf=r.confidence,kind='part'))
