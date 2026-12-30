@@ -1,4 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
+import type { Answer, List, Reading, View } from "./projects";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
 // relative /api/... URL: in development next dev proxies it to 127.0.0.1:8765,
@@ -540,6 +541,22 @@ export const api = {
   compareStatus: (id?: string) => call<CompareStatus>(`/api/compare/status${id ? `?id=${q(id)}` : ""}`),
   nestSettings: () => call<NestSettings>("/api/nest_settings"),
   saveNestSettings: (values: NestValues) => post<NestSettings>("/api/nest_settings", { values }),
+};
+
+// Projects (core/projects.py): a model's combined drawing. An answer gives the whole new view back.
+export const projects = {
+  list: () => call<List>("/api/projects/list"),
+  one: (model: string, version: number | null) => call<View>(`/api/projects/one?model=${q(model)}${version ? `&version=${version}` : ""}`),
+  reading: (id: string) => call<Reading>(`/api/projects/reading?id=${q(id)}`),
+  upload: (f: File) => upload<{ id: string }>("/api/projects/upload", f),
+  keep: (id: string, model: string) => post<{ model: string; version: number; same: boolean }>("/api/projects/keep", { id, model }),
+  drop: (id: string) => post<{ ok: boolean }>("/api/projects/drop", { id }),
+  answer: (model: string, version: number, answers: Answer[]) => post<View>("/api/projects/answer", { model, version, answers }),
+  confirm: (model: string, version: number, sign: string) => post<View>("/api/projects/confirm", { model, version, sign }),
+  /** version 0 = today's data again; seen: the one the page showed as in use */
+  use: (model: string, version: number, seen: number | null) => post<View>("/api/projects/use", { model, version, seen }),
+  change: (model: string, version: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version }),
+  file: (model: string, version: number) => `${BASE}/api/projects/file?model=${q(model)}&version=${version}`,
 };
 
 /** URLs the browser opens itself (downloads, images). */

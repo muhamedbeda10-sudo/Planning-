@@ -6,8 +6,9 @@ answers.json (what a person answered, each with a number that grows), confirmed.
 changed after it was confirmed: another list is another version. Nothing is deleted here, and today's data (10_TX_Library) is only read.
 
 The reader is a program of its own (python -m nestlab.geometry … --project), one at a time, held to a time, so a drawing that breaks
-it does not reach the planner. A drawing says shapes, thickness and material; pieces for a unit, the assembly and the machine are
-proposed from today's data and count only once a person confirmed the list."""
+it does not reach the planner. A drawing says shapes, thickness and material; pieces for a unit and the assembly are proposed from
+today's data. A solid rectangle goes to the saw, whatever its size, until a person gives it to the laser. All of it counts only once a
+person confirmed the list."""
 import atexit, datetime as dt, hashlib, json, os, re, shutil, subprocess, threading, uuid
 from collections import Counter, defaultdict
 from .common import DATA_DIR, background, end_tree, read_csv
@@ -17,7 +18,6 @@ MODEL = re.compile(r'\d{5}E\d{2}M\d{2}')            # H002: nothing else becomes
 PLAN_READS = False                                  # release 4 turns the plan to the confirmed lists; until then the page says that it does not
 READ_SECONDS = 180
 FIT = 2.0                                           # mm: a drawn part and a row of today's data this close in length and width are the same size
-SAW_WIDTH = 150.0                                   # mm: a solid rectangle up to this wide is proposed for the saw; only a person moves it there
 GROUPS = ('TN', 'TC', 'CF', 'CB')
 MACHINES = ('laser', 'saw', 'none')
 MATERIALS = ('MS', 'SS', 'GI', 'AL', 'ALUZINC')
@@ -280,7 +280,7 @@ def _part(p, a, model, data, taken=(), alone=True):
     answered with; alone: no other outline of this size is drawn"""
     own = [r for r in data if r['model'] == model and _fits(p, r) and (r['id'] not in taken or r['id'] == a.get('row'))]
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
-               machine=a.get('machine') or 'laser', name='', row=None, basis='', answered=sorted(a))
+               machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
     if a.get('thickness'): stock = (a['thickness'], a['material'])
     elif col is not None and col == near and col[0]: stock = col
@@ -289,7 +289,7 @@ def _part(p, a, model, data, taken=(), alone=True):
         some = [s for s in said if s[0]]; bare = [s[1] for s in said if not s[0]]
         likely = Counter((r['thickness'], r['material']) for r in (own or [r for r in data if _fits(p, r)]) if r['thickness'] and (not said or r['material'] in {s[1] for s in said}))
         choices = some + [s for s, _ in likely.most_common(4) if s not in some and (bare or not said)]
-        return out, dict(kind='material' if bare and not some else 'thickness' if said else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], choices=[_stock_choice(t, m) for t, m in choices])
+        return out, dict(kind='material' if bare and not some else 'thickness' if said else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
     out['thickness'], out['material'] = stock
     row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
     if row is None:
@@ -303,11 +303,11 @@ def _part(p, a, model, data, taken=(), alone=True):
         elif not same and own and not a.get('pieces'):
             return out, dict(kind='differs', rows=[r['id'] for r in own], choices=[_said(r) | dict(of=of, thickness=t, material=m, value=dict(row=r['id'], thickness=t, material=m)) for r in own for of, (t, m) in (('drawing', stock), ('data', (r['thickness'], r['material']))) if t])
     if row is not None:
-        out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'])
-        suggested = row['machine']
+        out.update(row=row['id'], name=row['name'], group=row['group'], assembly=row['assembly'], pieces=int(row['pieces']) if _whole(row['pieces']) else None, basis='model', share='row ' + row['id'], data=[row['thickness'], row['material']])
+        saw = row['machine'] == 'saw'
     else:
         others = [r for r in data if r['model'] != model and _fits(p, r) and (r['thickness'], r['material']) == stock and _whole(r['pieces'])]
-        by = Counter((int(r['pieces']), r['group'], r['assembly']) for r in others); suggested = 'saw' if others and all(r['machine'] == 'saw' for r in others) else 'laser'
+        by = Counter((int(r['pieces']), r['group'], r['assembly']) for r in others); saw = bool(others) and all(r['machine'] == 'saw' for r in others)
         name = Counter(r['name'] for r in others).most_common(1)[0][0] if others else ''
         choices = [dict(pieces=n, group=g, assembly=s, models=k, value=dict(pieces=n, group=g, assembly=s)) for (n, g, s), k in by.most_common(4)]
         if len(by) == 1: out.update(name=name, pieces=choices[0]['pieces'], group=choices[0]['group'], assembly=choices[0]['assembly'], basis='others', models=choices[0]['models'], share=f"size {round(p['length'])}x{round(p['width'])} {stock}")
@@ -316,7 +316,7 @@ def _part(p, a, model, data, taken=(), alone=True):
     if a.get('pieces'): out.update(pieces=a['pieces'], basis='typed')
     if a.get('group'): out.update(group=a['group'], assembly=a.get('assembly', out['assembly'] if a['group'] == out['group'] else ''))
     if not out['pieces'] or not out['group']: return out, dict(kind='pieces', choices=[])
-    out['saw'] = suggested == 'saw' or p['solid'] and p['width'] <= SAW_WIDTH
+    if saw and not a.get('machine'): out['machine'] = 'saw'                          # today's data cuts it there already
     return out, None
 
 
@@ -350,8 +350,6 @@ def _look(cfg, model, version):
         same = [q['kind'], q.get('bare')] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
         ask(same, item(k, part=p['key']), **q)
     _share(listed, asked, item)
-    for p in listed:
-        if p.get('saw') and 'open' not in p and not said('part:' + p['key']).get('machine'): p['open'] = 'machine'; ask(['machine'], item('part:' + p['key'], part=p['key']), kind='machine')
     held |= {p['row'] for p in [*listed, *out] if p['row']}
     kept, left = [], []
     for r in data:
@@ -363,7 +361,7 @@ def _look(cfg, model, version):
     for one, its in asked.items():
         q = dict(its[0][1])
         if q['kind'] == 'material':                                          # one answer for all of them: what any of them could be
-            q['choices'] = [_stock_choice(t, m) for (t, m), _ in Counter((c['thickness'], c['material']) for _, x in its for c in x['choices']).most_common(4)]
+            q['material'] = q['bare'][0]; q['choices'] = [_stock_choice(t, m) for (t, m), _ in Counter((c['thickness'], c['material']) for _, x in its for c in x['choices']).most_common(4)]
         questions.append(dict(id=hashlib.sha256(one.encode()).hexdigest()[:10], items=[i for i, _ in its], **{k: v for k, v in q.items() if k not in ('of', 'bare')}))
     return dict(found=found, answers=answers, parts=listed, out=out, kept=kept, left_rows=left, questions=questions)
 
@@ -398,7 +396,7 @@ def listed(cfg):
         v = _version(cfg, m, vs[-1]); use = _project(m).get('use')
         out.append(dict(model=m, use=use, latest=v, file=v['file'], versions=len(vs)))
     now = _READ['id']
-    return dict(projects=out, reading=reading(cfg, now) if now else None, plan_reads=PLAN_READS, saw_width=SAW_WIDTH)
+    return dict(projects=out, reading=reading(cfg, now) if now else None, plan_reads=PLAN_READS)
 
 
 def _version(cfg, model, v):
@@ -419,7 +417,7 @@ def one(cfg, model, version=None):
     answers = _answers(model, v); said = lambda k: (answers.get(k) or {}).get('value') or {}
     aside = [dict({k: g[k] for k in ('key', 'at', 'size', 'box', 'lines')}, kind='gap', id='gap:' + g['key'], seen=(answers.get('gap:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('gap:' + g['key']).get('close'))) for g in found['gaps']]
     aside += [dict({k: g[k] for k in ('key', 'why', 'count', 'box', 'lines', 'kind')}, id='left:' + g['key'], seen=(answers.get('left:' + g['key']) or {}).get('rev', 0), can=bool(g['parts']), taken=bool(said('left:' + g['key']).get('back'))) for g in found['left_out']]
-    return dict(model=model, version=v, use=_project(model).get('use'), versions=[_version(cfg, model, n) for n in reversed(vs)], confirmed=done and done['at'], known=model in {r['model'] for r in rows(cfg)}, plan_reads=PLAN_READS, saw_width=SAW_WIDTH,
+    return dict(model=model, version=v, use=_project(model).get('use'), versions=[_version(cfg, model, n) for n in reversed(vs)], confirmed=done and done['at'], known=model in {r['model'] for r in rows(cfg)}, plan_reads=PLAN_READS,
                 title=dict(model=found['model'], units=found['units']), reader=found['reader'], warnings=found['warnings'], not_read=found['not_read'], headings=found['headings'], aside=aside,
                 **{k: x[k] for k in ('parts', 'out', 'kept', 'left_rows', 'questions', 'sign')})
 
@@ -496,7 +494,7 @@ def confirm(cfg, model, version, sign):
 
 
 KINDS = dict(title='another model in the title', gap='an outline that does not close', defect='an outline that cannot be cut', thickness='a thickness', no_heading='a part under no heading', material='a material with no thickness',
-             row='two parts of one size', differs='a thickness that differs from today\'s data', pieces='pieces for a unit', share='a count that outlines share', machine='laser or saw', kept='parts the drawing does not show')
+             row='two parts of one size', differs='a thickness that differs from today\'s data', pieces='pieces for a unit', share='a count that outlines share', kept='parts the drawing does not show')
 
 
 def _number_parts(model, said, parts):

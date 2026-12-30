@@ -2,12 +2,13 @@
 
 import type { ReactNode } from "react";
 import { Decisions, Sign, Story, StoryColumns, StoryRows, type Decision, type StoryProps } from "hadi-ui";
-import { api, ASSY, type Backlog } from "@/lib/api";
+import { api, ASSY, projects, type Backlog } from "@/lib/api";
 import { num, planHref, planLabel, releaseState, stamp, weekOf } from "@/lib/format";
 import { nestLab } from "@/lib/nestLab";
 import { figure, notLaid, strategyTitle } from "@/lib/nestLabCalc";
 import { cutsDue } from "@/lib/nextPlan";
 import { dayStats, machinesOver, overflowUnits, planKpis, unitsText, unitsTotal } from "@/lib/plan";
+import { PLAN_NOTE } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
 import type { STORIES } from "./menu";
 import { readNext } from "./next";
@@ -18,6 +19,7 @@ import { readNext } from "./next";
 type Parts = NonNullable<StoryProps["parts"]>;
 const TELL: Record<(typeof STORIES)[number], { page: string; sign: ReactNode; read: () => Promise<Parts> }> = {
   "/": { page: "Plans", sign: <Sign name="calendar" />, read: plans },
+  "/projects": { page: "Projects", sign: <Sign name="plate" />, read: drawings },
   "/new": { page: "New plan", sign: <Sign name="months" />, read: newPlan },
   "/plans/view": { page: "Plan", sign: <Sign name="calendar" />, read: plan },
   "/free-nest": { page: "Free nesting", sign: <Sign name="sheet" />, read: freeNest },
@@ -51,6 +53,20 @@ async function plans(): Promise<Parts> {
       ...due, ...(next ? [{ id: "next", figure: `${next.check.passed} of ${next.check.total}`, ...(ok ? { says: `Look at ${nameOf(next)} and accept it`, why: "Its release check passed", href: planHref(next.path) } : { says: `See what failed in ${nameOf(next)}`, why: "It cannot be accepted", tone: "danger" as const, href: planHref(next.path, "&tab=check") }) }] : []),
       ...(!due.length && !next ? [{ id: "new", figure: "—", says: "Build the next plan", why: "From the newest demand workbook", href: "/new/" }] : []),
     ], "") },
+  };
+}
+
+async function drawings(): Promise<Parts> {
+  const list = await projects.list(), all = list.projects;
+  const open = all.filter((p) => !p.latest.confirmed), asks = open.filter((p) => p.latest.open);
+  return {
+    question: { title: "Which models keep their drawing, and what does each still need?", lit: [".hd-pagebar"] },
+    now: { title: all.length ? `${all.length === 1 ? "One project is" : `${all.length} projects are`} kept` : "No drawing was uploaded yet", text: all.length ? `${all.length - open.length} of them confirmed.` : undefined, lit: ['[data-table="projects-list"]'] },
+    meaning: { title: asks.length ? `${asks.length === 1 ? "One waits" : `${asks.length} wait`} for answers` : open.length ? `${open.length === 1 ? "One is" : `${open.length} are`} ready to confirm` : "Nothing waits", text: list.plan_reads ? "The plan reads confirmed projects." : PLAN_NOTE, lit: ['[data-table="projects-list"]'] },
+    decide: { title: "What to do", lit: ['[data-table="projects-list"]', ".hd-pagebar"], ...decide(open.map((p) => ({
+      id: p.model, figure: num(p.latest.open), says: p.latest.open ? `Answer what ${p.model} asks` : `Look at ${p.model} and confirm it`, why: p.file, tone: p.latest.open ? "warning" as const : undefined,
+      href: `/projects/?model=${p.model}&version=${p.latest.version}`,
+    })), all.length ? "Upload a drawing when a model gets a new one." : "Upload the combined drawing of a project.") },
   };
 }
 

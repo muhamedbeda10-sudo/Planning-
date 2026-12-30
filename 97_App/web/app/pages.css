@@ -196,3 +196,65 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
   .hd-facing-value { justify-content: flex-start !important; flex-direction: row !important; }
   .pg-away { justify-items: start; }
 }
+
+/* Projects: the drawing stands over what it asks and stays in sight while the questions scroll; where there is room, beside them */
+.pg-project { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); --pg-draw-box: clamp(170px, 28dvh, 320px); }
+.pg-project-draw .hd-zoomable { position: relative; container-type: inline-size; }
+.pg-project-draw .hd-zoomable > .hd-zoom { position: absolute; inset-block-end: 6px; inset-inline-end: 6px; }
+@media (pointer: coarse) { .pg-project-draw .hd-zoomable > .hd-zoom { position: static; } }      /* a finger's buttons would cover the drawing */
+.pg-project-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4); align-items: start; }
+.pg-project-draw { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-2); min-inline-size: 0; background: var(--hd-surface); }
+.pg-project-top[data-open] > .pg-project-draw { position: sticky; inset-block-start: 0; z-index: 3; padding-block-end: var(--hd-space-2); border-block-end: 1px solid var(--hd-border); }
+.pg-project-ask { position: relative; z-index: 0; min-inline-size: 0; }      /* a table in it keeps its layers under the drawing */
+.pg-project-top[data-open] > .pg-project-ask :is(button, input, select) { scroll-margin-block-start: calc(var(--pg-draw-box) + 200px); }      /* a field reached by Tab is not left under the drawing */
+@container (min-width: 900px) {
+  .pg-project-top[data-open] { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); --pg-draw-box: clamp(300px, 60dvh, 640px); }
+  .pg-project-top[data-open] > .pg-project-draw { border: 0; }
+  .pg-project-top[data-open] > .pg-project-ask :is(button, input, select) { scroll-margin-block-start: 0; }
+}
+.hd-main .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 60px; }
+.hd-panel .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 0; }
+/* On a narrow screen the whole page scrolls, not the panel's body: the drawing then stays under the top bar. */
+@media screen and (max-width: 900px) {
+  .pg-project { --pg-draw-box: clamp(150px, 22dvh, 260px); }
+  .hd-panel-body:has(> .pg-project) { overflow: visible; }
+  .hd-panel .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 89px; }      /* the two rows of the top bar */
+}
+/* the drawing: what a part is made of is its colour and the figure in it; what was left out is grey */
+.pg-drawing { display: block; inline-size: calc(100cqw - 2px); block-size: var(--pg-draw-box); }      /* a length of its own, so that zoom makes it wider and its shape never does */
+.pg-d-part { --pg-part: var(--hd-muted); fill: color-mix(in srgb, var(--pg-part) 30%, var(--hd-surface)); stroke: var(--pg-part); stroke-width: 1.2; vector-effect: non-scaling-stroke; cursor: pointer; }
+.pg-d-part[data-none] { stroke-dasharray: 4 3; }
+.pg-d-part:hover, .pg-d-part[data-lit] { fill: color-mix(in srgb, var(--pg-part) 60%, var(--hd-surface)); stroke: var(--hd-text); stroke-width: 2; }
+.pg-d-out { fill: var(--hd-quiet); stroke: var(--hd-muted); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; cursor: pointer; }
+.pg-d-left { fill: none; stroke: var(--hd-muted); stroke-width: 0.8; opacity: 0.6; vector-effect: non-scaling-stroke; }
+.pg-d-hit { fill: none; stroke: transparent; stroke-width: 9; vector-effect: non-scaling-stroke; cursor: pointer; }
+[data-aside][data-open] > .pg-d-left { stroke: var(--hd-warning); stroke-width: 1.6; opacity: 1; }
+[data-aside][data-lit] > .pg-d-left { stroke: var(--hd-text); stroke-width: 2; opacity: 1; }
+.pg-d-out[data-lit] { stroke: var(--hd-text); stroke-width: 2; }
+.pg-d-label { fill: var(--hd-text); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pg-d-heading { fill: var(--hd-muted); pointer-events: none; }
+.pg-d-gap { fill: none; stroke: var(--hd-danger); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; }
+.pg-d-ring { fill: none; stroke: var(--hd-brand); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.pg-dot[data-none] { border: 1px dashed currentColor; }
+.pg-dot-left { background: var(--hd-muted); opacity: 0.5; }
+.pg-dot-gap { border: 2px solid var(--hd-danger); border-radius: 50%; }
+.pg-picked-part { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2); min-block-size: 36px; overflow-wrap: anywhere; }
+.pg-picked-part > .hd-grow { flex: 1 1 200px; }
+.pg-machine { inline-size: 110px; }
+/* what needs an answer */
+.pg-questions { display: grid; gap: var(--hd-space-3); }
+.pg-q { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-2); padding: var(--hd-space-3); border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); overflow-wrap: anywhere; }
+.pg-q[data-on] { border-color: var(--hd-brand); box-shadow: inset 3px 0 0 var(--hd-brand); }
+.pg-q-head { display: flex; align-items: start; justify-content: space-between; gap: var(--hd-space-2); }
+.pg-q-answers { display: flex; flex-wrap: wrap; gap: var(--hd-space-2); }
+.pg-q-answers > .hd-btn { white-space: normal; text-align: start; max-inline-size: 100%; }
+.pg-lines { display: grid; }
+.pg-lines > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hd-space-2) var(--hd-space-4); padding-block: 6px; border-block-end: 1px solid var(--hd-border); overflow-wrap: anywhere; }
+.pg-lines > li > span:first-child { flex: 1 1 220px; min-inline-size: 0; }
+.pg-lines > li > span.pg-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.pg-count { display: block; inline-size: 90px; }
+.pg-wrap { white-space: normal; overflow-wrap: anywhere; }
+.pg-nowrap { white-space: nowrap; }
+.pg-remarks .hd-status { white-space: normal; }
+.pg-foot { display: grid; gap: 2px; min-inline-size: 0; font-size: var(--hd-fs-note); }
+.pg-foot .hd-status { white-space: normal; }

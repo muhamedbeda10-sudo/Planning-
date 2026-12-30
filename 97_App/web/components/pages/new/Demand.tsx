@@ -12,20 +12,23 @@ import { useToast } from "@/components/Toast";
 import { Drawer, Unread, useTable } from "../bits";
 import { DeletePlan } from "../DeletePlan";
 
-/** A button that takes an Excel file and sends it at once. */
-export function UploadButton({ label, main, onFile }: { label: string; main?: boolean; onFile: (f: File) => Promise<unknown> }) {
+/** A button that takes a file (Excel, unless `accept` says other ones) and sends it at once. `say`: a note when it went through or
+ *  failed; false where the page says both itself. */
+export function UploadButton({ label, main, onFile, accept = ".xlsx,.xlsm", say = true, disabled }: {
+  label: string; main?: boolean; onFile: (f: File) => Promise<unknown>; accept?: string; say?: boolean; disabled?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const send = async (f: File) => {
     setBusy(true);
-    try { await onFile(f); toast(`${f.name} uploaded`); } catch (e) { toast((e as Error).message, true); }
+    try { await onFile(f); if (say) toast(`${f.name} uploaded`); } catch (e) { if (say) toast((e as Error).message, true); }
     setBusy(false);
   };
   return (
     <>
-      <Button variant={main ? "main" : undefined} icon={main ? <Upload /> : <FileSpreadsheet />} busy={busy} onClick={() => input.current?.click()}>{label}</Button>
-      <input ref={input} type="file" accept=".xlsx,.xlsm" hidden aria-label={label} onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); e.target.value = ""; }} />
+      <Button variant={main ? "main" : undefined} icon={main ? <Upload /> : <FileSpreadsheet />} busy={busy} disabled={disabled} onClick={() => input.current?.click()}>{label}</Button>
+      <input ref={input} type="file" accept={accept} hidden aria-label={label} onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); e.target.value = ""; }} />
     </>
   );
 }

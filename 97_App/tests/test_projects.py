@@ -119,7 +119,7 @@ class Store(Case):
     def settle(self, x):
         """types what nothing proposes"""
         while x['questions']:
-            q = x['questions'][0]; v = dict(pieces=1, group='TN') if q['kind'] == 'pieces' else dict(machine='laser') if q['kind'] == 'machine' else dict(keep=True)
+            q = x['questions'][0]; v = dict(pieces=1, group='TN') if q['kind'] == 'pieces' else dict(keep=True)
             x = self.say(x, *[(i, v) for i in q['items']])
         return x
 
@@ -218,17 +218,23 @@ class Proposed(Case):
 
     def test_gap_and_left_out(self):
         self.new(*SHEET, *gapped(0.3, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.assertEqual((q['can_close'], q['size']), (True, 0.3)); y = self.say(x, (q['items'][0], dict(close=True))); self.assertEqual(len(y['parts']), 4)
-        self.assertEqual([q['kind'] for q in y['questions']], ['share', 'machine'][:len(y['questions'])]); self.new(*SHEET, *gapped(0.8, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.refused('Repair it', 'answer', dict(model=M, version=2, answers=[dict(q['items'][0], value=dict(close=True))]))
+        self.assertEqual([q['kind'] for q in y['questions']], ['share'][:len(y['questions'])]); self.new(*SHEET, *gapped(0.8, 0, -600)); x = self.one(); q, = self.ask(x, 'gap'); self.refused('Repair it', 'answer', dict(model=M, version=2, answers=[dict(q['items'][0], value=dict(close=True))]))
         self.assertEqual(self.say(x, (q['items'][0], dict(out=True)))['questions'], [])
 
     def test_the_title_names_another_model(self):
         self.new(*SHEET, text(OTHER + ' - 7U', 0, 900)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['named'], x['title']['units']), ('title', OTHER, 7)); self.assertEqual(self.say(x, (q['items'][0], dict(ok=True)))['questions'], [])
 
     def test_saw_or_laser(self):
-        """a solid rectangle up to the limit is proposed for the saw; nothing leaves the laser by itself"""
-        self.data([*DATA, *[row(f'S-{n}', M, 5, n, w, 1) for n, w in ((400, 100), (410, 150), (420, 151))]]); self.new(*SHEET, *box(0, -300, 400, 100), *box(0, -500, 410, 150), *box(0, -700, 420, 151)); x = self.one(); q, = x['questions']
-        self.assertEqual((q['kind'], len(q['items']), {p['machine'] for p in x['parts']}), ('machine', 2, {'laser'})); x = self.say(x, (q['items'][0], dict(machine='saw')), (q['items'][1], dict(machine='laser')))
-        self.assertEqual((sorted(p['machine'] for p in x['parts']), x['questions']), (['laser'] * 5 + ['saw'], [])); self.assertEqual(sorted(p['machine'] for p in self.confirm(x)['parts']).count('saw'), 1)
+        """a solid rectangle goes to the saw whatever its size, with nothing asked; a person gives one back to the laser, and that stays"""
+        self.data([*DATA, *[row(f'S-{n}', M, 5, n, w, 1) for n, w in ((400, 100), (410, 150), (2400, 900))]]); new = [*SHEET, *box(0, -300, 400, 100), *box(0, -500, 410, 150), text('5mm', 50, -780), *box(0, -1700, 2400, 900)]
+        self.new(*new); x = self.one(); self.assertEqual(x['questions'], []); on = lambda x: {p['length']: p['machine'] for p in x['parts']}
+        self.assertEqual(on(x), {200: 'laser', 210: 'laser', 220: 'laser', 400: 'saw', 410: 'saw', 2400: 'saw'})
+        x = self.say(x, (dict(key='part:' + self.part(x, 2400)['key'], seen=0), dict(machine='laser'))); self.assertEqual((on(x)[2400], on(x)[410], x['questions']), ('laser', 'saw', []))
+        self.assertEqual(on(self.confirm(x)), on(x)); self.new(*new, text('note', 0, 900)); y = self.one(); self.assertEqual((y['version'], on(y)), (2, on(x)))
+
+    def test_the_saw_of_todays_data(self):
+        """what today's data cuts on the saw stays there though it has a hole"""
+        self.data([*DATA[1:], row('A-1', M, 5, 200, 100, 2, 'Wall', machine='Saw')]); self.new(); self.assertEqual(self.part(self.one(), 200)['machine'], 'saw')
 
     def test_left_out_and_back(self):
         self.new(); x = self.one(); i = dict(key='part:' + self.part(x, 200)['key'], seen=0); y = self.say(x, (i, dict(out=True))); self.assertEqual((len(y['parts']), len(y['out']), y['questions']), (2, 1, []))
