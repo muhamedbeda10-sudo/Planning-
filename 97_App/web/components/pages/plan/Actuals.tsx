@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Save, Wand2 } from "lucide-react";
-import { Button, DataTable, Empty, Failed, Figure, Figures, Loading, Notice, Section, Status, type Column } from "hadi-ui";
+import { Button, Empty, Failed, Figure, Figures, Loading, Notice, Section, Status, type Column } from "hadi-ui";
 import { actualKey as key, mergeActuals, recordedCut, type Meanwhile } from "@/lib/actualsMerge";
 import { api, ApiError, ASSY, type ActualRow, type Actuals as Read } from "@/lib/api";
 import { ASSY_NAME } from "@/lib/plan";
 import { changed as told, useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { ASSEMBLY, LINE, useTable } from "../bits";
+import { ASSEMBLY, LINE, useTable, Table } from "../bits";
 import { CutsFile } from "./CutsFile";
 
 // Actual cuts of an accepted plan (Beda 03-12, audit: the backlog comes from what was really cut). After the week, the units
@@ -125,7 +125,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
         <Figures label="Open units after the actual cuts">
           {ASSY.map((a) => <Figure key={a} value={open[a]} label={`${ASSY_NAME[a]} (${a}) open`} note={`of ${data.totals[a]?.planned ?? 0} planned`} />)}
         </Figures>
-        <DataTable name="plan-actuals" {...table} label="Actual cuts" noun={{ one: "row", other: "rows" }} rows={rows} columns={columns} rowKey={key} rowTone={(r) => (changed[key(r)] ? "warning" : undefined)} phone="cards" />
+        <Table name="plan-actuals" {...table} label="Actual cuts" noun={{ one: "row", other: "rows" }} rows={rows} all={data.rows} columns={columns} keep={["cut", "status"]} rowKey={key} rowTone={(r) => (changed[key(r)] ? "warning" : undefined)} phone="cards" />
         <div className="hd-savebar" role="region" aria-label="Save the actual cuts">
           <span className="hd-grow" role="status">{waits ? <Status tone="warning">{waits}</Status> : typed ? "Not saved yet" : !edit.length ? "No row can be corrected here any more" : "Everything is saved"}</span>
           <Button icon={<Wand2 />} onClick={fillShop} disabled={!missing || busy} title="Put the workshop-file units into the empty rows (check them before saving)">Fill empty with workshop units</Button>
@@ -139,7 +139,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
 /** Where a row stands, and what changed on it on another screen since this one read it. */
 function State({ r, other, now, busy, onUse }: { r: ActualRow; other?: Meanwhile; now: string; busy: boolean; onUse: (v: string) => void }) {
   return (
-    <div className="pg-words">
+    <div className={other ? "pg-words" : "pg-one"}>
       {!r.editable ? <Status tone="neutral">{r.status === "carried" ? `Taken by ${r.carried_to_plan}` : "Closed by workbook"}</Status>
         : r.entered ? <Status tone="success">Entered</Status> : <Status tone="warning">To enter</Status>}
       {r.editable && !!r.carried_units && <span className="hd-muted">{r.carried_units} taken by {r.carried_to_plan}</span>}

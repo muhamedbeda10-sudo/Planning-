@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CirclePlus, FilterX, RefreshCw, Route } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Empty, Facts, Failed, IconButton, Loading, Notice, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
+import { CirclePlus, FilterX, RefreshCw, Route, Trash2 } from "lucide-react";
+import { Beside, Button, Combobox, Empty, Facts, Failed, IconButton, Loading, Notice, PageBar, PageHead, SearchInput, SidePanel, Status, emptyState, type Column, type TableState } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useFrame } from "@/components/frame/actions";
-import { DeletePlan } from "@/components/pages/DeletePlan";
+import { DeletePlan, useDelete } from "@/components/pages/DeletePlan";
 import { SheetsPerDay, SetsPerDay } from "@/components/pages/PerDay";
-import { exportAs, LinkButton, Release, RELEASE } from "@/components/pages/bits";
+import { exportAs, LinkButton, Release, RELEASE, RowMenu, Table } from "@/components/pages/bits";
 import { Decide } from "@/components/pages/plans/Decide";
 import { api, urls, type PlanListItem } from "@/lib/api";
 import { bytes, fromEpoch, isoMinute, num, pct, planHref, planLabel, planTitle, releaseState } from "@/lib/format";
@@ -52,7 +52,7 @@ export default function Plans() {
     { id: "release", header: "Release check", width: 180, value: (r) => RELEASE[releaseState(r.check)], cell: (r) => <Release check={r.check} /> },
     { id: "mtime", header: "Made", kind: "date", width: 160, value: (r) => isoMinute(r.mtime), cell: (r) => fromEpoch(r.mtime) },
     { id: "size", header: "Size", kind: "number", width: 90, value: (r) => r.size, cell: (r) => bytes(r.size) },
-    { id: "del", header: "Open or delete", width: 150, sortable: false, filterable: false, value: () => "", cell: (r) => <span className="hd-row"><LinkButton quiet href={planHref(r.path)} title={`Open ${planTitle(r.name)}`}>Open</LinkButton><Delete p={r} onDone={plans.reload} /></span> },
+    { id: "del", header: "Open or delete", width: 130, sortable: false, filterable: false, value: () => "", cell: (r) => <RowActions p={r} onDone={plans.reload} /> },
   ];
   const save = exportAs("plans", columns, {
     name: (r) => planLabel(r.name), release: (r) => r.check.verdict ?? "", mtime: (r) => r.mtime,
@@ -80,11 +80,11 @@ export default function Plans() {
         <Beside name="plans" width={460} panel={row && (
           <SidePanel panelKey={row.path} title={planTitle(row.name)} sub={row.folder} full={planHref(row.path)} onClose={() => setOpen(null)}
             steps={{ keys: shown, now: row.path, onGo: setOpen }}
-            actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton><Delete key={row.path} p={row} word onDone={() => { setOpen(null); plans.reload(); }} /></>}>
+            actions={<><LinkButton main href={planHref(row.path)}>Open the plan</LinkButton><LinkButton download href={urls.download(row.path)}>Excel</LinkButton><DeletePlan key={row.path} word {...asked(row, () => { setOpen(null); plans.reload(); })} /></>}>
             <Summary key={`${row.path}:${row.mtime}:${look}`} p={row} />
           </SidePanel>
         )}>
-          <DataTable name="plans-list" label="Plans" noun={{ one: "plan", other: "plans" }} rows={rows} columns={columns} rowKey={(r) => r.path} phone="cards" pageSize={50}
+          <Table keep={["release"]} all={plans.data ?? []} name="plans-list" label="Plans" noun={{ one: "plan", other: "plans" }} rows={rows} columns={columns} rowKey={(r) => r.path} phone="cards" pageSize={50}
             state={table} onState={setTable} onShown={setShown} openKey={open} onOpen={(r) => setOpen(r.path)} onExport={save}
             loading={!plans.data && plans.loading} busy={!!plans.data && plans.loading}
             error={plans.error && !plans.data?.length ? { title: "The plans could not be read", body: plans.error, onRetry: plans.reload } : undefined}
@@ -95,10 +95,23 @@ export default function Plans() {
   );
 }
 
-const Delete = ({ p, word, onDone }: { p: PlanListItem; word?: boolean; onDone: () => void }) => (
-  <DeletePlan word={word} what={planTitle(p.name)} detail={<>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>}
-    check={() => api.deletePlanCheck(p.path)} onDelete={() => api.deletePlan(p.path)} onDone={onDone} />
-);
+/** The question Delete asks of a plan, the same from its row and from its panel. */
+const asked = (p: PlanListItem, onDone: () => void) => ({
+  what: planTitle(p.name), detail: <>Plan file in <b>{p.folder}</b>, with its release check and flags (the whole folder when it holds no other plan).</>,
+  check: () => api.deletePlanCheck(p.path), onDelete: () => api.deletePlan(p.path), onDone,
+});
+
+/** A row's one main answer is the plan; its delete waits behind "…". */
+function RowActions({ p, onDone }: { p: PlanListItem; onDone: () => void }) {
+  const del = useDelete(asked(p, onDone));
+  return (
+    <span className="hd-row">
+      <LinkButton quiet href={planHref(p.path)} title={`Open ${planTitle(p.name)}`}>Open</LinkButton>
+      <RowMenu of={planTitle(p.name)} items={[{ label: "Delete", icon: <Trash2 />, danger: true, onSelect: del.start }]} />
+      {del.dialog}
+    </span>
+  );
+}
 
 /** A plan's figures and its days, beside the list. */
 function Summary({ p }: { p: PlanListItem }) {

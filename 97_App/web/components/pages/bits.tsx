@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Button, DateInput, Dialog, emptyState, Field, Link, Notice, NumberInput, SearchInput, Status, type Column, type TableState } from "hadi-ui";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { Check, Ellipsis } from "lucide-react";
+import { Badge, Button, DataTable, DateInput, Dialog, emptyState, Field, IconButton, Link, Menu, Notice, NumberInput, SearchInput, Status, type Column, type MenuEntry, type TableState } from "hadi-ui";
 import { downloadCsv, releaseState, signed } from "@/lib/format";
+import { foldColumns } from "@/lib/tables";
 import type { Loaded } from "@/lib/useApi";
 
 // What the pages share.
@@ -90,4 +92,31 @@ export function Delta({ value, better, digits = 1 }: { value: number; better: "m
 /** A window that comes in from the side and is wide enough for tables; what was typed in it is kept by the page that opens it. */
 export function Drawer({ open, onClose, title, actions, children }: { open: boolean; onClose: () => void; title: string; actions?: ReactNode; children: ReactNode }) {
   return <Dialog kind="drawer" open={open} onClose={onClose} title={title} actions={actions}><div className="pg-broad hd-stack">{children}</div></Dialog>;
+}
+
+/** The best of rows that compete, by its sign and its colour: not by colour alone. */
+export const Best = ({ children }: { children: ReactNode }) => <Badge tone="success"><Check aria-hidden className="pg-tick" />{children}<span className="hd-sr"> (the best)</span></Badge>;
+
+/** What a row offers beside its one main answer, behind one button. `of` names the row for a screen reader. */
+export const RowMenu = ({ of, items }: { of: string; items: MenuEntry[] }) => <Menu align="end" trigger={<IconButton label={`More for ${of}`} icon={<Ellipsis />} />} items={items} />;
+
+/** A table by the house rules. A row is one line, and a text that is cut short says the whole under the hand. A column that
+ *  says the same in every row stands once above the table, an empty column is hidden (lib/tables foldColumns): both come back
+ *  by themselves when the rows differ, or by Columns. `keep`: columns that never leave, such as a box that is typed in or one
+ *  whose cell says more than its value. `all`: the rows to judge by where a search narrows `rows`, so that columns do not come
+ *  and go as a person types. The export keeps its own list of columns. */
+export function Table<T>({ keep, all, columns, ...p }: ComponentProps<typeof DataTable<T>> & { keep?: readonly string[]; all?: T[] }) {
+  const folded = foldColumns(all ?? p.rows, columns, keep);
+  const whole = folded.columns.map((c): Column<T> => (c.cell || c.kind === "number" || c.kind === "date" ? c : { ...c, cell: (r) => { const v = c.value(r); return v === null || v === undefined ? "—" : <span title={String(v)}>{v}</span>; } }));
+  return (
+    <div className="pg-lines">
+      {folded.said.length > 0 && (
+        <p className="pg-said-once">
+          {folded.said.map((x) => <span key={x.id}><span className="hd-muted">{x.header}:</span> {columns.find((c) => c.id === x.id)?.cell?.(x.row) ?? <b>{x.value}</b>}</span>)}
+          <span className="hd-muted">in every row</span>
+        </p>
+      )}
+      <DataTable {...p} columns={whole} />
+    </div>
+  );
 }

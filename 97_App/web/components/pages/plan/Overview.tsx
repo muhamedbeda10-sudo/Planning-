@@ -1,7 +1,8 @@
 "use client";
 
+import { Table } from "../bits";
 import { useMemo, useState, type CSSProperties } from "react";
-import { Combobox, DataTable, Section, type Column } from "hadi-ui";
+import { Combobox, Section, type Column } from "hadi-ui";
 import type { Plan } from "@/lib/api";
 import { dayStats } from "@/lib/plan";
 import { SetsPerDay, SheetsPerDay } from "../PerDay";
@@ -43,7 +44,7 @@ export function Overview({ plan, onDay }: { plan: Plan; onDay: (day: string) => 
         <SetsPerDay stats={stats} height={230} onDay={onDay} model={model ?? undefined} />
       </div>
       <Section title="Complete sets of each model, day by day" note={model ? "One model is shown, in the drawing of the sets too." : "A press on a figure or on a bar opens that day."} end={pick}>
-        <DataTable label="Complete sets per model per day" noun={{ one: "model", other: "models" }} rows={rows} columns={columns} rowKey={(r) => r.model} />
+        <Table label="Complete sets per model per day" noun={{ one: "model", other: "models" }} rows={rows} columns={columns} rowKey={(r) => r.model} />
       </Section>
     </>
   );

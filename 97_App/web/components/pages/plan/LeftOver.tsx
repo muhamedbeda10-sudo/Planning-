@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { List } from "lucide-react";
-import { Beside, Button, DataTable, Notice, SidePanel, Sign, Tile, Tiles, type Column } from "hadi-ui";
+import { Beside, Button, Notice, SidePanel, Sign, Tile, Tiles, type Column } from "hadi-ui";
 import { api, type Plan, type PlanCapacity } from "@/lib/api";
 import { isoDay, num, numbered } from "@/lib/format";
 import { unitsOf, type LateRow } from "@/lib/late";
 import { overflowUnits, unitsText } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
-import { ASSEMBLY, exportAs, LINE, useTable } from "../bits";
+import { ASSEMBLY, exportAs, LINE, useTable, Table } from "../bits";
 
 type Late = LateRow & { at: number };
 type Outside = PlanCapacity["overflow"][number] & { at: number };
@@ -24,13 +24,21 @@ const LATE: Column<Late>[] = [
 ];
 const OUTSIDE: Column<Outside>[] = [MODEL, WHICH, UNITS, ...ORDER, { id: "demand", header: "Demand", width: 130, value: (r) => r.demand }];
 
+/** The units that do not fit in the week, row by row: beside the plan's card of them, and on New plan. */
+export function OutsideWeek({ rows }: { rows: PlanCapacity["overflow"] }) {
+  const table = useTable(), all = numbered(rows);
+  return (
+    <Table name="plan-outside" {...table} label="Units outside the week" noun={{ one: "row", other: "rows" }} rows={all} columns={OUTSIDE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("outside_the_week", OUTSIDE)} />
+  );
+}
+
 /** What the plan cannot give as it was asked for: the units cut after their due, and those that do not fit in the week. One card
  *  each, and its list beside it; a figure and its list are the same rows. Nothing late and nothing outside says so in a line. */
 export function LeftOver({ plan, cap }: { plan: Plan; cap: Loaded<PlanCapacity> }) {
   const file = plan.files?.find((f) => f.id === "late");
   const late = useApi(file ? `late:${file.path}:${file.size}` : null, () => api.lateUnits(file!.path));
   const [open, setOpen] = useState<"late" | "outside" | null>(null);
-  const lateTable = useTable(), outsideTable = useTable();
+  const lateTable = useTable();
   // a card of Plans leads straight to the orders outside the week
   useEffect(() => {
     if (window.location.hash !== "#outside") return;
@@ -46,12 +54,12 @@ export function LeftOver({ plan, cap }: { plan: Plan; cap: Loaded<PlanCapacity> 
   return (
     <Beside name="plan-left-over" width={620} panel={open === "late" && lates?.length ? (
       <SidePanel panelKey="late" title={nLate === 1 ? "One unit is cut late" : `${num(nLate)} units are cut late`} sub="By line, the latest first" onClose={shut}>
-        <DataTable name="plan-late" {...lateTable} label="Units cut late" noun={{ one: "line", other: "lines" }} rows={lates} columns={LATE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("late_units", LATE)} />
+        <Table name="plan-late" {...lateTable} label="Units cut late" noun={{ one: "line", other: "lines" }} rows={lates} columns={LATE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("late_units", LATE)} />
       </SidePanel>
     ) : open === "outside" && outs?.length ? (
       <SidePanel panelKey="outside" title={nOut === 1 ? "One unit outside the week" : `${num(nOut)} units outside the week`} sub="Not in the workshop file" onClose={shut}>
         <p className="hd-muted">They stay open on this plan. After its actual cuts are entered they are the next plan&apos;s backlog.</p>
-        <DataTable name="plan-outside" {...outsideTable} label="Units outside the week" noun={{ one: "row", other: "rows" }} rows={outs} columns={OUTSIDE} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} full onExport={exportAs("outside_the_week", OUTSIDE)} />
+        <OutsideWeek rows={cap.data!.overflow} />
       </SidePanel>
     ) : null}>
       <Tiles label="What the plan cannot give as asked">

@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { Images, PenLine, Table2 } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Failed, Loading, Notice, SearchInput, Section, Segmented, SidePanel, useMedia, type Column } from "hadi-ui";
+import { Beside, Button, Combobox, Failed, Loading, Notice, SearchInput, Section, Segmented, SidePanel, useMedia, type Column } from "hadi-ui";
 import { api, type NestPreview, type PreviewPart, type PreviewSheet } from "@/lib/api";
 import { num } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
 import { nestTitle } from "@/lib/planInputs";
 import { LazySheet, modelColors, SheetDefs, sheetLabel, SheetSvg, sheetTitle } from "./SheetSketch";
 import { useToast } from "@/components/Toast";
-import { exportAs, Stale, useTable } from "../bits";
+import { exportAs, Stale, useTable, Table } from "../bits";
 import { More, PAGE } from "./Drawings";
 
 // D081 the fast rough nesting of a plan (rectangles, seconds): per expected sheet the day, machine, material + thickness +
@@ -17,6 +17,11 @@ import { More, PAGE } from "./Drawings";
 // a picture of every sheet too (a sketch of the rectangles; Generate nesting makes the real one). A sheet opens beside the list.
 
 const contents = (s: PreviewSheet) => s.parts.map((p) => `${p.model} ${p.assy} ${p.part} ×${p.qty}${p.pulled_from ? ` (from ${p.pulled_from})` : ""}`).join(" · ");
+/** A sheet's parts as one short line; the whole of them under the hand and in the panel. */
+const counted = (s: PreviewSheet) => {
+  const models = [...new Set(s.parts.map((p) => p.model))];
+  return `${s.parts.length} ${s.parts.length === 1 ? "part" : "parts"} · ${models.length === 1 ? models[0] : `${models.length} models`}`;
+};
 const sheetKey = (s: PreviewSheet) => `${s.day}|${s.machine}|${s.mat}|${s.thk}|${s.size}|${s.n}`;
 
 export function Rough({ path, preview: pv }: { path: string; preview: Loaded<NestPreview> }) {
@@ -60,14 +65,14 @@ function Body({ path, d, onDrawn }: { path: string; d: NestPreview; onDrawn: () 
     setDrawing(false);
   };
   const columns = useMemo<Column<PreviewSheet>[]>(() => [
-    ...(pics ? [{ id: "pic", header: "Picture", pinned: true, width: 150, sortable: false, filterable: false, value: () => "", cell: (s) => <span className="pg-thumb"><LazySheet sheet={s} colors={colors} /></span> } as Column<PreviewSheet>] : []),
+    ...(pics ? [{ id: "pic", header: "Picture", pinned: true, width: 150, sortable: false, filterable: false, value: () => "", cell: (s) => <span className="pg-thumb"><span className="hd-sr">{sheetTitle(s)}</span><LazySheet sheet={s} colors={colors} /></span> } as Column<PreviewSheet>] : []),
     { id: "day", header: "Day", width: 105, value: (s) => s.day },
     { id: "machine", header: "Machine", width: 105, value: (s) => s.machine },
     { id: "mat", header: "Sheet", width: 210, value: sheetLabel },
     { id: "n", header: "No.", kind: "number", width: 80, value: (s) => s.n, cell: (s) => `${s.n}/${s.of}`, about: { counts: "The sheet's number, of the sheets with the same machine, material and size on that day" } },
     { id: "util", header: "Use %", kind: "number", width: 130, value: (s) => s.util, bar: { to: 100 } },
     { id: "layout", header: "Layout", width: 130, value: (s) => s.layout },
-    { id: "parts", header: "On the sheet", width: 420, value: contents, cell: (s) => <span className="pg-two">{contents(s)}</span> },
+    { id: "parts", header: "On the sheet", width: 260, value: contents, cell: (s) => <span title={contents(s)}>{counted(s)}</span> },
   ], [pics, colors]);
 
   return (
@@ -104,7 +109,7 @@ function Body({ path, d, onDrawn }: { path: string; d: NestPreview; onDrawn: () 
               {!rows.length && <p className="hd-muted">No sheet fits this search.</p>}
             </div>
           ) : (
-            <div className="pg-box"><DataTable name="rough-sheets" {...table} label="Rough nesting sheets" noun={{ one: "sheet", other: "sheets" }} rows={rows} columns={columns} rowKey={sheetKey} phone="cards" full fill={desk} pageSize={desk ? undefined : 40}
+            <div className="pg-box"><Table name="rough-sheets" {...table} label="Rough nesting sheets" noun={{ one: "sheet", other: "sheets" }} rows={rows} all={sheets} columns={columns} keep={["n"]} rowKey={sheetKey} phone="cards" full fill={desk} pageSize={desk ? undefined : 40}
               openKey={open} onOpen={(s) => setOpen(sheetKey(s))} onShown={setInTable} onExport={exportAs("rough_nesting", columns)} /></div>
           )}
         </Beside>
@@ -126,7 +131,7 @@ function OneSheet({ s, colors, pics }: { s: PreviewSheet; colors: Map<string, st
     <div className="hd-stack">
       {pics && <><SheetSvg sheet={s} colors={colors} large /><Legend colors={colors} models={[...new Set(s.parts.map((p) => p.model))]} /></>}
       <p>{num(s.util, 1)}% used · {s.layout} · <span className="hd-muted">rough rectangles, not the final nest</span></p>
-      <DataTable label="Pieces on the sheet" noun={{ one: "part", other: "parts" }} rows={s.parts.map((p, i) => ({ ...p, i }))} columns={parts} rowKey={(p) => String(p.i)} zoom={false} />
+      <Table label="Pieces on the sheet" noun={{ one: "part", other: "parts" }} rows={s.parts.map((p, i) => ({ ...p, i }))} columns={parts} rowKey={(p) => String(p.i)} keep={["model"]} zoom={false} />
     </div>
   );
 }

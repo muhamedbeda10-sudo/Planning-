@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button, DataTable, Section, Status, type Column } from "hadi-ui";
+import { Button, Section, Status, type Column } from "hadi-ui";
 import { api, type BacklogConflict, type BalanceTrimmed, type CutAlreadyRow } from "@/lib/api";
 import { num, numbered } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { ASSEMBLY, LINE } from "../bits";
+import { ASSEMBLY, LINE, Table } from "../bits";
 
 // What a plan's reader must see before accepting or cutting: it stands above every tab.
 
@@ -46,7 +46,7 @@ export function Conflicts({ path }: { path: string }) {
   ];
   return (
     <Section title={open ? `${open} backlog conflict${open > 1 ? "s" : ""} to decide` : "Backlog conflicts, all decided"} note="The weekly workbook and the backlog do not agree on these units. The note of each row says what the build did with it; choose which one is right.">
-      <DataTable label="Backlog conflicts" noun={{ one: "row", other: "rows" }} rows={rows} columns={columns} rowKey={by} rowTone={(r) => (chosen[r.at] ? undefined : "warning")} phone="cards" zoom={false} pageSize={25} />
+      <Table label="Backlog conflicts" noun={{ one: "row", other: "rows" }} rows={rows} columns={columns} keep={["workbook_units", "backlog_units", "keep"]} rowKey={by} rowTone={(r) => (chosen[r.at] ? undefined : "warning")} phone="cards" zoom={false} pageSize={25} />
     </Section>
   );
 }
@@ -64,7 +64,7 @@ export function Trimmed({ path }: { path: string }) {
   if (t.error || !t.data || t.data.length === 0) return null;
   return (
     <Section title={t.data.length === 1 ? "One balance cut down" : `${t.data.length} balances cut down`} note="The weekly workbook's balance was larger than the units still open (cut after the workbook was issued). The build planned the smaller.">
-      <DataTable label="Balances cut down" noun={{ one: "balance", other: "balances" }} rows={numbered(t.data)} columns={TRIMMED} rowKey={by} phone="cards" zoom={false} pageSize={10} />
+      <Table label="Balances cut down" noun={{ one: "balance", other: "balances" }} rows={numbered(t.data)} columns={TRIMMED} rowKey={by} phone="cards" zoom={false} pageSize={10} />
     </Section>
   );
 }
@@ -85,7 +85,7 @@ export function CutAlready({ rows }: { rows?: CutAlreadyRow[] }) {
   if (!rows || rows.length === 0) return null;
   return (
     <Section title={`${num(rows.reduce((a, r) => a + Number(r.qty), 0))} pieces are cut already`} note="Pieces of these orders cut before this plan: recorded on the cutting papers beyond the complete units, or cut ahead by an older plan's nesting. The plan leaves them out, so a row's quantity is what is left to cut.">
-      <DataTable label="Pieces cut already" noun={{ one: "row", other: "rows" }} rows={numbered(rows)} columns={CUT} rowKey={by} phone="cards" zoom={false} pageSize={10} />
+      <Table label="Pieces cut already" noun={{ one: "row", other: "rows" }} rows={numbered(rows)} columns={CUT} rowKey={by} phone="cards" zoom={false} pageSize={10} />
     </Section>
   );
 }

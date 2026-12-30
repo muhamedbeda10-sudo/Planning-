@@ -2,12 +2,12 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FileSpreadsheet } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Empty, Facts, Figure, Figures, SearchInput, Section, Segmented, SidePanel, Status, type Column, useMedia } from "hadi-ui";
+import { Beside, Button, Combobox, Empty, Facts, Figure, Figures, SearchInput, Section, Segmented, SidePanel, Status, type Column, useMedia } from "hadi-ui";
 import { ASSY, downloadFile, urls, type BodorRow, type FinishedRow, type FinRow, type IssueRow, type Plan, type ProfileRow } from "@/lib/api";
 import { fileDay, num, planLabel, shortMo } from "@/lib/format";
 import { ASSY_NAME, dayStats, type DayStat } from "@/lib/plan";
 import { useToast } from "@/components/Toast";
-import { exportAs, useTable } from "../bits";
+import { exportAs, useTable, Table } from "../bits";
 import { DayPicker } from "../DayPicker";
 
 // One day of the plan: its figures, then one list at a time (what the lasers cut, what is finished, the sheets to issue, the
@@ -115,7 +115,7 @@ function Parts({ rows, all, table, query, onQuery }: { rows: Part[]; all: Part[]
         <OnePart row={row} all={all} />
       </SidePanel>
     )}>
-      <div className="pg-box"><DataTable name="day-parts" {...table} label="Laser parts" noun={{ one: "line", other: "lines" }} rows={found} columns={PARTS} rowKey={byNumber} phone="cards" full fill={desk}
+      <div className="pg-box"><Table name="day-parts" {...table} label="Laser parts" noun={{ one: "line", other: "lines" }} rows={found} all={rows} columns={PARTS} rowKey={byNumber} phone="cards" full fill={desk}
         toolbar={<SearchInput label="Search the laser parts" placeholder="Model, part, MO" value={query} onChange={onQuery} />}
         groupBy={{ key: sheetOf, narrowed: query.trim(), closed: () => !desk }} openKey={open} onOpen={(r) => setOpen(String(r.n))} onShown={setShown}
         none={rows.length ? undefined : "No laser parts on this day."} note="Under each machine, material, thickness and sheet size, with its sheets." /></div>
@@ -138,7 +138,7 @@ function OnePart({ row, all }: { row: Part; all: Part[] }) {
     <div className="hd-stack">
       <Facts items={facts.map(([label, value]) => ({ label, value }))} />
       <Section level={3} title="Its days in this plan">
-        <DataTable label="Days of this part" noun={{ one: "line", other: "lines" }} rows={days} columns={PART_DAYS} rowKey={byNumber} zoom={false} />
+        <Table label="Days of this part" noun={{ one: "line", other: "lines" }} rows={days} columns={PART_DAYS} rowKey={byNumber} zoom={false} />
       </Section>
     </div>
   );
@@ -156,8 +156,8 @@ const FINISHED: Column<FinishedRow>[] = [
   { id: "sets", header: "Complete sets", kind: "number", width: 140, value: (r) => r.sets, paleZero: true, total: "sum" },
   ...ASSY.map((a): Column<FinishedRow> => ({ id: a, header: `${ASSY_NAME[a]} (${a})`, kind: "number", width: 140, value: (r) => r[a], paleZero: true, total: "sum" })),
 ];
-const Finished = ({ rows }: { rows: FinishedRow[] }) => (
-  <DataTable label="Finished" noun={{ one: "model", other: "models" }} rows={rows} columns={FINISHED} rowKey={(r) => r.model} phone="cards" none="Nothing finishes on this day." note="Complete sets, and the units of each assembly." />
+export const Finished = ({ rows }: { rows: FinishedRow[] }) => (
+  <Table label="Finished" noun={{ one: "model", other: "models" }} rows={rows} columns={FINISHED} rowKey={(r) => r.model} phone="cards" none="Nothing finishes on this day." note="Complete sets, and the units of each assembly." />
 );
 
 type Sheet = IssueRow & { n: number };
@@ -173,7 +173,7 @@ function Sheets({ rows, model }: { rows: IssueRow[]; model: string | null }) {
     { id: "issue", header: "To issue", kind: "number", width: 120, value: (r) => r.issue, cell: (r) => <b>{num(r.issue)}</b>, total: foot("issue") },
     { id: "net", header: "Net", kind: "number", width: 120, value: (r) => r.net, cell: (r) => num(r.net), total: foot("net") },
   ];
-  return <DataTable label="Sheets to issue" noun={{ one: "sheet", other: "sheets" }} rows={body} columns={columns} rowKey={byNumber} phone="cards" none="No sheets on this day."
+  return <Table label="Sheets to issue" noun={{ one: "sheet", other: "sheets" }} rows={body} columns={columns} rowKey={byNumber} phone="cards" none="No sheets on this day."
     note={`From the day sheet, All view.${model ? " The sheets are of all models: a sheet is shared." : ""}`} />;
 }
 
@@ -204,11 +204,11 @@ function Profiles({ rows, day, table, query, onQuery }: { rows: (ProfileRow & { 
     const term = query.trim().toLowerCase();
     return rows.filter((r) => !term || PROFILES.some((c) => String(c.value(r) ?? "").toLowerCase().includes(term)));
   }, [rows, query]);
-  return <DataTable name="day-profiles" {...table} label="Hegstar and saw" noun={{ one: "line", other: "lines" }} rows={found} columns={PROFILES} rowKey={byNumber} phone="cards"
+  return <Table name="day-profiles" {...table} label="Hegstar and saw" noun={{ one: "line", other: "lines" }} rows={found} all={rows} columns={PROFILES} rowKey={byNumber} phone="cards"
     toolbar={rows.length > 0 && <SearchInput label="Search the profiles" placeholder="Model, part, MO" value={query} onChange={onQuery} />}
     none={rows.length ? undefined : "No profiles (angles, flat bars) on this day."} onExport={exportAs(`hegstar_${fileDay(day)}`, PROFILES)} />;
 }
 function Fins({ rows, day, table }: { rows: (FinRow & { n: number })[]; day: string } & Kept) {
-  return <DataTable name="day-fins" {...table} label="Fin machine" noun={{ one: "line", other: "lines" }} rows={rows} columns={FINS} rowKey={byNumber} phone="cards"
+  return <Table name="day-fins" {...table} label="Fin machine" noun={{ one: "line", other: "lines" }} rows={rows} columns={FINS} rowKey={byNumber} phone="cards"
     none="No fins on this day." onExport={exportAs(`fins_${fileDay(day)}`, FINS)} />;
 }
