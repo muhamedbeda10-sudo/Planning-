@@ -289,7 +289,9 @@ def _material(d: Drawn, tol: float) -> shapely.Geometry:
     p = d.checked.part; return polygon(p.outline, tol).difference(shapely.union_all([polygon(h, tol) for h in p.holes]))
 
 
-def _lies_on(line: shapely.Geometry, material: shapely.Geometry) -> bool: return line.intersection(material.buffer(-0.1)).length > 0.5
+def _lies_on(line: shapely.Geometry, material: shapely.Geometry) -> bool:
+    """half a millimetre of it, or a tenth of a line that is shorter than that: a mark may be made of very short lines"""
+    return line.intersection(material.buffer(-0.1)).length > min(0.5, 0.1 * line.length)
 
 
 def _marks(r: Recognition, parts: list[Drawn], gaps: list[Gap]) -> tuple[list[Drawn], list[Gap], list[Left]]:

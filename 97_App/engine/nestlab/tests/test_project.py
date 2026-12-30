@@ -45,6 +45,10 @@ class Project(Base):
     def test_a_line_in_an_outline_that_a_gap_opened(self):
         x = self.go(*gapped(0.3), Line((50, 50), (150, 50)), text('5mm', 50, 160)); g, = x.gaps; self.assertEqual({k.on for k in x.left_out if k.kind == 'mark'}, {p.key for p in g.parts})
 
+    def test_a_mark_of_very_short_lines(self):
+        for step in (0.4, 0.6):
+            x = self.go(*plate(0, 0), *(Line((50 + step * i, 50 + 0.05 * (i % 2)), (50 + step * (i + 1), 50 + 0.05 * ((i + 1) % 2))) for i in range(100)), text('5mm', 50, 160)); self.assertEqual([(k.kind, len(k.lines)) for k in x.left_out], [('mark', 100)])
+
     def test_a_hole_drawn_twice(self):
         x = self.go(*box(0, 0, 200, 100), Circle((50, 50), 8), Circle((50, 50), 8), text('5mm', 50, 160)); self.assertEqual(([k for k in x.left_out if k.kind == 'mark'], len(x.parts)), ([], 1))
 

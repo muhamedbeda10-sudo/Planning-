@@ -244,6 +244,17 @@ class Proposed(Case):
         self.assertEqual((x['questions'], p['thickness'], p['pieces'], p['name'], p['data']), ([], 5, 2, 'Wall', [10, 'MS']))
         self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), row('A-3', M, 8, 200, 100, 1, 'Eye'), *DATA[1:]]); q, = self.one()['questions']; self.assertEqual((q['kind'], [(c['name'], c['thickness']) for c in q['choices']]), ('row', [('Wall', 10), ('Eye', 8)]))
 
+    def test_an_answer_changes_no_other_part(self):
+        """5 and 8 mm drawn, 5 and 10 mm in the data: the 5 mm one is the Wall whatever is said of the other; said to be the Wall too, they share its count"""
+        self.data([*DATA, row('A-3', M, 10, 200, 100, 4, 'Eye')]); self.new(*SHEET, *plate(2000, 0), text('8mm', 2050, 160)); x = self.one(); q, = x['questions']; at = lambda x, t: next(p for p in x['parts'] if p['length'] == 200 and p['thickness'] == t)
+        self.assertEqual((q['kind'], at(x, 5)['name'], at(x, 5)['pieces']), ('row', 'Wall', 2)); say = {c['name']: c['value'] for c in q['choices']}
+        y = self.say(x, (q['items'][0], say['Eye'])); self.assertEqual((y['questions'], at(y, 5)['pieces'], at(y, 8)['pieces']), ([], 2, 4))
+        y = self.say(y, (dict(key=q['items'][0]['key'], seen=1), say['Wall'])); q, = y['questions']; self.assertEqual((q['kind'], q['total'], at(y, 5)['name']), ('share', 2, 'Wall'))
+
+    def test_left_out_then_confirmed(self):
+        """also a part whose count came from other models"""
+        self.new(); x = self.one(); done = self.confirm(self.say(x, (dict(key='part:' + self.part(x, 220)['key'], seen=0), dict(out=True)))); self.assertEqual((len(done['parts']), len(done['out'])), (2, 1))
+
     def test_nothing_without_a_count(self):
         self.new(); x = self.one()
         with mock.patch.object(projects, '_look', lambda *a: dict(parts=[dict(p, pieces=None) for p in x['parts']], out=[], missing=[], questions=[])): self.refused('no number of pieces', 'confirm', dict(model=M, version=1, sign='x'), 409)

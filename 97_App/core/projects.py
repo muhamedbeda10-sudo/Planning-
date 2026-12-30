@@ -39,8 +39,12 @@ def _load(path, other=None):
 
 def _save(path, data):
     tmp = f'{path}.{uuid.uuid4().hex[:8]}.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp): os.remove(tmp)
+        raise
 
 
 def _now(): return dt.datetime.now().isoformat(timespec='seconds')
@@ -298,7 +302,7 @@ def _whole(n): return n is not None and n >= 1 and n == int(n)
 def _part(p, a, model, data, taken=(), alone=True):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; alone: no other outline of this size is drawn"""
-    own = [r for r in data if r['model'] == model and _fits(p, r) and (r['id'] not in taken or r['id'] == a.get('row'))]
+    own = [r for r in data if r['model'] == model and _fits(p, r)]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
@@ -313,7 +317,7 @@ def _part(p, a, model, data, taken=(), alone=True):
     out['thickness'], out['material'] = stock; out['led'] = p['led'] and not a.get('thickness')
     row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
     if row is None:
-        same = [r for r in own if (r['thickness'], r['material']) == stock]
+        same = free([r for r in own if (r['thickness'], r['material']) == stock])                  # none left: it shares the count of the one that is taken
         if len(same) == 1: row = same[0]
         elif same and not a.get('pieces'):
             choices = [_said(r) | dict(value=dict(row=r['id'])) for r in same]
@@ -372,7 +376,7 @@ def _look(cfg, model, version):
         same = [q['kind'], q.get('bare')] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
         ask(same, item(k, part=p['key']), **q)
     _share(listed, asked, item)
-    for p in listed: p.pop('fits', None); p.pop('share', None)
+    for p in (*listed, *out): p.pop('fits', None); p.pop('share', None)
     has = {p['group'] for p in listed}                                            # the drawing is the whole of the project: an assembly that it has nothing of is said, and stops nothing
     missing = [] if None in has or not listed else [g for g in GROUPS if g not in has and (g != 'CB' or any(r['model'] == model and r['group'] == g for r in data))]
     questions = []
