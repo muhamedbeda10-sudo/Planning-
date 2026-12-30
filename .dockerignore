@@ -20,6 +20,7 @@ docs
 97_App/data/nest_lab
 97_App/data/nest_settings.json
 97_App/data/app_runs.csv
+97_App/data/api_tokens.json*
 97_App/engine/nestbolt/nestbolt
 97_App/engine/nestbolt/nestbolt-mcp
 97_App/engine/nestbolt/*.exe
