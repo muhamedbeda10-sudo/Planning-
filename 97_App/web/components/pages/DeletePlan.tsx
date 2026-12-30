@@ -11,8 +11,8 @@ import { LinkButton } from "./bits";
 /** Delete, asked first. Nothing is erased: the server moves it to 98_Backup/<date>_deleted and writes it in the change history,
  *  and the window says so. `check` is asked when the window opens: what the server would refuse (an accepted plan, D223) is not
  *  offered, the window says why and leads to the plan's Actual cuts; `onActuals` opens them where that plan is the page itself. */
-export function DeletePlan({ what, detail, check, onDelete, onDone, onActuals }: {
-  what: string; detail: ReactNode; check: () => Promise<DeleteCheck>; onDelete: () => Promise<unknown>; onDone: () => void; onActuals?: () => void;
+export function DeletePlan({ what, thing = "plan", detail, check, onDelete, onDone, onActuals }: {
+  what: string; /** What kind of thing it is, for the window's question. */ thing?: string; detail: ReactNode; check?: () => Promise<DeleteCheck>; onDelete: () => Promise<unknown>; onDone: () => void; onActuals?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function DeletePlan({ what, detail, check, onDelete, onDone, onActuals }:
   const [no, setNo] = useState<DeleteCheck | null>(null);      // the server's refusal
   const toast = useToast();
   // an answer that does not come leaves the window as it was: the delete itself refuses too
-  const ask = () => { setAsking(true); check().then((r) => setNo(r.ok ? null : r), () => undefined).finally(() => setAsking(false)); };
+  const ask = () => { if (!check) return; setAsking(true); check().then((r) => setNo(r.ok ? null : r), () => undefined).finally(() => setAsking(false)); };
   const close = () => setOpen(false);
   const go = async () => {
     setBusy(true);
@@ -32,7 +32,7 @@ export function DeletePlan({ what, detail, check, onDelete, onDone, onActuals }:
     <>
       <IconButton label={`Delete ${what}`} icon={<Trash2 />} onClick={() => { setNo(null); setOpen(true); ask(); }} />
       {no ? (
-        <Dialog open={open} onClose={close} title="This plan cannot be deleted" actions={<>
+        <Dialog open={open} onClose={close} title={`This ${thing} cannot be deleted`} actions={<>
           <Button onClick={close}>Close</Button>
           {no.actuals && (onActuals
             ? <Button variant="main" icon={<ClipboardList />} onClick={() => { close(); onActuals(); }}>Open Actual cuts</Button>
@@ -41,7 +41,7 @@ export function DeletePlan({ what, detail, check, onDelete, onDone, onActuals }:
           <div className="pg-words"><p><b>{what}</b></p><p>{no.reason}.</p></div>
         </Dialog>
       ) : (
-        <Dialog open={open} onClose={() => { if (!busy) close(); }} kind="alert" title="Delete this plan?" actions={<>
+        <Dialog open={open} onClose={() => { if (!busy) close(); }} kind="alert" title={`Delete this ${thing}?`} actions={<>
           <Button onClick={close} disabled={busy}>Cancel</Button>
           <Button variant="danger" icon={<Trash2 />} busy={busy || asking} onClick={go}>Delete</Button>
         </>}>

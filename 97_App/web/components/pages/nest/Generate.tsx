@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Shapes } from "lucide-react";
 import { Button, Notice } from "hadi-ui";
-import { api } from "@/lib/api";
+import { api, type NestValues } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { useToast } from "@/components/Toast";
-import { Code } from "../bits";
 import { RunJob } from "../RunJob";
 
-const NEST_RUN: RunWords = {
+export const NEST_RUN: RunWords = {
   name: "Nesting", ended: "This nesting has ended; its result is on New plan.", made: "Nesting made a new plan",
   madeBadly: "The nested plan was made", stopped: "Nesting stopped", open: "Open the nested plan",
 };
@@ -18,8 +17,9 @@ const NEST_RUN: RunWords = {
  *  by the app, built before today, or already nested: that message is shown as it is. D082: all the plan's days or only the
  *  chosen ones; D184: each nested day is that day of the week plan (its pull-ahead too), so the nesting walks the week up to
  *  the last day chosen (lighter only for the first days). */
-export function Generate({ path, reason, engine, days, run, onRun }: {
-  path: string; reason: string; engine?: string | null; days: { day: string; date: string }[];
+export function Generate({ path, asNotice, children, days, values = null, bad, run, onRun }: {
+  path: string; /** Stands as something the page says first. */ asNotice?: boolean; /** Why there is no nesting, and what can be set before it. */ children: ReactNode; days: { day: string; date: string }[];
+  /** The nesting settings of New plan; a plan's own page goes by the ones that are kept. */ values?: NestValues | null; /** They cannot be sent. */ bad?: boolean;
   /** The run this started, kept by the page: it is forgotten with the view otherwise. */
   run: string | null; onRun: (runId: string | null) => void;
 }) {
@@ -31,30 +31,26 @@ export function Generate({ path, reason, engine, days, run, onRun }: {
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.nestPlan(path, null, some ? picked : null);
+      const r = await api.nestPlan(path, values, some ? picked : null);
       onRun(r.run_id);
       toast(`Nesting started (${r.run_id})${some ? ` for ${picked.length} day${picked.length > 1 ? "s" : ""}` : ""}. Its progress shows here.`);
     } catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
   const toggle = (d: string) => setPicked((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
-  return (
-    <Notice tone="warning">
-      <div className="pg-words">
-        <div>
-          <b>No nesting for this plan.</b> {reason}
-          {engine && <p className="hd-muted">Engine: <Code>{engine}</Code></p>}
+  const body = (
+    <div className="pg-words">
+      {children}
+      {days.length > 1 && (
+        <div className="pg-days" role="group" aria-label="Days to nest" dir="ltr">
+          <button type="button" aria-pressed={picked.length === 0} onClick={() => setPicked([])} title="Nest every day of the plan"><b>All days</b></button>
+          {days.map((d) => <button key={d.date} type="button" aria-pressed={picked.includes(d.date)} onClick={() => toggle(d.date)} title={`Nest ${d.day} (${d.date}); pick several for a range`}><b>{d.day}</b></button>)}
         </div>
-        {days.length > 1 && (
-          <div className="pg-days" role="group" aria-label="Days to nest" dir="ltr">
-            <button type="button" aria-pressed={picked.length === 0} onClick={() => setPicked([])} title="Nest every day of the plan"><b>All days</b></button>
-            {days.map((d) => <button key={d.date} type="button" aria-pressed={picked.includes(d.date)} onClick={() => toggle(d.date)} title={`Nest ${d.day} (${d.date}); pick several for a range`}><b>{d.day}</b></button>)}
-          </div>
-        )}
-        <div><Button variant="main" icon={<Shapes />} busy={busy} onClick={go} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
-          Generate nesting{some ? ` (${picked.length} day${picked.length > 1 ? "s" : ""})` : ""}
-        </Button></div>
-      </div>
-    </Notice>
+      )}
+      <div><Button variant={asNotice ? "main" : undefined} icon={<Shapes />} busy={busy} disabled={bad} onClick={go} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
+        Generate nesting{some ? ` (${picked.length} day${picked.length > 1 ? "s" : ""})` : ""}
+      </Button></div>
+    </div>
   );
+  return asNotice ? <Notice tone="warning">{body}</Notice> : body;
 }
