@@ -9,7 +9,9 @@ ARG BASE=python:3.13-slim-bookworm
 FROM rust:1-bookworm AS nestbolt
 ARG NESTBOLT_TAG=v0.2.0
 ARG NESTBOLT_COMMIT=1c2a354ce6279005bf544276b306207e8ae1c18f
-RUN git clone --depth 1 --branch ${NESTBOLT_TAG} https://github.com/skulitom/Nestbolt.git /src \
+# without benchmarks/ (gigabytes of results; no part of the program reads them)
+RUN git clone --depth 1 --branch ${NESTBOLT_TAG} --filter=blob:none --no-checkout https://github.com/skulitom/Nestbolt.git /src \
+    && git -C /src sparse-checkout set --no-cone '/*' '!/benchmarks/' && git -C /src checkout -q HEAD \
     && if [ "$(git -C /src rev-parse HEAD)" != "${NESTBOLT_COMMIT}" ]; then \
          echo "Nestbolt ${NESTBOLT_TAG} is not commit ${NESTBOLT_COMMIT} any more: check the tag before building"; exit 1; fi
 # the binary only: the build tree and cargo's downloads go in the same step, so the layer kept in the build cache
@@ -22,7 +24,7 @@ RUN (cargo build --release --locked --bin nestbolt || cargo build --release --lo
 # dwg2dxf of GNU LibreDWG opens the project drawings that come as DWG (T013). A program of its own, called as one: its licence
 # (GPL 3 or later) and the address of its source go into the image beside it. The release's own source archive, held to its
 # checksum: another content stops the build. A new version changes both lines.
-FROM debian:bookworm-slim AS libredwg
+FROM debian:bookworm-slim AS libredwg-built
 ARG LIBREDWG_VERSION=0.13.3
 ARG LIBREDWG_SHA256=83f1f6e78a744777a481ff4520e4cef3f8ac4b2c1c25671077ca12fe81e8816e
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl python3 xz-utils && rm -rf /var/lib/apt/lists/*
@@ -34,6 +36,14 @@ RUN url=https://github.com/LibreDWG/libredwg/releases/download/${LIBREDWG_VERSIO
     && mkdir -p /out/libredwg && cp programs/dwg2dxf /out/ && strip /out/dwg2dxf && cp COPYING /out/libredwg/ \
     && printf 'GNU LibreDWG %s, GPL 3 or later (COPYING). Source, unchanged: %s\n' "${LIBREDWG_VERSION}" "$url" > /out/libredwg/SOURCE \
     && /out/dwg2dxf --version && cd / && rm -rf /src
+
+FROM scratch AS libredwg
+COPY --from=libredwg-built /out /out
+
+# the binary alone: the image takes it from here, so a build that finds it in the cache fetches these few MB
+# and not the layers it was built in
+FROM scratch AS nestbolt-bin
+COPY --from=nestbolt /nestbolt /nestbolt
 
 FROM ${BASE}
 # TZ (#258, #439 ADR 0045): the plant's clock, Riyadh. Every date the planner prints or stamps (a plan's issue day,
@@ -48,7 +58,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-COPY --from=nestbolt /nestbolt 97_App/engine/nestbolt/nestbolt
+COPY --from=nestbolt-bin /nestbolt 97_App/engine/nestbolt/nestbolt
 COPY --from=libredwg /out/dwg2dxf /usr/local/bin/dwg2dxf
 COPY --from=libredwg /out/libredwg /usr/share/doc/libredwg
 RUN chmod +x docker-entrypoint.sh

@@ -130,7 +130,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
           {blank.length > 0 && (
             <div className="pg-picked-part">
               <span className="hd-grow"><Status tone="warning">{many(blank.length, "part")} without a count</Status></span>
-              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts without a number of pieces" onClick={() => show(blank.map((p) => p.key))}>Show them</Button>
+              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts without a count" onClick={() => show(blank.map((p) => p.key))}>Show them</Button>
             </div>
           )}
           {byNeighbours.length > 0 && (
