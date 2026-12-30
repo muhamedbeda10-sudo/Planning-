@@ -40,7 +40,7 @@ def template(cfg, model=None):
         said = lambda p: (answers.get('part:' + p['key']) or {}).get('value') or {}
         for n, p in enumerate(sorted([*parts, *gone], key=lambda p: (p['key'] in off, p['thickness'] or 0, -p['length'], -p['width'])), 1):
             out.append(dict(model=m, version=v, no=n, thickness_mm=p['thickness'], material=p['material'], length_mm=round(p['length'], 1), width_mm=round(p['width'], 1), holes=p['holes'], machine=_now(p, {})['machine'],
-                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=_now(p, said(p))['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{p['pieces'] or ''}/{p['group'] or ''}", picture=p))
+                            assembly=p['group'], pieces=0 if p['key'] in off else p['pieces'], name=_now(p, said(p))['name'], key=p['key'], seen=f"{(answers.get('part:' + p['key']) or {}).get('rev', 0)}/{'' if p['key'] in off else p['pieces'] or ''}/{p['group'] or ''}", picture=p))
     if not out: raise FileNotFoundError('No project waits for its counts: upload a drawing first')
     return out
 
@@ -178,8 +178,9 @@ def apply(cfg, body, dry_run=True):
                 if p is None: raise ValueError('the project has no such part any more: download the counts again')
                 was = b['answers'].get('part:' + key) or {}
                 v = _filled(x); b['said'].append((i, key, dict(v))); rev, count, group = _seen(x); now = _now(p, was.get('value') or {})
-                if count and v.get('pieces') == count and now['pieces'] in (None, count) and not (was.get('value') or {}).get('pieces') and not _apart({k: v[k] for k in ('thickness', 'material') if k in v}, now):
+                if count and v.get('pieces') == count and key not in b['gone'] and not (was.get('value') or {}).get('pieces') and not _apart({k: v[k] for k in ('thickness', 'material') if k in v}, now):
                     # today's count of a part that stays what it is: nobody typed it, so it is not written, and stays a question once several parts share it
+                    if now['pieces'] not in (None, count): raise ValueError(f"today's data says {now['pieces']} pieces now, and {count} when the file was made: download the counts again")
                     v.pop('pieces')
                     if v.get('group') == group: v.pop('group')
                 want = _wanted(v, p, key in b['gone'], was.get('value') or {})

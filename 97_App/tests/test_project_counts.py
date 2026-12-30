@@ -89,6 +89,14 @@ class Counts(Base):
         for _ in range(2): s, a = self.send(f); self.assertEqual(s, 200, a)
         self.assertEqual(a['same'], 1); self.assertEqual(self.send(self.file(lambda r: dict(pieces=2, assembly='TN')))[0], 200); self.assertEqual(self.one(model=M2)['parts'][0]['name'], 'Side')
 
+    def test_the_count_of_the_data_brings_a_part_back(self):
+        self.data([row('S', M2, 5, 333, 100, 4)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); self.assertEqual(self.send(self.file(lambda r: dict(pieces=0)))[0], 200); self.assertFalse(self.one(model=M2)['parts'])
+        self.assertEqual(self.send(self.file(lambda r: dict(pieces=4)))[0], 200); self.assertEqual([p['pieces'] for p in self.one(model=M2)['parts']], [4])
+
+    def test_the_data_changed_since_the_file_was_made(self):
+        self.data([row('S', M2, 5, 333, 100, 4)]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); f = self.file(lambda r: None)
+        self.data([row('S', M2, 5, 333, 100, 5)]); s, a = self.send(f); self.assertEqual(s, 400); self.assertIn('download the counts again', a['error']); self.assertEqual(self.one(model=M2)['parts'][0]['pieces'], 5)
+
     def test_taken_out_on_the_page_meanwhile(self):
         self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); x = self.one(model=M2); plain = self.file(lambda r: None); old = [self.file(lambda r, v=v: v) for v in (dict(pieces=3, assembly='TN'), dict(name='Side'))]
         self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(out=True)))
