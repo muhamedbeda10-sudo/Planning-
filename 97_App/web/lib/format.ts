@@ -76,7 +76,7 @@ export function planTitle(name: string) {
   if (!m) return label;
   const parts = m[3].split("_").filter(Boolean).map((x) => {      // what the build adds to the name (runner.start)
     const n = parseInt(x.replace(/^d/, ""), 10);
-    return x === "replan" ? "planned again" : x === "all" ? "whole quantity" : `${x[0] === "d" ? "first " : ""}${n} day${n === 1 ? "" : "s"}`;
+    return x === "replan" ? "planned again" : x === "all" ? "whole quantity" : n === 1 && x[0] === "d" ? "first day" : `${x[0] === "d" ? "first " : ""}${n} day${n === 1 ? "" : "s"}`;
   });
   return [weekOf(m[1]) || m[1].replace(/_/g, " "), METHOD[m[2]], ...parts, m[4] && "nested", Number(m[5]) > 1 && `version ${m[5]}`].filter(Boolean).join(" · ");
 }

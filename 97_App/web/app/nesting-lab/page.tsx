@@ -46,7 +46,7 @@ function Lab({ o, onOverview }: { o: Overview; onOverview: () => void }) {
   usePoll(list.reload, 5000, tab === "trials" && !!talk);      // the copilot starts trials as well
   const toast = useToast();
   const again = (id: string) => void nestLab.again(id).then((r) => {
-    if (!r.started && r.ids[0] === id) { list.reload(); toast(list.data?.running ? "It runs already" : "Nothing it stands on has changed since: its result would be the same"); return; }
+    if (!r.started && r.ids[0] === id) { list.reload(); toast(["queued", "running"].includes(list.data?.experiments.find((t) => t.id === id)?.status ?? "") ? "It runs already" : "Nothing it stands on has changed since: its result would be the same"); return; }
     list.reload(); choose(picked.filter((x) => x !== id)); if (open === id) setOpen(r.ids[0]); }, (e) => toast(errorText(e), true));
 
   const pick = (m: string) => { setModel(m); setOpen(null); setPicked([]); setComparing(false); };

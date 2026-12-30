@@ -24,6 +24,7 @@ test("a plan's name as a person says it; a name made another way stays", () => {
   assert.equal(said("fit_nesting-repeat_fill_replan"), "Week 50 · Fit the nesting · planned again");
   assert.equal(said("by_model-repeat_fill_all"), "Week 50 · Batch by model · whole quantity");
   assert.equal(said("by_model-repeat_fill_d3"), "Week 50 · Batch by model · first 3 days");
+  assert.equal(said("by_model-repeat_fill_d1"), "Week 50 · Batch by model · first day");
   assert.equal(said("by_model-repeat_fill_1d1214_nest"), "Week 50 · Batch by model · 1 day · nested");
   assert.equal(planTitle("Cutting_Plan_TX_W48_v3.xlsx"), "W48_v3");
 });
