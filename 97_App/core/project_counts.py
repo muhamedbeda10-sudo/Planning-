@@ -62,25 +62,27 @@ def workbook(rows):
     """template()'s rows as the bytes of an .xlsx: the cells to fill are yellow, the texts are text"""
     import openpyxl
     from openpyxl.drawing.image import Image
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = SHEET
     head = ('picture', *COLS); ws.append(head); ws.freeze_panes = 'D2'; fill = PatternFill('solid', fgColor='FFF2CC')
     for c in ws[1]: c.font = Font(bold=True)
     for i, r in enumerate(rows, 2):
-        ws.row_dimensions[i].height = PIC * .75 + 3
+        ws.row_dimensions[i].height = (PIC + 4) * .75
         for j, col in enumerate(COLS, 2):
             c = ws.cell(i, j, r[col]); c.alignment = Alignment(vertical='center')
             if isinstance(r[col], str): c.data_type = 's'; c.number_format = '@'
             if col in FILL: c.fill = fill
-        ws.add_image(Image(_picture(r['picture'])), f'A{i}')
+        im = Image(_picture(r['picture'])); edge = lambda n: n * 9525          # px to EMU. Tied to its cell on both ends: it goes with its row when the sheet is sorted or filtered
+        im.anchor = TwoCellAnchor(editAs='twoCell', _from=AnchorMarker(0, edge(2), i - 1, edge(2)), to=AnchorMarker(0, edge(2 + PIC), i - 1, edge(2 + PIC))); ws.add_image(im)
     letter = lambda col: ws.cell(1, head.index(col) + 1).column_letter
     for col, words in (('assembly', projects.GROUPS), ('material', projects.MATERIALS), ('machine', projects.MACHINES)):
         v = DataValidation(type='list', formula1='"' + ','.join(words) + '"', allow_blank=True, showErrorMessage=True); ws.add_data_validation(v); v.add(f'{letter(col)}2:{letter(col)}{len(rows) + 1}')
     v = DataValidation(type='whole', operator='between', formula1='0', formula2=str(projects.MOST_PIECES), allow_blank=True, showErrorMessage=True, error='A whole number; 0 = not a part of the unit')
     ws.add_data_validation(v); v.add(f"{letter('pieces')}2:{letter('pieces')}{len(rows) + 1}")
     for col, w in dict(picture=9, model=15, version=8, no=5, thickness_mm=13, material=10, length_mm=11, width_mm=10, holes=7, machine=9, assembly=10, pieces=8, name=26, key=22, seen=6).items(): ws.column_dimensions[letter(col)].width = w
-    ws.auto_filter.ref = f'B1:{ws.cell(1, len(head)).column_letter}{len(rows) + 1}'
+    ws.auto_filter.ref = f'A1:{ws.cell(1, len(head)).column_letter}{len(rows) + 1}'
     out = io.BytesIO(); wb.save(out)
     return out.getvalue()
 
@@ -92,37 +94,46 @@ def _number(v):
     return n if math.isfinite(n) else None
 
 
-def _wanted(x, p, out, said):
-    """a row of the file against its part as it stands -> the answer it gives, {} where it says nothing new. ValueError: it cannot be taken.
-    said = what a person answered of the part before: a count that waits for another answer is not on the part yet"""
-    now = lambda k: said.get(k) if p.get(k) is None else p[k]
-    v = {}; group = _text(x['assembly']); material = _text(x['material']).upper(); machine = _text(x['machine']).lower()
+def _filled(x):
+    """what a row of the file says, as an answer's fields: only the cells that are filled. ValueError: a cell that cannot be taken"""
+    v = {}; group, machine = _text(x['assembly']), _text(x['machine']).lower()
     if group:
         if group.upper() not in WORDS: raise ValueError(f'the assembly is one of {", ".join(projects.GROUPS)}, not {group[:20]!r}')
-        group = WORDS[group.upper()]
-        if group != now('group'): v['group'] = group
+        v['group'] = WORDS[group.upper()]
     if _text(x['pieces']):
-        n = _units(x['pieces'])
-        if n is None or not 0 <= n <= projects.MOST_PIECES: raise ValueError(f"the pieces are a whole number from 0 to {projects.MOST_PIECES}, not {_text(x['pieces'])[:20]!r}")
-        if n == 0: return {} if out else dict(out=True)
-        if out: v['out'] = False
-        if out or n != now('pieces') or 'group' in v: v['pieces'] = n
-        if not (group or now('group')): raise ValueError('it has pieces and no assembly')
-        if 'pieces' in v: v['group'] = group or now('group')
-    elif out: return {}                                      # taken out, and nothing said against it
+        v['pieces'] = _units(x['pieces'])
+        if v['pieces'] is None or not 0 <= v['pieces'] <= projects.MOST_PIECES: raise ValueError(f"the pieces are a whole number from 0 to {projects.MOST_PIECES}, not {_text(x['pieces'])[:20]!r}")
     if _text(x['thickness_mm']):
-        t = _number(x['thickness_mm'])
-        if t is None: raise ValueError(f"the thickness is a number, not {_text(x['thickness_mm'])[:20]!r}")
-        if now('thickness') is None or abs(t - now('thickness')) > 1e-6 or material and material != now('material'):
-            if not (material or now('material')): raise ValueError('it has a thickness and no material')
-            v.update(thickness=t, material=material or now('material'))
-    elif material and material != now('material'): raise ValueError('it has a material and no thickness')
+        v['thickness'] = _number(x['thickness_mm'])
+        if v['thickness'] is None: raise ValueError(f"the thickness is a number, not {_text(x['thickness_mm'])[:20]!r}")
+    if _text(x['material']): v['material'] = _text(x['material']).upper()
     if machine:
         if machine not in SAID: raise ValueError(f'the machine is one of {", ".join(projects.MACHINES)}, not {machine[:20]!r}')
-        if SAID[machine] != p['machine']: v['machine'] = SAID[machine]
-    name = _text(x['name'])
-    if name and name != p['name']: v['name'] = name
+        v['machine'] = SAID[machine]
+    if _text(x['name']): v['name'] = _text(x['name'])
     return v
+
+
+def _wanted(v, p, out, said):
+    """the filled cells against the part as it stands -> the answer they give, {} where they say nothing new. ValueError: it cannot be taken.
+    said = what a person answered of the part before: a count that waits for another answer is not on the part yet"""
+    if v.get('pieces') == 0: return {} if out else dict(out=True)
+    if out and 'pieces' not in v: return {}                       # taken out, and nothing said against it
+    now = {k: said.get(k) if p.get(k) is None else p[k] for k in ('pieces', 'group', 'thickness', 'material', 'machine', 'name')}
+    if not out and not _apart(v, now): return {}
+    if 'pieces' in v and not (v.get('group') or now['group']): raise ValueError('it has pieces and no assembly')
+    if 'thickness' in v and not (v.get('material') or now['material']): raise ValueError('it has a thickness and no material')
+    if 'material' in v and not (v.get('thickness') or now['thickness']): raise ValueError('it has a material and no thickness')
+    # whole, not only the cell that differs: a part of another thickness is looked for again in today's data, and would bring that part's count
+    give = dict(v)
+    if 'pieces' in v: give['group'] = v.get('group') or now['group']
+    if 'thickness' in v or 'material' in v: give.update(thickness=v.get('thickness') or now['thickness'], material=v.get('material') or now['material'])
+    return give | (dict(out=False) if out else {})
+
+
+def _apart(v, now):
+    """a filled cell says another thing than the part"""
+    return any(now.get(k) is None or (abs(n - now[k]) > 1e-6 if k == 'thickness' else n != now[k]) for k, n in v.items())
 
 
 def apply(cfg, body, dry_run=True):
@@ -140,7 +151,7 @@ def apply(cfg, body, dry_run=True):
                 if m not in by:
                     if not projects.MODEL.fullmatch(m) or not projects._versions(m): raise ValueError(f'{m[:20] or "this row"} is no project here')
                     v, done, parts, gone, answers = _standing(cfg, m)
-                    by[m] = dict(version=v, done=done, parts={p['key']: p for p in parts}, gone={p['key']: p for p in gone}, answers=answers, found=projects._load(projects._at(m, v, 'read.json')), give=[])
+                    by[m] = dict(version=v, done=done, parts={p['key']: p for p in parts}, gone={p['key']: p for p in gone}, answers=answers, found=projects._load(projects._at(m, v, 'read.json')), give=[], said=[])
                 b = by[m]; key = _text(x['key'])
                 if (m, key) in rowed: raise ValueError(f'this part is in the file twice, in row {rowed[m, key]} too')
                 rowed[m, key] = i
@@ -148,7 +159,7 @@ def apply(cfg, body, dry_run=True):
                 p = b['parts'].get(key) or b['gone'].get(key)
                 if p is None: raise ValueError('the project has no such part any more: download the counts again')
                 was = b['answers'].get('part:' + key) or {}
-                want = _wanted(x, p, key in b['gone'], was.get('value') or {})
+                v = _filled(x); want = _wanted(v, p, key in b['gone'], was.get('value') or {}); b['said'].append((i, key, v))
                 if not want: same += 1; continue
                 if b['done']: raise ValueError('this project is confirmed: press Change the list on its page first')
                 if _units(x['seen']) != was.get('rev', 0): raise ValueError('this part was answered on the page after the file was made, and the file says another thing: download the counts again')
@@ -160,8 +171,12 @@ def apply(cfg, body, dry_run=True):
         new = {}
         for m, b in by.items():
             if not b['give']: continue
-            now = new[m] = projects._answered(cfg, m, b['version'], b['give'])
+            now = new[m] = projects._answered(cfg, m, b['version'], b['give']); after = {p['key']: p for p in projects._look(cfg, m, b['version'], now)['parts']}
+            for i, key, v in b['said']:                      # what the file says is what stands, for every row of it; a part whose count waits for another answer has none yet
+                p = after.get(key)
+                if v and v.get('pieces') != 0 and p and _apart({k: n for k, n in v.items() if p.get(k) is not None}, p): errors.append(dict(row=i, model=m, error='the project would not say what this row says: answer this part on its page'))
             rep['projects'].append(dict(model=m, version=b['version'], parts=len(b['give']), open_before=len(projects._look(cfg, m, b['version'])['questions']), open_after=len(projects._look(cfg, m, b['version'], now)['questions'])))
+        if errors: return dict(rep, errors=errors, projects=[])
         if not dry_run:
             for m, now in new.items(): projects._save(projects._at(m, by[m]['version'], 'answers.json'), now)
     return dict(rep, ok=True, applied=not dry_run)

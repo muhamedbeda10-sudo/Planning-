@@ -23,14 +23,15 @@ export function useBatch(onKept: () => void) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; stop.current = true; }; }, []);
   const [confirm, asks] = useConfirm();
   const sure = useRef(() => Promise.resolve(true));
-  useEffect(() => { sure.current = () => confirm({ title: "Leave while drawings are read?", body: "The drawings that are not read yet will not be uploaded. Those that are kept stay.", confirm: "Leave", cancel: "Stay", danger: true }); });
-  useEffect(() => (busy ? askBeforeLeaving(() => sure.current()) : undefined), [busy]);
+  useEffect(() => { sure.current = () => confirm({ title: "Leave this upload?", body: "The drawings that are not read yet, and those that wait for a model, will not be kept. Those that are kept stay.", confirm: "Leave", cancel: "Stay", danger: true }); });
+  const held = busy || files.some((f) => f.state === "name");      // what is not read yet, or waits for its model, is gone with the page
+  useEffect(() => (held ? askBeforeLeaving(() => sure.current()) : undefined), [held]);
   useEffect(() => {
-    if (!busy) return;
+    if (!held) return;
     const hold = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", hold);
     return () => window.removeEventListener("beforeunload", hold);
-  }, [busy]);
+  }, [held]);
 
   const set = (at: number, patch: Partial<BatchFile>) => { all.current = all.current.map((f) => (f.at === at ? { ...f, ...patch } : f)); if (alive.current) setFiles(all.current); };
   /** the upload becomes a version of its model; a second drawing of one model in the same upload waits for a person */
@@ -79,6 +80,8 @@ export function useBatch(onKept: () => void) {
   const name = async (f: BatchFile) => {
     const model = (typed[f.at] ?? "").trim().toUpperCase();
     if (!MODEL.test(model)) { set(f.at, { why: "A model is written like 12345E11M11" }); return; }
+    const { ask } = batchModel(model, f.name, all.current);      // a second drawing of one model: said once, the next press saves it
+    if (ask && f.why !== ask) { set(f.at, { why: ask }); return; }
     if (saving.current.has(f.at) || !f.id) return;
     saving.current.add(f.at);
     try { await keep(f.at, f.id, model); } catch (e) { set(f.at, e instanceof ApiError && e.status === 404 ? { state: "refused", why: e.message } : { why: why(e) }); }

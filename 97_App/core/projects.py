@@ -139,9 +139,9 @@ def _incoming(id): return os.path.join(ROOT, '.incoming', id)
 
 
 def _tidy():
-    """uploads that nobody kept: those of an earlier run of the app, and all but the newest 40 of this one (several drawings are uploaded at
+    """uploads that nobody kept: those of an earlier run of the app, and all but the newest 100 of this one (several drawings are uploaded at
     once, and one without a model waits for a person). What was said of an upload that is gone is kept longer, it takes no room"""
-    for id in [i for i, x in _IN.items() if x['state'] == 'read'][:-40] + list(_IN)[:-400]: _drop(id)
+    for id in [i for i, x in _IN.items() if x['state'] == 'read'][:-100] + list(_IN)[:-400]: _drop(id)
     try: names = os.listdir(os.path.join(ROOT, '.incoming'))
     except FileNotFoundError: return
     for n in names:

@@ -1,8 +1,7 @@
 """core/project_counts.py: the counts of the projects' parts by an Excel file (docs/tasks/README.md, T026)."""
-import io, json, unittest
+import io, json, unittest, zipfile
 import openpyxl
-from tests.test_projects import Case as Base, M, SHEET, plate, text
-from core import project_counts as C, projects
+from tests.test_projects import Case as Base, M, plate, row, text
 
 M2 = '99998E01M01'
 
@@ -53,6 +52,16 @@ class Counts(Base):
     def test_answered_on_the_page_meanwhile(self):
         x = self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2); f = self.file(lambda r: dict(pieces=2, assembly='TN')); x = self.one(model=M2)
         self.say(x, (dict(key='part:' + x['parts'][0]['key'], seen=0), dict(pieces=7, group='TC'))); s, a = self.send(f); self.assertEqual(s, 400); self.assertIn('answered on the page', a['error']); self.assertEqual(self.one(model=M2)['parts'][0]['pieces'], 7)
+
+    def test_another_thickness_brings_no_other_count(self):
+        """the filled cells stand as they are, also where today's data has a part of that size in the new thickness with another count"""
+        self.data([row(f'{M2}-A', M2, 5, 333, 100, 4), row('B', '99997E01M01', 6, 333, 100, 9, group='CF')]); self.new(*plate(0, 0, 333), text('5mm', 50, 160), model=M2)
+        p, = self.one(model=M2)['parts']; self.assertEqual((p['thickness'], p['pieces'], p['group']), (5, 4, 'TN'))
+        s, a = self.send(self.file(lambda r: dict(thickness_mm=6))); self.assertEqual(s, 200, a); p, = self.one(model=M2)['parts']; self.assertEqual((p['thickness'], p['pieces'], p['group'], p['machine']), (6, 4, 'TN', 'laser'))
+
+    def test_the_pictures_go_with_their_rows(self):
+        self.new()
+        with zipfile.ZipFile(io.BytesIO(self.call('projects/counts')[1])) as z: self.assertIn('ref="A1:', z.read('xl/worksheets/sheet1.xml').decode()); self.assertIn('twoCell', z.read('xl/drawings/drawing1.xml').decode())
 
     def test_nothing_waits(self):
         s, a = self.call('projects/counts'); self.assertEqual(s, 404); self.assertIn('No project waits', json.loads(a)['error'])
