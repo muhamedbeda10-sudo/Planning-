@@ -28,7 +28,7 @@ import { ReplanAction, ReplanCard } from "@/components/plan/Replan";
 
 // D178 a plan in three tabs: Overview (with the plan's capacity under it), Days and Nesting. The release check opens
 // from its badge, and Actual cuts is a tab of an accepted plan (the cuts are typed here, ADR 0110). The tabs and the plan's
-// actions are the page's ONE bar (PageTitle), so they go up into the top bar — Production-Control's when framed.
+// actions are the page's ONE bar (PageTitle), in the page's first line.
 
 type TabId = "overview" | "days" | "nesting" | "actuals";
 const TABS: TabId[] = ["overview", "days", "nesting", "actuals"];
@@ -51,7 +51,7 @@ export function PlanView({ path, initialTab, initialDay }: { path: string; initi
   if (!plan.data) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <div className="skel h-8 w-96" />
+        <PageTitle title="Plan"><span className="skel h-8 w-96" /></PageTitle>
         <div className="skel h-20 w-full" />
         <TableSkeleton rows={10} cols={8} />
       </div>

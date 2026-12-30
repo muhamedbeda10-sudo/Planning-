@@ -238,7 +238,7 @@ export default function NewPlan() {
         </SectionCard>
       )}
 
-      <div id="what-if" className="scroll-mt-16">
+      <div id="what-if" className="scroll-mt-24">
       <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? WAIT_FOR : null)}
         models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
       </div>

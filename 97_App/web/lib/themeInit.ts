@@ -1,0 +1,3 @@
+// Applied before paint so there is no light/dark flash: the remembered choice,
+// else the device's own setting (followed while the page stays open).
+export const THEME_INIT_SCRIPT = `(function(){var m=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;function k(){try{return localStorage.getItem("theme")}catch(e){return null}}function a(){var t=k();document.documentElement.classList.toggle("dark",t==="dark"||(t!=="light"&&!!m&&m.matches))}a();if(m&&m.addEventListener){m.addEventListener("change",a)}window.addEventListener("storage",function(e){if(e.key==="theme"||e.key===null)a()})})()`;
