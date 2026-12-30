@@ -1,6 +1,6 @@
 """Tests of core/db.py on a temporary database only (never 97_App/data/atc.db).
 Run: python -m pytest 97_App/tests/test_db.py"""
-import os, re, sqlite3, sys, tempfile, unittest
+import os, re, shutil, sqlite3, sys, tempfile, unittest
 from unittest import mock
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,10 +42,16 @@ class DbTest(unittest.TestCase):
             a.close()
 
     def test_a_databases_old_library_rows_stay(self):
-        """nothing reads the library's old tables any more: opening the database again leaves their rows as they are"""
-        self.conn.execute("INSERT INTO lib_fin_capacity (band_id, _ord) VALUES ('KEPT', 1)")
-        again = db.open_db(); self.addCleanup(again.close)
-        self.assertEqual([r['band_id'] for r in again.execute('SELECT band_id FROM lib_fin_capacity')], ['KEPT'])
+        """the seed stands at migration 0005 with the library's old rows: the migrations after it leave them where they are"""
+        old = self.path + '.seed'; shutil.copy(os.path.join(os.path.dirname(APP), 'deploy', 'seed_atc.db'), old)
+        conn = db.connect(old); self.addCleanup(conn.close)
+        count = lambda: [conn.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('lib_models', 'lib_parts', 'lib_gaps', 'lib_fin_capacity', 'audit_log')]
+        before = count(); self.assertTrue(all(before), before)
+        self.assertTrue(db.migrate(conn)); self.assertEqual(count(), before)
+
+    def test_the_library_root_is_the_environments(self):
+        with mock.patch.dict(os.environ, ATC_LIBRARY_ROOT=os.path.dirname(self.path)):
+            self.assertEqual(db.library_root(), os.path.dirname(self.path))
 
 
 if __name__ == '__main__':

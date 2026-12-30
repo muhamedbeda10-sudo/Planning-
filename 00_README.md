@@ -152,7 +152,7 @@ Future sections follow the same pattern: `20_LV_Library/`, `30_MeterBox_Library/
 ## 4. Conventions (database-ready)
 
 - CSV, UTF-8, fixed columns, one header row, no merged cells. Excel files are only a view of the CSVs.
-- **The library is the CSV files of this repository (ADR 0110; D070 and ADR 0043 ended with it):** a change of a model, a part or a machine is a change of its file, in a pull request, checked with the tests; no program writes them and the database holds none of them. **The build reads the cut parts from `tx_cut_parts.csv` (ADR 0053, #462):** `plan_build/plan/parts_source.py` `load()` is the one reader (laser rows of the cut set only, `in_cut_set` Yes / Yes (size TBD); row order = part id), used by `plan.py` and the scheduler's missing-quantity check. Assemblies and ERP sheet lines are still `A.pkl` / `B.pkl` (#466).
+- **The library is the CSV files of this repository (ADR 0110; D070 and ADR 0043 ended with it):** a change of a model, a part or a machine is a change of its file, in a pull request, checked with the tests; the app never writes them (only the generators of #466, run by hand, do), and nothing reads the old copy of them in the database's `lib_*` tables. **The build reads the cut parts from `tx_cut_parts.csv` (ADR 0053, #462):** `plan_build/plan/parts_source.py` `load()` is the one reader (laser rows of the cut set only, `in_cut_set` Yes / Yes (size TBD); row order = part id), used by `plan.py` and the scheduler's missing-quantity check. Assemblies and ERP sheet lines are still `A.pkl` / `B.pkl` (#466).
 - **IDs**
   - model_id = BOM ref (`12006E18M15`).
   - design_code = drawing code (`024-00003D11`).
