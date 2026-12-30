@@ -26,7 +26,7 @@ export function NestSettings({ settings: s, value, onChange, running }: { settin
   const changed = own.some((o) => value[o.key] !== data.values[o.key]);
   return (
     <div className="hd-stack">
-      <div className="pg-two-fields">{own.map((o) => <Option key={o.key} o={o} v={value[o.key]} onChange={(v) => onChange({ ...value, [o.key]: v })} />)}</div>
+      <div className="pg-settings">{own.map((o) => <Option key={o.key} o={o} v={value[o.key]} onChange={(v) => onChange({ ...value, [o.key]: v })} />)}</div>
       <div className="hd-row">
         <Button variant="quiet" icon={<RotateCcw />} onClick={() => onChange(Object.fromEntries(data.schema.map((o) => [o.key, o.default ?? data.values[o.key]])))}>Defaults</Button>
         {changed && <Button icon={<Save />} busy={busy} disabled={running || nestValuesBad(value, data.schema)} onClick={keep} title="Keep them without nesting now, for the next build">Keep for the next build</Button>}
