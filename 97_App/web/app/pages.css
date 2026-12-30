@@ -106,3 +106,62 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-form > .hd-field { inline-size: 110px; }
 .pg-form > .pg-wide { flex: 0 1 440px; }
 .pg-form > .pg-model { inline-size: 200px; }
+
+/* New plan: the inputs at the start, in sight while what they give scrolls beside them; on a narrow screen one over the other */
+.pg-new { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-6); align-items: start; }
+.pg-inputs, .pg-given { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hd-space-6); min-inline-size: 0; }
+@media (min-width: 1180px) {
+  .pg-new { grid-template-columns: 390px minmax(0, 1fr); gap: var(--hd-space-8, 40px); }
+  .pg-inputs { position: sticky; inset-block-start: 70px; max-block-size: calc(100dvh - 86px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 4px 4px; border-inline-end: 1px solid var(--hd-border); }
+}
+.pg-two-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--hd-space-3); align-items: start; }
+.pg-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hd-space-2); }
+.pg-line { display: block; }
+/* the part's own heading says it already */
+:is(.pg-inputs .hd-radios, .pg-kind .hd-repeat) > legend { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+/* a log, or the engine's own words, as they came */
+.pg-log { display: block; max-block-size: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: var(--hd-fs-small, 12px); text-align: start; }
+/* a list of cards on a phone keeps a frame of its own, or what stands under it is a hundred screens away */
+@media (max-width: 640px) { .pg-box:has([data-table="rough-sheets"]) { max-block-size: 75dvh; overflow-y: auto; } }
+.pg-long { max-block-size: 40dvh; overflow-y: auto; }
+/* a few figures of two or three things beside each other */
+.pg-cmp { inline-size: 100%; border-collapse: collapse; font-size: var(--hd-fs-table); font-variant-numeric: tabular-nums; }
+.pg-cmp caption { padding-block-end: 6px; color: var(--hd-muted); text-align: start; }
+.pg-cmp :is(th, td) { padding: 6px 8px; border-block-end: 1px solid var(--hd-border); text-align: end; font-weight: 400; }
+.pg-cmp thead th { font-weight: 600; vertical-align: bottom; }
+.pg-cmp :is(tbody th, td:first-child) { padding-inline-start: 0; text-align: start; }
+.pg-cmp tfoot td { border: 0; }
+/* what was picked, in its order */
+.pg-picked { display: grid; }
+.pg-picked[data-numbered] { counter-reset: at; }
+.pg-picked > li { display: flex; align-items: start; gap: var(--hd-space-2); padding-block: 6px; border-block-end: 1px solid var(--hd-border); }
+.pg-picked[data-numbered] > li::before { counter-increment: at; content: counter(at); min-inline-size: 1.4em; color: var(--hd-muted); }
+.pg-picked small { display: block; color: var(--hd-muted); }
+/* a window from the side with room for tables */
+.hd-drawer:has(.pg-broad) { inline-size: min(980px, 100%); }
+.hd-drawer:has(.pg-broad) > .hd-actions { position: sticky; inset-block-end: 0; z-index: 5; margin-block-start: auto; padding-block-start: var(--hd-space-3); border-block-start: 1px solid var(--hd-border); background: var(--hd-surface); }
+.pg-eight > .hd-figures { grid-template-columns: repeat(auto-fit, minmax(max(140px, 24%), 1fr)); }
+@media (max-width: 640px) {
+  .hd-drawer:has(.pg-broad) > .hd-actions { flex-wrap: wrap; }
+  .hd-drawer:has(.pg-broad) > .hd-actions > :first-child:not(.hd-btn) { flex: 1 1 100%; }
+}
+.pg-kinds { display: grid; gap: var(--hd-space-5); }
+.pg-kind { display: grid; gap: 4px; padding-block-end: var(--hd-space-4); border-block-end: 1px solid var(--hd-border); }
+.pg-kind .hd-form-grid { display: flex; flex-wrap: wrap; align-items: end; gap: var(--hd-space-2) var(--hd-space-3); }
+.pg-kind .hd-field { inline-size: 128px; }
+.pg-kind .hd-field:has(.pg-wider) { inline-size: 168px; }
+.pg-kind .hd-field:has(.hd-input-num) { inline-size: 74px; }
+.pg-kind .hd-field:has(.hd-unit) { inline-size: 96px; }
+.pg-kind .hd-unit .hd-input { padding-inline-end: 34px; }
+/* the days of a manual plan, one column each */
+.pg-board { display: flex; align-items: flex-start; gap: var(--hd-space-2); overflow-x: auto; padding-block-end: 8px; scroll-snap-type: x proximity; }
+.pg-board > section { flex: 0 0 236px; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); background: var(--hd-quiet); scroll-snap-align: start; }
+.pg-board > section[data-over] { outline: 2px solid var(--hd-brand); }
+.pg-board header { display: grid; gap: 4px; padding: 8px; border-block-end: 1px solid var(--hd-border); }
+.pg-load { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.pg-load > [data-tone] { font-weight: 700; }
+.pg-board ol { display: grid; gap: 6px; min-block-size: 64px; padding: 6px; }
+.pg-board li > button { display: grid; justify-items: start; gap: 2px; inline-size: 100%; padding: 6px 8px; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); background: var(--hd-surface); color: var(--hd-text); text-align: start; cursor: grab; }
+.pg-board li > button:hover { border-color: var(--hd-brand); }
+.pg-board li > button[data-bad] { border-color: var(--hd-danger); }
+.pg-board small { color: var(--hd-muted); }

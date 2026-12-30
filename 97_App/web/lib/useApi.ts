@@ -62,6 +62,9 @@ const CHANGED = "planner:changed";
 /** What stands under `key` was changed: everything on the page that shows it asks again (the picker and the frame's day of the data). */
 export const changed = (key: string) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: key }));
 
+/** The log of the build is asked for from outside its page (the frame's "Open the build"); New plan opens it. */
+export const SEE_LOG = "planner:see-log";
+
 /** Run `fn` every `ms` while `on`; the first call right away. */
 export function usePoll(fn: () => void, ms: number, on: boolean) {
   const ref = useRef(fn);

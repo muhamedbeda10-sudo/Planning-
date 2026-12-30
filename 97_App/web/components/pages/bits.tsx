@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, emptyState, Link, Notice, Status, type Column, type TableState } from "hadi-ui";
-import { downloadCsv, releaseState } from "@/lib/format";
+import { Button, DateInput, Dialog, emptyState, Field, Link, Notice, NumberInput, SearchInput, Status, type Column, type TableState } from "hadi-ui";
+import { downloadCsv, releaseState, signed } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
 
 // What the pages that have moved over to the library (hadi-ui) share.
@@ -53,3 +53,41 @@ export function exportAs<T>(file: string, columns: Column<T>[], own: Record<stri
 export const Stale = ({ what, of }: { what: string; of: Loaded<unknown> }) => (
   <Notice tone="warning" action={<Button busy={of.loading} onClick={of.reload}>Try again</Button>}>{what} could not be read again, so this may be out of date: {of.error}</Notice>
 );
+
+/** What could not be read at all, where a whole panel would be too much. */
+export const Unread = ({ what, of }: { what: string; of: Loaded<unknown> }) => (
+  <Notice tone="danger" action={<Button busy={of.loading} onClick={of.reload}>Try again</Button>}>{what} could not be read: {of.error}</Notice>
+);
+
+/** A number in a form. An empty box is NaN and never 0: what is checked before a build (lib/planInputs) refuses it. */
+export function NumberField({ label, value, onChange, hint, error, unit, hideLabel }: {
+  label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; error?: ReactNode; unit?: string; hideLabel?: boolean;
+}) {
+  return <Field label={label} hint={hint} error={error || undefined} hideLabel={hideLabel}><NumberInput value={Number.isNaN(value) ? null : value} onChange={(v) => onChange(v ?? NaN)} unit={unit} /></Field>;
+}
+
+/** A day in a form ("" = none picked). */
+export function DateField({ label, value, onChange, hint, error, min, hideLabel }: {
+  label: string; value: string; onChange: (d: string) => void; hint?: ReactNode; error?: ReactNode; min?: string; hideLabel?: boolean;
+}) {
+  return <Field label={label} hint={hint} error={error || undefined} hideLabel={hideLabel}><DateInput label={label} value={value || null} min={min} onChange={(d) => onChange(d ?? "")} /></Field>;
+}
+
+/** One search over every column of a table: the rows that hold the words, and the box for them. */
+export function useFind<T>(rows: T[], columns: Column<T>[], label: string) {
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const found = term ? rows.filter((r) => columns.some((c) => String(c.value(r) ?? "").toLowerCase().includes(term))) : rows;
+  return { rows: found, box: <SearchInput label={label} placeholder="Search all columns" value={query} onChange={setQuery} /> };
+}
+
+/** How far a figure is from the one it is compared with: green or red by which side is the better one, nothing where it is the same. */
+export function Delta({ value, better, digits = 1 }: { value: number; better: "more" | "less"; digits?: number }) {
+  if (Math.abs(value) < 1e-9) return null;
+  return <b data-tone={value > 0 === (better === "more") ? "success" : "danger"}><bdi dir="ltr">{signed(value, digits)}</bdi></b>;
+}
+
+/** A window that comes in from the side and is wide enough for tables; what was typed in it is kept by the page that opens it. */
+export function Drawer({ open, onClose, title, actions, children }: { open: boolean; onClose: () => void; title: string; actions?: ReactNode; children: ReactNode }) {
+  return <Dialog kind="drawer" open={open} onClose={onClose} title={title} actions={actions}><div className="pg-broad hd-stack">{children}</div></Dialog>;
+}

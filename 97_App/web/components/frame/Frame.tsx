@@ -10,7 +10,7 @@ import { planLabel } from "@/lib/format";
 import { look } from "@/lib/look";
 import { planHref, weekOf } from "@/lib/plan";
 import { setTheme, useDark } from "@/lib/theme";
-import { useApi, usePoll } from "@/lib/useApi";
+import { SEE_LOG, useApi, usePoll } from "@/lib/useApi";
 import { popupOpen } from "@/components/Modal";
 import { isOn, PAGES } from "./menu";
 
@@ -56,7 +56,7 @@ function useNewestWorkbook(path: string, running: boolean) {
 /** What every page stands on: the newest demand workbook and its day; while a plan is being built, that. Its place is kept
  *  while it is read, so the page's first line does not move. */
 function Stamp({ newest, running }: { newest: DemandFile | null | undefined; running: boolean }) {
-  if (running) return <span role="status" className="contents"><Link href="/new/" className="hd-stamp"><Sign name="machine" /><span><b>Building a plan now</b><small>Open the build</small></span></Link></span>;
+  if (running) return <span role="status" className="contents"><Link href="/new/#build-log" className="hd-stamp" onClick={() => window.dispatchEvent(new Event(SEE_LOG))}><Sign name="machine" /><span><b>Building a plan now</b><small>Open the build</small></span></Link></span>;
   if (newest) return <DataStamp date={newest.received.slice(0, 10)} staleAfter={8} href="/new/" sign={<Sign name="files" />}>{workbook(newest)}</DataStamp>;
   return newest === null ? null : <span className="hd-stamp stamp-wait" aria-hidden><Sign name="files" /><span><b>&nbsp;</b><small>&nbsp;</small></span></span>;
 }

@@ -5,10 +5,11 @@ import { FileDown, PackagePlus, Plus, Shapes, Trash2, X } from "lucide-react";
 import { Beside, Button, Combobox, DataTable, Empty, Failed, Field, Figure, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
 import { durationText } from "@kit/lib/domain/format";
+import { progressText } from "@/lib/buildRun";
 import { Moved } from "@/components/frame/Moved";
 import { Code, exportAs, LinkButton, Stale, useTable } from "@/components/pages/bits";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "@/components/pages/nest/Drawings";
-import { nestTitle } from "@/components/planner/Methods";
+import { nestTitle } from "@/lib/planInputs";
 import { api, urls, type FreeBlock, type FreeJob, type FreeLine, type FreeResult } from "@/lib/api";
 import { num, pct, stamp } from "@/lib/format";
 import { addLines, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, unitLines } from "@/lib/freeNest";
@@ -129,7 +130,7 @@ function Jobs({ jobs, loading, error, onRetry, shown, onOpen }: { jobs: FreeJob[
     { id: "state", header: "State", width: 260, value: (j) => j.state, cell: (j) => (
       <span className="hd-row">
         <Status tone={STATE[j.state].tone}>{STATE[j.state].word}</Status>
-        {j.state === "running" && <span className="hd-muted">{[j.elapsed_s != null && durationText(j.elapsed_s * 1000), j.progress].filter(Boolean).join(" · ")}</span>}
+        {j.state === "running" && <span className="hd-muted">{progressText(j)}</span>}
         {j.error && <span>{j.error}</span>}
         {!!j.missing && <Status tone="warning">{j.missing} line{j.missing > 1 ? "s" : ""} not nested</Status>}
       </span>

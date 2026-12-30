@@ -1,46 +1,48 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Boxes, CalendarClock, FileSpreadsheet, Flag, ListOrdered, Target, Terminal } from "lucide-react";
-import { api, ApiError, type BuildDays, type PlanMethod, type RunRow, type RunStatus, type Scenario } from "@/lib/api";
-import { useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
-import { isFriday, modeText, stamp } from "@/lib/format";
-import { planHref } from "@/lib/plan";
-import { ReleaseBadge, RunBadge } from "@/components/Badge";
-import { DeleteButton } from "@/components/ConfirmDelete";
-import { DataGrid, ErrorState, TableSkeleton, type Col } from "@/components/DataTable";
-import { Alert, Ltr, PageTitle, SectionCard, PageSection } from "@/components/primitives";
-import { NestOptions } from "@/components/NestSettingsCard";
-import type { NestValues } from "@/lib/api";
-import { DayLimit, dayUnitsBody, dayUnitsValid, defaultDayUnits, DemandPicker, DemandPreviewView, LeadDays, leadValid, PriorityPicker, StartDate, TrackerPicker, WeekSheetPicker, WeeklyPlanNote } from "@/components/planner/Inputs";
-import { MethodCompare } from "@/components/planner/ObjectiveCompare";
-import { BuildDaysPicker, buildDaysValid, FIT_DEFAULT, FIT_INVALID, FitSettingsPicker, fitValid, PlanMethodPicker } from "@/components/planner/Methods";
-import { FitPicksPicker } from "@/components/planner/FitPicks";
+import { ArrowRight, ScrollText } from "lucide-react";
+import { Button, Combobox, Empty, Failed, Field, Job, Loading, Notice, PageBar, PageHead, Section, Status } from "hadi-ui";
+import { Page as Room } from "hadi-ui/templates";
+import { Moved } from "@/components/frame/Moved";
+import { DateField, LinkButton, NumberField, Unread } from "@/components/pages/bits";
+import { DeletePlan } from "@/components/pages/DeletePlan";
+import { Generate, NEST_RUN } from "@/components/pages/nest/Generate";
+import { Rough } from "@/components/pages/nest/Rough";
+import { Backlog } from "@/components/pages/new/Backlog";
+import { Builds } from "@/components/pages/new/Builds";
+import { Demand, fileName, received, UploadButton } from "@/components/pages/new/Demand";
+import { FitPicks } from "@/components/pages/new/FitPicks";
+import { Limits } from "@/components/pages/new/Limits";
+import { Manual } from "@/components/pages/new/Manual";
+import { Method } from "@/components/pages/new/Method";
+import { NestSettings, nestValuesBad } from "@/components/pages/new/NestSettings";
+import { Preview } from "@/components/pages/new/Preview";
+import { WhatIf } from "@/components/pages/new/WhatIf";
+import { FitDays } from "@/components/pages/plan/FitDays";
+import { RunJob } from "@/components/pages/RunJob";
+import { api, ApiError, type BuildDays, type DemandPreview, type NestValues, type PendingActuals, type PlanMethod, type RunStatus, type Scenario } from "@/lib/api";
+import { progressText } from "@/lib/buildRun";
 import { fitBody, fitPicksProblem, keepPicks, orderLines } from "@/lib/fitPicks";
-import { NestPreviewCard } from "@/components/plan/NestPreviewCard";
-import { FitDaysCard } from "@/components/plan/FitDaysCard";
-import { PlanPreview, type PreviewState } from "@/components/planner/PlanPreview";
-import { BacklogCard } from "@/components/planner/BacklogCard";
-import { ManualPlan } from "@/components/planner/ManualPlan";
-import type { Layout } from "@/lib/manual";
-import { WhatIfCard } from "@/components/planner/WhatIfCard";
-import { CapacitySummary } from "@/components/plan/PlanCapacity";
-import { GenerateNesting } from "@/components/plan/PlanExtras";
-import { Old } from "@/components/frame/Old";
-
+import { isFriday } from "@/lib/format";
+import { sameLayout, type Layout } from "@/lib/manual";
+import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid } from "@/lib/planInputs";
+import { planHref } from "@/lib/plan";
+import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
+/** What the preview is doing. An old result is never shown for new inputs: it goes as soon as one of them changes. */
+type Shown = { is: "none" } | { is: "waiting"; why: string } | { is: "running"; runId: string } | { is: "done"; run: RunStatus["runs"][number] } | { is: "failed"; error: string };
 
-export default function Page() { return <Old><NewPlan /></Old>; }
-
-function NewPlan() {
+// One workflow (Beda 03-12): the inputs at the start, what they give beside them. Then on the plan: release check, accept, nesting,
+// actual cuts.
+export default function NewPlan() {
   const [demandId, setDemandId] = useState("");
   const [sheet, setSheet] = useState(""); // weekly plan workbook: WEEK-nn sheet ("" = newest)
   const pickDemand = (id: string) => { setDemandId(id); setSheet(""); };
   const [trackerId, setTrackerId] = useState("");
   const [planMethod, setPlanMethod] = useState<PlanMethod>("by_model");
-  // D190: Production Control's "Manual plan" opens this page on the manual method (?method=manual)
+  // D190: a link can open this page on the manual method (?method=manual)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address after mount (static page)
     if (new URLSearchParams(window.location.search).get("method") === "manual") setPlanMethod("manual");
@@ -55,9 +57,11 @@ function NewPlan() {
   const [startPicked, setStart] = useState("");
   const start = startPicked || defStart;
   const [nestVals, setNestVals] = useState<NestValues | null>(null);
+  const [nestRun, setNestRun] = useState<{ path: string; id: string } | null>(null);
   const [leadDays, setLeadDays] = useState(4);
   const [dayUnits, setDayUnits] = useState(defaultDayUnits);
-  const [applied, setApplied] = useState<Scenario | null>(null);   // what-if changes used in the plan (step 5)
+  const [applied, setApplied] = useState<Scenario | null>(null);   // what-if changes used in the plan
+  const [seeLog, setSeeLog] = useState(0);
 
   const preview = useApi(demandId ? `prev:${demandId}:${sheet}` : null, () => api.demandPreview(demandId, sheet || undefined));
   // a new demand file: its priority models start from the file's default
@@ -66,7 +70,6 @@ function NewPlan() {
     setFirstFor(firstKey);
     setFirst(preview.data.default_first ?? []);
   }
-  const models = (preview.data?.rows ?? []).filter((r) => r.sets > 0 && r.in_library).map((r) => r.model);
 
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [statusErr, setStatusErr] = useState<string | null>(null);
@@ -82,18 +85,15 @@ function NewPlan() {
   const lines = useMemo(() => orderLines(preview.data?.lines ?? [], backlog.data?.rows ?? []), [preview.data, backlog.data]);
   const kept = useMemo(() => keepPicks(fit, lines), [fit, lines]);
   if (preview.data && backlog.data && kept !== fit) setFit(kept);
-  const fitBad = !fitOn ? null : !fitValid(fit) ? FIT_INVALID : fitPicksProblem(fit);
-  const problems = [
-    !demandId && "Select a demand file",
-    demandId && preview.data && !preview.data.ok && "The demand file has errors",
-    !start && "Select the first day",
-    fri && "The first day cannot be a Friday",
-    !buildDaysValid(buildDays) && "Days to build: 1–31",
-    fitBad,
-    !leadValid(leadDays) && "Cutting lead must be 0–30 days",
-    !dayUnitsValid(dayUnits) && "Day limit: whole numbers, at least one above zero",
-    pending.length > 0 && WAIT_FOR,
-  ].filter(Boolean) as string[];
+  const fitBad = !fitOn ? null : !fitValid(fit) ? `Fit the nesting: sheets a day ${FIT_SHEETS[0]} to ${FIT_SHEETS[1]}, program change ${FIT_CHANGE[0]} to ${FIT_CHANGE[1]} minutes` : fitPicksProblem(fit);
+
+  // what the inputs lack for any plan of them (a what-if, a comparison, the manual editor), then for the build
+  const inputsBad = !demandId ? "Pick a demand file" : preview.error && !preview.data ? "The demand file could not be read" : preview.data && !preview.data.ok ? "The demand file has errors" : fri ? "The first day cannot be a Friday"
+    : !leadValid(leadDays) ? "Cutting lead: a whole number, 0 to 30 days" : !dayUnitsValid(dayUnits) ? "Units a day: whole numbers up to 1,000, at least one above 0" : fitBad;
+  const blocked = inputsBad ?? (pending.length ? WAIT_FOR : null);
+  const missing = [inputsBad, !buildDaysValid(buildDays) && "Days to build: 1 to 31", pending.length > 0 && WAIT_FOR].filter(Boolean) as string[];
+  const ready = !inputsBad && !!preview.data && !!start;
+  const base = { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits) };
 
   // Beda 03-12: the inputs build the plan at once, scheduler only (no nesting, fast), shown as a PREVIEW; Generate
   // nesting then builds the same plan with drawings. One build at a time on the server (409 when busy): it waits for a
@@ -101,17 +101,15 @@ function NewPlan() {
   // (audit 03-12: a new start date did not rebuild the preview, so preview and nesting could differ).
   // D190 manual: the editor's session is made for these inputs (a new input = a new session, Beda 04-12 grill q12); the
   // preview is built only when Beda builds his layout, and it carries the layout
-  const manualBase = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits)
-    ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), scenario: applied }
-    : null;
+  const manualBase = ready ? { ...base, scenario: applied } : null;
   const manualFor = JSON.stringify(manualBase);
   const [manual, setManual] = useState<{ key: string; layout: Layout } | null>(null);
-  const manualDays = planMethod === "manual" && manual?.key === manualFor ? manual.layout : null;
-  const body = { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null,
-    per_day_units: dayUnitsBody(dayUnits), plan_method: planMethod, build_days: buildDays,
-    ...(manualDays ? { manual_days: manualDays } : {}), ...(fitOn ? { fit: fitBody(fit) } : {}) };
-  const autoKey = demandId && preview.data?.ok && start && !fri && leadValid(leadDays) && dayUnitsValid(dayUnits) && buildDaysValid(buildDays) && !pending.length
-    && (planMethod !== "manual" || manualDays) && !fitBad ? JSON.stringify([body, applied]) : null;
+  const built = planMethod === "manual" && manual?.key === manualFor ? manual.layout : null;
+  // the preview is of the days it was built from: one card moved since, and it goes (Undo brings it back)
+  const [board, setBoard] = useState<Layout | null>(null);
+  const moved = !!built && !!board && !sameLayout(built, board), manualDays = moved ? null : built;
+  const body = { ...base, plan_method: planMethod, build_days: buildDays, ...(manualDays ? { manual_days: manualDays } : {}), ...(fitOn ? { fit: fitBody(fit) } : {}) };
+  const autoKey = ready && !missing.length && (planMethod !== "manual" || manualDays) ? JSON.stringify([body, applied]) : null;
   const [auto, setAuto] = useState<{ key: string; runId: string | null; error: string | null; tries: number } | null>(null);
   if (autoKey && auto?.key !== autoKey) setAuto({ key: autoKey, runId: null, error: null, tries: 0 });
   const fireRef = useRef<() => void>(() => {});
@@ -127,161 +125,148 @@ function NewPlan() {
       );
     };
   });
-  const autoReady = !!auto && !auto.runId && !auto.error && !!status && !running;
+  // only while the inputs are the ones it is for: inputs that came back (Undo) start the wait anew
+  const autoReady = !!auto && auto.key === autoKey && !auto.runId && !auto.error && !!status && !running;
   useEffect(() => {
     if (!autoReady) return;
     const t = window.setTimeout(() => fireRef.current(), 1200);   // debounce: a quick change of sheet fires once
     return () => window.clearTimeout(t);
   }, [autoReady, auto?.key, auto?.tries]);
-  const autoRow = auto?.runId ? status?.runs.find((r) => r.run_id === auto.runId) : undefined;
-  const previewState: PreviewState = !auto || auto.key !== autoKey ? { kind: "idle" }
-    : auto.error ? { kind: "failed", error: auto.error }
-    : !auto.runId ? { kind: "waiting", why: running ? "Another build is running. The preview starts when it ends." : "Starting the preview…" }
-    : !autoRow || autoRow.status === "running" ? { kind: "running", runId: auto.runId }
-    : autoRow.status === "done" || (autoRow.status === "release_failed" && autoRow.excel) ? { kind: "done", run: autoRow }
-    : { kind: "failed", run: autoRow, error: autoRow.error && !autoRow.error.startsWith("build stopped") ? autoRow.error   // cut by a restart: its log is gone
-      : "The build stopped with an error. See the build log below." };
+  // its build was in the list and is gone from it: deleted, or, older than all of the list, only pushed out by newer ones
+  const listed = auto?.runId ? status?.runs.find((r) => r.run_id === auto.runId) : undefined;
+  const [seen, setSeen] = useState(listed);
+  if (listed && seen !== listed) setSeen(listed);
+  const was = seen?.run_id === auto?.runId ? seen : undefined, row = listed ?? (was && was.status !== "running" && was.created_at < (status!.runs.at(-1)?.created_at ?? "") ? was : undefined);
+  const shown: Shown = !auto || auto.key !== autoKey ? { is: "none" }
+    : auto.error ? { is: "failed", error: auto.error }
+    : !auto.runId ? { is: "waiting", why: running ? `Another build is running${progressText(status) && ` (${progressText(status)})`}. The preview starts when it ends.` : "It starts in a moment." }
+    : !row && was ? { is: "failed", error: "Its build was deleted." }
+    : !row || row.status === "running" ? { is: "running", runId: auto.runId }
+    : row.status === "done" || (row.status === "release_failed" && row.excel) ? { is: "done", run: row }
+    : { is: "failed", error: row.error && !row.error.startsWith("build stopped") ? row.error   // cut by a restart: its log is gone
+      : "The build stopped with an error. The build log says where." };
   const previewAgain = () => setAuto((a) => a && { ...a, runId: null, error: null, tries: 0 });
+  const done = shown.is === "done" ? shown.run : null, path = done?.excel || null;
+  const live = shown.is === "running" && status?.running && status.run_id === shown.runId ? status : null;
+  const rough = useApi(path ? `nprev:${path}` : null, () => api.planNestPreview(path!));
+  const settings = useApi("nest_settings", api.nestSettings), nestNow = nestVals ?? settings.data?.values ?? null;
+  const openLog = () => setSeeLog((n) => n + 1);
+  // the frame's "Open the build" leads here: from another page by the address, on this page by its call
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address after mount (static page)
+    if (window.location.hash === "#build-log") openLog();
+    window.addEventListener(SEE_LOG, openLog);
+    return () => window.removeEventListener(SEE_LOG, openLog);
+  }, []);
 
-  const runCols: Col<RunRow>[] = [
-    { key: "created_at", label: "Time", render: (r) => <span className="tabnum ltr">{stamp(r.created_at)}</span> },
-    { key: "run_id", label: "Run", className: "code" },
-    { key: "demand_file", label: "Demand file", render: (r) => <Ltr>{r.demand_file}</Ltr> },
-    { key: "mode", label: "Method", value: (r) => modeText(r) },
-    { key: "start_date", label: "First day", className: "tabnum" },
-    { key: "nesting", label: "Nesting", value: (r) => (r.nesting === "yes" ? "Yes" : "No") },
-    { key: "seconds", label: "Seconds", num: true, value: (r) => (r.seconds ? Number(r.seconds) : null) },
-    { key: "status", label: "Status", render: (r) => <span className="inline-flex flex-col items-start gap-0.5"><RunBadge status={r.status} />{r.error ? <span className="text-xs text-bad-fg max-w-72 truncate" title={r.error}>{r.error}</span> : null}</span> },
-    { key: "release", label: "Release check", render: (r) => (r.release ? <ReleaseBadge verdict={r.release} /> : <span className="cell-dim">—</span>) },
-    { key: "excel", label: "", noFilter: true, render: (r) => (
-      <span className="inline-flex items-center gap-1">
-        {r.excel ? <Link className="btn btn-ghost btn-sm" href={planHref(r.excel)}>Open<ArrowRight size={13} aria-hidden /></Link> : null}
-        {r.status !== "running" && <DeleteButton what={`Build ${r.run_id}`} detail={r.excel ? "The build row and its plan file (moved to 98_Backup)." : "The build row (no plan file was made)."}
-          check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={loadStatus} />}
-      </span>
-    ) },
-  ];
-
-  const doneRun = previewState.kind === "done" ? previewState.run : null;
-  const simBlocked = !demandId ? "Select a demand file first" : preview.data && !preview.data.ok ? "The demand file has errors" : fri ? "The first day cannot be a Friday"
-    : !leadValid(leadDays) ? "Cutting lead must be 0–30 whole days" : !dayUnitsValid(dayUnits) ? "Day limit: whole numbers, at least one above zero"
-    : fitBad;
+  // the bar stays in sight while the inputs are changed: what the preview is doing, and the way on
+  const state = shown.is === "done" ? (path ? <Status tone="success">Preview ready</Status> : <Status tone="danger">The preview was not built</Status>)
+    : shown.is === "failed" ? <Status tone="danger">The preview was not built</Status>
+    : shown.is === "none" ? <Status tone="neutral">{missing[0] ?? (preview.loading ? "Reading the demand file" : planMethod === "manual" ? moved ? "The days have changed: build the preview again" : "Place the units, then build the preview" : "No preview yet")}</Status>
+    : <Status tone="info">{shown.is === "waiting" ? "The preview waits" : "Working out the plan"}</Status>;
 
   return (
-    <div className="page space-y-3 sm:space-y-4">
-      <PageTitle title="New plan" sub="One workflow: demand file → inputs → preview with capacity → optional what-if. Then on the plan: release check → accept → nesting (day by day if you like) → actual cuts." />
-
-      {pending.length > 0 && (
-        <Alert tone="warn">
-          The next plan waits for the <b>actual cuts</b> of {pending.map((w, i) => (
-            <span key={w.plan_id}>{i ? ", " : ""}{w.excel ? <Link className="underline font-semibold" href={planHref(w.excel, "&tab=actuals")}><Ltr>{w.plan_id}</Ltr></Link> : <Ltr>{w.plan_id}</Ltr>}</span>
-          ))}: its open units are this plan&apos;s backlog.
-          {pending.filter((w) => !w.excel).map((w) => (
-            <p key={w.plan_id} className="mt-1">The folder of <Ltr>{w.plan_id}</Ltr> was deleted. {w.deleted_to
-              ? <>On the server, move <b className="break-all"><Ltr>{w.deleted_to}</Ltr></b> back into <b>90_Plans</b>; its actual cuts can be entered then.</>
-              : "Put it back into 90_Plans on the server; its actual cuts can be entered then."}</p>
-          ))}
-        </Alert>
-      )}
-      {backlog.data?.live_error && <Alert tone="warn">{backlog.data.live_error}</Alert>}
-
-      <SectionCard icon={FileSpreadsheet} title="1. Demand file" description="Excel with the models, SO and TN / CB / TC / CF quantities, or the weekly plan workbook (WEEK-nn sheet)">
-        <div className="space-y-4">
-          <DemandPicker value={demandId} onChange={pickDemand} />
-          <WeekSheetPicker demandId={demandId} preview={preview.data} value={sheet} onChange={setSheet} />
-          <DemandPreviewView id={demandId} preview={preview.data} error={preview.error} onRetry={preview.reload} />
-        </div>
-      </SectionCard>
-
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-2 items-start">{/* one column that cannot grow past the screen: a wide table scrolls inside its card */}
-        <SectionCard icon={Target} title="2. Plan method and days" description="Every method keeps the hard rules: 30 of each assembly per day, nothing after its due day, TN + TC of one MO on the same day, one week, backlog first. Fit the nesting is the one exception: it cuts later units ahead over the 30, and its sheets a day can move a set later (both listed on the plan).">
-          <div className="space-y-3">
-            <PlanMethodPicker value={planMethod} onChange={setPlanMethod} />
-            {fitOn && <FitSettingsPicker value={fit} onChange={setFit} />}
-            <BuildDaysPicker value={buildDays} onChange={setBuildDays} />
-            <MethodCompare plan={planMethod} onPick={setPlanMethod}
-              blocked={simBlocked}
-              body={demandId && preview.data?.ok && dayUnitsValid(dayUnits) ? { demand_id: demandId, start_date: start, first, tracker_id: trackerId || null, lead_days: leadDays, sheet: sheet || null, per_day_units: dayUnitsBody(dayUnits), ...(fitValid(fit) ? { fit: fitBody(fit, fitOn) } : {}) } : null} />
+    <Moved>
+      <Room>
+        <PageHead title="New plan" sub="Its plan is worked out as the inputs change. Then on the plan: release check, accept, nesting, actual cuts." />
+        <PageBar label="New plan: its preview and the way on" views={<span role="status">{state}</span>}
+          actions={path && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>} />
+        {pending.length > 0 && <Waits pending={pending} />}
+        {backlog.data?.live_error && <Notice tone="warning">{backlog.data.live_error}</Notice>}
+        <div className="pg-new">
+          <div className="pg-inputs" role="region" aria-label="Inputs of the plan">
+            <Demand id={demandId} onPick={pickDemand} sheet={sheet} onSheet={setSheet} preview={preview} />
+            <Dates preview={preview.data} reading={!!demandId && preview.loading && !preview.data} tracker={trackerId} onTracker={setTrackerId} start={start} onStart={setStart} friday={fri} lead={leadDays} onLead={setLeadDays} />
+            <Method value={planMethod} onChange={setPlanMethod} fit={fit} onFit={setFit} days={buildDays} onDays={setBuildDays} blocked={inputsBad}
+              compare={ready ? (picks) => ({ ...base, ...(fitValid(fit) ? { fit: fitBody(fit, picks) } : {}) }) : null} />
+            {fitOn && preview.data && <FitPicks lines={lines} value={fit} onChange={setFit} />}
+            <Limits units={dayUnits} onUnits={setDayUnits} models={preview.data ? (preview.data.rows ?? []).filter((r) => r.sets > 0 && r.in_library).map((r) => r.model) : null} first={first} onFirst={setFirst} />
+            <Backlog backlog={backlog} />
+            <WhatIf base={blocked ? null : body} blocked={blocked} models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
           </div>
-        </SectionCard>
-        <div className="flex flex-col gap-3 sm:gap-4">
-          <SectionCard icon={CalendarClock} title="3. Due dates, start and day limit">
-            <div className="space-y-4">
-              <WeeklyPlanNote preview={preview.data} />
-              {preview.data?.kind !== "weekly_plan" && <TrackerPicker value={trackerId} onChange={setTrackerId} />}
-              <div className="flex flex-wrap items-start gap-6">
-                <StartDate value={start} onChange={setStart} />
-                <LeadDays value={leadDays} onChange={setLeadDays} />
-              </div>
-              <DayLimit value={dayUnits} onChange={setDayUnits} />
-            </div>
-          </SectionCard>
-          <SectionCard icon={Flag} title="4. Models to cut first" description="In order. Click a model to remove or add it.">
-            {!demandId ? <p className="text-sm text-muted">Select a demand file first.</p> : !preview.data ? <div className="skel h-16" /> : (
-              <PriorityPicker all={models} value={first} onChange={setFirst} />
-            )}
-          </SectionCard>
-          <BacklogCard />
-        </div>
-      </div>
-
-      {fitOn && (
-        <SectionCard icon={ListOrdered} title="Orders first and oven days for this plan"
-          description="Fit the nesting only, for this plan only: the weekly sheet and the Plan Tracker do not change. The plan lists them and what they cost: the units late with them and without them.">
-          {!demandId ? <p className="text-sm text-muted">Select a demand file first.</p> : !preview.data ? <div className="skel h-16" /> : (
-            <FitPicksPicker lines={lines} value={fit} onChange={setFit} />
-          )}
-        </SectionCard>
-      )}
-
-      {planMethod === "manual" && (
-        <SectionCard icon={Target} title="Manual plan" description="You place the units on the days. Hard rules block the build (30 of each assembly per day, TN + TC on one day, every unit once); late and backlog-not-first are warnings">
-          <ManualPlan base={pending.length ? null : manualBase} blocked={simBlocked ?? (pending.length ? WAIT_FOR : null)}
-            building={running && !!manualDays} onBuild={(layout) => setManual({ key: manualFor, layout })} />
-        </SectionCard>
-      )}
-
-      <div id="what-if" className="scroll-mt-24">
-      <WhatIfCard base={!simBlocked && !pending.length ? body : null} blocked={simBlocked ?? (pending.length ? WAIT_FOR : null)}
-        models={(preview.data?.rows ?? []).filter((r) => r.in_library).map((r) => r.model)} start={start} dayUnits={dayUnits} applied={applied} onApply={setApplied} />
-      </div>
-
-      <PlanPreview state={previewState} onRetry={previewAgain} />
-      {doneRun?.excel && <FitDaysCard path={doneRun.excel} />}
-      {doneRun?.excel && <NestPreviewCard path={doneRun.excel} />}
-      {doneRun?.excel && <CapacitySummary path={doneRun.excel} />}
-
-      <SectionCard icon={Boxes} title="6. Nesting" description="The same plan again with sheet drawings (same inputs, same backlog, same days). Optional here: the plan can be accepted first and nested after, from its Nesting tab.">
-        <div className="space-y-3">
-          <NestOptions value={nestVals} onChange={setNestVals} disabled={!doneRun?.excel} />
-          <div className="run-bar pt-3 border-t flex flex-wrap items-center gap-3">
-            {doneRun?.excel ? <GenerateNesting path={doneRun.excel} nestVals={nestVals} label="Generate nesting for this plan" className="btn btn-primary btn-lg" /> : (
-              <button type="button" className="btn btn-primary btn-lg" disabled><Boxes size={17} aria-hidden />Generate nesting for this plan</button>
-            )}
-            {doneRun?.excel && <Link className="btn btn-secondary" href={planHref(doneRun.excel)}>Open the plan<ArrowRight size={14} aria-hidden /></Link>}
-            <div className="text-sm min-w-0 flex-1">
-              {problems.length ? <span className="text-warn-fg font-semibold">{problems.join(" · ")}</span>
-                : !doneRun ? <span className="text-muted">Waiting for the preview.</span>
-                : <span className="text-muted">About 5–15 minutes. You can leave this page and come back.</span>}
-            </div>
+          <div className="pg-given" role="region" aria-label="What the inputs give">
+            {!!preview.data?.warnings?.length && <div className="pg-words">{preview.data.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}</div>}
+            {planMethod === "manual" && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={running && !!manualDays} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); }} />}
+            {nestRun && nestRun.path !== path && <RunJob runId={nestRun.id} words={{ ...NEST_RUN, ended: "It has ended; its row stands under Builds." }} onAgain={() => setNestRun(null)} />}
+            {statusErr && (shown.is === "waiting" || shown.is === "running") && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>How far the build is could not be read: {statusErr}</Notice>}
+            {shown.is === "none" ? (
+              <Section title="Preview">
+                {demandId && preview.loading ? <Loading rows={6} label="Reading the demand file" />
+                  : planMethod === "manual" && !missing.length ? <p className="hd-muted">{moved ? "The days above have changed since the last preview: build it again with" : "It is built from the days above, with"} “Build the preview from this plan”.</p>
+                  : <Empty title={missing.length ? "The plan stands here once the inputs are complete" : "The plan stands here"}>{missing.map((m) => <span key={m} className="pg-line">{m}</span>)}</Empty>}
+              </Section>
+            ) : shown.is === "waiting" ? <Section title="Preview"><Job title="The preview waits" state="running" words={shown.why} /></Section>
+              : shown.is === "running" ? <Section title="Preview"><Job title="Working out the plan" state="running" words={<>{progressText(live) || "About a minute"} <span className="hd-muted">{shown.runId}</span></>} /></Section>
+              : shown.is === "failed" || !path ? (
+                <Section title="Preview" end={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}>
+                  <Failed title="The preview was not built" onRetry={previewAgain}><span className="pg-log">{shown.is === "failed" ? shown.error : "It made no plan file."}</span></Failed>
+                </Section>
+              ) : (
+                <>
+                  <Preview key={path} run={shown.run} path={path} />
+                  <FitDays path={path} />
+                  <Section title="Nesting" note="Now, or on the plan once it is accepted">
+                    <Generate key={path} path={path} days={rough.data?.days ?? []} values={nestNow} bad={nestValuesBad(nestNow)} run={nestRun?.path === path ? nestRun.id : null} onRun={(id) => { setNestRun(id ? { path, id } : null); loadStatus(); }}>
+                      <p className="hd-muted">The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.</p>
+                      <NestSettings settings={settings} value={nestNow} onChange={setNestVals} />
+                    </Generate>
+                  </Section>
+                </>
+              )}
           </div>
         </div>
-      </SectionCard>
+        {path && <Rough key={path} path={path} preview={rough} />}
+        <Builds status={status} error={statusErr} onRetry={loadStatus} seeLog={seeLog} />
+      </Room>
+    </Moved>
+  );
+}
 
-      <SectionCard icon={Terminal} title="Build log"
-        description={running ? <>Running: <Ltr>{status?.run_id}</Ltr> since <Ltr>{stamp(status?.started)}</Ltr>{status?.progress ? <> · <span className="tabnum">{status.progress}</span></> : null} — refreshes every 3 seconds</> : "Last build"}
-        end={running ? <RunBadge status="running" /> : undefined}>
-        {statusErr ? <ErrorState detail={statusErr} onRetry={loadStatus} /> : !status ? <div className="skel h-24" /> : status.log ? (
-          <pre className="log max-h-80" aria-live="polite">{status.log}</pre>
-        ) : <p className="text-sm text-muted">No log yet.</p>}
-      </SectionCard>
+/** The accepted plans whose actual cuts are not entered: the next plan waits for them, their open units are its backlog. */
+function Waits({ pending }: { pending: PendingActuals[] }) {
+  return (
+    <Notice tone="warning">
+      <div className="pg-words">
+        <p>The next plan waits for the <b>actual cuts</b> of {pending.length === 1 ? "an accepted plan" : `${pending.length} accepted plans`}: the open units are its backlog.</p>
+        {pending.map((w) => w.excel ? <div key={w.plan_id}><LinkButton href={planHref(w.excel, "&tab=actuals")}>Enter the actual cuts of {w.plan_id}</LinkButton></div> : (
+          <p key={w.plan_id}>The folder of {w.plan_id} was deleted. {w.deleted_to
+            ? <>On the server, move <b>{w.deleted_to}</b> back into <b>90_Plans</b>; its actual cuts can be entered then.</>
+            : "Put it back into 90_Plans on the server; its actual cuts can be entered then."}</p>
+        ))}
+      </div>
+    </Notice>
+  );
+}
 
-      <PageSection title="Builds" description="All plans built by the app">
-        {statusErr && !status ? <ErrorState detail={statusErr} onRetry={loadStatus} /> : !status ? <TableSkeleton rows={4} cols={8} /> : (
-          <DataGrid cards rows={status.runs} columns={runCols} rowKey={(r) => r.run_id} exportName="runs" maxHeight="420px" emptyTitle="No builds yet" label="Builds"
-            toolbarStart={<span className="inline-flex items-center gap-1.5 text-sm text-muted"><Boxes size={14} aria-hidden />{status.runs.length} builds</span>} />
-        )}
-      </PageSection>
-    </div>
+/** The first day, the lead (D067), and where the due dates come from: the weekly plan itself (D068) or a Plan Tracker. */
+function Dates({ preview, reading, tracker, onTracker, start, onStart, friday, lead, onLead }: {
+  preview: DemandPreview | null; reading: boolean; tracker: string; onTracker: (id: string) => void; start: string; onStart: (d: string) => void; friday: boolean; lead: number; onLead: (n: number) => void;
+}) {
+  const w = preview?.kind === "weekly_plan" ? preview.weekly : undefined, weekly = preview?.kind === "weekly_plan";
+  return (
+    <Section title="Dates">
+      <div className="hd-stack">
+        <div className="pg-two-fields">
+          <DateField label="First cutting day" hint="Friday is a day off" error={friday && "Friday is a day off: pick another day"} value={start} onChange={onStart} />
+          <NumberField label="Cutting lead" unit="days" value={lead} onChange={onLead} hint="Cut this long before the plan's date" error={!leadValid(lead) && "A whole number, 0 to 30"} />
+        </div>
+        {w && <p className="hd-muted">Due dates: the oven loading days of {w.sheet}, {w.oven_days[0]} to {w.oven_days[w.oven_days.length - 1]}. {w.balances} balances of earlier weeks are cut first.</p>}
+        {!weekly && !reading && <Tracker value={tracker} onChange={onTracker} />}
+      </div>
+    </Section>
+  );
+}
+
+function Tracker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const list = useApi("trackers", api.trackers);
+  return (
+    <>
+      {list.error && <Unread what="The Plan Trackers" of={list} />}
+      <Field label="Due dates from a Plan Tracker"><Combobox label="Plan Tracker" all="No due dates" value={value || null} onChange={(v) => onChange(v ?? "")} options={(list.data ?? []).map((t) => ({ value: t.id, label: `${t.name} · ${received(t)}` }))} /></Field>
+      <div className="hd-row">
+        <UploadButton label="Upload a Tracker" onFile={async (f) => { const r = await api.uploadTracker(f); list.reload(); onChange(r.id); }} />
+        {value && <DeletePlan thing="file" what={fileName(value)} detail="The uploaded Plan Tracker (and any identical copies of it)." onDelete={() => api.deleteUpload("tracker", value)} onDone={() => { onChange(""); list.reload(); }} />}
+      </div>
+    </>
   );
 }

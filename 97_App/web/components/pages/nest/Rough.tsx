@@ -6,7 +6,7 @@ import { Beside, Button, Combobox, DataTable, Failed, Loading, Notice, SearchInp
 import { api, type NestPreview, type PreviewPart, type PreviewSheet } from "@/lib/api";
 import { num } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
-import { nestTitle } from "@/components/planner/Methods";
+import { nestTitle } from "@/lib/planInputs";
 import { LazySheet, modelColors, SheetDefs, sheetLabel, SheetSvg, sheetTitle } from "@/components/plan/SheetSketch";
 import { useToast } from "@/components/Toast";
 import { exportAs, Stale, useTable } from "../bits";

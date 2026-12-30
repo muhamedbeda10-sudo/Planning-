@@ -34,7 +34,12 @@ export function Nesting({ path, nest, preview, runs, onRuns }: {
   return (
     <>
       {stale}
-      <Generate path={path} reason={n.reason} engine={n.engine} days={preview.data?.days ?? []} run={runs.nest} onRun={(id) => onRuns({ ...runs, nest: id })} />
+      <Generate asNotice path={path} days={preview.data?.days ?? []} run={runs.nest} onRun={(id) => onRuns({ ...runs, nest: id })}>
+        <div>
+          <b>No nesting for this plan.</b> {n.reason}
+          {n.engine && <p className="hd-muted">Engine: <Code>{n.engine}</Code></p>}
+        </div>
+      </Generate>
       {batch}
       <Rough path={path} preview={preview} />
     </>
