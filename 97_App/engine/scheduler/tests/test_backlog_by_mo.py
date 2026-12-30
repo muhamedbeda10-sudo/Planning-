@@ -74,6 +74,10 @@ def test_two_open_rows_of_one_mo_against_the_workbook(tmp_path):
     orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5})], D0)
     assert _got(orders) == [('S1', 'day', {'CF': 5})] and [r['so'] for r in _csv(tmp_path, 'backlog_same.csv')] == ['S1']
     assert [(c['plan_id'], c['so'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('P2', 'S-1', '3', '5')]
+    # a balance the two together are more than is not cut down to one of them: the workbook's units, both named
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 6}, 'balance wk49')], D0)
+    assert _got(orders) == [('S-1', 'balance wk49', {'CF': 6})] and info['balance_trimmed'] == 0
+    assert [c['so'] for c in _csv(tmp_path, 'backlog_conflicts.csv')] == ['S1', 'S-1']
     # with the same units too: never closed as the same line twice
     _files(tmp_path, [two[0], _row('S-1', 'MO1', 'CF', 5, 'P2')])
     OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5})], D0)
@@ -84,6 +88,17 @@ def test_a_row_under_its_own_sales_order_is_not_compared_with_the_others(tmp_pat
     _files(tmp_path, [_row('S1', 'MO1', 'CF', 5)])
     orders, _, info = OD.backlog(str(tmp_path), [_order('S1', 'MO1', {'CF': 5}), _order('S2', 'MO1', {'CF': 5})], D0)
     assert sum(o['open']['CF'] for o in orders) == 10 and info['conflicts'] == 0 and info['listed_in_workbook_same'] == 1
+
+
+def test_the_line_is_found_assembly_by_assembly(tmp_path):
+    # S1's CB is open; the CF was cut in full under S_1; the workbook, issued before, still has a balance of it under S-1
+    _files(tmp_path, [_row('S1', 'MO1', 'CB', 2), _row('S_1', 'MO1', 'CF', 0, 'P2')])
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 8}, 'balance wk49')], D0)
+    assert _got(orders) == [('S1', 'backlog P1', {'CB': 2})] and info['balance_trimmed'] == 1      # nothing is cut twice
+    # the workbook's TN stands for the pair
+    _files(tmp_path, [_row('S1', 'MO1', 'TC', 3)])
+    orders, _, info = OD.backlog(str(tmp_path), [_order('S2', 'MO1', {'CF': 3}), _order('S-1', 'MO1', {'TN': 3, 'TC': 3})], D0)
+    assert [o['src'] for o in orders] == ['weekly'] * 2 and info['conflicts'] == 0
 
 
 def test_two_open_rows_of_one_mo_the_workbook_does_not_list(tmp_path):

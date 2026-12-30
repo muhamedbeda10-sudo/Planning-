@@ -76,20 +76,22 @@ def _ok(o, a): return o['model'], o['so'], _mo(o.get('mo')), a
 
 
 def same_line(rows, orders):
-    """rule 0 -> (line, spare): line[(model, so, mo)] = the sales order of the workbook's line a backlog row belongs to (its own
-    when the workbook has it, or has nothing of the MO); spare = the rows' (model, so, mo) whose MO the workbook lists, but
-    with no line left for them"""
-    listed, have = {}, {}
+    """rule 0 -> (line, spare): line[(model, so, mo, assy)] = the sales order of the workbook's line a backlog row belongs to
+    (its own when the workbook lists the assembly, or its TN / TC pair, under it, or lists it nowhere under that MO); spare =
+    the rows whose MO + assembly the workbook lists, but with no line left for them"""
+    listed, have = defaultdict(dict), defaultdict(dict)            # {model, MO, assembly: its sales orders in the file's order}
     for o in orders:
-        if _mo(o.get('mo')): listed.setdefault((o['model'], _mo(o['mo'])), {})[o['so']] = 1        # dicts: the file's order
-    for r in rows: have.setdefault((r['model'], _mo(r['mo'])), {})[r['so']] = 1
-    line, spare = {}, set()
-    for (m, mo), sos in have.items():
-        wb = listed.get((m, mo), {}); free = [x for x in wb if x not in sos]
+        for a in {'TN', 'TC'} | set(o['open']) if {'TN', 'TC'} & set(o['open']) else o['open']:
+            if _mo(o.get('mo')): listed[(o['model'], _mo(o['mo']), a)][o['so']] = 1
+    for r in rows: have[(r['model'], _mo(r['mo']), r['assy'])][r['so']] = 1
+    line, spare, took = {}, set(), {}                              # took: a sales order takes one line with all its assemblies
+    for (m, mo, a), sos in have.items():
+        wb = listed.get((m, mo, a), {}); free = [x for x in wb if x not in sos]
         for so in sos:
-            if so in wb or not wb: line[(m, so, mo)] = so
-            elif free: line[(m, so, mo)] = free.pop(0)
-            else: line[(m, so, mo)] = next(iter(wb)); spare.add((m, so, mo))
+            k = (m, so, mo, a)
+            if so in wb or not wb: line[k] = so
+            elif free: x = took.get(k[:3]); line[k] = took[k[:3]] = free.pop(free.index(x) if x in free else 0)
+            else: line[k] = next(iter(wb)); spare.add(k)
     return line, spare
 
 
@@ -184,8 +186,8 @@ def backlog(here, orders, start):
     """-> (backlog orders + orders, cut_ahead, info). orders = the week's own demand (workbook)."""
     B = _rows(os.path.join(here, 'backlog_in.csv'))
     line, spare = same_line(B, orders)                                    # rule 0
-    ident = lambda r: (r['model'], r['so'], _mo(r['mo']))
-    def key(r): m, so, mo = ident(r); return m, line.get((m, so, mo), so), mo, r['assy']
+    ident = lambda r: (r['model'], r['so'], _mo(r['mo']), r['assy'])
+    def key(r): m, so, mo, a = k = ident(r); return m, line.get(k, so), mo, a
     RP = [r for r in B if (r.get('kind') or '').startswith(REPLAN)]      # ADR 0072: the rows of the plan(s) a re-plan plans again
     own, rconf, rinfo = [], [], None
     if RP:
@@ -203,7 +205,7 @@ def backlog(here, orders, start):
     held = defaultdict(list)                               # D186: the rows of a balance line
     for r in B:
         if key(r) in bal and (ident(r) not in spare or key(r) in together): held[key(r)].append(_own(r))
-    excess = {k: bal[k] - app[k] for k in held if bal[k] > app[k]}
+    excess = {k: bal[k] - app[k] for k in held if bal[k] > app[k] and (k in together or not over[k])}       # a row left over: the workbook's units stand
     trims = [dict(held[k][0], plan_id=' '.join(dict.fromkeys(x['plan_id'] for x in held[k])), file_balance=bal[k], app_open=app[k], used=app[k],
                   note='balance larger than the open units (cut after the workbook was issued): the smaller used') for k in excess]
     add, conflicts, same, kept, sos = {}, list(rconf), [], set(), defaultdict(dict)
@@ -215,7 +217,7 @@ def backlog(here, orders, start):
             w = bal.get(k, wb.get(k, 0))        # D185: the workbook's unfinished units are its balance
             if k in together or (ident(r) not in spare and (w == n or k in excess)):      # D186: a balance cut down to the app's units is no conflict
                 same.append(dict(_own(r), units=n)); continue
-            if k[1] != r['so']: kept.add((_pid(r), *ident(r), r['assy']))
+            if k[1] != r['so']: kept.add((_pid(r), *ident(r)))
             conflicts.append(dict(_own(r), backlog_units=n, workbook_units=w,
                                   note=(f'the workbook has this MO under the sales order {k[1]}: ' if k[1] != r['so'] else '') +
                                        'workbook units used for this build; stays open in the app until Beda chooses'))
@@ -242,7 +244,7 @@ def backlog(here, orders, start):
     cut_ahead = []
     for p in _rows(os.path.join(here, 'backlog_pieces_in.csv')):
         # a row left open for the choice because of its sales order keeps its pieces: the plan that takes its units takes them off
-        if (p.get('source_plan', ''), *ident(p), p['assy']) in kept: continue
+        if (p.get('source_plan', ''), *ident(p)) in kept: continue
         q = int(float(p.get('qty_cut_ahead') or 0))
         more = {k: _n(p.get(c)) for k, c in (('first', 'units_first'), ('held', 'units_held'), ('sure', 'qty_sure')) if _n(p.get(c)) > 0}   # rule 4
         if q > 0 or more.get('sure'):
