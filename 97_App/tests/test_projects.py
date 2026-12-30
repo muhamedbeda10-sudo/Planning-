@@ -331,11 +331,32 @@ class Proposed(Case):
         self.new(*SHEET, *plate(2000, 0, 240), *plate(2000, -300, 170, 150), text('S.S', 2050, 160)); a, b = sorted(self.ask(self.one(), 'material'), key=lambda q: q['choices'][0]['thickness'])
         self.assertEqual([(q['choices'][0]['thickness'], q['choices'][0]['material'], len(q['items'])) for q in (a, b)], [(5, 'SS', 1), (16, 'MS', 1)])
 
+    def test_a_size_with_another_area_is_asked(self):
+        """neither the model's own row nor another model's in its place is taken unseen; one press says that it is the own one"""
+        for t, kinds in ((5, ['pieces']), (8, ['thickness', 'pieces'])):
+            with self.subTest(t):
+                self.data([dict(row('A-1', M, t, 200, 100, 2, 'Wall'), area_mm2=17000), *DATA[1:], row('B-5', OTHER, 5, 200, 100, 6, 'Lid')]); self.new(*SHEET); x = self.one(); i = lambda: dict(key='part:' + self.part(x, 200)['key'], seen=self.part(x, 200)['seen'])
+                x = self.say(x, (i(), None)); got = []
+                while x['questions']: q, = x['questions']; got.append(q['kind']); x = self.say(x, (q['items'][0], q['choices'][0]['value']))
+                self.assertEqual((got, self.part(x, 200)['name'], self.part(x, 200)['pieces'], self.part(x, 200)['thickness']), (kinds, 'Wall', 2, 5))
+
+    def test_a_leaning_rectangle_has_one_size(self):
+        c = 100 / 2 ** 0.5; self.data([*DATA, row('A-7', M, 5, 3 * c, 3 * c, 12, 'Square')]); self.new(*SHEET, *ring((0, -400), (2 * c, -400 + 2 * c), (c, -400 + 3 * c), (-c, -400 + c))); self.assertNotIn('Square', [p['name'] for p in self.one()['parts']])
+
+    def test_a_frame_taken_for_a_plate(self):
+        """left out, what stands in it are parts"""
+        self.new(*SHEET, *box(0, -3000, 2100, 2100), *(replace(plate(0, 0)[4], center=(500 + 300 * n, -2000), radius=60) for n in range(4))); x = self.one(); q, = self.ask(x, 'defect'); self.assertEqual((q['why'], len(x['parts'])), ('oversize', 3))
+        self.assertEqual(len(self.say(x, (q['items'][0], dict(out=True)))['parts']), 7); x = self.one(); self.assertEqual(len(self.say(x, (dict(q['items'][0], seen=1), dict(back=True)))['parts']), 4)
+
+    def test_only_a_view(self):
+        self.new(*box(0, 0, 100, 100), *box(100.5, 0, 100, 100), *box(0, 100.5, 100, 100), text('5mm', 50, 260)); x = self.one(); self.assertEqual((x['parts'], [a['kind'] for a in x['left_out']] if 'left_out' in x else ['faces']), ([], ['faces']))
+
     def test_a_part_that_was_taken_for_another(self):
         """a person types a thickness that neither its heading nor the row of its size has: it is another part, without that name and count. The name is a person's to give"""
         self.new(); x = self.one(); i = lambda: dict(key='part:' + self.part(x, 200)['key'], seen=self.part(x, 200)['seen']); x = self.say(x, (i(), dict(thickness=16, material='MS'))); q, = x['questions']; self.assertEqual((q['kind'], self.part(x, 200)['name']), ('pieces', ''))
         x = self.say(x, (i(), dict(pieces=4, group='TN', name=' Lug '))); p = self.part(x, 200); self.assertEqual((p['name'], p['pieces'], p['thickness'], x['questions']), ('Lug', 4, 16, []))
-        for bad in ('a' * 61, 'a\nb', 5): self.refused('name of a part', 'answer', dict(model=M, version=1, answers=[dict(i(), value=dict(name=bad))]), 400)
+        self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Eye')]); self.new(); x = self.one(); x = self.say(x, (i(), None)); q, = x['questions']; x = self.say(x, (q['items'][0], q['choices'][1]['value'])); x = self.say(x, (i(), dict(thickness=16, material='SS'))); self.assertEqual((self.part(x, 200)['name'], self.part(x, 200)['open']), ('', 'pieces'))
+        for bad in ('a' * 61, 'a\nb', 5): self.refused('name of a part', 'answer', dict(model=M, version=2, answers=[dict(i(), value=dict(name=bad))]), 400)
 
     def test_headings_differ(self):
         self.new(*plate(0, 0), text('8mm', 50, 1500), *plate(700, 0, 210), text('5mm', 260, 30)); x = self.one(); q, = self.ask(x, 'thickness'); self.assertEqual([c['thickness'] for c in q['choices']], [8, 5]); self.assertEqual(self.part(self.say(x, (q['items'][0], q['choices'][1]['value'])), 200)['name'], 'Wall')

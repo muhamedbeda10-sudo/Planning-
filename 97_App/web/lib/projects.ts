@@ -86,7 +86,7 @@ export function questionTitle(q: Question, v: View): string {
     case "defect": return `An outline cannot be cut: ${DEFECTS[q.why ?? ""] ?? "as it is drawn"}`;
     case "mark": return "Lines on a part close no outline";
     case "thickness": return q.choices?.some((c) => c.heading?.length === 2) ? "Which thickness? Today's data has another than the heading" : "Which thickness? The headings do not settle it";
-    case "no_heading": return "Which thickness? No heading stands by it";
+    case "no_heading": return "Which thickness? No heading stands near it";
     case "material": return `${q.material ?? bareMaterial(v)}: which thickness?`;
     case "row": return "Which part of today's data is it?";
     case "pieces": return q.choices?.length ? "How many pieces for one unit?" : `Type the pieces for one unit and the assembly of ${many(q.items.length, "part")}`;
@@ -100,8 +100,9 @@ export function choiceLabel(q: Question, c: Choice): string {
     if (c.of === "together") return `Drawn once for both: ${many(c.pieces ?? 0, "piece")}`;
     return [c.name, c.thickness && new Set(q.choices!.map((x) => x.thickness)).size > 1 ? `${n1(c.thickness)} mm there` : "", c.pieces ? many(c.pieces, "piece") : "", c.group ? assemblyName(c.group) : ""].filter(Boolean).join(" · ");
   }
+  if (q.kind === "pieces" && c.name) return `${c.name}, ${many(c.pieces ?? 0, "piece")} · ${c.group ? assemblyName(c.group) : ""}: this size, another area in today's data`;
   if (q.kind === "pieces") return `${many(c.pieces ?? 0, "piece")} · ${c.group ? assemblyName(c.group) : ""}, from ${many(c.models ?? 1, "model")}`;
-  const from = c.heading?.length === 1 ? (c.heading[0] === "above" ? ", the heading above it" : ", the nearest heading") : c.heading?.length === 2 ? ", the heading" : q.kind === "thickness" ? ", today's data" : "";
+  const from = c.heading?.length === 1 ? (c.heading[0] === "above" ? ", the heading above it" : ", the nearest heading") : c.heading?.length === 2 ? (q.kind === "thickness" ? ", the heading" : ", the nearest heading") : q.kind === "thickness" ? ", today's data" : "";
   return stockText(c.thickness ?? null, c.material ?? null) + from;
 }
 

@@ -97,6 +97,9 @@ class Project(Base):
         """a group whose own heading was forgotten: 1.9 m of nothing before it. A column that goes on by itself is near"""
         x = self.go(*(e for n in range(5) for e in plate(0, -900 * n)), text('10mm', 50, 160), *plate(3000, 0), *plate(3000, -150)); self.assertEqual([p.far for p in x.parts], [False] * 5 + [True] * 2)
 
+    def test_far_also_when_taken_back(self):
+        x = self.go(*plate(0, 0), *gapped(0.3, 8000, 0), *gapped(0.3, 0, -300), text('5mm', 50, 160)); self.assertEqual(sorted((g.box[0] > 4000, g.parts[0].far) for g in x.gaps), [(False, False), (True, True)])
+
     def test_one_line_drawn_twice(self):
         x = self.go(*plate(0, 0), Line((0, 500), (250, 500)), Line((250, 500), (0, 500)), text('5mm', 50, 160)); self.assertEqual((len(x.parts), [l.parts for l in x.left_out]), (1, [()] * len(x.left_out)))
 
