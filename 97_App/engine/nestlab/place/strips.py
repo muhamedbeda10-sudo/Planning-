@@ -17,8 +17,8 @@ from shapely import affinity
 NEAR, WIDE = 0.02, 2.0                   # mm: closer than NEAR is one line; from WIDE on there is room for two cuts
 ROUND = 0.2                              # a part with this share of its outline in curves is a round one: a move leaves it its distance
 LEAST = 12.0                             # mm: a shorter strip is a corner
-CLEAR = 5.0                              # mm: what is moved apart is moved so far
-ROUNDS = 40
+CLEAR = 5.0, 2.1                         # mm: what is moved apart is moved so far, or just far enough
+ROUNDS = 120
 _ALONG = 0.9985                          # cosine: edges up to 3 degrees apart run along each other
 _AREA = 0.005                            # mm2: two pieces that touch may share this much by the numbers
 
@@ -96,6 +96,19 @@ def _groups(P, k: int, n: np.ndarray):
     if len(far) > len(row): yield far
 
 
+def _along(P, E, tree, idx: list[int], d, not_: int) -> list[int] | None:
+    """idx, and what must come along when they move by d: what is in the way, and what would be left a hair behind, and so on; not_ stays."""
+    own = set(idx); todo = list(idx); step = np.array([*d, *d])
+    while todo:
+        i = todo.pop(); q = affinity.translate(P[i], *d)
+        for j in tree.query(q, predicate='dwithin', distance=WIDE):
+            if j in own: continue
+            if shapely.area(shapely.intersection(q, P[j])) <= _AREA and (j == not_ or not _between(E[i] + step, E[j])): continue
+            if j == not_: return None
+            new = set(_carried(P, int(j))) - own; own |= new; todo += new
+    return sorted(own) if len(own) > len(idx) else None
+
+
 def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin: float, fixed: Collection[int] = ()) -> list | None:
     """fixed: pieces that stay where they are."""
     P, held = list(polygons), set(fixed)
@@ -122,11 +135,13 @@ def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin
         s = next((s for s in found if (s[4], s[5]) not in stuck), None)
         if s is None: break
         _, near, wide, n, a, b = s
-        offers = []
+        offers = []; E = [_edges(p) for p in P]; tree = shapely.STRtree(P)
         for k, way in ((b, n), (a, -n)):                                       # n points from a to b: b goes away along n, a against it
             for idx in _groups(P, k, way):
                 if wide - near < NEAR: offers.append((idx, -way * near, False))
-                offers.append((idx, way * (CLEAR - near), False))
+                offers += [(idx, way * (c - near), False) for c in CLEAR]
+            for d in ([-way * near] if wide - near < NEAR else []) + [way * (c - near) for c in CLEAR]:
+                if idx := _along(P, E, tree, _carried(P, k), d, a if k == b else b): offers.append((idx, d, False))
             if len(_carried(P, k)) == 1: offers.append(([k], None, True))
         for idx, d, turn in offers:
             if turn: x1, y1, x2, y2 = P[idx[0]].bounds; Q = tried(idx, lambda p: affinity.rotate(p, 180, origin=((x1 + x2) / 2, (y1 + y2) / 2)))
