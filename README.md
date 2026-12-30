@@ -33,7 +33,7 @@ and `python -m pytest engine/nestlab`
 | `97_App/app.py`, `97_App/core` | the app server (Python standard library) |
 | `97_App/engine` | the build engine: scheduler, plan build, nesting (`nestbolt` binary with its licence) |
 | `97_App/web` | the screens (Next.js); `web/out` is the built site the server shows |
-| `97_App/db`, `97_App/data/atc.db` | the database (source of truth, audit log); the library CSVs are its exports |
+| `97_App/db`, `97_App/data/atc.db` | the database: the plans' backlog, actual cuts and the audit log |
 | `10_TX_Library`, `02_Machines`, `80_Data_Log` (report gaps) | the library |
 | `90_Plans` | plans built by the app (made on first build) |
 | `98_Backup` | backups and deleted items (made when needed) |
@@ -51,7 +51,7 @@ so it is never open to the internet without a login. With `PLANNING_SHARED_KEY` 
 screens are built for the prefix `/planning` (D084, `ATC_BASE_PATH` / `NEXT_PUBLIC_BASE_PATH`, default `/planning`).
 
 - Volumes (survive a redeploy): `/app/97_App/data` (database, uploads, nest cache), `/app/90_Plans`, `/app/98_Backup`.
-- First start on an empty data volume: `atc.db` is created from `deploy/seed_atc.db` (the library, no plans or backlog).
+- First start on an empty data volume: `atc.db` is created from `deploy/seed_atc.db` (no plans or backlog; the library's old tables in it are left over, nothing reads them).
   To start from a PC's database instead, copy that `atc.db` into the data volume before the first start.
 - LibreOffice (headless) recalculates the plan Excel; Nestbolt (Linux x64) is downloaded during the image build.
 - Limit the container (for example 1.5 CPU, 4 GB) so a nesting run never slows Production-Control on the same server.

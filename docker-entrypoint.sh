@@ -1,5 +1,5 @@
 #!/bin/sh
-# First start on an empty data volume: the library database from the seed copy (library only, no plans / backlog).
+# First start on an empty data volume: the database from the seed copy (no plans / backlog).
 set -e
 D=/app/97_App/data
 if [ ! -f "$D/atc.db" ]; then

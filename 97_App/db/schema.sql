@@ -2,11 +2,8 @@
 -- The app builds the database from the migrations, not from this file. When you add a migration, update this
 -- file too: tests/test_db.py checks that both give the same schema.
 
--- Library tables: one per CSV (core/library.py TABLES + 97_App/data/app_runs.csv). Columns = the CSV's
--- columns in the same order, all TEXT exactly as in the file (round trip is byte for byte), plus:
---   _ord  row position in the file (export order)
---   _fmt  NULL, or JSON {"q": "0101..", "eol": "\r\n"} for a row quoted / ended unlike the file's style
--- The file style (BOM, line ending, quoting, last newline) is kept in csv_sync.format_json.
+-- The library's tables (lib_*), app_runs, demand_files, csv_sync and csv_superseded are left over from the time the database
+-- held a copy of the library's CSV files (until D238): their rows stay, nothing reads or writes them.
 
 -- ---------------- meta ----------------
 CREATE TABLE IF NOT EXISTS schema_migrations (
