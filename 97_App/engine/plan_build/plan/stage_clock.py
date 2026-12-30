@@ -8,7 +8,8 @@ anything, and a clock that cannot write never stops a build.
 
 solver_starts = nests given to the solver (each starts Nestbolt a few times), the ones that gave no nest too (`failed`:
 nothing is kept of those, so whoever asks next starts the solver again). cache_hits = nests that were solved before the
-stage began. Both are counted from the lines that nest_sparrow_adapter writes in the file of env NEST_COUNT.
+stage began; the build's own total leaves out the nests that the build itself solved in an earlier stage, so it can be less
+than its stages together. Both are counted from the lines that nest_sparrow_adapter writes in the file of env NEST_COUNT.
 
 run_thu.py keeps the build's clock; build_xlsx3.py and release_check2.py keep one of their own beside them (PARTS), which
 run_thu.py takes in as the parts of their stage."""
@@ -19,9 +20,10 @@ PARTS = 'stage_parts.json'
 
 def counts(path, start=0):
     """(solver starts, how many of them gave no nest, nests taken from the cache, end) of the count file from byte `start` on"""
-    if not path or not os.path.exists(path): return 0, 0, 0, start
-    with open(path, 'rb') as f:
-        f.seek(start); raw = f.read()
+    try:
+        with open(path or '', 'rb') as f:
+            f.seek(start); raw = f.read()
+    except OSError: return 0, 0, 0, start                        # no nest asked for yet, or not to be read: no build stops for it
     raw = raw[:raw.rfind(b'\n') + 1]                             # whole lines only: a worker may be writing one
     starts = failed = 0; hit, solved = set(), set()
     for ln in raw.decode('utf-8', 'replace').splitlines():

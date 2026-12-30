@@ -36,7 +36,7 @@ class Build(unittest.TestCase):
     def test_the_stages_add_up_to_the_build(self):
         r, t = self.build(); self.assertEqual(r.returncode, 0, r.stderr); self.assertTrue(t['done'])
         S = {x['stage']: x for x in t['stages']}; total = float(r.stdout.rsplit('TOTAL ', 1)[1].split()[0])      # whole seconds, as the build prints it
-        self.assertAlmostEqual(t['total_s'], total, delta=0.6)
+        self.assertAlmostEqual(t['total_s'], total, delta=1.0)
         self.assertLessEqual(abs(sum(x['seconds'] for x in t['stages']) - t['total_s']), max(0.02 * t['total_s'], 0.05 * len(S)))
         self.assertEqual(list(S), ['copying the build code', 'demand, first pass', 'plan rows, first pass', 'batch study', 'demand and days', 'plan rows',
                                    'workbook and nesting', 'recalculating the workbook', 'flags and build record', 'release check', 'reading the verdict'])

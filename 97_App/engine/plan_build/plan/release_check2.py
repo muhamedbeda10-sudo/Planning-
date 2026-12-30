@@ -341,20 +341,22 @@ recv = {}
 for r in PLG: recv.setdefault((r[0], r[3], float(r[4]), r[5]), set()).add(r[2])
 # D045: pulls may go into any drawn sheet of the day (same material + thk, any sheet size since #432); limits are checked below (issue not raised)
 # sheets to issue per day must not go up because of pulls (base plan vs this plan)
-_iss = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
-import nesting
-bi = fi = {}
+def raised_by_pulls(lb, l, pulls, base):
+    """item 9: [(what, (day, mat, thk, size), sheets without the pulls, with them)] of the blocks a pull went into and that issue
+    more sheets for it. lb = the base plan's rows, l = this plan's, pulls = the ledger rows of the days made, base(rows) -> the
+    base plan after the D039 raise (drawn nest) before any pull. It is asked only for the blocks compared here (B3): a block is
+    nested from its own rows alone, so the others change nothing; one the pulls left as it was comes from the cache."""
+    to = {(r[0], r[3], round(float(r[4]), 6)) for r in pulls}      # day + material + thk that takes pulled pieces
+    if not to: return []      # nothing pulled in: nothing to compare with (a whole nesting run less, laptop 04-12)
+    into = lambda X: X[[k in to for k in zip(X.day, X.mat, X.thk.astype(float).round(6))]]
+    issue = lambda X: X.groupby(['day', 'machine', 'mat', 'thk', 'size']).sheets.sum().apply(lambda x: math.ceil(round(x, 2) - 1e-9)).groupby(level=[0, 2, 3, 4]).sum()
+    own = into(lb); before, now = issue(base(own)) if len(own) else {}, issue(into(l))      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+    return [('pull raised sheets to issue', k, before.get(k, 0), v) for k, v in now.items() if v > before.get(k, 0)]
+
+
 _CK.lap('reading the workbook, items 1 to 7')
-_TO = {(r[0], r[3], round(float(r[4]), 6)) for r in PLG_IN}      # day made + material + thk that takes pulled pieces
-if _TO:      # nothing pulled in: no base plan to compare with (a whole nesting run less: the check's slowest step, laptop 04-12)
-    # base plan after the D039 raise (drawn nest), before any pull: only of the blocks the comparison below reads (B3). A block
-    # is nested from its own rows alone, so the others change nothing here; one the pulls left as it was comes from the cache
-    _LB0 = LB[[k_ in _TO for k_ in zip(LB.day, LB.mat, LB.thk.astype(float).round(6))]]
-    _bl0, L0, _ = nesting.build(_LB0, pull=False, days=DAYS) if NEST else nesting.no_nest(_LB0, days=DAYS)
-    bi = _iss(L0); fi = _iss(L)      # sheets are issued per machine block (ceil per block), summed per day + material + thk + size
+res[9] += raised_by_pulls(LB, L, PLG_IN, lambda X: (nesting.build(X, pull=False, days=DAYS) if NEST else nesting.no_nest(X, days=DAYS))[1])
 _CK.lap('nesting without the pulls (item 9)')
-for k, v in fi.items():
-    if v > bi.get(k, 0) and any(r[0] == k[0] and r[3] == k[1] and abs(float(r[4]) - k[2]) < 1e-6 for r in PLG): res[9].append(('pull raised sheets to issue', k, bi.get(k, 0), v))
 # nested pieces = planned pieces (every row, every day)
 NP = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_placements.csv'
 if NEST and os.path.exists(NP):

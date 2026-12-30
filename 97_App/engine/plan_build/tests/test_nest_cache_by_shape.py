@@ -12,7 +12,8 @@ SW, SH = 1220, 2440
 TRI = dict(outer=[[0, 0], [400, 0], [0, 300]], holes=[])
 ELL = dict(outer=[[0, 0], [500, 0], [500, 100], [100, 100], [100, 300], [0, 300]], holes=[])
 HOLED = dict(outer=[[0, 0], [400, 0], [0, 300]], holes=[[[50, 50], [100, 50], [100, 100], [50, 100]]])
-O = dict(tri=TRI, ell=ELL, holed=HOLED)
+HAIR = dict(outer=[[0, 0], [400, 0], [0, 300.0003]], holes=[])      # a third of a micron: the same shape to the eye, not to the solver
+O = dict(tri=TRI, ell=ELL, holed=HOLED, hair=HAIR)
 
 
 def rows(*r):
@@ -71,6 +72,7 @@ class ByShape(unittest.TestCase):
         other = dict(quantity=rows((3, 'tri', 400, 300, 5), (4, 'ell', 500, 300, 2), (9, None, 600, 200, 3)),
                      hole=rows((3, 'holed', 400, 300, 4), (4, 'ell', 500, 300, 2), (9, None, 600, 200, 3)),
                      size=rows((3, 'tri', 404, 300, 4), (4, 'ell', 500, 300, 2), (9, None, 600, 200, 3)),
+                     hair=rows((3, 'hair', 400, 300, 4), (4, 'ell', 500, 300, 2), (9, None, 600, 200, 3)),      # else the nest would hang on who asked first
                      swapped=rows((3, 'tri', 400, 300, 2), (4, 'ell', 500, 300, 4), (9, None, 600, 200, 3)))      # the quantities change places
         for why, R in other.items(): self.assertNotEqual(self.path(R), base, why)
         self.assertNotEqual(self.path(DAY1, sw=1500), base)
