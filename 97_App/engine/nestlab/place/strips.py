@@ -37,7 +37,7 @@ def curved(p: Polygon) -> float:
 def _edges(p: shapely.Polygon) -> np.ndarray:
     """The straight edges of all its rings, n x 4, the piece on their left."""
     out = []
-    for r in (q := shapely.orient_polygons(p)).interiors, (q.exterior,):
+    for r in (q := shapely.orient_polygons(p.simplify(0.005))).interiors, (q.exterior,):
         for ring in r:
             c = shapely.get_coordinates(ring); e = np.hstack([c[:-1], c[1:]]); out.append(e[np.hypot(e[:, 2] - e[:, 0], e[:, 3] - e[:, 1]) >= LEAST])
     return np.vstack(out) if out else np.zeros((0, 4))

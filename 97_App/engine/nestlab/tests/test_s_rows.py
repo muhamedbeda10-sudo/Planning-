@@ -58,6 +58,9 @@ class Strips(unittest.TestCase):
         P = [box(803.5, 3, 2437, 1217), box(403, 3, 803, 1217), box(203, 3, 403, 610), box(3, 3, 203, 610), box(103, 610, 403, 1217)]
         Q = moved(P, close(P, SHEET, 3, fixed=(0,))); self.assertEqual(strips(Q), []); self.assertAlmostEqual(shapely.union_all(Q).area, sum(p.area for p in P), 1)
 
+    def test_a_side_drawn_in_short_steps_is_one_side(self):
+        steps = shapely.Polygon([(100, y) for y in range(0, 61, 10)] + [(0, 60), (0, 0)]); self.assertEqual(len(strips([steps, box(100.5, 0, 200, 60)])), 1)
+
     def test_a_round_part_keeps_its_distance(self):
         P = [box(3, 3, 203, 203), shapely.Polygon([(203, 3), (400, 3), (400, 203), (204.5, 203)]), shapely.Point(455, 103).buffer(50)]
         Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertGreaterEqual(Q[1].distance(Q[2]), 1.99)

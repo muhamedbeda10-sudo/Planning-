@@ -114,6 +114,15 @@ class Check(unittest.TestCase):
             self.assertEqual((r['near_cuts'], r['check_pieces'], r['file'].endswith('_CHECK.dxf')), (said, 0, bool(said)), gap)
             if gap == 1.6: self.assertEqual(r['near_text'], '#1 and #2 near x 104, y 33: 1.60 mm apart over 60 mm')
 
+    def test_a_hair_beside_an_operator_program_is_said(self):
+        """the program's own pieces are cut as the operator laid them; what was put beside them is ours; under 0.1 mm the file has one line already"""
+        R = {'geo:R': dict(PLATE, outer=[[0, 0], [100, 0], [100, 60], [0, 60]], holes=[], circles=[], bbox=[100, 60])}; row = dict(L=100.0, W=60.0, outline='geo:R')
+        def near(gap, program_n):
+            bk = block([P(1, 3, 3, 100, 60), P(1, 103 + gap, 3, 100, 60)], [row]); b = bk['lay'][0][0]
+            if program_n: b.program, b.program_n = 'O001', program_n
+            with tempfile.TemporaryDirectory() as d: return X.write_all([bk], d, R)[0]['near_cuts']
+        self.assertEqual([near(0.5, 0), near(0.5, 1), near(0.5, 2), near(0.05, 0)], [1, 1, 0, 0])
+
     def test_shape_that_does_not_match_goes_to_check(self):
         g = Polygon([(0, 0), (320, 0), (320, 120), (0, 120)])                  # a plain rectangle where the drawing has a notch
         r, _ = self.name_and_layers(block([P(1, 0, 0, 1, 1, geom=affinity.translate(g, 500, 500))], [{}]))

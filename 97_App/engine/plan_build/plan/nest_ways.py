@@ -37,7 +37,8 @@ class RowsFailed(Exception):
 def rows_on():
     """the way in rows is one of the ways, and how often it looks at a block again, at most: free nesting 6 times (free_nest.py); a plan build only
     with NEST_ROWS set (D246), 2 is enough there: on the blocks of week 49 the passes after the first one found nothing better"""
-    return int(os.environ.get('NEST_ROWS') or 0)
+    n = os.environ.get('NEST_ROWS', '').strip()
+    return int(n) if n.isdigit() else 0
 
 
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
