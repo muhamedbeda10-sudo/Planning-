@@ -25,7 +25,7 @@ RUN (cargo build --release --locked --bin nestbolt || cargo build --release --lo
 FROM debian:bookworm-slim AS libredwg
 ARG LIBREDWG_VERSION=0.13.3
 ARG LIBREDWG_SHA256=83f1f6e78a744777a481ff4520e4cef3f8ac4b2c1c25671077ca12fe81e8816e
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl xz-utils && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl python3 xz-utils && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 RUN url=https://github.com/LibreDWG/libredwg/releases/download/${LIBREDWG_VERSION}/libredwg-${LIBREDWG_VERSION}.tar.xz \
     && curl -sSfL --retry 3 -o a.tar.xz "$url" && echo "${LIBREDWG_SHA256}  a.tar.xz" | sha256sum -c - \
