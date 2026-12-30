@@ -9,7 +9,7 @@
 #   - Solved once: the answer lies in the nest cache under the shapes, the counts, the sheet and the rules (D035 / D058), and the
 #     worker processes solve the blocks of a day side by side.
 import clroot as _CLR
-import collections, copy, hashlib, json, os, pickle, sys
+import collections, copy, functools, glob, hashlib, json, os, pickle, sys
 from dataclasses import replace
 
 import shapely
@@ -21,13 +21,27 @@ import nest_sparrow_adapter as nsa
 _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'), os.path.join(_CLR.CL, '97_App', 'engine'))
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
-from nestlab.place import Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
-from nestlab.produce import Search, ways                                      # noqa: E402
+from nestlab.place import EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
+from nestlab.produce import Block, Search                                      # noqa: E402
+from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import WORTH, Offer, pick                       # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
 
-VERSION = 'ways 2'                       # part of the cache key: another search here is another file
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
+
+
+def lab_files():
+    """the programs of the lab that a plan depends on (they stand in the build record too: run_thu.py)"""
+    return sorted(f for d in ('geometry', 'place', 'produce', 'rules') for f in glob.glob(os.path.join(_ENGINE, 'nestlab', d, '**', '*.py'), recursive=True))
+
+
+@functools.cache
+def _code():
+    """part of the cache key: another search, here or in the lab, is another file"""
+    h = hashlib.sha256()
+    for f in [os.path.abspath(__file__), *lab_files()]:
+        with open(f, 'rb') as g: h.update(g.read())
+    return h.hexdigest()[:16]
 
 
 def type_of(r):
@@ -51,7 +65,7 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
     data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed))
-    raw = json.dumps([VERSION, BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
 
@@ -75,8 +89,9 @@ def solve(path, d):
         with open(path, 'rb') as f: return pickle.load(f)
     import nest_hybrid as HY
     needs = [Need(Shape.of_polygon(n, shapely.from_wkb(g)), q) for n, g, q in d['parts']]
-    got = ways(needs, Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))), _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)),
-               Search(seed=d['seed'], budget=BUDGET))
+    b = Block(needs, Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))), _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)), Search(seed=d['seed'], budget=BUDGET))
+    got = laid(b)
+    if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
     with open(tmp, 'wb') as f: pickle.dump(out, f)

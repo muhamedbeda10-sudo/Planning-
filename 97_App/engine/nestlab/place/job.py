@@ -165,6 +165,7 @@ def run(job: Job, engine: Engine, seed: int = 1, budget: float = 30.0) -> Run:
         now = again
         start = time.perf_counter()
         try: r = _run(now, engine, seed, budget)
+        except OutOfTime: raise                                                # the clock decides nothing
         except EngineError as e:                                               # what there is stays, with its violations
             steps += (f'not possible: {e}',); seconds += time.perf_counter() - start
             break

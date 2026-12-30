@@ -3,8 +3,8 @@
 # compare table needs (sheets, scrap %, programs). Rectangles (MaxRects of nesting.py, the same rows and part sizes the
 # real build uses) + the operator's own programs where the build would reuse them (D174: nesting._patterns_first, the
 # rest after the programs by rectangles); the true-shape hybrid runs only on "Generate nesting". The one way to nest
-# (Repeat + fill, nest_modes.MODE, ADR 0073) is applied the way the build applies it: unit-repeat kits (kit size K searched
-# per block, D163; the mixed layout instead when it dominates the repeat, D180 + D209), then the free space of each sheet
+# (nest_modes.MODE, ADR 0073) is applied as far as rectangles go: unit-repeat kits (kit size K searched
+# per block, D163) or the mixed layout, chosen as the build chooses (R12), then the free space of each sheet
 # takes same material + thk + size pieces of the later days of the week: a model already on that sheet first, then fillers
 # (D167 / NR31); pulled pieces leave their own day (that day's nest is reduced).
 # Expected gap vs the final nest: the true-area lower bound per block (ceil(true area / sheet area)) is reported next to the

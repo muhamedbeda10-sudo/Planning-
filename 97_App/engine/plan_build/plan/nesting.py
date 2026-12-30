@@ -331,7 +331,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     if choice and choice['extra']: note = (note + '; ' if note else '') + choice['note']
     fell = '' if TRUE_SHAPES and choice and choice['layout'] != 'hybrid' else x['fallback']      # another way, true shapes solved on their own, took its place
     if x['edge'] != ne.MARGIN:
-        n0 = min((y['base']['sheets'] for y in lays[:1]), default=0)
+        n0 = min(c['sheets'] for y in lays[:1] for c in (y['base'], *y['cands']))
         why = f"{len(bins)} sheets, {n0} with {ne.MARGIN:g} mm: a part lies across the sheet only with this edge (NR23)" if x is not lays[0] else \
               f'a part does not fit with {ne.MARGIN:g} mm (D061)'
         note = (note + '; ' if note else '') + f"sheet edge {x['edge']:g} mm (NR23): {why}"
@@ -368,7 +368,7 @@ def _lay(lib, d, R, SW, SH, edge, fast=False):
     if not fast:                                 # a repeated layout keeps its programs (D072 / D180): only this one is merged
         n0 = len(bins); bins = consolidate(bins, SW, SH, edge)
         if len(bins) < n0: merged = f'low-use sheets merged: {n0} -> {len(bins)} sheets (NR42)'
-    out = dict(edge=edge, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[])
+    out = dict(edge=edge, rows=R, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[])
     if NM_KS and not fast: _other_ways(lib, d, R, SW, SH, edge, out)
     return out
 
@@ -535,23 +535,27 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
             for w in NW.solve(path, job): lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
-    if slow: lay['flag'] = '; '.join(f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow)
+    lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])
 
 
 def _length(c):
     """the cut length of a layout (mm), asked only when sheets and programs are equal; its sheets are measured once a program"""
     if 'length' not in c:
-        O = library().O; g = collections.Counter(); one = {}
-        for b in c['bins']: k = tuple(sorted((round(p.x, 1), round(p.y, 1), round(p.w, 1), round(p.h, 1)) for p in b.placed)); g[k] += 1; one[k] = b
-        c['length'] = sum(n * NM.cut_metrics([[_placed_shape(p, None)[0] for p in one[k].placed]])['net_mm'] for k, n in g.items())
+        O = library().O; R = c['lay']['rows']; sig = _gsig(R); g = collections.Counter(); one = {}
+        out = {int(r.rid): O.get(r.outline) if isinstance(r.outline, str) else None for r in R.itertuples()}
+        for b in c['bins']: k = sig(b); g[k] += 1; one[k] = b
+        c['length'] = sum(n * NM.cut_metrics([[_placed_shape(p, out[int(p.key)])[0] for p in one[k].placed]])['net_mm'] for k, n in g.items())
     return c['length']
 
 
 def _choose(lays, no_extra=False):
-    """R12 over every way of every sheet edge of the block (nest_modes.choose) -> (the way taken, choice dict for nest_blocks.csv)"""
+    """R12 over every way of the block (nest_modes.choose) -> (the way taken, choice dict for nest_blocks.csv). Of two sheet edges
+    the one that a way with fewer sheets needs is taken, a tie keeps the usual one (NR23); a picked batch (D211) asks its own layouts."""
     for y in lays:
         for c in (y['base'], *y['cands']): c['lay'] = y
-    base = min((y['base'] for y in lays), key=lambda c: c['sheets']); cands = [c for y in lays for c in (y['base'], *y['cands']) if c is not base]
+    asked = [[c['sheets'] for c in y['cands'] if c.get('batch')] for y in lays]
+    asked = asked if all(asked) else [[c['sheets'] for c in (y['base'], *y['cands'])] for y in lays]
+    y = lays[min(range(len(lays)), key=lambda i: min(asked[i]))]; base, cands = y['base'], y['cands']
     s_ = dict(NSET, sheet_limit='zero_extra') if no_extra else NSET      # #479: a pull never lifts the day it took pieces from
     c, note = NM.choose(base, cands, s_, _length)
     if no_extra and len(cands): note += ' (no extra sheet: this day gave pieces to an earlier day, #479)'
@@ -871,7 +875,9 @@ def same_program(bk):
 
 
 def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=False):
-    """one_run: only the last run of each program takes pieces (the exception of R12a, see _pull_wide)"""
+    """one_run: only the last run of each program takes pieces (the exception of R12a, see _pull_wide): the same run for all of them,
+    and first the sheets that are a program of their own by now, where a piece costs no program"""
+    own = {id(bk): {g[-1]: len(g) == 1 for g in same_program(bk)} for bk in grp} if one_run else {}
     if True:
         models = set(m for b_ in grp for m in b_['rows'][b_['rows'].pull_from == ''].model)
         # #432 (ADR 0044): pieces of the same material + thk on ANY sheet size (a piece that fits this sheet's free space)
@@ -895,7 +901,8 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_r
                 share = sh0 / q0 * rs
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net0 = float(W.at[i0, 'net']) / q0 if has_net else 0.0
                 net_pc = net0 * rs
-                order = sorted([g[-1:] for g in same_program(bk)] if one_run else same_program(bk), key=lambda g: (-len(g), bk['bins'][g[0]].used(), g[0]))      # R12a: a program that is cut most often chooses first
+                if one_run: order = sorted(([i] for i in own[id(bk)]), key=lambda g: (not own[id(bk)][g[0]], bk['bins'][g[0]].used(), g[0]))
+                else: order = sorted(same_program(bk), key=lambda g: (-len(g), bk['bins'][g[0]].used(), g[0]))      # R12a: a program that is cut most often chooses first
                 if needs_sheet(k):                   # D167: only the sheets that hold this model
                     R_ = bk['rows']; mo_ = dict(zip(R_.rid.astype(int), R_.model)); fl_ = dict(zip(R_.rid.astype(int), R_.filler))
                     on_ = sheet_models(bk['bins'], lambda key: mo_.get(int(key)), lambda key: not fl_.get(int(key), True))
@@ -940,6 +947,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_r
                         for p_ in b_.placed:
                             if p_.key == nxt: p_.key = rid_to
                 for i, b_ in trial.items(): bk['bins'][i] = b_
+                if one_run: own[id(bk)].update(dict.fromkeys(trial, True))
                 load[(d, bk['machine'])] = load.get((d, bk['machine']), 0.0) + add
                 load[(r.day, r.machine)] = load.get((r.day, r.machine), 0.0) - mpp * n
                 new = W.loc[i0].copy()
@@ -984,20 +992,21 @@ def fill_free(lib, blocks, F):
         bl = by.get((r.mat, round(float(r.thk), 3)))
         if bl:
             sh = lib.shape(r, group_of(r)); cl.append(((str(r.due), -(sh['L'] * sh['W']), int(r.rid)), r, sorted(bl, key=lambda b_: b_['size'] != r.size), sh))
-    got, new = [], {}
+    got, new = [], {}; runs = {id(bk): same_program(bk) for bk in blocks}        # a piece goes on every run, so they stay as they are
     for _, r, bl, sh in sorted(cl, key=lambda x: x[0]):
         for bk in bl:
             n = 0; pr = pair_of(sh['outline'], sh['L'], sh['W'])          # #431: two at a time while a pair fits
             while n < int(r.qty):
                 if pr is not None and n + 2 > int(r.qty): pr = None
                 pw, ph, step = ne.box_of(sh['L'], sh['W'], pr)
-                for b_ in sorted(bk['bins'], key=lambda b: b.used()):
-                    f = b_.find(pw + ne.GAP, ph + ne.GAP)
-                    if f: b_.put(int(r.rid), *f[1:], pair=pr); break
+                for g in sorted(runs[id(bk)], key=lambda g: (bk['bins'][g[0]].used(), g[0])):        # R12a: every run of a program, or none
+                    f = bk['bins'][g[0]].find(pw + ne.GAP, ph + ne.GAP) if n + step * len(g) <= int(r.qty) else None
+                    if f:
+                        for i in g: bk['bins'][i].put(int(r.rid), *f[1:], pair=pr)
+                        n += step * len(g); break
                 else:
                     if pr is not None: pr = None; continue
                     break
-                n += step
             if n:
                 x = dict(_row(lib, r._replace(qty=n, sheets=0.0), bk['thk']), due=r.due, size=bk['size'])    # on sheets already drawn: no share of the sheets to issue
                 new.setdefault(id(bk), (bk, []))[1].append(x); got.append(x); break

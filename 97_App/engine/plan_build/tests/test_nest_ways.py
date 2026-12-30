@@ -6,7 +6,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'plan'))
 import pandas as pd
 import nesting as N, nest_modes as NM, nest_ways as NW
-from nestlab.place import Rectangles
+from nestlab.place import EngineError, Rectangles
 
 
 def row(rid, L, W, qty, **k):
@@ -14,13 +14,19 @@ def row(rid, L, W, qty, **k):
                      pull_from='', L=float(L), W=float(W), area=float(L * W), outline=None, conf='High', src='test'), **k)
 
 
-def block(rows, no_extra=False, ways=None):
+class Broken(Rectangles):
+    """an engine that fails: killed, or its disk is full"""
+    name = 'broken'
+    def place(self, *a, **k): raise EngineError('killed')
+
+
+def block(rows, no_extra=False, ways=None, cache=None, engine=Rectangles):
     """nesting._nest of a block, the ways laid by the lab's rectangles (or given as `ways`)"""
-    tmp = tempfile.mkdtemp(prefix='ways_')
+    tmp = cache or tempfile.mkdtemp(prefix='ways_')
     with mock.patch.multiple(N, TRUE_SHAPES=True, _want_true_shapes=lambda *a, **k: False, _patterns_first=lambda lib, R, SW, SH, e, alone, rest: alone,
                              _NSCFG=NS(seed=1), _row=lambda lib, r, t: dict(rows[int(r.rid)]), NSET=dict(N.NSET, sheet_limit='none'), NW=NW, create=True), \
             mock.patch.object(NW.nsa, 'CACHE', tmp), mock.patch.object(NW.nsa, 'nestbolt_version', lambda: 'none'), \
-            mock.patch.object(NW, 'Nestbolt', lambda exe: Rectangles()), mock.patch.object(NW, 'solve', ways or NW.solve):
+            mock.patch.object(NW, 'Nestbolt', lambda exe: engine()), mock.patch.object(NW, 'solve', ways or NW.solve):
         return N._nest(N.library(), 'D1', 'Bodor 2', 'MS HR', 5.0, '1220x2440', pd.DataFrame({'rid': list(range(len(rows)))}), no_extra=no_extra)
 
 
@@ -35,9 +41,15 @@ class OnThePlan(unittest.TestCase):
         self.assertIn('free 9/1', ch['cands'])
 
     def test_same_ways_from_the_cache(self):
-        a, b = block(self.ROWS), block(self.ROWS)
+        tmp = tempfile.mkdtemp(prefix='ways_'); a = block(self.ROWS, cache=tmp)
+        with mock.patch.object(NW, 'laid', side_effect=AssertionError('laid again')): b = block(self.ROWS, cache=tmp)
         place = lambda bk: [[(p.key, p.x, p.y, p.w, p.h) for p in s.placed] for s in bk['bins']]
-        self.assertEqual(place(a), place(b))
+        self.assertEqual(place(a), place(b)); self.assertEqual(a['nest_choice']['cands'], b['nest_choice']['cands'])
+
+    def test_an_engine_that_failed_is_not_kept(self):
+        tmp = tempfile.mkdtemp(prefix='ways_'); bk = block(self.ROWS, cache=tmp, engine=Broken)
+        self.assertIn('ways failed', bk['nest_choice']['flag']); self.assertEqual(os.listdir(tmp), [])
+        self.assertIn('free 9/1', block(self.ROWS, cache=tmp)['nest_choice']['cands'])                # the next build lays it whole
 
     def test_out_of_time_is_said(self):
         def slow(path, d): raise NW.OutOfTime('the clock')
@@ -53,14 +65,14 @@ class OnThePlan(unittest.TestCase):
 
 class SamePiecesEveryRun(unittest.TestCase):
     """R12a: 6 sheets that are one program, and a later day with pieces that fit beside them"""
-    def pulled(self, later):
+    def pulled(self, *later):
         row_ = lambda d, mo, part, L, W, q: dict(day=d, machine='Bodor 2', mat='MS HR', thk=5.0, size='1220x2440', model='M', so='S', mo=mo, assy='TC', part=part, units=q, qty=q,
                                                  sheets=round(1.15 * q * L * W / (1220 * 2440), 4), net=round(q * L * W / (1220 * 2440), 4), o=0, pc_area=L * W, L=float(L), W=float(W))
-        L = pd.DataFrame([row_('01-Dec Tue', 'A', 'big (1200x2000)', 1200, 2000, 6), row_('02-Dec Wed', 'B', 'small (1200x400)', 1200, 400, later)])
+        L = pd.DataFrame([row_('01-Dec Tue', 'A', 'big (1200x2000)', 1200, 2000, 6), *(row_('02-Dec Wed', f'B{i}', f'small (1200x{w})', 1200, w, n) for i, (n, w) in enumerate(x if isinstance(x, tuple) else (x, 400) for x in later))])
         with mock.patch.multiple(N, TRUE_SHAPES=False, PULL_SCOPE='any'):
             bl, W, _ = N.build(L, pull=True)
         first = next(b for b in bl if b['day'].startswith('01')); sig = N._gsig(first['rows'])
-        self.assertEqual(int(W.qty.sum()), 6 + later)
+        self.assertEqual(int(W.qty.sum()), 6 + sum(x[0] if isinstance(x, tuple) else x for x in later))
         return len(first['bins']), len({sig(b) for b in first['bins']}), int(W[W.pull_from != ''].qty.sum())
 
     def test_all_runs_or_none(self):
@@ -70,7 +82,19 @@ class SamePiecesEveryRun(unittest.TestCase):
 
     def test_one_run_alone_when_it_saves_a_sheet(self):
         self.assertEqual(self.pulled(1), (6, 2, 1))                             # one program more, and the later day has no sheet left to cut
+        self.assertEqual(self.pulled((1, 100), (1, 90), (1, 80)), (6, 2, 3))    # three parts on the same run: one program more, not three
         with mock.patch.object(N.NM, 'worth', lambda: 1): self.assertEqual(self.pulled(1), (6, 1, 0))
+
+
+class PickedBatch(unittest.TestCase):
+    def test_the_edge_with_fewer_sheets(self):
+        """D211: the picked batch at the edge that needs fewer sheets, whichever edge was tried first; a tie keeps the usual edge (NR23)"""
+        c = lambda name, n, p, **k: dict(name=name, sheets=n, programs=p, bins=[], **k)
+        lay = lambda e, *cs: dict(edge=e, base=c('hybrid', 10, 9), cands=list(cs), err=[], flag='')
+        lays = [lay(3.0, c('unit_repeat_3', 30, 1, batch=3)), lay(0.5, c('unit_repeat_3', 10, 1, batch=3))]
+        got, ch = N._choose(lays); self.assertEqual((got['lay']['edge'], ch['sheets']), (0.5, 10))
+        with mock.patch.object(N, '_length', lambda c: 0):
+            got, _ = N._choose([lay(3.0, c('free', 10, 5)), lay(0.5, c('free', 10, 1))]); self.assertEqual(got['lay']['edge'], 3.0)
 
 
 if __name__ == '__main__':

@@ -137,7 +137,7 @@ Done when:
 - a block of two models is laid with both on a sheet where that needs no more sheets. Test: `mixed block`.
 - a block that may take no extra sheet takes none. Test: `no extra sheet kept`.
 - a program cut several times takes a later day's pieces only as R12a says. Test: `same pieces every run`.
-- a kit never holds more units than the rule of a program allows (NR43). Test: `kit within the rule`.
+- a kit never holds more units than the rule of a program allows (NR43). Test: `kit within the rule`. (Falls away with NR43, which R11 stopped.)
 - R14, in the pull request.
 Question: none. The kit is 1 to 3 units, as the owner said; a larger kit, and one sheet more where it saves five programs or more, are proposals with their figures, and hang on the owner's answer to the card about the sheet allowance, which is open.
 

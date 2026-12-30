@@ -331,7 +331,7 @@ def choose(base, cands, s, length=lambda c: 0.0):
     sheet_limit (NR30; zero_extra on a day that gave pieces to an earlier one, #479)."""
     if not cands: return base, ''
     lim = s['sheet_limit']
-    c = next((c for c in cands if c.get('batch')), None)
+    c = min((c for c in cands if c.get('batch')), key=lambda c: (c['sheets'], c['programs']), default=None)
     if c and limit_ok(c['sheets'], base['sheets'], lim):
         return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
     import nest_ways as NW                                 # as in worth()
