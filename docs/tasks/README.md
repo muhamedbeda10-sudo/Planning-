@@ -32,11 +32,11 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 
 | No. | Task | Release | State | After | Ask, rules | Built on |
 |---|---|---|---|---|---|---|
-| T013 | The image opens DWG | 1 | ready | | A016, R1 | Opus |
-| T014 | A combined drawing is read: parts by thickness, what is left out, what is open | 1 | ready | | A016, R2 to R5 | Opus |
-| T015 | The store of projects: the file, its list, the answers, the versions | 1 | ready | T014 | A016, R6, R7 | Opus |
-| T016 | What the drawing does not say is proposed from today's data | 1 | ready | T015 | A016, R8, R9 | Opus |
-| T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | ready | T015, T016 | A016, A018 | Sonnet |
+| T013 | The image opens DWG | 1 | done | | A016, R1 | Opus |
+| T014 | A combined drawing is read: parts by thickness, what is left out, what is open | 1 | done | | A016, R2 to R5 | Opus |
+| T015 | The store of projects: the file, its list, the answers, the versions | 1 | done | T014 | A016, R6, R7 | Opus |
+| T016 | What the drawing does not say is proposed from today's data | 1 | done | T015 | A016, R8, R9 | Opus |
+| T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | done | T015, T016 | A016, A018 | Sonnet |
 | T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | waiting (release 1; pull request 142) | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
 | T019 | The cutting files of a trial | 2 | waiting (release 1; pull request 142) | T018 | A016, R10 | Opus |
 | T020 | The ways of a block, and the choice between them | 3 | ready | | A017, R11 to R14 | Opus |
