@@ -326,14 +326,15 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
-    had = Counter((r['thickness'], r['material']) for r in own or odd if r['thickness'])
+    elsewhere = [] if own or odd else [r for r in data if r['model'] != model and _fits(p, r) and (_plain(p) or r['area'])]                # a size that no row of this model has: what other models cut it of
+    had = Counter((r['thickness'], r['material']) for r in own or odd or elsewhere if r['thickness'])
     if a.get('thickness'): stock = (a['thickness'], a['material'])
     elif col is not None and col == near and col[0] and (col[0] in {t for t, _ in had} if had else not p.get('far')): stock = col
     else:                                                                         # headings that agree are asked too where every row of this size is of another thickness: its own heading may be missing. So may that of a part that stands far from all of them
         said = [s for s in dict.fromkeys((col, near)) if s]
         some = [s for s in said if s[0]]; bare = [s[1] for s in said if not s[0]]
-        likely = Counter((r['thickness'], r['material']) for r in (own or odd or [r for r in data if _fits(p, r)]) if r['thickness'] and (own or odd or not said or r['material'] in {s[1] for s in said}))
-        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (own or odd or bare or not said)]
+        likely = Counter((r['thickness'], r['material']) for r in (own or odd or elsewhere or [r for r in data if _fits(p, r)]) if r['thickness'] and (had or not said or r['material'] in {s[1] for s in said}))
+        choices = some + [s for s, _ in likely.most_common(4) if s not in some and (had or bare or not said)]
         return out, dict(kind='material' if bare and not some else 'thickness' if said and (had or not p.get('far')) else 'no_heading', of=[f'{s[0] or 0:g}{s[1]}' for s in said], bare=bare[:1], other=bool(bare and had and not any(m in bare for _, m in had)), choices=[_stock_choice(*s) | dict(heading=[w for w, h in (('above', col), ('nearest', near)) if h == s]) for s in choices])
     out['thickness'], out['material'] = stock; out['led'] = p['led'] and not a.get('thickness')
     shut = saw = False; row = next((r for r in data if r['id'] == a.get('row') and r['model'] == model), None)
