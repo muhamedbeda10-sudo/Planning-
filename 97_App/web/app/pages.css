@@ -22,7 +22,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-words { display: grid; gap: var(--hd-space-3); overflow-wrap: anywhere; }
 .pg-list { list-style: disc; padding-inline-start: 1.25em; margin-block-start: 4px; }
 .pg-code { unicode-bidi: isolate; }
-.pg-address { overflow-wrap: anywhere; }
 
 /* the release check, item by item */
 .pg-checks { display: grid; }
@@ -85,7 +84,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 
 /* the sketch of a rough sheet: rectangles in the colour of their model */
 .pg-thumb { display: block; inline-size: 116px; }
-.pg-two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: 12px; }
 .pg-dot { display: inline-block; inline-size: 10px; block-size: 10px; margin-inline-end: 6px; border-radius: 3px; vertical-align: middle; }
 .pg-dot[data-pulled] { border: 1px dashed currentColor; background: repeating-linear-gradient(45deg, currentColor 0 1.5px, transparent 1.5px 4px); }
 .pg-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hd-muted); font-size: 12px; }
@@ -105,19 +103,50 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-form > .pg-wide { flex: 0 1 440px; }
 .pg-form > .pg-model { inline-size: 200px; }
 
-/* New plan: the inputs at the start, in sight while what they give scrolls beside them; on a narrow screen one over the other */
-.pg-new { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-6); align-items: start; }
-.pg-inputs, .pg-given { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hd-space-6); min-inline-size: 0; }
-@media (min-width: 1180px) {
-  .pg-new { grid-template-columns: 390px minmax(0, 1fr); gap: var(--hd-space-8, 40px); }
-  .pg-inputs { position: sticky; inset-block-start: 70px; max-block-size: calc(100dvh - 86px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 4px 4px; border-inline-end: 1px solid var(--hd-border); }
-}
+/* New plan: the week, its first day and the order of work on one line */
+.pg-ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--hd-space-3); min-inline-size: 0; }
+.pg-ask > .hd-field, .pg-field { inline-size: 200px; }
+.pg-field { display: grid; gap: 6px; }
+.pg-week { justify-content: space-between; inline-size: 100%; }
+.pg-week > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .pg-ask > .hd-field, .pg-field { flex: 1 1 100%; inline-size: auto; } .pg-field { flex-basis: calc(100% - 60px); } }
+.pg-weeks { display: grid; gap: var(--hd-space-2); inline-size: min(360px, 84vw); max-block-size: 60dvh; overflow-y: auto; }
+.pg-weeks ul { display: grid; gap: 2px; }
+.pg-weeks li > button { display: flex; align-items: center; justify-content: space-between; gap: var(--hd-space-3); inline-size: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--hd-radius-control); background: none; color: var(--hd-text); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.pg-weeks li > button:hover { border-color: var(--hd-brand); }
+.pg-weeks li > button[aria-pressed="true"] { background: var(--hd-brand-tint); }
+.pg-weeks small { display: block; color: var(--hd-muted); }
+.pg-changed { margin-block: calc(-1 * var(--hd-space-3)) 0; }
+.pg-more > .hd-section { min-inline-size: 0; }
+/* what needs a look, beside each other where there is room */
+.pg-alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--hd-space-3); }
+.pg-alerts > li { display: grid; }
+.pg-alerts .hd-notice { border: 1px solid var(--hd-border); border-inline-start: 4px solid var(--tone); background: var(--hd-surface); }
+.pg-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-6); }
+.pg-card { display: grid; gap: var(--hd-space-3); padding: var(--hd-space-5); border: 1px solid var(--hd-border); border-radius: var(--hd-radius-block); background: var(--hd-surface); }
+.pg-card > h2 { font-size: var(--hd-fs-heading); }
+/* the four steps of a build: done, on, to come */
+.pg-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hd-space-2); }
+.pg-steps > li { padding-block-start: var(--hd-space-2); border-block-start: 4px solid var(--hd-border); color: var(--hd-muted); }
+.pg-steps > li[data-state="done"] { border-color: var(--hd-brand); color: var(--hd-text); }
+.pg-steps > li[data-state="on"] { border-image: linear-gradient(90deg, var(--hd-brand) 50%, var(--hd-border) 50%) 1; color: var(--hd-text); font-weight: 700; }
+@media (max-width: 640px) { .pg-steps { grid-template-columns: minmax(0, 1fr); } }
+/* a card for each day: the row scrolls when there are many, a card is never squeezed */
+.pg-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(126px, 1fr); gap: var(--hd-space-3); overflow-x: auto; padding: 2px 2px 6px; }
+.pg-cards > li { display: grid; }
+.pg-day { display: grid; gap: 4px; align-content: start; padding: var(--hd-space-3); border: 1px solid var(--hd-border); border-radius: var(--hd-radius-block); background: var(--hd-surface); color: var(--hd-text); text-align: start; cursor: pointer; }
+.pg-day:hover { border-color: var(--hd-brand); }
+.pg-day small { color: var(--hd-muted); }
+.pg-day strong { font-size: var(--hd-fs-heading); }
+.pg-day-bar { display: flex; align-items: flex-end; block-size: 88px; }
+.pg-day-bar > i { inline-size: 100%; border-radius: 4px 4px 0 0; background: var(--hd-success-fill); }
+.pg-day[data-over] .pg-day-laser { color: var(--hd-danger); font-weight: 700; }
 .pg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--hd-space-4); align-items: start; }
 .pg-two-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--hd-space-3); align-items: start; }
 .pg-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hd-space-2); }
 .pg-line { display: block; }
 /* the part's own heading says it already */
-:is(.pg-inputs .hd-radios, .pg-kind .hd-repeat) > legend { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.pg-kind .hd-repeat > legend { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 /* a log, or the engine's own words, as they came */
 .pg-log { display: block; max-block-size: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 12px; text-align: start; }
 /* a list of cards on a phone keeps a frame of its own, or what stands under it is a hundred screens away */
@@ -197,3 +226,16 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
   .hd-facing-value { justify-content: flex-start !important; flex-direction: row !important; }
   .pg-away { justify-items: start; }
 }
+
+/* a table: what every row says the same stands once above it, and a row stays one line (components/pages/bits Table) */
+.pg-lines { display: contents; }
+.pg-lines .hd-table td { white-space: nowrap; }
+.pg-lines .hd-table td .hd-row { flex-wrap: nowrap; }
+/* but the words a decision needs are never cut */
+.pg-lines .hd-table td :is(.pg-wrap, .pg-words) { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+.pg-acts { justify-content: flex-end; }
+.pg-said-once { display: flex; flex-wrap: wrap; gap: 4px var(--hd-space-5); }
+.pg-one { display: flex; align-items: center; gap: var(--hd-space-2); min-inline-size: 0; }
+.pg-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; padding: 2px 4px; border: 0; background: none; color: var(--hd-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.pg-why-all { max-inline-size: min(420px, 80vw); max-block-size: 40dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pg-tick { display: inline-block; inline-size: 1em; block-size: 1em; margin-inline-end: 4px; vertical-align: -0.15em; }

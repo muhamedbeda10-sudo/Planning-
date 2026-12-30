@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
-import { DataTable, Failed, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
-import { api, type Plan, type RunRow } from "@/lib/api";
-import { num, releaseState } from "@/lib/format";
-import { planKpis } from "@/lib/plan";
-import { useApi } from "@/lib/useApi";
-import { RELEASE, useTable } from "../bits";
-import { CapacityFirst, useCapacity } from "../plan/Capacity";
+import { useMemo, useState } from "react";
+import { Failed, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
+import { api, type Plan, type PlanCapacity, type RunRow } from "@/lib/api";
+import { num, pct, planHref, releaseState } from "@/lib/format";
+import { dayStats, machinesOver, planKpis, splitDay } from "@/lib/plan";
+import { useApi, type Loaded } from "@/lib/useApi";
+import { Drawer, LinkButton, RELEASE, useTable, Table } from "../bits";
+import { Finished } from "../plan/Days";
 
 interface Row { key: string; material: string; thk: number; days: Record<string, number>; all: number }
 
-/** The sheets to issue of each day and thickness (material + mm; sheet sizes added together). */
+/** The sheets to issue of each day and plate (material + mm; sheet sizes added together), the most sheets first. */
 function pivot(p: Plan) {
   const rows = new Map<string, Row>(), some = new Set<string>();
   for (const d of p.days) {
@@ -23,38 +23,79 @@ function pivot(p: Plan) {
       rows.set(key, row); some.add(d);
     }
   }
-  return { rows: [...rows.values()].sort((a, b) => a.thk - b.thk || a.material.localeCompare(b.material)), days: p.days.filter((d) => some.has(d)) };
+  return { rows: [...rows.values()].sort((a, b) => b.all - a.all || a.thk - b.thk || a.material.localeCompare(b.material)), days: p.days.filter((d) => some.has(d)) };
+}
+
+/** The laser a day loads most, as a share of its hours: null = not known, "none" = work and no capacity at all. */
+function laserOf(cap: PlanCapacity | null) {
+  const lasers = new Set(cap?.resources.filter((r) => r.unit === "h").map((r) => r.id));
+  const by = new Map<string, number | "none">();
+  for (const c of cap?.cells ?? []) {
+    if (!lasers.has(c.resource)) continue;
+    const was = by.get(c.day);
+    if (c.no_capacity) by.set(c.day, "none");
+    else if (c.util !== null && was !== "none") by.set(c.day, Math.max(c.util, was ?? 0));
+  }
+  return (d: string) => by.get(d) ?? null;
 }
 
 /** What the inputs give (Beda 03-12, two steps): the plan built by the scheduler on Build, without nesting. The sheets are the
- *  plan's own count before nesting. */
-export function Preview({ run, path }: { run: RunRow; path: string }) {
+ *  plan's own count before nesting. Its four figures, a card for each day, and the sheets of each plate. */
+export function Preview({ run, path, cap }: { run: RunRow; path: string; cap: Loaded<PlanCapacity> }) {
   const plan = useApi(`plan:${path}`, () => api.plan(path));
-  const cap = useCapacity(path);
   const table = useTable();
+  const [day, setDay] = useState<string | null>(null);
   const p = plan.data;
   const { rows, days } = useMemo(() => (p ? pivot(p) : { rows: [], days: [] }), [p]);
-  if (plan.error && !p) return <Section title="Preview"><Failed title="The preview's plan could not be read" onRetry={plan.reload}>{plan.error}</Failed></Section>;
-  if (!p) return <Section title="Preview"><Loading rows={8} label="Reading the plan" /></Section>;
-  const k = planKpis(p), check = { ...p.check, verdict: p.check.verdict ?? run.release }, state = releaseState(check);
+  const laser = useMemo(() => laserOf(cap.data), [cap.data]);
+  if (plan.error && !p) return <Failed title="The preview's plan could not be read" onRetry={plan.reload}>{plan.error}</Failed>;
+  if (!p) return <Loading rows={8} label="Reading the plan" />;
+  const k = planKpis(p), check = { ...p.check, verdict: p.check.verdict ?? run.release }, state = releaseState(check), stats = dayStats(p);
+  const most = Math.max(1, ...stats.map((s) => s.issue)), top = Math.max(1, ...rows.map((r) => r.all));
+  const near = cap.data && !machinesOver(cap.data).length ? cap.data.bottleneck : null;
   const columns: Column<Row>[] = [
-    { id: "thk", header: "Thickness", pinned: true, width: 138, value: (r) => r.thk, total: () => "Total", cell: (r) => <><b>{num(r.thk, 1)} mm</b> <span className="hd-muted">{r.material}</span></> },
-    ...days.map((d): Column<Row> => ({ id: d, header: d, kind: "number", width: 73, value: (r) => r.days[d] ?? 0, cell: (r) => (r.days[d] ? num(r.days[d]) : <span className="hd-muted" aria-hidden>·</span>), total: "sum" })),
-    { id: "all", header: "Total", kind: "number", width: 74, value: (r) => r.all, cell: (r) => <b>{num(r.all)}</b>, total: "sum" },
+    { id: "thk", header: "Plate", pinned: true, width: 150, value: (r) => r.thk, total: () => "Total", cell: (r) => <><b>{num(r.thk, 1)} mm</b> <span className="hd-muted">{r.material}</span></> },
+    { id: "all", header: "Sheets", kind: "number", width: 190, value: (r) => r.all, bar: { to: top }, total: "sum" },
+    ...days.map((d): Column<Row> => ({ id: d, header: d, kind: "number", width: 100, value: (r) => r.days[d] ?? 0, cell: (r) => (r.days[d] ? num(r.days[d]) : <span className="hd-muted" aria-hidden>·</span>), total: "sum" })),
   ];
   return (
-    <Section title="Preview" note="Built from these inputs, before nesting">
-      <div className="hd-stack">
-        <Figures label="Preview figures">
-          <Figure value={num(k.issue)} label="Sheets to issue" note={`Net ${num(k.net, 1)}`} />
-          <Figure value={num(k.sets)} label="Complete sets" />
-          <Figure value={num(k.days)} label="Days" />
-          <Figure value={check.total ? `${check.passed} of ${check.total}` : "—"} label="Release check" tone={state === "ok" ? "success" : state === "blocked" ? "danger" : undefined} note={RELEASE[state]} />
-        </Figures>
-        <CapacityFirst cap={cap} />
-        <DataTable {...table} label="Sheets to issue of each day and thickness" noun={{ one: "thickness", other: "thicknesses" }} rows={rows} columns={columns} rowKey={(r) => r.key} zoom={false}
+    <>
+      <Figures label="Preview figures">
+        <Figure value={num(k.sets)} label="Complete sets" />
+        <Figure value={num(k.issue)} label="Sheets" note={`Net ${num(k.net, 1)}`} />
+        <Figure value={num(k.days)} label="Cutting days" />
+        <Figure value={check.total ? `${check.passed} of ${check.total}` : "—"} label="Checks passed" tone={state === "ok" ? "success" : state === "blocked" ? "danger" : undefined} note={RELEASE[state]} />
+      </Figures>
+      <Section title="Sheets a day" note={<>Press a day to see its models. Before nesting.{near && <> Nearest its limit: {near.name} on {near.day}, {near.util === null ? "—" : `${Math.round(near.util * 100)}%`}.</>}</>}>
+        <ol className="pg-cards" dir="ltr" aria-label="The days of the plan">
+          {stats.map((s) => {
+            const { wd, date } = splitDay(s.day), u = laser(s.day), over = u === "none" || (u ?? 0) > 1 + 1e-9;
+            const share = u === null ? "—" : u === "none" ? "no capacity" : pct(100 * u, over && u < 1.005 ? 1 : 0);
+            return (
+              <li key={s.day}>
+                <button type="button" className="pg-day" data-over={over || undefined} onClick={() => setDay(s.day)}
+                  aria-label={`${s.day}: ${num(s.issue)} sheets, ${s.sets} sets of ${s.models} ${s.models === 1 ? "model" : "models"}, laser ${share}${over ? ", over its hours" : ""}. Show its models`}>
+                  <span><b>{wd || date}</b> {wd && <small>{date}</small>}</span>
+                  <span className="pg-day-bar"><i style={{ blockSize: `${(100 * s.issue) / most}%` }} /></span>
+                  <span><strong>{num(s.issue)}</strong> <small>sheets</small></span>
+                  <small>{num(s.sets)} sets · {s.models} {s.models === 1 ? "model" : "models"}</small>
+                  <small className="pg-day-laser">Laser {share}{over && " over"}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </Section>
+      <Section title="Sheets by plate" note="The most sheets first">
+        <Table {...table} label="Sheets to issue of each day and plate" noun={{ one: "plate", other: "plates" }} rows={rows} columns={columns} keep={days} rowKey={(r) => r.key} zoom={false}
           empty={<p className="hd-muted">No sheet is issued in this plan.</p>} />
-      </div>
-    </Section>
+      </Section>
+      <Drawer open={!!day} onClose={() => setDay(null)} title={day ?? ""}>
+        {day && <>
+          <Finished rows={p.finished.filter((r) => r.day === day)} />
+          <div><LinkButton href={planHref(path, `&tab=days&day=${encodeURIComponent(day)}`)}>Open this day on the plan</LinkButton></div>
+        </>}
+      </Drawer>
+    </>
   );
 }

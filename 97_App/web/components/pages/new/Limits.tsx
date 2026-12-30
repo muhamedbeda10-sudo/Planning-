@@ -19,9 +19,9 @@ export function Limits({ units, onUnits, models, first, onFirst }: {
         <div role="group" aria-label="Day limit: complete units of each assembly">
           <div className="hd-row"><span className="hd-label hd-grow">Units a day, of each assembly</span>{!same && <Button variant="quiet" onClick={() => onUnits(defaultDayUnits())}>Back to {DAY_UNITS_DEFAULT}</Button>}</div>
           <div className="pg-four">{ASSY.map((a) => <NumberField key={a} label={a} value={units[a]} onChange={(v) => onUnits({ ...units, [a]: v })} hint={ASSY_NAME[a]} />)}</div>
-          {dayUnitsValid(units) ? <p className="hd-note">From any models; TN and TC as a pair. No limit in hours, and in sheets only with Fit the nesting.</p> : <p className="hd-error" role="alert">Whole numbers, 0 to 1,000, at least one above 0</p>}
+          {dayUnitsValid(units) ? <p className="hd-note">From any models; TN and TC as a pair. No limit in hours, and in sheets only by sheets a day.</p> : <p className="hd-error" role="alert">Whole numbers, 0 to 1,000, at least one above 0</p>}
         </div>
-        <Field label="Models to cut first" hint={models ? "In the order they are picked" : "Pick a demand file first"}>
+        <Field label="Models to cut first" hint={models ? "In the order they are picked" : "Pick the week first"}>
           <Combobox label="Models to cut first" placeholder={first.length ? "Add another model" : "None: the order of the file"} disabled={!rest.length} value={null} onChange={(m) => m && onFirst([...first, m])} options={rest.map((m) => ({ value: m, label: m }))} />
         </Field>
         {first.length > 0 && (

@@ -64,7 +64,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
   // an answer that comes when the person is on another page already leaves the address as it is
   const show = (to: TabId, on = day) => new URLSearchParams(window.location.search).get("path") === path && window.history.replaceState(null, "", BASE + planHref(path, `${to === "overview" ? "" : `&tab=${to}`}${on ? `&day=${encodeURIComponent(on)}` : ""}`));
   const [checks, setChecks] = useState(false);
-  const [runs, setRuns] = useState<NestRuns>({ nest: null, batch: null });
+  const [runs, setRuns] = useState<NestRuns>({ nest: null, batch: null, settings: null });
   const [replanRun, setReplanRun] = useState<string | null>(null);
 
   const tab = !p.app_run && selected === "actuals" ? "overview" : selected;

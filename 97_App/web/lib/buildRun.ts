@@ -28,6 +28,6 @@ export function useBuildRun(runId: string, words: RunWords) {
     : row.status === "cancelled" ? `Stopped on request${took}.`
     : row.status === "done" ? `${words.made}${took}.`
     : row.excel ? `${words.madeBadly}${took}, but not cleanly${why}.`
-    : `${words.stopped}${took}${why}. The build log is on New plan.`;
+    : `${words.stopped}${took}${why}. The build log is on New plan, under Earlier builds.`;
   return { going, row, text, again: st.reload };
 }

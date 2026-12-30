@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { Button, DataTable, Fold, Notice, Section, Select, useMedia, type Column } from "hadi-ui";
+import { Button, Fold, Notice, Section, Select, useMedia, type Column } from "hadi-ui";
 import { api, type BatchModel } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { num, pct } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
-import { Code } from "../bits";
+import { Code, Table } from "../bits";
 import { RunJob } from "../RunJob";
 
 // D211 batch per model (Beda 09-12): the units of a model are cut in batches of K whole units on every thickness, so a
@@ -17,7 +17,7 @@ import { RunJob } from "../RunJob";
 // new plan, same inputs). Nothing is picked on a nested plan: pick first, then Generate nesting.
 
 const BATCH_RUN: RunWords = {
-  name: "Batches", ended: "This build has ended; its result is on New plan.", made: "The plan with your batches is built",
+  name: "Batches", ended: "This build has ended; its row stands under Earlier builds on New plan.", made: "The plan with your batches is built",
   madeBadly: "The plan with your batches was built", stopped: "The build stopped", open: "Open the new plan",
 };
 const choice = (m: BatchModel) => m.picked ?? m.best_k ?? 0;
@@ -62,7 +62,7 @@ export function Batch({ path, run, onRun }: { path: string; run: string | null; 
     { id: "programs", header: "Programs", kind: "number", width: 105, value: (m) => of(m)?.programs },
     { id: "alone", header: "Each thickness alone", width: 260, value: (m) => `${num(m.today.sheets)} sheets · ${pct(m.today.util_pct)} · ${m.today.programs} programs`, cell: (m) => <span className="hd-muted"><Code>{num(m.today.sheets)} sheets · {pct(m.today.util_pct)} · {m.today.programs} programs</Code></span> },
   ];
-  const table = <div className="pg-box" data-low><DataTable label="Batch size per model" noun={{ one: "model", other: "models" }} rows={models} columns={columns} rowKey={(m) => m.model} phone="cards" fill={desk}
+  const table = <div className="pg-box" data-low><Table label="Batch size per model" noun={{ one: "model", other: "models" }} rows={models} columns={columns} keep={nested ? [] : ["batch", "sheets", "util", "scrap", "programs"]} rowKey={(m) => m.model} phone="cards" fill={desk}
     note="Sheets here are the rough nest (rectangles and the operator's programs); the final nest is usually a little lower." /></div>;
   return (
     <>

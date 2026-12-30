@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import { DataTable, Failed, Figure, Figures, Notice, Section, Status, type Column } from "hadi-ui";
+import { Failed, Figure, Figures, Notice, Section, Status, type Column } from "hadi-ui";
 import { api, type PlanFit, type PlanFitDay, type PlanFitLater, type PlanPicks } from "@/lib/api";
 import { num } from "@/lib/format";
 import { lineKey } from "@/lib/manual";
 import { unitsText, unitsTotal } from "@/lib/plan";
 import { useApi } from "@/lib/useApi";
-import { Code, exportAs, LINE } from "../bits";
+import { Code, exportAs, LINE, Table } from "../bits";
 
 // ADR 0067 a plan of the method Fit the nesting, as the operator will meet it (Beda 12-12: the plan is made for his nesting):
 // per day the sheets the rule counted, the units it cuts ahead of later days, the units over the day limit (on purpose), and
@@ -43,28 +43,28 @@ function Body({ fit }: { fit: PlanFit }) {
   const dayCols = useMemo<Column<PlanFitDay>[]>(() => [
     { id: "day", header: "Day", pinned: true, width: 120, value: (d) => d.day },
     { id: "sheets", header: "Sheets (net)", kind: "number", value: (d) => d.sheets, cell: (d) => num(d.sheets, 1), about: { counts: "The day's net sheets, as the rule counted them against the sheets a day" } },
-    { id: "ahead", header: "Cut ahead", kind: "number", width: 170, value: (d) => unitsTotal(d.ahead) || null, cell: (d) => units(d.ahead), about: { counts: "Units this day cuts earlier than Batch by model had them" } },
+    { id: "ahead", header: "Cut ahead", kind: "number", width: 170, value: (d) => unitsTotal(d.ahead) || null, cell: (d) => units(d.ahead), about: { counts: "Units this day cuts earlier than one model at a time had them" } },
     { id: "over", header: "Over the day limit", kind: "number", width: 170, value: (d) => unitsTotal(d.over) || null, cell: (d) => units(d.over), about: { counts: "Units over the day's units of an assembly, on purpose (this method only)" } },
     { id: "exp", header: "Expected sheets", kind: "number", width: 130, value: (d) => d.expected?.sheets ?? null, about: { counts: "Whole sheets by the rough nesting" } },
     { id: "use", header: "Use %", kind: "number", width: 90, value: (d) => d.expected?.use_pct ?? null },
     { id: "programs", header: "Programs", kind: "number", width: 100, value: (d) => d.expected?.programs ?? null },
     { id: "change", header: "Change time (h)", kind: "number", width: 130, value: (d) => d.expected?.change_h ?? null, about: { rule: `Programs × ${fit.change_min} minutes` } },
     { id: "flags", header: "Check", width: 250, value: (d) => (d.flags.length ? d.flags.map((x) => FLAG[x]).join(", ") : d.expected ? "OK" : ""),
-      cell: (d) => (d.flags.length ? <span className="hd-row">{d.flags.map((x) => <Status key={x} tone="warning">{FLAG[x]}</Status>)}</span> : d.expected ? <Status tone="success">OK</Status> : undefined) },
+      cell: (d) => (d.flags.length ? <span className="hd-row pg-wrap">{d.flags.map((x) => <Status key={x} tone="warning">{FLAG[x]}</Status>)}</span> : d.expected ? <Status tone="success">OK</Status> : undefined) },
   ], [fit.change_min]);
   return (
-    <Section title={TITLE} note={<>Plan method Fit the nesting: each day is held to {fit.sheets_per_day} net sheets, and a light day cuts whole later BoMs ahead.</>}>
+    <Section title={TITLE} note={<>By sheets a day: each day is held to {fit.sheets_per_day} net sheets, and a light day cuts whole later BoMs ahead.</>}>
       <div className="hd-stack">
         <BadDays warnings={fit.warnings ?? []} />
         {fit.picks && <Picks picks={fit.picks} />}
         {!nested && <Notice tone="info">The expected sheets, their use and the programs show once the plan&apos;s rough nesting is made.</Notice>}
-        <Figures label="Fit the nesting">
+        <Figures label="By sheets a day">
           <Figure value={fit.sheets_per_day ?? "—"} label="Sheets a day" />
-          <Figure value={fit.days_after ?? days.length} label="Plan days" note={fit.days_before !== fit.days_after ? `${fit.days_before} by Batch by model` : "as Batch by model"} />
+          <Figure value={fit.days_after ?? days.length} label="Plan days" note={fit.days_before !== fit.days_after ? `${fit.days_before} one model at a time` : "as one model at a time"} />
           <Figure value={unitsTotal(fit.ahead_units)} label="Units cut ahead" note={unitsText(fit.ahead_units) || undefined} />
-          <Figure value={fit.later_sets ?? 0} label="Sets moved later" tone={fit.later_sets ? "warning" : undefined} note="than Batch by model had them" />
+          <Figure value={fit.later_sets ?? 0} label="Sets moved later" tone={fit.later_sets ? "warning" : undefined} note="than one model at a time had them" />
         </Figures>
-        <DataTable label={TITLE} noun={{ one: "day", other: "days" }} rows={days} columns={dayCols} rowKey={(d) => d.day} phone="cards" onExport={exportAs("fit_days", dayCols)} />
+        <Table label={TITLE} noun={{ one: "day", other: "days" }} rows={days} columns={dayCols} keep={["ahead", "over"]} rowKey={(d) => d.day} phone="cards" onExport={exportAs("fit_days", dayCols)} />
         {later.length > 0 && <Later rows={later} />}
       </div>
     </Section>
@@ -75,14 +75,14 @@ const LATER: Column<PlanFitLater & { at: number }>[] = [
   ...LINE,
   { id: "assy", header: "Assemblies", width: 120, value: (r) => r.assy },
   { id: "units", header: "Units", kind: "number", value: (r) => r.units },
-  { id: "was", header: "Batch by model", width: 130, value: (r) => r.was },
+  { id: "was", header: "One model at a time", width: 130, value: (r) => r.was },
   { id: "now", header: "This plan", width: 130, value: (r) => r.now },
 ];
 function Later({ rows }: { rows: PlanFitLater[] }) {
   const all = useMemo(() => rows.map((r, at) => ({ ...r, at })), [rows]);
   return (
     <Section level={3} title="Moved later by the sheets a day">
-      <DataTable label="Sets moved later by the sheets a day" noun={{ one: "set", other: "sets" }} rows={all} columns={LATER} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} onExport={exportAs("fit_later", LATER)} />
+      <Table label="Sets moved later by the sheets a day" noun={{ one: "set", other: "sets" }} rows={all} columns={LATER} rowKey={(r) => String(r.at)} phone="cards" pageSize={25} onExport={exportAs("fit_later", LATER)} />
     </Section>
   );
 }
@@ -141,7 +141,7 @@ function Picks({ picks }: { picks: PlanPicks }) {
 function Lines<T extends { model: string; so: string; mo: string }>({ title, file, rows, columns }: { title: string; file: string; rows: T[]; columns: Column<T>[] }) {
   return (
     <Section level={3} title={title}>
-      <DataTable label={title} noun={{ one: "line", other: "lines" }} rows={rows} columns={columns} rowKey={lineKey} phone="cards" zoom={false} onExport={exportAs(file, columns)} />
+      <Table label={title} noun={{ one: "line", other: "lines" }} rows={rows} columns={columns} keep={["units", "late"]} rowKey={lineKey} phone="cards" zoom={false} onExport={exportAs(file, columns)} />
     </Section>
   );
 }

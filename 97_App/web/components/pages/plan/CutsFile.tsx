@@ -2,11 +2,11 @@
 
 import { useRef, useState } from "react";
 import { Check, Download, FileSpreadsheet } from "lucide-react";
-import { Button, DataTable, Dialog, Figure, Figures, Fold, Notice, type Column } from "hadi-ui";
+import { Button, Dialog, Figure, Figures, Fold, Notice, type Column } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import { api, urls, type CutsReport } from "@/lib/api";
 import { num, numbered } from "@/lib/format";
-import { ASSEMBLY, LINE, LinkButton } from "../bits";
+import { ASSEMBLY, LINE, LinkButton, Table } from "../bits";
 
 type Change = CutsReport["rows"][number] & { at: number };
 type Refused = CutsReport["errors"][number] & { at: number };
@@ -22,7 +22,7 @@ const CHANGES: Column<Change>[] = [
 ];
 const REFUSED: Column<Refused>[] = [
   { id: "row", header: "Row in the file", kind: "number", width: 120, value: (r) => r.row },
-  { id: "error", header: "Why", width: 380, value: (r) => r.error },
+  { id: "error", header: "Why", width: 380, value: (r) => r.error, cell: (r) => <span className="pg-wrap">{r.error}</span> },
   ...LINE, ASSEMBLY,
 ];
 
@@ -79,13 +79,13 @@ export function CutsFile({ planId, typed, disabled, onApplied }: { planId: strin
                   <Figure value={num(r.units.cut)} label="Units cut, by the file" note={`${num(r.units.cut_before)} recorded now in these rows`} />
                   <Figure value={num(r.units.open_after)} label="Units still open" note={`${num(r.units.open_before)} open now`} />
                 </Figures>
-                {changes.length ? <DataTable label="Rows the file changes" noun={{ one: "row", other: "rows" }} rows={changes} columns={CHANGES} rowKey={(x) => String(x.at)} phone="cards" pageSize={25} zoom={false} />
+                {changes.length ? <Table label="Rows the file changes" noun={{ one: "row", other: "rows" }} rows={changes} columns={CHANGES} rowKey={(x) => String(x.at)} phone="cards" pageSize={25} zoom={false} />
                   : <Notice tone="info">Every figure in the file is the one recorded already.</Notice>}
               </>
             ) : (
               <>
                 <Notice tone="danger">{r.stale ? r.errors[0]?.error : r.errors.length === 1 ? "One thing stops it, so none of the file is recorded." : `${num(r.errors.length)} rows stop it, so none of the file is recorded.`} {!r.stale && "Repair the file and upload it again."}</Notice>
-                {!r.stale && <DataTable label="What stops the file" noun={{ one: "row", other: "rows" }} rows={numbered(r.errors)} columns={REFUSED} rowKey={(x) => String(x.at)} phone="cards" pageSize={25} zoom={false} />}
+                {!r.stale && <Table label="What stops the file" noun={{ one: "row", other: "rows" }} rows={numbered(r.errors)} columns={REFUSED} rowKey={(x) => String(x.at)} phone="cards" pageSize={25} zoom={false} />}
               </>
             )}
           </div>
