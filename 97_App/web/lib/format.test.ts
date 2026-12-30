@@ -16,7 +16,9 @@ test("a workbook's time of coming in reads as a time", () => {
 });
 
 test("a plan's name as a person says it; a name made another way stays", () => {
-  assert.equal(planTitle("Cutting_Plan_TX_WEEK-49PLAN_by_model-repeat_fill_v2.xlsx"), "Week 49 · Batch by model · 2");
+  assert.equal(planTitle("Cutting_Plan_TX_WEEK-49PLAN_by_model-repeat_fill_v2.xlsx"), "Week 49 · Batch by model · version 2");
   assert.equal(planTitle("Cutting_Plan_TX_WEEK-50PLAN_fit_nesting.xlsx"), "Week 50 · Fit the nesting");
+  assert.equal(planTitle("Cutting_Plan_TX_WEEK-50_manual-repeat_fill_nest_v1.xlsx"), "Week 50 · Manual · nested");
+  assert.equal(planTitle("Cutting_Plan_TX_Another_demand_fit_nesting-repeat_fill_v1.xlsx"), "Another demand · Fit the nesting");
   assert.equal(planTitle("Cutting_Plan_TX_W48_v3.xlsx"), "W48_v3");
 });
