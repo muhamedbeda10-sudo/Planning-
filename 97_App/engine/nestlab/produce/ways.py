@@ -16,16 +16,22 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from ..place import EngineError, Job, Need, OutOfTime, Run, run
+from ..place import EngineError, Job, Need, OutOfTime, Run, run, with_room
 from ..place.job import Engine
 from ..rules import Profile, Sheet
 from .programs import Program, programs
-from .repeat import Search
 
 FULLER = (0.03, 0.0, -0.04, -0.08)       # how much fuller than the sheets of the free layout a repeated sheet must be: each is a way
 KITS = (1, 2, 3)                         # units of a kit
 TRIES = 14                               # layouts that are tried for one repeated sheet
 FULL = (0.5, 0.97)                       # a sheet is not reckoned emptier or fuller than this when the runs are guessed
+
+
+@dataclass(frozen=True, slots=True)
+class Search:
+    seed: int = 1
+    budget: float = 2.0                  # work for one sheet and engine; twice that for a whole layout
+    least_margin: float | None = None    # mm: how far the margin may come down for a part that does not fit otherwise
 
 
 @dataclass(frozen=True)
@@ -44,9 +50,11 @@ class Way:
 class Block:
     """What is to be laid, and the layouts made for it so far: the ways ask for many of them twice."""
 
-    def __init__(self, needs: Sequence[Need], sheet: Sheet, profile: Profile, engines: Sequence[Engine], how: Search = Search(budget=2.0)):
+    def __init__(self, needs: Sequence[Need], sheet: Sheet, profile: Profile, engines: Sequence[Engine], how: Search = Search()):
         if not engines: raise ValueError('no engine is given')
+        if how.least_margin is not None: profile = with_room(Job(sheet, needs, profile), how.least_margin).profile
         self.sheet, self.profile, self.engines, self.how = sheet, profile, tuple(engines), how
+        self.why: list[str] = []                                          # what kept an engine from laying something
         self.shapes = {n.shape.name: n.shape for n in needs}
         self.wanted = Counter({n.shape.name: n.count for n in needs})
         self._area = {k: s.polygon.area for k, s in self.shapes.items()}
@@ -71,7 +79,7 @@ class Block:
         for e in self.engines:
             try: r = run(job, e, self.how.seed, self.how.budget * (1 if one else 2))
             except OutOfTime: raise                                      # what it would have found is not known: no choice by the load of the computer
-            except EngineError: continue
+            except EngineError as x: self.why.append(f'{e.name}: {x}'); continue
             if not r.reports or not r.valid or r.missing and not one: continue
             w = -sum(self._area[p.shape.name] for p in r.reports[0].layout.pieces) if one else len(r.reports)
             if best is None or w < worth - 1e-6: best, worth = r, w
@@ -89,15 +97,19 @@ class Block:
         return None if r is None else [*laid, *programs(r, part='rest' if laid else 'mixed')]
 
 
-def ways(needs: Sequence[Need], sheet: Sheet, profile: Profile, engines: Sequence[Engine], how: Search = Search(budget=2.0), unit: Mapping[str, int] | None = None,
+def ways(needs: Sequence[Need], sheet: Sheet, profile: Profile, engines: Sequence[Engine], how: Search = Search(), unit: Mapping[str, int] | None = None,
          units: int = 0) -> list[Way]:
     """unit: the pieces of one unit where the block holds `units` whole units of one model. A block that cannot be laid gives none."""
-    b = Block(needs, sheet, profile, engines, how)
+    return laid(Block(needs, sheet, profile, engines, how), unit, units)
+
+
+def laid(b: Block, unit: Mapping[str, int] | None = None, units: int = 0) -> list[Way]:
+    """The ways of a block, `ways` in other words for who asks the block itself afterwards."""
     out = []
 
-    def add(name: str, laid: list[Program] | None, kit: int = 0):
-        if laid is None: return
-        w = Way(name, _joined(laid), kit)
+    def add(name: str, made_of: list[Program] | None, kit: int = 0):
+        if made_of is None: return
+        w = Way(name, _joined(made_of), kit)
         made: Counter = Counter()
         for p in w.programs:
             for k, n in p.pieces.items(): made[k] += n * p.runs
@@ -114,9 +126,9 @@ def ways(needs: Sequence[Need], sheet: Sheet, profile: Profile, engines: Sequenc
 
 
 def _joined(laid: Sequence[Program]) -> tuple[Program, ...]:
-    """Equal programs as one, the most often cut first."""
+    """Equal programs of one part as one, the most often cut first."""
     found: dict[tuple, Program] = {}
-    for p in laid: found[p.key] = Program(p.run, found[p.key].runs + p.runs if p.key in found else p.runs, found[p.key].part if p.key in found else p.part)
+    for p in laid: found[k] = Program(p.run, found[k].runs + p.runs if (k := (p.part, p.key)) in found else p.runs, p.part)
     return tuple(sorted(found.values(), key=lambda p: -p.runs))
 
 

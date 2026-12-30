@@ -2,7 +2,7 @@
 anything here the other one cannot, and no rule is decided anywhere else.
 
     lab = Lab(Library(table, index, shapes), Approved(profiles={'factory': profile}, sheets={'4mm MS': (Sheet(l, w),)}), folder)
-    e = lab.configure(Config(model, units=30, strategy='auto'))          # checked and stored, nothing is laid
+    e = lab.configure(Config(model, units=30))          # checked and stored, nothing is laid
     lab.run(e['id'], wait=60); lab.results(e['id']); lab.compare([a, b]); lab.recommend([a, b], ['complete', 'sheets'])
 
 An experiment is a trial: nothing of it goes to the plan, to the machines or into a rule. What is approved comes from a person
@@ -27,7 +27,7 @@ from ..demand import Drawn, Links, OpenError, count, jobs
 from ..geometry import Stock
 from ..place import EngineError, Rectangles
 from ..place.job import Engine
-from ..produce import PRESETS, Later, Order, Result, Search, Strategy, complete_units, limiting, produce
+from ..produce import Later, Order, Result, Search, complete_units, limiting, produce
 from ..rules import Profile, Shape, Sheet, render_layout
 
 GOALS = {'complete': -1, 'sheets': 1, 'programs': 1, 'utilisation': -1, 'cut_length': 1, 'pierces': 1, 'pulled': -1}           # -1: more is better
@@ -53,7 +53,6 @@ class Approved:
     """What a person approved. An experiment names one of each."""
     profiles: Mapping[str, Profile]
     sheets: Mapping[str, Sequence[Sheet]]                        # by the stock, as it is written: '4mm MS'; the first one is used where none is named
-    strategies: Mapping[str, Strategy] = field(default_factory=lambda: {s.name: s for s in PRESETS})
     engines: Mapping[str, Engine] = field(default_factory=lambda: {'rectangles': Rectangles()})
     parts: Mapping[str, Accepted] = field(default_factory=dict)  # by the model
     fillers: Mapping[str, frozenset[str]] = field(default_factory=dict)          # by the model: parts that may lie on a sheet of any model
@@ -62,22 +61,20 @@ class Approved:
     most_units: int = 1000
 
 
-LAYING = 'settled'                       # how layouts are made; a new word where that changes, so a trial of before is not taken for one of now
+LAYING = 'ways 1'                        # how layouts are made; a new word where that changes, so a trial of before is not taken for one of now
 
 
 @dataclass(frozen=True)
 class Config:
     model: str
     units: int
-    strategy: str = 'repeat_fill'
     profile: str | None = None           # None = the only one there is
     engine: str | None = None            # None = all of them, the best result is taken
     assemblies: tuple[str, ...] | None = None    # None = the whole model
     stocks: tuple[str, ...] | None = None        # '4mm MS'; None = all
     sheet: str | None = None             # '2440x1220', one of the approved sizes; None = the first one of each stock
-    kit: int | None = None               # units of a kit; None = searched
     later: tuple[tuple[str, int, int], ...] = ()                 # (model, units, day): what may fill the free room, day 1 is the next one
-    seconds: float = 10.0                # of search, for one layout
+    seconds: float = 2.0                 # of search, for one sheet; every way of laying asks for many of them
     seed: int = 1
 
     def __post_init__(self):
@@ -120,7 +117,7 @@ class Lab:
 
     def rules(self) -> dict:
         a = self.approved
-        return {'profiles': {n: p.values() for n, p in a.profiles.items()}, 'strategies': {n: asdict(s) for n, s in a.strategies.items()}, 'engines': sorted(a.engines),
+        return {'profiles': {n: p.values() for n, p in a.profiles.items()}, 'engines': sorted(a.engines),
                 'least_margin': a.least_margin, 'most_seconds': a.most_seconds, 'most_units': a.most_units, 'goals': list(GOALS), 'preferences': self.preferences()}
 
     def demand(self, model: str | None = None) -> dict:
@@ -182,7 +179,7 @@ class Lab:
     def results(self, id: str) -> dict:
         with self._lock:
             e = self._get(id)
-            out = {**self._short(e), 'config': e['config'], 'progress': f'{len(e["stocks"])} of {len(e["todo"])} stocks', 'by_stock': {s: {k: v for k, v in r.items() if k not in ('programs_list', 'violations')} for s, r in e['stocks'].items()}}
+            out = {**self._short(e), 'progress': f'{len(e["stocks"])} of {len(e["todo"])} stocks', 'by_stock': {s: {k: v for k, v in r.items() if k not in ('programs_list', 'violations')} for s, r in e['stocks'].items()}}
         return _copy(out)
 
     def experiments(self, model: str | None = None) -> list[dict]:
@@ -195,7 +192,7 @@ class Lab:
     def compare(self, ids: Sequence[str], operator: bool = False) -> dict:
         """The totals side by side, and how far each one is from the first. Only of orders for the same pieces."""
         es = self._done(ids)
-        rows = [{'id': e['id'], 'strategy': e['config']['strategy'], 'not_laid': e['not_laid'], **e['totals']} for e in es]
+        rows = [{'id': e['id'], 'config': e['config'], 'ways': _ways(e), 'not_laid': e['not_laid'], **e['totals']} for e in es]
         first = rows[0]
         out = {'experiments': rows, 'against_the_first': [{'id': r['id'], **{g: round(r[g] - first[g], 4) for g in GOALS}} for r in rows[1:]],
                'best_of_each': {g: [r['id'] for r in rows if r['ok'] and r[g] == best] for g in GOALS if (best := min((r[g] for r in rows if r['ok']), key=lambda v: v * GOALS[g], default=None)) is not None}}
@@ -319,14 +316,10 @@ class Lab:
 
     def _prepare(self, c: Config) -> dict:
         a = self.approved
-        for name, v, most in (('units', c.units, a.most_units), *((f'units of {m}', u, a.most_units) for m, u, _ in c.later), *((f'day of {m}', d, 366) for m, _, d in c.later), *((('kit', c.kit, c.units),) if c.kit is not None else ())):
+        for name, v, most in (('units', c.units, a.most_units), *((f'units of {m}', u, a.most_units) for m, u, _ in c.later), *((f'day of {m}', d, 366) for m, _, d in c.later)):
             if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= most: raise LabError(f'{name}: a whole number from 1 to {most}, not {v!r}')
         if isinstance(c.seconds, bool) or not isinstance(c.seconds, (int, float)) or not 0 < c.seconds <= a.most_seconds: raise LabError(f'seconds: above 0 and at most {a.most_seconds:g}, not {c.seconds!r}')
         if isinstance(c.seed, bool) or not isinstance(c.seed, int) or c.seed < 0: raise LabError(f'seed: a whole number, not {c.seed!r}')
-        strategy = _one('strategy', a.strategies, c.strategy)
-        if c.kit is not None:
-            if strategy.rule == 'mixed': raise LabError(f'{c.strategy} lays all units freely: it has no kit')
-            strategy = replace(strategy, kit=c.kit)
         if c.profile is None and len(a.profiles) != 1: raise LabError(f'profile: name one of {sorted(a.profiles)}')
         profile = _one('profile', a.profiles, c.profile or next(iter(a.profiles)))
         engines = list(a.engines.values()) if c.engine is None else [_one('engine', a.engines, c.engine)]
@@ -338,7 +331,6 @@ class Lab:
         sheets = {k: replace(self._sheet(s, c.sheet), stock=k) for s, k in chosen.items()}
         orders = {str(k): Order(j.sheet, j.needs, c.units, profile) for k, j in self._jobs([(p, n) for p, n in todo if str(p.stock) in chosen], sheets, profile).items()}
         later: dict[str, list[Later]] = {s: [] for s in orders}
-        if c.later and not strategy.pull: raise LabError(f'{c.strategy} takes nothing of later days')
         if len({(m, d) for m, _, d in c.later}) < len(c.later): raise LabError('a model is given twice for one later day')
         for model, units, day in c.later:
             for k, j in self._jobs([(p, n) for p, n in self._count(model, None) if str(p.stock) in chosen], sheets, profile).items():
@@ -347,9 +339,9 @@ class Lab:
         pieces = [[s, sorted([n.shape.name, n.count, n.shape.polygon.wkb_hex] for n in o.each)] for s, o in sorted(orders.items())]
         not_laid = {'stocks': sorted(set(there) - set(chosen)), 'parts': sorted(a.parts.get(c.model, Accepted()).leave), 'assemblies': sorted({r.group for r in (*(r for k in links.links for r in k.rows), *links.without_part) if r.group} - set(c.assemblies)) if c.assemblies else []}
         search = Search(c.seed, float(c.seconds), a.least_margin)
-        text = json.dumps([LAYING, _plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, asdict(strategy), [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
+        text = json.dumps([LAYING, _plain(asdict(replace(c, seconds=float(c.seconds), profile=None))), profile.hash, [[e.name, e.version] for e in engines], a.least_margin, {s: o.job(1).hash for s, o in sorted(orders.items())},
                            [[s, x.day, x.model, x.shape.name, x.count, x.filler, x.shape.polygon.wkb_hex] for s, xs in sorted(later.items()) for x in xs], not_laid], sort_keys=True)
-        return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'pieces': hashlib.sha256(json.dumps(pieces).encode()).hexdigest()[:12], 'not_laid': not_laid, 'orders': orders, 'later': later, 'strategy': strategy, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
+        return {'id': 'E' + hashlib.sha256(text.encode()).hexdigest()[:10], 'pieces': hashlib.sha256(json.dumps(pieces).encode()).hexdigest()[:12], 'not_laid': not_laid, 'orders': orders, 'later': later, 'engines': engines, 'search': search, 'profile': profile, 'model': c.model}
 
     def _sheet(self, stock: str, size: str | None) -> Sheet:
         sizes = self.approved.sheets.get(stock)
@@ -364,7 +356,7 @@ class Lab:
         with held:                                                             # let go of whatever happens, after the last word is stored
             try:
                 for stock, order in ready['orders'].items():
-                    r, left = produce(order, ready['strategy'], ready['engines'], ready['later'][stock], ready['model'], ready['search'])
+                    r, left = produce(order, ready['engines'], ready['later'][stock], ready['model'], ready['search'])
                     made[stock] = r
                     with self._lock: e['stocks'][stock] = _row(r, sum(x.count for x in left)); self._store(e)
                 with self._lock: e['totals'] = _totals(e, list(made.values())); e['status'] = 'done'; self._store(e)
@@ -427,7 +419,7 @@ class Lab:
         return es
 
     @staticmethod
-    def _short(e: dict) -> dict: return {'id': e['id'], 'status': e['status'], 'why': e['why'], 'by': e['by'], 'created': e['created'], 'model': e['config']['model'], 'units': e['units'], 'strategy': e['config']['strategy'], 'not_laid': e['not_laid'], 'totals': e.get('totals')}
+    def _short(e: dict) -> dict: return {'id': e['id'], 'status': e['status'], 'why': e['why'], 'by': e['by'], 'created': e['created'], 'model': e['config']['model'], 'units': e['units'], 'config': e['config'], 'ways': _ways(e), 'not_laid': e['not_laid'], 'totals': e.get('totals')}
 
     def _store(self, e: dict) -> None:
         if self.folder: _write(os.path.join(self.folder, e['id'] + '.json'), e)
@@ -496,6 +488,12 @@ _plain = _copy
 def _config(d: dict) -> Config: return Config(**{f.name: d[f.name] for f in fields(Config)})
 
 
+def _ways(e: dict) -> list[str]:
+    """The ways its stocks were laid; a trial of before 2026-12-30 names the one a person picked."""
+    old = e['config'].get('strategy')
+    return [old] if old else sorted({r['way'] for r in e['stocks'].values()})
+
+
 def _picture(id: str, stock: str, k: int, runs: int) -> str: return f'{id}_{re.sub(r"[^0-9A-Za-z.]+", "_", stock)}_{k + 1}_x{runs}.png'
 
 
@@ -515,7 +513,7 @@ def _row(r: Result, left: int) -> dict:
     for p in r.programs:
         for c, k in p.report.counts().items(): codes[c] = codes.get(c, 0) + k
     margins = sorted({tuple(getattr(p.report.profile.margins, k) for k in ('left', 'right', 'bottom', 'top')) for p in r.programs})
-    return {'sheet': _size(s), 'sheet_m2': area / 1e6, 'sheets': n['sheets'], 'programs': n['programs'], 'kit': n['kit'], 'rest': n['rest'], 'complete': n['complete'], 'utilisation': round(n['utilisation'], 4),
+    return {'way': r.way, 'tried': [{'way': w, 'sheets': n, 'programs': p} for w, n, p in r.tried], 'sheet': _size(s), 'sheet_m2': area / 1e6, 'sheets': n['sheets'], 'programs': n['programs'], 'kit': n['kit'], 'rest': n['rest'], 'complete': n['complete'], 'utilisation': round(n['utilisation'], 4),
             'waste_m2': round(area * n['sheets'] * (1 - n['utilisation']) / 1e6, 3), 'offcut_m2': round(n['offcut'] / 1e6, 3), 'cut_length': round(n['cut_length'] / 1000, 1), 'pierces': n['pierces'], 'pulled': n['pulled'],
             'later_left': left, 'ok': n['ok'], 'missing': r.missing, 'kept_back_by': limiting([r]), 'violations': codes, 'engines': sorted({f'{p.run.engine} {p.run.version}' for p in r.programs}), 'margins': [list(m) for m in margins], 'notes': list(r.notes),
             'programs_list': [{'runs': p.runs, 'part': p.part, 'pieces': sum(p.pieces.values()), 'utilisation': round(sum(q.shape.polygon.area for q in p.report.layout.pieces) / area, 4)} for p in r.programs]}

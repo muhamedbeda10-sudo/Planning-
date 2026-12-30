@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.place import EngineError, InHoles, Need, Nestbolt, Rectangles, run                       # noqa: E402
 from nestlab.place import OutOfTime                                                            # noqa: E402
-from nestlab.produce import (PRESETS, Later, Offer, Order, Program, Result, Search, Strategy, choose, compare, complete_units, fill, lay, limiting, mixed, pick, produce, programs, repeated,  # noqa: E402
-                             search, ways)
+from nestlab.produce import Block, Later, Offer, Order, Program, Result, Search, complete_units, fill, limiting, pick, produce, programs, ways           # noqa: E402
+from nestlab.produce.ways import _kit                                                          # noqa: E402
 from nestlab.rules import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, validate               # noqa: E402
 
 FLAT = Profile('flat', lines=LineRule(sheet_edge=True))
@@ -27,6 +27,12 @@ def box(name, w, h, hole=None):
 
 
 def order(*each, units=1, sheet=(100, 100), extra=(), profile=FLAT): return Order(Sheet(*sheet), [Need(s, n) for s, n in each], units, profile, [Need(s, n) for s, n in extra])
+
+
+def repeated(o, engines, kit, how=Search()):
+    """the order as kits of so many units and the rest, whatever another way would give"""
+    laid = _kit(Block(o.job(o.units, True).needs, o.sheet, o.profile, engines, how), {n.shape.name: n.count for n in o.each}, o.units, kit)
+    return Result(o, tuple(laid), kit, o.units % kit)
 
 
 class Dear:
@@ -58,7 +64,7 @@ class Strewn:
 class Programs(unittest.TestCase):
     def test_what_an_engine_strews_is_pushed_together(self):
         o = order((box('a', 30, 30), 2))
-        r = lay(o.job(1), [Strewn()]).reports
+        r = [p.report for p in produce(o, [Strewn()])[0].programs]
         self.assertEqual(sorted((round(p.at.x, 3), round(p.at.y, 3)) for p in r[0].layout.pieces), [(0, 0), (30, 0)])
         self.assertTrue(r[0].valid); self.assertEqual(len(r[0].shared), 4)          # three on the edge of the sheet, one between them
 
@@ -100,7 +106,7 @@ class Programs(unittest.TestCase):
             left = o.less(done)
             self.assertEqual((left.units, {n.shape.name: n.count for n in left.extra}), (units, extra))
             self.assertEqual(Counter(left.wanted) + Counter(done), Counter(o.wanted))
-            r = produce(left, PRESETS[0], E)[0]
+            r = produce(left, E)[0]
             self.assertEqual((r.ok, r.complete, complete_units([r, repeated(o, E, 1)]), r.finished()[-1]), (True, 5, 5, 5))
         self.assertEqual(o.less({'a': 1}).less({'a': 1}).wanted, {'a': 8, 'b': 5})
         self.assertIsNone(o.less(o.wanted))
@@ -110,7 +116,7 @@ class Programs(unittest.TestCase):
 
     def test_refused(self):
         a = box('a', 50, 50)
-        for bad in (lambda: order(units=1), lambda: order((a, 1), units=0), lambda: order((a, 1), units=0), lambda: order((a, 1), units=True), lambda: search(order((a, 1), units=0, extra=((a, 1),)), E), lambda: order((a, 0)), lambda: order((a, 1), (a, 2)), lambda: order((a, 1), (box('a', 9, 9), 1)), lambda: order((a, 1), extra=((a, 1), (a, 1))), lambda: replace(order((a, 1), units=3), goal=2), lambda: order((a, 1), extra=((box('a', 9, 9), 1),))):
+        for bad in (lambda: order(units=1), lambda: order((a, 1), units=0), lambda: order((a, 1), units=0), lambda: order((a, 1), units=True), lambda: order((a, 0)), lambda: order((a, 1), (a, 2)), lambda: order((a, 1), (box('a', 9, 9), 1)), lambda: order((a, 1), extra=((a, 1), (a, 1))), lambda: replace(order((a, 1), units=3), goal=2), lambda: order((a, 1), extra=((box('a', 9, 9), 1),))):
             with self.assertRaises(ValueError): bad()
 
 
@@ -127,8 +133,6 @@ class Kits(unittest.TestCase):
         for k in range(1, 7):
             r = repeated(o, E, k)
             self.assertEqual((r.ok, r.made, r.complete), (True, o.wanted, 10), k)
-        for bad in (0, 11, True, 1.5):
-            with self.assertRaises(ValueError): repeated(o, E, bad)
 
     def test_pieces_beyond_whole_units(self):
         a, b, c = box('a', 100, 30), box('b', 40, 20), box('c', 10, 10)
@@ -136,30 +140,18 @@ class Kits(unittest.TestCase):
         r = repeated(o, E, 2)
         self.assertEqual((r.ok, r.made, r.complete), (True, {'a': 4, 'b': 7, 'c': 2}, 4))
         self.assertEqual([p.part for p in r.programs], ['kit', 'rest'])
-        self.assertTrue(mixed(o, E).ok)
-
-    def test_search(self):
-        r, tried = search(order((box('a', 100, 30), 1), units=12), E)
-        self.assertEqual((r.kit, r.sheets, len(r.programs)), (3, 4, 1))
-        r, tried = search(order((box('a', 100, 60), 1), units=5), E)      # two never fit: one unit, one sheet
-        self.assertEqual((r.kit, r.sheets), (1, 5))
-        r, tried = search(order((box('a', 100, 60), 1), (box('b', 100, 45), 1), units=4), E)             # more than one sheet for a unit
-        self.assertEqual((r.sheets, r.complete), (6, 4)); self.assertEqual(r.kit, 2)
-        self.assertLessEqual(len(search(order((box('a', 7, 7), 1), units=50), E, Search(tries=2))[1]), 3)
-        o = order((box('a', 51, 51), 1), (box('b', 20, 20), 1), units=210)          # any kit: one sheet for one unit
-        self.assertEqual((search(o, E)[0].kit, search(o, E)[0].sheets), (1, 210))
-        with self.assertRaisesRegex(EngineError, 'no room'): search(order((box('a', 5, 5), 1), profile=Profile('m', Margins.all(50.0))), E)
+        self.assertTrue(produce(o, E)[0].ok)
 
     def test_engines(self):
         o = order((box('a', 50, 50), 1), units=4)
-        self.assertEqual(mixed(o, [Dear()]).sheets, 4); self.assertEqual(mixed(o, [Dear(), Broken(), Rectangles()]).sheets, 1)
-        with self.assertRaisesRegex(EngineError, 'broken: is not there'): mixed(o, [Broken()])
-        with self.assertRaises(ValueError): mixed(o, [])
+        self.assertEqual(produce(o, [Dear()])[0].sheets, 4); self.assertEqual(produce(o, [Dear(), Broken(), Rectangles()])[0].sheets, 1)
+        with self.assertRaisesRegex(EngineError, 'broken: is not there'): produce(o, [Broken()])
+        with self.assertRaises(ValueError): produce(o, [])
 
     def test_smaller_margin(self):
         o = order((box('a', 98, 50), 1), units=2, profile=Profile('p', Margins.all(3.0)))
-        with self.assertRaises(EngineError): mixed(o, E)
-        r, _ = search(o, E, Search(least_margin=0.5))
+        with self.assertRaises(EngineError): produce(o, E)
+        r, _ = produce(o, E, how=Search(least_margin=0.5))
         self.assertTrue(r.ok); self.assertEqual(r.programs[0].report.profile.margins.left, 1.0)
 
 
@@ -334,34 +326,17 @@ class Choice(unittest.TestCase):
         self.assertEqual(self.took(('least', 9, 8), ('one more', 10, 1), worth=0), 'least')
 
 
-class Rules(unittest.TestCase):
-    def fake(self, o, sheets, kinds, kit=None):
-        p = repeated(o, E, 1).programs[0]
-        moved = lambda k: replace(p.run, reports=(validate(Layout(p.report.layout.sheet, (Piece('a', o.each[0].shape, Placement(k, 0)),)), FLAT),))              # as many different ones as asked
-        return Result(o, tuple(Program(moved(k), sheets - kinds + 1 if k == 0 else 1, 'mixed') for k in range(kinds)), kit)
+class Made(unittest.TestCase):
+    def test_the_way_is_told(self):
+        """what was taken, and the figures of every way that was tried"""
+        o = order((box('a', 100, 30), 1), (box('b', 60, 9), 1), units=7)
+        r, left = produce(o, E)
+        self.assertEqual((r.ok, r.complete, left), (True, 7, []))
+        self.assertIn((r.way, r.sheets, r.unique), r.tried); self.assertEqual(r.sheets, min(n for _, n, _ in r.tried)); self.assertIn(r.way, r.notes[0])
 
-    def test_choose(self):
-        o = order((box('a', 100, 100), 1), units=40)
-        for rule, kit, free, takes in (('repeat_first', (10, 3), (9, 3), 'free'), ('repeat_first', (10, 3), (9, 4), 'kit'), ('repeat_first', (10, 3), (10, 1), 'kit'), ('repeat_first', (14, 2), (10, 3), 'kit'), ('repeat', (20, 5), (1, 1), 'kit'), ('mixed', (1, 1), (9, 9), 'free'),
-                                       ('within', (11, 2), (10, 9), 'kit'), ('within', (12, 2), (10, 9), 'free'), ('within', (11, 5), (10, 3), 'free'), ('within', (10, 3), (10, 3), 'free'), ('within', (9, 3), (10, 3), 'kit'), ('within', (103, 2), (100, 9), 'kit'), ('within', (104, 2), (100, 9), 'free')):
-            k, f = self.fake(o, *kit, kit=2), self.fake(o, *free)
-            got = choose(k, f, Strategy('x', rule))
-            self.assertEqual(got.kit, 2 if takes == 'kit' else None, (rule, kit, free)); self.assertIn(rule, got.notes[-1])
-
-    def test_strategy(self):
-        for bad in ({'rule': 'best'}, {'extra_sheets': -1}, {'scope': 'other'}):
-            with self.assertRaises(ValueError): Strategy('x', **bad)
-        o = order((box('a', 100, 30), 1), units=5)
-        self.assertEqual(produce(o, Strategy('x', 'repeat', kit=2), E)[0].kit, 2); self.assertEqual(produce(o, Strategy('x', 'repeat', kit=9), E)[0].kit, 5)
-
-    def test_compare(self):
-        o = order((box('a', 100, 30), 1), units=4)
-        later = [Later(1, 'A', box('s', 100, 10), 50)]
-        rows = {r['strategy']: r for r in compare(o, PRESETS, E, later, 'A')}
-        self.assertEqual({n: (r['ok'], r['complete'], r['sheets']) for n, r in rows.items()}, {p.name: (True, 4, 2) for p in PRESETS})
-        self.assertEqual((rows['operator']['pulled'], rows['operator']['later_left']), (0, 50))
-        self.assertGreater(rows['repeat_fill']['pulled'], 0); self.assertEqual(rows['repeat_fill']['pulled'] + rows['repeat_fill']['later_left'], 50)
-        self.assertEqual([r['ok'] for r in compare(o, PRESETS, [Broken()])], [False] * 4)
+    def test_later_pieces_fill_what_was_taken(self):
+        r, left = produce(order((box('a', 100, 30), 1), units=6), E, [Later(1, 'A', box('s', 100, 10), 50)], 'A')
+        self.assertEqual((r.sheets, r.unique, r.pulled, [x.count for x in left]), (2, 1, {'s of A, day 1': 2}, [48]))
 
 
 if __name__ == '__main__':

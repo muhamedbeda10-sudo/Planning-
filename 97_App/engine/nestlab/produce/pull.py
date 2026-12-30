@@ -19,7 +19,7 @@ from ..place.settle import depth
 from ..place.sizes import least_width
 from ..rules import Layout, Piece, Shape, Sheet, validate
 from .programs import Program, Result
-from .repeat import Search
+from .ways import Search
 
 SCOPES = ('same_model_fillers', 'any')
 
