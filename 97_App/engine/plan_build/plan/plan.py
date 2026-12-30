@@ -73,14 +73,21 @@ def nm(r):
     return p
 
 # T022 (R15, R21): the parts of a confirmed project are cut as its list says them: the drawing's thickness and material, never those of
-# the ERP rows. Their sheet: of the sizes the operator has cut in that material and thickness the one used best (the least sheet area),
-# a larger one for a part it does not hold; none known = 1220x2440
+# the ERP rows. Their sheet: of the sizes the operator has cut in that material and thickness the one that takes the least sheet area for the
+# model's parts of it (at his own use of that size, and no less than a sheet for each part that fits only once); none known = 1220x2440
 _USE=pd.read_csv(parts_source.file('nesting/tx_nest_util.csv')); _USE=_USE[(_USE.layout_type=='all')&_USE.sheet.isin(SH)]
 def holds(size,r): return max(r.L_mm,r.W_mm)<=SH[size][1] and min(r.L_mm,r.W_mm)<=SH[size][0]
+_SIZE={}
 def drawn_size(r):
-    u=_USE[(_USE.material==str(r.material).replace(' HR',''))&((_USE.thk_mm-r.thk_mm).abs()<0.01)].sort_values(['util_wavg_pct','sheet'],ascending=[False,True])
-    known=list(u.sheet) or ['1220x2440']
-    return next((s for s in dict.fromkeys(known+['1220x2440','1500x3000']) if holds(s,r)),known[0])
+    k=(r.model,r.thk_mm,r.material)
+    if k not in _SIZE:
+        u=_USE[(_USE.material==str(r.material).replace(' HR',''))&((_USE.thk_mm-r.thk_mm).abs()<0.01)]; use=dict(zip(u.sheet,u.util_wavg_pct/100)) or {'1220x2440':UTIL}
+        G=P[(P.model==k[0])&(P.thk_mm==k[1])&(P.material==k[2])&(P.kind==parts_source.DRAWN)&P.machine.astype(str).str.startswith(parts_source.LASER)]
+        def need(s):
+            w,h=SH[s]; once=lambda p: max((w//a)*(h//b) for a,b in ((p.L_mm,p.W_mm),(p.W_mm,p.L_mm)))<2
+            return max(sum(p.L_mm*p.W_mm*p.qty_per_unit for p in G.itertuples())/use[s],w*h*sum(p.qty_per_unit for p in G.itertuples() if once(p)))
+        _SIZE[k]=sorted(use,key=lambda s: (sum(not holds(s,p) for p in G.itertuples()),need(s),s))
+    return next((s for s in dict.fromkeys(_SIZE[k]+['1220x2440','1500x3000']) if holds(s,r)),_SIZE[k][0])
 
 def area_net(r): return (ar(r) or 0)*r.qty_per_unit
 def map_thk(m,g,bod,e):
@@ -257,7 +264,7 @@ for day,rows in S.items():
         pr=parts[parts.machine.isin(['Hegstar / saw','Saw / Hegstar','Saw / manual'])]
         hasrod=(pr.set_group!='FF').any() and (pr[pr.set_group!='FF'].kind=='Rod').any()
         for _,r in pr.iterrows():
-            if r.set_group=='FF' and (hasrod or r.kind!='Rod/Pipe'): continue
+            if r.set_group=='FF' and r.kind!=parts_source.DRAWN and (hasrod or r.kind!='Rod/Pipe'): continue
             mach='Saw' if (r.machine=='Saw / manual' or r.kind in('Rod','Rod/Pipe','Pipe')) else 'Hegstar'
             if r.machine!='Saw / manual': mach=MC.pick(mach,MS)   # #256: the other one when it is off
             q=r.qty_per_unit; qi=int(math.ceil(q-1e-9)) if r.set_group=='FF' else int(round(q))
@@ -315,6 +322,11 @@ def _mine(x):
         first=int(x.get('first') or 0); q=u[0]/u[1] if u and u[1] else 0
         n=min(n,round(first*q))+max(0,n-round((first+held)*q)) if q else 0
     return max(n,int(x.get('sure') or 0))
+_of={**{(k[0],k[2],k[3]):1 for k in _rows},**{(pl['model'],pl['assy'],_pname(pl['part'])):1 for v in prof.values() for pl in v}} if CA_IN else {}
+_now=parts_source.renamed(canon_name) if CA_IN else {}       # T022: cut under the name the part had before its project, or in another version of it
+for x in CA_IN:
+    if not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part']))):
+        x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))
 for x in CA_IN:
     left=_mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
     if left<int(x['pieces']): flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {int(x['pieces'])-left} pcs of {x['part']} cut already stay with the day the accepted plan keeps (ADR 0072)",0,0))

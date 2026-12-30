@@ -1,6 +1,6 @@
 """The library of a plan made from confirmed projects (core/project_library.py; docs/tasks/README.md, T022, T023): on the repo's own
 library and projects the test writes."""
-import csv, json, os, sys, tempfile, time, unittest
+import csv, json, os, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
@@ -43,7 +43,7 @@ class Library(Case):
         was, now = rows(self.home), rows(L.write(self.cfg, self.folder('p'))); own = [r for r in now if r['model_id'] == self.old]
         self.assertEqual([r for r in now if r['model_id'] != self.old], [r for r in was if r['model_id'] != self.old])
         self.assertEqual([r for r in own if r['kind'] != L.KIND], [r for r in was if r['model_id'] == self.old and not projects.sheet_part(r)])
-        self.assertEqual([(r['part_name'], r['machine'], r['qty_per_unit'], r['L_mm']) for r in own if r['kind'] == L.KIND], [('5mm MS 1', 'Bodor laser', '2', '400'), ('5mm MS 2', 'Saw / manual', '2', '200')])
+        self.assertEqual([(r['part_name'], r['machine'], r['qty_per_unit'], r['L_mm']) for r in own if r['kind'] == L.KIND], [('5mm MS 1', 'Bodor laser', '2', '400'), ('5mm MS 2 (200×50)', 'Saw / manual', '2', '200')])
 
     def test_nothing_without_a_project(self):
         f = self.folder('p'); self.assertIsNone(L.write(self.cfg, f)); self.assertEqual(os.listdir(f), []); self.assertNotIn('PLAN_LIBRARY', runner.engine_env(f)); self.assertEqual(L.drawings(f, [self.old]), [])
@@ -70,29 +70,62 @@ class Library(Case):
         o = L.shape(part(1, 616, 280, outline=ring((.00046, 0), (616.00049, .00049), (616.0004, 280.00048), (0, 280.0003)))); xs, ys = zip(*o['outer']); self.assertEqual((min(xs), min(ys), max(xs), max(ys)), (0, 0, *o['bbox']))
 
 
+    def test_a_part_keeps_what_was_cut_of_it(self):
+        """the names a part had before: in today's data by its row, in another version by its stock, assembly and size; and back again"""
+        r = next(r for r in rows(self.home) if r['model_id'] == self.old and r['machine'] == 'Bodor laser' and r['thk_mm'] and r['L_mm'] and r['W_mm']); t = float(r['thk_mm'])
+        self.project(self.old, part(1, 400, 300), part(2, 777, 333, t, group=r['plan_group'], row=r['part_id'])); self.project(self.old, part(4, 777, 333, t, group=r['plan_group'], row=r['part_id'], machine='saw'), part(7, 400, 300), part(8, 90, 20), version=2)
+        def names(f):
+            with open(os.path.join(L.of_plan(f), L.NAMES), encoding='utf-8') as x: return sorted((a['name'], b['name']) for _, a, b in json.load(x))
+        a, b = self.folder('a'), self.folder('b'); L.write(self.cfg, a); saw = f'{t:g}mm MS 4 (777×333)'
+        self.assertEqual(names(a), sorted([(r['part_name'], saw), (f'{t:g}mm MS 2', saw), ('5mm MS 1', '5mm MS 7')]))
+        projects._use(self.old, 0); L.write(self.cfg, b); self.assertEqual(names(b), sorted([(saw, r['part_name']), (f'{t:g}mm MS 2', r['part_name'])])); self.assertEqual((os.path.exists(os.path.join(b, L.NAME, L.PARTS)), L.sources(b)), (False, {}))
+
+
 class Engine(Case):
     def test_the_nesting_reads_the_drawn_parts(self):
         self.project(NEW, part(1, 400, 300), part(2, 200, 50, machine='saw')); p, = free_nest.parts(self.cfg, NEW)['parts']
         self.assertEqual((p['L'], p['W'], p['thk'], p['per_unit']), (400, 300, 5, 2))
 
-    def test_check_by_source(self):
-        """a whole preview of a model that only its drawing knows, one assembly of it all on the saw: the release check counts every piece"""
+    def build(self, *demand, before=None):
+        """a preview of the demand on the repo's library with its plans elsewhere -> (its settings, its folder); before(folder) = pressed between the preview and a second build from it"""
         import pandas as pd
-        self.project(NEW, part(1, 400, 300), part(2, 700, 300, group='TC'), part(3, 200, 50, group='CB', machine='saw'), part(4, 600, 80, 3, group='CF'))
-        f = os.path.join(self.d, 'd.xlsx'); pd.DataFrame([dict(Bom=NEW, SO='S1', CF=3, TC=3, TN=3, CB=3)]).to_excel(f, index=False)
-        lib = os.path.join(self.d, 'lib'); os.makedirs(lib); [os.symlink(os.path.join(self.cfg['library_root'], n), os.path.join(lib, n)) for n in os.listdir(self.cfg['library_root']) if n not in ('90_Plans', '97_App')]
-        os.makedirs(os.path.join(lib, '90_Plans')); cfg = self.cfg | dict(library_root=lib)
-        with open(f, 'rb') as x: did = runner.save_upload('d.xlsx', x.read())
+        f, lib = os.path.join(self.d, 'd.xlsx'), os.path.join(self.d, 'lib'); pd.DataFrame(demand).to_excel(f, index=False)
+        os.makedirs(os.path.join(lib, '90_Plans')); [os.symlink(os.path.join(self.cfg['library_root'], n), os.path.join(lib, n)) for n in os.listdir(self.cfg['library_root']) if n not in ('90_Plans', '97_App')]
+        cfg = self.cfg | dict(library_root=lib)
+        with open(f, 'rb') as x: did = runner.save_upload(self._testMethodName + '.xlsx', x.read())
         did = did['id'] if isinstance(did, dict) else did; self.assertEqual(runner.preview(cfg, did)['errors'], [])
         runner.start(cfg, did=did, start_date='2027-01-02', first=[], nesting=False); end = time.monotonic() + 120
         while runner._alive(runner._STATE['proc']): self.assertLess(time.monotonic(), end); time.sleep(.2)
         folder = runner._STATE['folder']
         with open(os.path.join(folder, 'app_run.log'), encoding='utf-8') as x: log = x.read()
-        self.assertIn('RELEASE OK', log, log[-3000:]);
-        with open(next(os.path.join(folder, n) for n in os.listdir(folder) if n.endswith('_release_check.txt')), encoding='utf-8') as x: self.assertIn(f'from the project drawing: {NEW} (version 1) | from the old data: none', x.read())
-        book = next(n for n in os.listdir(folder) if n.endswith('.xlsx') and n.startswith('Cutting_Plan'))
-        plan = plans.read_plan(cfg, os.path.relpath(os.path.join(folder, book), lib)); self.assertEqual(plan['drawings'], [dict(model=NEW, version=1, use=1)])
+        with open(next((os.path.join(folder, n) for n in os.listdir(folder) if n.endswith('_release_check.txt')), os.devnull), encoding='utf-8') as x: check = x.read()
+        self.assertIn('RELEASE OK', log, check or log[-3000:]); book = next(n for n in os.listdir(folder) if n.endswith('.xlsx') and n.startswith('Cutting_Plan'))
+        return cfg, did, folder, plans.read_plan(cfg, os.path.relpath(os.path.join(folder, book), lib)), check
+
+    def test_a_drawn_rectangle_is_its_drawing(self):
+        """its area, rounded, may stand a hair over its box; it is cut by its drawing, never by the outline of an old part of the same size"""
+        known = library.model_ids(self.cfg); r = max((r for r in rows(os.path.join(self.home, 'nesting'), 'tx_part_nest_shape.csv') if r['model'] in known and r['bbox_L_mm'] and r['bbox_W_mm']), key=lambda r: float(r['bbox_L_mm']) * float(r['bbox_W_mm'])); a, b, m = float(r['bbox_L_mm']), float(r['bbox_W_mm']), r['model']
+        self.project(m, part(1, a, b, area=a * b + .1)); f = self.folder('p'); L.write(self.cfg, f)
+        code = f"import nesting, pandas as pd; print(nesting.Library().shape(pd.Series(dict(model={m!r}, part='5mm MS 1 ({round(a)}×{round(b)})', L={a}, W={b}, thk=5.0)), 'TN')['outline'])"
+        x = subprocess.run([sys.executable, '-c', code], cwd=os.path.join(APP, 'engine', 'plan_build', 'plan'), env=runner.engine_env(f, CL_ROOT=self.cfg['library_root']), capture_output=True, text=True)
+        self.assertEqual(x.stdout.strip(), f'geo:{m}-D1-5MS1', x.stderr[-1500:])
+
+    def test_check_by_source(self):
+        """a whole preview of a model that only its drawing knows, one assembly of it all on the saw: the release check counts every piece"""
+        self.project(NEW, part(1, 400, 300), part(2, 700, 300, group='TC'), part(3, 200, 50, group='CB', machine='saw', assembly='FF Fin'), part(4, 600, 80, 3, group='CF'))
+        cfg, did, folder, plan, check = self.build(dict(Bom=NEW, SO='S1', CF=3, TC=3, TN=3, CB=3))
+        self.assertIn(f'from the project drawing: {NEW} (version 1) | from the old data: none', check); self.assertEqual(plan['drawings'], [dict(model=NEW, version=1, use=1)])
         self.assertEqual(sorted((r['Part'].split(' (')[0], r['Qty (pcs)']) for r in plan['bodor']), [('3mm MS 4', 6), ('5mm MS 1', 6), ('5mm MS 2', 6)])
+        self.assertEqual([(r['Part'], r['Qty (pcs)']) for r in plan['profiles']], [('5mm MS 3 (200×50)', 6)])
+        projects._use(NEW, 0); src = os.path.join(folder, 'input', 'demand.xlsx'); src = src if os.path.exists(src) else None                # taken out of use: the plan is still nested from what it was made of
+        self.assertEqual((runner.preview(cfg, did, path=src, own=folder)['errors'], len(runner.preview(cfg, did, path=src)['errors'])), ([], 1))
+
+    def test_an_assembly_without_a_drawing_stops_nothing(self):
+        """R9: today's data has bolts and bought parts for it; its units are said as not planned, whether the drawing lacks it or its parts are not cut"""
+        beside = lambda m, g: {r['machine'] for r in rows(self.home) if r['model_id'] == m and r['plan_group'] == g and not projects.sheet_part(r)}
+        status = {r['model_id']: r['status'] for r in rows(self.home, L.MODELS)}; m = next(m for m in sorted(status) if status[m] == 'COMPLETE' and beside(m, 'TC') and not any('aw' in x or 'Heg' in x for x in beside(m, 'TC')))
+        self.project(m, part(1, 616, 280.125, area=172557.1), part(2, 90, 90, group='TC', machine='none'))
+        *_, plan, check = self.build(dict(Bom=m, SO='S1', TN=3, TC=3, CF=0, CB=0)); self.assertEqual([(r['Part'].split(' (')[0], r['Qty (pcs)']) for r in plan['bodor']], [('5mm MS 1', 6)])
 
 
 if __name__ == '__main__': unittest.main()

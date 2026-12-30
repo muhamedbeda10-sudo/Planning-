@@ -3,7 +3,7 @@
 # read a frozen pickle of the same list (P.pkl) that no library edit reached: on 12-12 it lacked 151 laser parts of 43
 # models. load() is the ONE reader of the parts list: every script that needs it (plan.py, the scheduler's missing-quantity
 # check) calls it, so a part added, corrected or taken out of the cut set in the app is in the next build.
-import os
+import json, os
 import pandas as pd
 
 FILE = os.path.join('10_TX_Library', 'tx_cut_parts.csv')
@@ -11,6 +11,7 @@ LASER = 'Bodor laser'                    # a laser part's machine starts with th
 CUT = ('Yes', 'Yes (size TBD)')          # a laser part is cut only when its in_cut_set is one of these (item 12's rule)
 GRP = {'TN': 'TN', 'MB': 'TN', 'FF': 'TN', 'CF': 'CF', 'TC': 'TC', 'AR': 'TC', 'CB': 'CB'}   # detailed group -> plan group
 DRAWN = 'Drawn part'                     # kind of a part of a confirmed project (T022): its drawing's own shape, thickness, material and count
+SAW = ('Hegstar / saw', 'Saw / Hegstar', 'Saw / manual')   # the machines of a row that plan.py puts among the profiles
 PLAN_GROUPS = ('TN', 'TC', 'CF', 'CB')   # the only plan groups a library row may name (the app's Cut parts table holds the same list)
 
 
@@ -27,6 +28,28 @@ def file(name, root=None):
 
 
 def path(root=None): return file(os.path.basename(FILE), root)
+
+
+def listed(C):
+    """{(model, plan group)} that have a part list in the cut parts C. For a model with a confirmed project (T022) an assembly has one only
+    where a part of it is cut, on the laser or the saw: what today's data has beside them (bolts, bought parts) is no part list, and
+    the units of an assembly the drawing does not show are said on the day sheet as not planned (R9)."""
+    g = C.assembly.fillna('').astype(str).str.strip().str[:2].str.upper(); drawn = C.model_id.isin(set(C.model_id[C.kind == DRAWN]))
+    cut = (C.machine.astype(str).str.startswith(LASER) & C.in_cut_set.isin(CUT)) | (C.machine.isin(SAW) & ((g != 'FF') | (C.kind == DRAWN)))
+    return set(map(tuple, C[~drawn | cut][['model_id', 'plan_group']].astype(str).values))
+
+
+def renamed(name):
+    """{(model, plan group, a part's name in an earlier plan): (plan group, its name in this one)}: the pieces cut ahead under the names of
+    today's data, or of another version of the project, belong to the same parts (names.json beside the plan's library, T022). `name` =
+    how the build names a part (canon_name). A name that would mean two parts of this plan means none."""
+    f = os.path.join(os.environ.get('PLAN_LIBRARY') or '', 'names.json')
+    if not os.path.exists(f): return {}
+    with open(f, encoding='utf-8') as h: pairs = json.load(h)
+    called = lambda p: name(p['name']) + (f" ({round(p['L'])}×{round(p['W'])})" if p['laser'] and p['L'] and p['W'] else '')
+    out = {}
+    for m, was, now in pairs: out.setdefault((m, was['group'], called(was)), set()).add((now['group'], called(now)))
+    return {k: next(iter(v)) for k, v in out.items() if len(v) == 1}
 
 
 def load(root=None):

@@ -390,11 +390,11 @@ def _order_lines(orders):
     return list(out.values())
 
 
-def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
+def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None, own=None):
     """Beda's weekly plan workbook (WEEK-nn sheet, D068): one row per model + SO with the units this plan will cut
     (day quantities + carried balances); rows with no day, models not in the library -> warnings (left out)."""
     W = _wp_module(cfg)
-    lib = model_ids(cfg)
+    lib = model_ids(cfg, own)
     wp = W.read_weekly_plan(path or _demand_path(did), set(lib), lead_value(lead_days), sheet or None)
     rows = []
     for r in W.as_demand_rows(wp):
@@ -423,13 +423,13 @@ def is_weekly(cfg, did, path=None):
     return _wp_module(cfg).is_weekly_plan(path or _demand_path(did))
 
 
-def preview(cfg, did, sheet=None, path=None):
+def preview(cfg, did, sheet=None, path=None, own=None):
     """Profile the demand file before it is used (columns, empty/odd values, models not in the library). path = the file
-    itself, a plan folder's own copy of the upload `did` (_own_demand)."""
+    itself, a plan folder's own copy of the upload `did` (_own_demand). own = that folder: the models are those its library knows"""
     import pandas as pd
     p = path or _demand_path(did)
     if is_weekly(cfg, did, path):
-        return preview_weekly(cfg, did, sheet=sheet, path=path)
+        return preview_weekly(cfg, did, sheet=sheet, path=path, own=own)
     D = pd.read_excel(p)
     D.columns = [str(c).strip() for c in D.columns]
     miss = [c for c in ['Bom', 'SO'] + ASSY if c not in D.columns]
@@ -438,7 +438,7 @@ def preview(cfg, did, sheet=None, path=None):
                     columns=list(D.columns))
     D = D[D.Bom.notna()].copy()
     D['Bom'] = D.Bom.astype(str).str.strip(); D['SO'] = D.SO.astype(str).str.strip()
-    lib = model_ids(cfg)
+    lib = model_ids(cfg, own)
     errors, warns, rows = [], [], []
     for i, r in D.iterrows():
         row = dict(model=r.Bom, so=r.SO)
@@ -844,7 +844,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         prev = (_folder_json(snapshot_from, 'app_run_params.json') or {}) if snapshot_from else None
         src = (_own_demand(snapshot_from, prev) if snapshot_from else None) or _demand_path(did)
         tracker = tracker_id and ((_plan_input(snapshot_from, 'tracker.xlsx') if snapshot_from else None) or _tracker_path(cfg, tracker_id))
-        pv = preview(cfg, did, sheet, path=src)
+        pv = preview(cfg, did, sheet, path=src, own=snapshot_from)
         if not pv['ok']:
             raise ValueError('The demand file has errors: ' + ' | '.join(pv['errors']))
         sd = dt.date.fromisoformat(start_date)

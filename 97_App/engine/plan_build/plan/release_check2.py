@@ -219,7 +219,7 @@ tot = 0
 # no TN / TC / CB part list) can have no plan row. It counts as flagged when its model is not shown complete (item 7 checks the flag
 # and gap count) AND the day sheet shows it in 'Units without a part list in the library (not planned)'; else it stays a failure.
 _CP6 = pd.read_csv(parts_source.path())
-_HAS6 = set(map(tuple, _CP6[['model_id', 'plan_group']].astype(str).values))
+_HAS6 = parts_source.listed(_CP6)
 # T022: an assembly of a confirmed project whose drawn parts all go to the saw has no Bodor row: its units count on the saw rows that the plan has for it
 _DR6 = set(_CP6.model_id[_CP6.kind == parts_source.DRAWN]); _LA6 = set(map(tuple, _CP6[_CP6.machine.astype(str).str.startswith(parts_source.LASER)][['model_id', 'plan_group']].astype(str).values))
 _SAW6 = set(zip(PR.day, PR.model, PR.mo, PR.assy)) | {(k_[0], k_[1], k_[3], k_[4]) for k_ in CAP}

@@ -10,6 +10,7 @@ from .common import read_csv
 
 NAME = 'library'                                    # in a plan's folder
 SOURCES = 'projects.json'                           # there: {model: version}
+NAMES = 'names.json'                                # there: how a part was called before, parts_source.renamed
 PARTS, MODELS, SHAPES, INDEX = 'tx_cut_parts.csv', 'tx_models.csv', 'geometry/tx_geometry.json', 'geometry/tx_part_geometry_index.csv'
 KIND = 'Drawn part'                                 # parts_source.DRAWN
 STOCK = dict(MS='MS HR', SS='SS', GI='GI', AL='Aluminium', ALUZINC='Aluzinc')          # a drawing's material -> the plan's
@@ -26,9 +27,9 @@ def in_use():
     return {m: v for m, v in use.items() if v}
 
 
-def model_ids(rows):
-    """library.model_ids with the models that only a confirmed project names"""
-    return {**{m: dict(model_id=m, status=ONLY_DRAWN) for m in in_use()}, **rows}
+def model_ids(rows, folder=None):
+    """library.model_ids with the models that only a confirmed project names: those in use now, or those that the plan in `folder` was made from"""
+    return {**{m: dict(model_id=m, status=ONLY_DRAWN) for m in (in_use() if folder is None else sources(folder))}, **rows}
 
 
 def stamp():
@@ -65,15 +66,18 @@ def drawings(folder, models):
 
 def write(cfg, folder, like=None):
     """-> <folder>/library for the projects in use now, None when there is none. like: the plan folder whose sources it keeps (its nesting)"""
-    out = os.path.join(folder, NAME)
+    out = os.path.join(folder, NAME); home = lambda name: os.path.join(cfg['library_root'], '10_TX_Library', name)
     if like is not None:
         if not of_plan(like): return None
         shutil.copytree(of_plan(like), out); return out
-    use = in_use()
-    if not use: return None
+    use = in_use(); cols, rows = read_csv(home(PARTS)); names = _names(rows, use)
+    if not use and not names: return None
+    os.makedirs(os.path.join(out, 'geometry'))
+    if names:
+        with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(names, f, ensure_ascii=False)
+    if not use: return out                          # projects taken out of use: their parts' names alone, every file is today's
     lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
-    home = lambda name: os.path.join(cfg['library_root'], '10_TX_Library', name)
-    cols, rows = read_csv(home(PARTS)); icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
+    icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
     with open(home(SHAPES), encoding='utf-8') as f: shapes = json.load(f)
     rows = [r for r in rows if r['model_id'] not in use or not projects.sheet_part(r)]; index = [r for r in index if r['model_id'] not in use]
     known = {r['model_id'] for r in models}
@@ -82,7 +86,8 @@ def write(cfg, folder, like=None):
             if p['machine'] == 'none': continue
             id = f"{m}-D{x['version']}-{p['thickness']:g}{p['material']}{p['number']}"; stock = STOCK[p['material']]
             t, a, b = p['thickness'], p['length'], p['width']; laser = p['machine'] == 'laser'
-            rows.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, assembly=p['assembly'] or p['group'], part_name=p['label'],
+            name = _called(p)
+            rows.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, assembly=p['assembly'] or p['group'], part_name=name,
                              size_text=f'{t:g} x {b:g} x {a:g}' + ('' if laser else f' {stock}'), thk_mm=t, L_mm=a, W_mm=b, area_mm2=p['area'], material=stock, qty_per_assy=p['pieces'], qty_per_unit=p['pieces'], kind=KIND,
                              machine='Bodor laser' if laser else 'Saw / manual', in_cut_set='Yes', source=f"project drawing, version {x['version']}", drawing='', confidence='High'))
             if not laser: continue
@@ -90,11 +95,40 @@ def write(cfg, folder, like=None):
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
         if m not in known: models.append(dict(model_id=m, status=ONLY_DRAWN))
-        elif x['missing']: next(r for r in models if r['model_id'] == m)['status'] = MISSING
-    os.makedirs(os.path.join(out, 'geometry'))
+        elif set(projects.GROUPS) - {p['group'] for p in x['parts'] if p['machine'] != 'none'}: next(r for r in models if r['model_id'] == m)['status'] = MISSING
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
     with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
+    return out
+
+
+def _called(p):
+    """a drawn part's name in the plan. A saw part carries its size, as the plan writes it by itself behind a laser part's name"""
+    return p['label'] + ('' if p['machine'] == 'laser' else f" ({round(p['length'])}×{round(p['width'])})")
+
+
+def _names(rows, use):
+    """[[model, a part under an earlier name, the same part in this plan]] for every model that has a confirmed list, in use or not: the
+    pieces of it that were cut ahead carry the name of the plan that cut them. The same part: the same row of today's data or, between two
+    lists, the same stock, assembly and size, and one alone on either side."""
+    side = lambda id, name, group, t, a, b, laser: dict(id=id, group=group, name=name, thk=t, L=a, W=b, laser=laser); out = []
+    number = lambda v: float(v) if v else 0
+    try: models = [m for m in sorted(os.listdir(projects.ROOT)) if projects.MODEL.fullmatch(m)]
+    except FileNotFoundError: return out
+    for m in models:
+        lists = {v: x for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}
+        if not lists: continue
+        of = {v: [side(p.get('row'), _called(p), p['group'], p['thickness'], p['length'], p['width'], p['machine'] == 'laser') | dict(stock=p['material']) for p in x['parts'] if p['machine'] != 'none'] for v, x in lists.items()}
+        of[0] = [side(r['part_id'], r['part_name'], r['plan_group'], number(r['thk_mm']), number(r['L_mm']), number(r['W_mm']), r['machine'].startswith('Bodor')) for r in rows if r['model_id'] == m and projects.sheet_part(r)]
+        now = of.pop(use.get(m, 0))
+        for old in of.values():
+            for a in old:
+                same = [b for b in now if a['id'] and b['id'] == a['id'] and abs(a['thk'] - b['thk']) < 0.01]
+                if not same and 'stock' in a:
+                    like = lambda p, q: 'stock' in q and all(p[k] == q[k] for k in ('stock', 'group')) and all(abs(p[k] - q[k]) < 0.5 for k in ('thk', 'L', 'W'))
+                    same = [b for b in now if like(a, b)]
+                    if sum(like(a, b) for b in old) > 1: same = []
+                if len(same) == 1: out.append([m, a, same[0]])
     return out
 
 

@@ -144,7 +144,7 @@ class Library:
         G = G[G.geometry_confidence.astype(str).str.split(' ').str[0].isin(['High', 'Medium']) & G.geom_id.notna()].copy()
         G = G[G.geom_id.map(lambda k: f'geo:{k}' in self.O)]
         G['n'] = G.part_name.map(norm); G['a'] = G[['geom_L_mm', 'geom_W_mm']].max(axis=1); G['b'] = G[['geom_L_mm', 'geom_W_mm']].min(axis=1)
-        self.G = G
+        self.G = G; self.drawn = {m for m, k in zip(G.model_id, G.geom_id) if self.O[f'geo:{k}'].get('drawn')}
         P = pd.read_csv(parts_source.path())
         self.P = P[P.machine.astype(str).str.startswith('Bodor')].copy(); self.P['n'] = self.P.part_name.map(norm)
         S = self.S.copy(); S['fam'] = S.model.astype(str).str[:5]; S['n'] = S.part_name.map(norm)
@@ -203,10 +203,12 @@ class Library:
             if len(g_):
                 x = g_.iloc[0]; k = f'geo:{x.geom_id}'; o = self.O[k]; L_, W_ = cut_size(o, r.L, r.W)
                 area = float(o['true_area_mm2'] or L_ * W_) * (L_ * W_) / max(o['bbox'][0] * o['bbox'][1], 1)
+                if o.get('drawn'): area = min(area, L_ * W_)               # T022: a confirmed drawing is the part, whatever a rounding says
                 if 0 < area <= L_ * W_ + 1e-6:
                     return dict(L=L_, W=W_, area=area, outline=k, conf='High', src=f'drawing geometry {x.geom_id} (D042)',
                                 geo_conf=str(x.geometry_confidence).split(' ')[0])     # D196: Medium -> DXF CHECK layer
         cands.append((S[(S.model == r.model) & (S.n == nm)], 'Medium', 'real outline (same model + part name)'))
+        if r.model in self.drawn: cands = []                            # a model with a confirmed project takes no outline of an old part
         for c, conf, src in cands:
             # audit 03-12: a size match could take the outline of another part of the same size; an outline of the same
             # part name is taken first, and one of another name is kept only as Medium with the name in the source note

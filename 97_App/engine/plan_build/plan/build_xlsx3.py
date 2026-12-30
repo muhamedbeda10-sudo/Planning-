@@ -126,7 +126,7 @@ def status_text(st, n):
 
 
 STAT = dict(zip(M.model_id, M.status))
-_CPL = pd.read_csv(parts_source.path()); HASPART = set(map(tuple, _CPL[['model_id', 'plan_group']].astype(str).values))
+_CPL = pd.read_csv(parts_source.path()); HASPART = parts_source.listed(_CPL)
 NOTPLANNED = UNITS[[(m_, a_) not in HASPART for m_, a_ in zip(UNITS.model, UNITS.assy)]]   # D073: no part list -> flagged, not planned
 _GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv'); NGAP = _GP.groupby(_GP.columns[0]).size().to_dict()   # D073: gap count per model
 
