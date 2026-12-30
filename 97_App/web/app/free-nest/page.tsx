@@ -89,6 +89,7 @@ function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
     <div className="hd-stack">
       {models.error && <Notice tone="warning" action={<Button onClick={models.reload}>Try again</Button>}>The models could not be read: {models.error}</Notice>}
       {parts.error && <Notice tone="warning" action={<Button onClick={parts.reload}>Try again</Button>}>The parts of {model} could not be read: {parts.error}</Notice>}
+      {parts.data && !list.length && <Notice tone="warning">{model} has no laser parts in the library, so there is nothing of it to nest.</Notice>}
       <div className="pg-form">
         <div className="pg-model"><Field label="Model">
           <Combobox label="Model" placeholder={models.data ? "Such as 14002E13M13" : "Reading the models"} value={model} onChange={(m) => { setModel(m); setPick(null); }} options={(models.data ?? []).map((m) => ({ value: m, label: m }))} />

@@ -29,6 +29,10 @@ class FreeNest(unittest.TestCase):
         self.assertTrue(all(p['assy'] in F.ASSYS and p['per_unit'] >= 1 and 'x' in p['size'] for p in P))
         self.assertIn(('CB', 'Front Cover (1580×666)', 3.0, 'MS HR', '1500x3000'), {(p['assy'], p['part'], p['thk'], p['mat'], p['size']) for p in P})
 
+    def test_a_model_without_laser_parts_has_none_and_does_not_fail(self):
+        run('parts', os.path.join(self.d, 'e'), 'NO-PARTS', cwd=self.d)
+        with open(os.path.join(self.d, 'e', 'parts.json'), encoding='utf-8') as f: self.assertEqual(json.load(f), {'NO-PARTS': []})
+
     def test_rows_scale_the_unit_row_and_name_what_is_missing(self):
         import pandas as pd
         U = pd.DataFrame([dict(model=MODEL, assy='CB', part='Plate', thk=3.0, mat='MS HR', size='1500x3000', qty=2, sheets=0.10, L=100.0, W=50.0, units=1)])
