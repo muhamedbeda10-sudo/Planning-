@@ -1,6 +1,6 @@
 # Hadi in the planner
 Way: existing. The screens stand on the library (`hadi-ui` 0.26.3), moved from 2026-12-29 in six releases: `docs/tasks/README.md` (D230, A007). No rule, calculation or deployment changes with it. The pages to go by are the newest `skills/hadi/` of the Hadi repository.
-Agreed, gathered up to: 2026-12-30 (`01_Decisions_Log.csv` up to D236, `docs/asks.md` up to A018).
+Agreed, gathered up to: 2026-12-30 (`01_Decisions_Log.csv` up to D237, `docs/asks.md` up to A015).
 Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decisions_Log.csv`. Work and specs: GitHub Issues. The nesting lab: `docs/nesting/`. The road to a release: `docs/release.md`.
 `docs/product.md` and `docs/system.md` are not written: the move changes no feature and no rule, and what stands behind the screens is in `docs/adr/` and `00_README.md`. How the screens are divided and what stands in them: `docs/design.md`. What is tried before a release: `docs/tests.md`.
 
@@ -19,8 +19,6 @@ Asks: `docs/asks.md`. Rules: `00_README.md`, with every decision in `01_Decision
 | 2026-12-29 | Another page may go on showing the planner in its frame (A008) | A header that forbids it | The owner's answer on a card |
 | 2026-12-29 | Old and new pages side by side: `adopt.css` in the layer `hadi` for the frame, the old kit's styles only inside `.old`, `styles.scoped.css` in `hd-scope` for a page that has moved | `styles.css` from the first day | Agreed with the Hadi project; both extra sheets went with the last release |
 | 2026-12-30 | A changed calculation: the laser hours count 8 minutes to load and unload a 1220 x 2440 sheet, on both lasers (A010, D232). Plans built before keep their hours. Back: empty `handling_min_sheet` in `02_Machines/machines.csv` | | The owner's yes by name, 2026-12-30; the one timed sheet of the plant computes what it took |
-| 2026-12-30 | A plan is built on a press of Build; a change of an input only reads the demand file again (A013, D235) | The preview that built itself 1.2 seconds after each change | The efficiency plan, with the owner's yes: every change started a build of a minute or more, and the next one waited for it |
-| 2026-12-30 | No page for the library's tables | The page that was built for it, before it went out | The owner's word: the drawings of a project come in as one file |
 | 2026-12-30 | The sheet laser from the drawing to the machine (A016 to A018): a project's combined drawing, uploaded, is the source of its sheet parts; the best way of nesting is taken for each block, with one sheet more where it saves five programs or more; the pages Projects and Nest, and Free nesting and Nesting lab leave the menu. Agreed, not in use before its releases 1 to 5: `docs/tasks/README.md`, rules R1 to R24. It replaces, each with its release: D212 (the drawing per thickness was right), how a repeated and a free layout are weighed, the one way of nesting of ADR 0073 | Always the fewest sheets; a table of all parts; steps one after the other | The owner's yes on the card in the planning conversation. Planned on Fable, read twice on Opus |
 
 ## Parts chosen

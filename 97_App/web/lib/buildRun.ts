@@ -25,9 +25,8 @@ export function useBuildRun(runId: string, words: RunWords) {
   const why = row?.error ? `: ${row.error}` : "";
   const text = going ? (live ? progressText(s) : st.error ? `Can't read the build status: ${st.error}` : "")
     : !row ? words.ended
-    : row.status === "cancelled" ? `Stopped on request${took}.`
     : row.status === "done" ? `${words.made}${took}.`
     : row.excel ? `${words.madeBadly}${took}, but not cleanly${why}.`
     : `${words.stopped}${took}${why}. The build log is on New plan.`;
-  return { going, row, text, again: st.reload };
+  return { going, row, text };
 }

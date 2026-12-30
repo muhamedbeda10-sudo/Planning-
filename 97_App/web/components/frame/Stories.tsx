@@ -59,13 +59,13 @@ async function newPlan(): Promise<Parts> {
   const file = files.reduce<(typeof files)[number] | null>((a, f) => (!a || f.received > a.received ? f : a), null);
   const due = dueOf(backlog), left = unitsTotal(backlog.total), last = runs.runs[0];
   return {
-    question: { title: "Which plan do these inputs give?", text: "Build works the plan out from them. Nothing is accepted here.", lit: [".pg-inputs"] },
+    question: { title: "Which plan do these inputs give?", text: "Each change of the inputs builds a preview by itself. Nothing is accepted here.", lit: [".pg-inputs"] },
     now: { title: file ? `The newest demand is ${file.name}` : "No demand workbook has come in", text: file ? `It came in on ${stamp(file.received)}.` : "Upload the week's workbook first.", lit: [".pg-inputs"] },
     meaning: {
       title: due.length ? "The next plan waits for actual cuts" : left ? `${num(left)} open units of earlier plans go into it` : "No open units of earlier plans go into it",
-      text: runs.running ? "A plan is being built now." : last ? `The last build, ${stamp(last.created_at)}, ${last.status === "done" ? "passed its release check" : last.status === "cancelled" ? "was stopped on request" : last.excel ? "did not pass its release check" : "stopped before it was done"}.` : undefined, lit: [".pg-given"],
+      text: runs.running ? "A plan is being built now." : last ? `The last build, ${stamp(last.created_at)}, ${last.status === "done" ? "passed its release check" : last.excel ? "did not pass its release check" : "stopped before it was done"}.` : undefined, lit: [".pg-given"],
     },
-    decide: { title: "What to do", lit: [".pg-given"], ...decide(due, "Pick the demand and the first day, press Build, look at the preview, then generate its nesting.") },
+    decide: { title: "What to do", lit: [".pg-given"], ...decide(due, "Pick the demand and the first day, look at the preview beside them, then generate its nesting.") },
   };
 }
 

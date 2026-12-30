@@ -19,8 +19,8 @@ and `python -m pytest engine/nestlab`
 
 ## Use
 
-1. **New plan**: upload the weekly plan Excel and pick the week sheet. Press **Build** for the plan
-   (scheduler only, a minute or more): 30 complete units of each assembly (CF, TC, TN, CB) per day, one week.
+1. **New plan**: upload the weekly plan Excel and pick the week sheet. The plan is built by itself
+   (scheduler only, under a minute): 30 complete units of each assembly (CF, TC, TN, CB) per day, one week.
 2. Open the plan and press **Generate nesting** for the real sheet nesting.
 3. A plan with nesting and RELEASE OK can be **Accepted**: what it does not cut becomes backlog that the next plan
    schedules first.

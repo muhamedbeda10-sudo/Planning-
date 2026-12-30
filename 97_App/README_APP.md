@@ -19,9 +19,9 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
   (node --test, Node 22.18+; `happy-dom`, a dev-only library, is the page for a test that reads one: `lib/pageBar.test.ts`).
 
 ## Screens (one workflow, Beda 03-12: no duplicate screens)
-1. **New plan**: demand file -> plan method (Batch by model; Fit the nesting; Manual), dates, day limit, priority (what the file holds shows at once) -> **Build** makes the **preview** (scheduler, no
-   nesting; Stop ends it) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage / laser down tried on the
-   same inputs and the same backlog, then "Use in the plan" puts it into the next build) -> **Generate nesting** (step 6:
+1. **New plan**: demand file -> plan method (Batch by model; Fit the nesting; Manual), dates, day limit, priority -> the **preview** builds by itself (scheduler, no
+   nesting) with its capacity bottleneck -> **What-if** (step 5, optional: urgent order / capacity / shortage / laser down tried on the
+   same inputs and the same backlog, then "Use in the plan" rebuilds the preview with it) -> **Generate nesting** (step 6:
    the same plan with drawings, nested the one way, Repeat + fill (ADR 0073); it reuses the preview's backlog files and
    pinned scheduler, so the days are the same).
 2. **Plan** (Plans -> a plan), three tabs (D178): **Overview** (sets and sheets per day, then the plan's **capacity**:

@@ -7,11 +7,10 @@ import { progressText } from "@/lib/buildRun";
 import { durationText, num, planHref, stamp } from "@/lib/format";
 import { exportAs, LinkButton, Release, useFind, useTable } from "../bits";
 import { DeletePlan } from "../DeletePlan";
-import { StopBuild } from "../StopBuild";
 
-const STATE: Record<string, { tone: "info" | "success" | "warning" | "danger" | "neutral"; word: string }> = {
+const STATE: Record<string, { tone: "info" | "success" | "warning" | "danger"; word: string }> = {
   running: { tone: "info", word: "Running" }, done: { tone: "success", word: "Done" },
-  release_failed: { tone: "danger", word: "Release check failed" }, failed: { tone: "danger", word: "Failed" }, cancelled: { tone: "neutral", word: "Stopped" },
+  release_failed: { tone: "danger", word: "Release check failed" }, failed: { tone: "danger", word: "Failed" },
 };
 const NONE: RunRow[] = [];
 
@@ -32,7 +31,7 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
     { id: "excel", header: "Plan", width: 140, sortable: false, filterable: false, value: (r) => r.excel, cell: (r) => (
       <span className="hd-row">
         {r.excel && <LinkButton href={planHref(r.excel)}>Open</LinkButton>}
-        {r.status === "running" ? r.run_id === status?.run_id && <StopBuild runId={r.run_id} nesting={r.nesting === "yes"} onStopped={onRetry} /> : <DeletePlan thing="build" what={`Build ${r.run_id}`} detail={r.excel ? "The build's row and its plan file." : "The build's row (no plan file was made)."}
+        {r.status !== "running" && <DeletePlan thing="build" what={`Build ${r.run_id}`} detail={r.excel ? "The build's row and its plan file." : "The build's row (no plan file was made)."}
           check={() => api.deleteRunCheck(r.run_id)} onDelete={() => api.deleteRun(r.run_id)} onDone={onRetry} />}
       </span>
     ) },
@@ -47,7 +46,7 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
       <div className="hd-stack">
         {error && <Notice tone="warning" action={<Button onClick={onRetry}>Try again</Button>}>The builds could not be read again, so this may be out of date: {error}</Notice>}
         <DataTable name="builds" {...table} label="Builds" noun={{ one: "build", other: "builds" }} rows={find.rows} columns={shown} rowKey={(r) => r.run_id} pageSize={15} phone="cards" toolbar={find.box}
-          onExport={exportAs("runs", columns)} empty={<Empty title="No builds yet">Pick a demand file and press Build.</Empty>} />
+          onExport={exportAs("runs", columns)} empty={<Empty title="No builds yet">Pick a demand file: its plan is built at once.</Empty>} />
         <div ref={log} id="build-log" className="pg-at">
           <Fold key={seeLog} title={status.running ? `Build log of ${status.run_id}, ${["running since " + stamp(status.started), progressText(status)].filter(Boolean).join(" · ")}` : "Log of the last build"} open={seeLog > 0}>
             {status.log ? <pre className="pg-log" dir="ltr" tabIndex={0} aria-live="polite">{status.log}</pre> : <p className="hd-muted">No log yet.</p>}

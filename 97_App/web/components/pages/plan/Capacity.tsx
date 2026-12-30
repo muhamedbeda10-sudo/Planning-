@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { DataTable, Failed, Loading, Notice, Section, type Column } from "hadi-ui";
 import { api, type CapCell, type CapResource, type PlanCapacity as Cap } from "@/lib/api";
 import { num } from "@/lib/format";
-import { useTable } from "../bits";
+import { overflowUnits, unitsTotal } from "@/lib/plan";
+import { ASSEMBLY, LINE, useTable } from "../bits";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Heat } from "./Overview";
 
@@ -18,27 +19,37 @@ const load = (r: { unit: string }, v: number) => (r.unit === "day share" ? `${Ma
 
 export const useCapacity = (path: string) => useApi(`cap:${path}`, () => api.planCapacity(path));
 
-/** What the capacity says first: the machine nearest its limit, and which are over it. */
+/** What the capacity says first: the machine nearest its limit, which are over it, and what did not fit in the week. */
 export function CapacityFirst({ cap }: { cap: Loaded<Cap> }) {
   const c = cap.data;
   if (!c) return null;
   const b = c.bottleneck, more = c.resources.filter((r) => r.over_days > 0);
-  if (!b) return <Notice tone="info">Nothing is loaded on any resource.</Notice>;
+  const units = unitsTotal(overflowUnits(c));
   return (
-    <Notice tone={more.length ? "danger" : (b.util ?? 0) >= NEAR ? "warning" : "success"}>
-      Bottleneck: <b>{b.name}</b> on {b.day} at <b>{share(b.util, b.util === null)}</b> of its capacity
-      {more.length > 0 && <>. Over capacity: {more.map((r) => `${r.name} (${r.over_days} day${r.over_days > 1 ? "s" : ""})`).join(", ")}</>}
-    </Notice>
+    <>
+      {!b ? <Notice tone="info">Nothing is loaded on any resource.</Notice> : (
+        <Notice tone={more.length ? "danger" : (b.util ?? 0) >= NEAR ? "warning" : "success"}>
+          Bottleneck: <b>{b.name}</b> on {b.day} at <b>{share(b.util, b.util === null)}</b> of its capacity
+          {more.length > 0 && <>. Over capacity: {more.map((r) => `${r.name} (${r.over_days} day${r.over_days > 1 ? "s" : ""})`).join(", ")}</>}
+        </Notice>
+      )}
+      {units > 0 && (
+        <Notice tone="warning">
+          <b>{num(units)}</b> units did not fit in the week and are <b>not in the workshop file</b>. They stay open on this plan; after the actual cuts are
+          entered they are the next plan&apos;s backlog.
+        </Notice>
+      )}
+    </>
   );
 }
 
-/** Each machine and assembly against its limit, day by day. */
+/** Each machine and assembly against its limit, day by day, then the orders that did not fit. */
 export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string) => void }) {
-  const c = cap.data, table = useTable();
-  // a card of Plans leads here, and it stands here only once it is read
+  const c = cap.data, table = useTable(), outside = useTable();
+  // a card of Plans leads to one of the two parts, which stand here only once they are read
   useEffect(() => {
-    if (!c || window.location.hash !== "#capacity") return;
-    document.getElementById("capacity")?.scrollIntoView();
+    if (!c || !["#capacity", "#outside"].includes(window.location.hash)) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);      // once: not at each return to Overview
   }, [c]);
   if (cap.error) return <Section title="Capacity"><Failed title="The capacity could not be worked out" onRetry={cap.reload}>{cap.error}</Failed></Section>;
@@ -62,13 +73,30 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
     { id: "capacity", header: "Week capacity", width: 140, value: (r) => (r.unit === "day share" ? `${num(r.capacity, 0)} days` : `${num(r.capacity, 0)} ${r.unit}`) },
     { id: "source", header: "Where it comes from", width: 640, value: (r) => `${r.source}${r.confidence ? `. Confidence ${r.confidence}` : ""}` },
   ];
+  const left = c.overflow.map((r, n) => ({ ...r, n }));
   return (
-    <Section title="Capacity" note="The share of its capacity each one is planned for, day by day. An estimate, never a limit.">
-      <div id="capacity" className="hd-stack pg-at">
-        <DataTable name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
-          note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
-        {c.notes.length > 0 && <Notice tone="warning"><b>What the hours rest on</b><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
-      </div>
-    </Section>
+    <>
+      <Section title="Capacity" note="The share of its capacity each one is planned for, day by day. An estimate, never a limit.">
+        <div id="capacity" className="hd-stack pg-at">
+          <DataTable name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
+            note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
+          {c.notes.length > 0 && <Notice tone="warning"><b>What the hours rest on</b><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
+        </div>
+      </Section>
+      {left.length > 0 && (
+        <Section title="Outside the workshop file" note="Scheduled after the week end (overflow).">
+          <div id="outside" className="pg-at">
+            <DataTable name="plan-outside" {...outside} label="Overflow" noun={{ one: "row", other: "rows" }} rows={left} columns={OUTSIDE} rowKey={(r) => String(r.n)} pageSize={25} />
+          </div>
+        </Section>
+      )}
+    </>
   );
 }
+
+type Left = Cap["overflow"][number] & { n: number };
+const OUTSIDE: Column<Left>[] = [
+  ...LINE, ASSEMBLY,
+  { id: "units", header: "Units", kind: "number", width: 100, value: (r) => Number(r.units), total: "sum" },
+  { id: "demand", header: "Demand", width: 140, value: (r) => r.demand },
+];
