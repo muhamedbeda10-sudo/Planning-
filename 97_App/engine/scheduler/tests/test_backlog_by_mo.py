@@ -140,6 +140,11 @@ def test_a_row_finds_its_line_among_several(tmp_path):
     # one order on each side is one order, whatever its text: the balance is cut down to its units, and the list says whose they are
     got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 3)], [bal('S-1', 10)])
     assert got == [('S-1', 'balance wk49', {'CF': 3})] and conf == [] and _csv(tmp_path, 'balance_trimmed.csv')[0]['note'].endswith('under the sales order X')
+    # two spellings of one order are one order, on either side
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 3)], [bal('S-1', 10), _order('S 1', 'MO1', {'CB': 2})])
+    assert [o for _, _, o in got] == [{'CF': 3}, {'CB': 2}] and conf == []
+    got, conf = _plan(tmp_path, [_row('X-1', 'MO1', 'CF', 3), _row('X 1', 'MO1', 'CB', 2)], [bal('S-1', 10, CB=2)])
+    assert [o for _, _, o in got] == [{'CF': 3, 'CB': 2}] and conf == []
     # one against two: nothing tells which. Planned beside them and named, no balance cut down on a guess
     got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])
     assert [o['CF'] for _, _, o in got] == [5, 10, 5] and conf == [('P1', 'X', 'CF')]

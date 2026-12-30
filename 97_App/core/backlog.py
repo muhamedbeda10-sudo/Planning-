@@ -35,8 +35,9 @@ def _key(r):
 
 def match_key(k):
     """(model, so, mo, assy) -> the line by its MO, whatever the sales order's text (one order written S1 in a week and S-1 in the
-    next was planned twice); a line with no MO ('' or '-') by its sales order. Asked only when a row's own key (KEY) finds
-    nothing: an MO that truly stands under two sales orders stays two lines (engine/scheduler/open_demand.py same_line)"""
+    next was planned twice); a line with no MO ('' or '-') by its sales order. Accept asks by it for an
+    older row the plan neither carries nor names as a conflict; which line a row belongs to is the build's word
+    (engine/scheduler/open_demand.py same_line)"""
     m, so, mo, a = k
     return (m, '', mo, a) if mo not in ('', '-') else (m, so, '', a)
 
