@@ -17,6 +17,7 @@ docs
 97_App/data/demand_inbox
 97_App/data/tracker_inbox
 97_App/data/nest_cache
+97_App/data/study_cache
 97_App/data/nest_lab
 97_App/data/nest_settings.json
 97_App/data/app_runs.csv

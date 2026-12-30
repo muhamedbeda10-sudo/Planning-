@@ -9,7 +9,7 @@ NAP = 'import time; time.sleep(0.3)\n'
 CHILD = 'import stage_clock, os; C = stage_clock.Clock(stage_clock.PARTS)\n' + NAP
 STUBS = {
     'plan.py': NAP + "import json, pandas as pd; pd.DataFrame([dict(a=1)]).to_pickle('L.pkl'); open('erp_fix.csv', 'w').write('a\\n'); open('sched.json', 'w').write('{}')\n",
-    'batch_study.py': NAP, 'nest_preview.py': NAP,
+    'study_cache.py': NAP, 'nest_preview.py': NAP,
     'build_xlsx3.py': CHILD + "import json; json.dump(dict(flags=[], prof={}), open('other.json', 'w')); json.dump({}, open('fingerprint.json', 'w')); open('raw_plan.xlsx', 'w').close()\n"
                       "open(os.environ['NEST_COUNT'], 'a').write('solve k1\\nhit k1\\nfail k2\\n'); C.lap('nesting')\n" + NAP + "C.lap('drawings')\n",
     'office.py': "import os, shutil, time\ndef recalc(files, out):\n    time.sleep(0.3); os.makedirs(out, exist_ok=True); [shutil.copy(f, out) for f in files]\n",
