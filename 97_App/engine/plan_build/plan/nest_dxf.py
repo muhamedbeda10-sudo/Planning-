@@ -68,6 +68,7 @@ def _register(P0, G):
     """rigid transform (rotation about (0,0), then move) putting drawing polygon P0 over the placed shape G (no mirror,
     no scale) -> (deg, dx, dy, hausdorff mm). Tries the turns that bring P0's long side onto G's (4 x 90 deg); the move
     centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's)."""
+    if P0.interiors and not G.interiors: P0 = Polygon(P0.exterior)      # a way of nesting that lays the outline alone: its holes are no difference
     base = _angle(G) - _angle(P0); best = None
     for k in range(4):
         th = round((base + 90 * k) % 360, 9)

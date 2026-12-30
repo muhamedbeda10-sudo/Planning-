@@ -62,6 +62,11 @@ class Exact(unittest.TestCase):
         self.assertEqual(c, [(43.0, 223.0), (63.0, 43.0)])
         self.assertAlmostEqual(pcs[0][1]['poly'].area, Polygon(PLATE['outer']).area, places=3)     # turned, never mirrored or stretched
 
+    def test_an_outline_laid_without_its_slots_is_the_drawing(self):
+        """a way of nesting lays the outline alone: the slots of the drawing are cut all the same, and it is no difference"""
+        o = dict(PLATE, holes=[[[100, 60], [280, 60], [280, 100], [100, 100]]]); bk = block([P(1, 3.0, 3.0, 320.0, 120.0, plate_at(0, 3, 3))], [{}])
+        pcs = X.layout(bk, bk['lay'][0][0], {'geo:GPLATE': o}); self.assertTrue(pcs[0][1]['exact'], pcs[0][1]['reason']); self.assertEqual(len(pcs[0][1]['poly'].interiors), 1)
+
     def test_true_shape_is_registered_rigidly(self):
         for th in (0.0, 37.0, 90.0, 180.0, 271.5):
             g = plate_at(th, 600.0, 900.0)

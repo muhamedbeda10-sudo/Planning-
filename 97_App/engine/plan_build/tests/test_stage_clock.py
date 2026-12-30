@@ -27,7 +27,7 @@ class Build(unittest.TestCase):
         for f in (os.path.join(d, '10_TX_Library', 'tx_cut_parts.csv'), os.path.join(folder, 'input', 'pLAN 1.xlsx')): open(f, 'w').close()
         for n, code in {**STUBS, **stubs}.items():
             with open(os.path.join(src, n), 'w') as f: f.write(code)
-        shutil.copy(os.path.join(PLAN, 'stage_clock.py'), src); shutil.copy(os.path.join(HERE, '..', '..', 'runner', 'run_thu.py'), folder)
+        [shutil.copy(os.path.join(PLAN, n), src) for n in ('stage_clock.py', 'parts_source.py', 'clroot.py')]; shutil.copy(os.path.join(HERE, '..', '..', 'runner', 'run_thu.py'), folder)
         with open(os.path.join(folder, 'make_demand.py'), 'w') as f: f.write(DEMAND)
         with open(os.path.join(folder, 'sched_params.json'), 'w') as f: f.write('{}')
         r = subprocess.run([sys.executable, 'run_thu.py'], cwd=folder, env=dict(os.environ, ATC_ENGINE=eng, NEST='1', PLAN_NAME='T'), capture_output=True, text=True)
