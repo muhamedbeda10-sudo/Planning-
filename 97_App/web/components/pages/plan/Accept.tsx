@@ -5,7 +5,7 @@ import { BadgeCheck } from "lucide-react";
 import { Button, Dialog, Notice, Status } from "hadi-ui";
 import { api, type Actuals, type PlanReplan } from "@/lib/api";
 import { isoDay } from "@/lib/format";
-import { useApi, type Loaded } from "@/lib/useApi";
+import { changed, useApi, type Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { Code } from "../bits";
 import { BadDays } from "./FitDays";
@@ -29,8 +29,8 @@ export function Accept({ path, act, releaseOk, rp, onAccepted }: {
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.acceptPlan(path);
-      setOpen(false); act.reload(); rp.reload();      // accepted: the plan can be planned again (Re-plan shows)
+      const r = await api.acceptPlan(path); changed("backlog");
+      setOpen(false); changed(`act:${path}`); rp.reload();      // accepted: the plan can be planned again (Re-plan shows)
       toast(`Plan accepted: ${r.recorded} rows recorded, ${r.carried} carried from backlog${r.conflicts ? `, ${r.conflicts} conflicts to decide` : ""}. After the week, enter the actual cuts.`);
       onAccepted();
     } catch (e) { toast((e as Error).message, true); setOpen(false); }

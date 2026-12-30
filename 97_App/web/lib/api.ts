@@ -441,7 +441,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     r = await fetch(at(url), { cache: "no-store", ...init });
   } catch {
-    throw new ApiError("The app server is not running or not responding (127.0.0.1:8765). Run Start_App.bat", 0);
+    throw new ApiError("The planner does not answer. Try again in a moment", 0);
   }
   const text = await r.text();
   let j: unknown = null;

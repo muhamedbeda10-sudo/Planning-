@@ -1,0 +1,57 @@
+import type { Assy, AutoPlanMethod, BuildDays, ComparePlanMethod, DayUnits, FitSettings, PlanMethod } from "./api.ts";
+import { ASSYS } from "./manual.ts";
+
+// What a plan is built from, apart from its screen: the plan methods, their settings, the day limit, and what is valid.
+// The engine holds the logic (scheduler.PLAN_METHODS, nest_modes.MODE) and checks all of it again. An empty number is NaN: it is
+// not valid, so nothing is built with it, and it is never taken for 0.
+
+export interface MethodWords<T extends string> { id: T; title: string; hint: string }
+
+/** the automatic plan (ADR 0073: Batch by model is the one way to plan; the manual editor starts from it) */
+export const PLAN_METHODS: MethodWords<AutoPlanMethod>[] = [
+  { id: "by_model", title: "Batch by model", hint: "One model's sets together, packed full days (default)" },
+];
+
+/** ADR 0067 (Beda 12-12): Batch by model and Fit the nesting, the methods a comparison plans side by side. Fit the nesting
+ *  is Batch by model's plan made for the operator's nesting: its days are the only ones that may pass the 30 units. */
+export const COMPARE_METHODS: MethodWords<ComparePlanMethod>[] = [
+  ...PLAN_METHODS,
+  { id: "fit_nesting", title: "Fit the nesting", hint: "Batch by model, then each day is held to the sheets a day and a light day cuts whole later BoMs ahead (those units go over the 30 a day); a heavy BoM is split between the lasers by units" },
+];
+
+/** D190: Beda places the units on the days himself; the engine checks it and builds it like any plan */
+export const PICK_METHODS: MethodWords<PlanMethod>[] = [
+  ...COMPARE_METHODS,
+  { id: "manual", title: "Manual", hint: "You place the units on the days; the engine checks the rules and compares with Batch by model" },
+];
+
+/** ADR 0073: the one way to nest (the engine's nest_modes.METHOD). A plan or a free nesting made before in a way that is
+ *  gone keeps that way's name where it is shown. */
+export const NEST_METHOD = { id: "repeat_fill", title: "Repeat + fill" };
+const NEST_NAMES_BEFORE: Record<string, string> = { operator: "Operator", hybrid: "Full hybrid", auto: "Auto" };
+export const nestTitle = (id?: string | null) => (!id || id === NEST_METHOD.id ? NEST_METHOD.title : NEST_NAMES_BEFORE[id] ?? id);
+
+const within = (v: number, [lo, hi]: readonly [number, number]) => Number.isFinite(v) && v >= lo && v <= hi;
+const whole = (v: number, range: readonly [number, number]) => Number.isInteger(v) && within(v, range);
+
+/** ADR 0067 the settings of Fit the nesting: the engine's defaults and ranges (scheduler/fit_nesting.py) */
+export const FIT_DEFAULT: FitSettings = { sheets_per_day: 90, change_min: 15 };
+export const FIT_SHEETS = [1, 500] as const, FIT_CHANGE = [0, 120] as const;
+export const fitSheetsValid = (v: FitSettings) => whole(v.sheets_per_day, FIT_SHEETS);
+export const fitChangeValid = (v: FitSettings) => within(v.change_min, FIT_CHANGE);
+export const fitValid = (v: FitSettings) => fitSheetsValid(v) && fitChangeValid(v);
+
+export const leadValid = (days: number) => whole(days, [0, 30]);
+export const buildDaysValid = (v: BuildDays) => v.mode !== "first" || whole(v.n, [1, 31]);
+
+// ---------------------------------------------------------------- day limit (Beda 03-12: 30 complete units of each assembly)
+
+export const DAY_UNITS_DEFAULT = 30;
+export const defaultDayUnits = (): Record<Assy, number> => ({ TN: DAY_UNITS_DEFAULT, CB: DAY_UNITS_DEFAULT, TC: DAY_UNITS_DEFAULT, CF: DAY_UNITS_DEFAULT });
+export const dayUnitValid = (n: number) => whole(n, [0, 1000]);
+export const dayUnitsValid = (u: Record<Assy, number>) => ASSYS.every((a) => dayUnitValid(u[a])) && ASSYS.some((a) => u[a] > 0);
+/** what the server takes: only what differs from 30 (null = the engine default, 30 of each) */
+export const dayUnitsBody = (u: Record<Assy, number>): DayUnits | null => {
+  const diff = ASSYS.filter((a) => u[a] !== DAY_UNITS_DEFAULT);
+  return diff.length ? { default: DAY_UNITS_DEFAULT, ...Object.fromEntries(diff.map((a) => [a, u[a]])) } : null;
+};
