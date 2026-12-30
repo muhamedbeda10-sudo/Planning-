@@ -35,6 +35,8 @@ class Fallback(unittest.TestCase):
         self.assertEqual((said['verdict'], said['passed'], said['total']), ('RELEASE OK', 13, 13)); self.assertEqual(plain['verdict'], said['verdict'])
         self.assertEqual(said['items'][10], dict(n=11, status='PASS', text='x', detail=w))      # the plan's release check shows them under item 11
 
+    def test_the_check_reads_the_blocks_it_checked(self): self.assertIn('    warn[11] = fallback_warnings(NBk)\n', SRC)      # the function is of no use when the check does not ask it
+
     def test_a_failure_stays_a_failure_and_comes_first(self):
         said = verdict({11: warnings(BLOCKS)}, i11=[('B', 'overlap')])[1]
         self.assertEqual(said['verdict'], 'RELEASE BLOCKED'); self.assertIn('overlap', said['items'][10]['detail'][0])
