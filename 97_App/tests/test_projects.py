@@ -240,6 +240,11 @@ class Proposed(Case):
                 x = self.one(); i = lambda L: dict(key='part:' + self.part(x, L)['key'], seen=self.part(x, L)['seen']); x = self.say(x, (i(204.5), None), (i(201.5), both))
                 self.assertEqual((self.part(x, 204.5)['open'], self.part(x, 204.5)['pieces']), ('pieces', None)); x = self.say(x, (i(204.5), dict(pieces=3, group='TN'))); self.assertEqual((self.part(x, 204.5)['pieces'], self.part(x, 204.5).get('open')), (3, None))
 
+    def test_another_row_brings_its_own_count(self):
+        self.data([row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 200, 100, 1, 'Right')]); self.new(*plate(0, 0), text('5mm', 50, 160)); x = self.one(); q, = x['questions']; k = q['items'][0]['key']
+        x = self.say(x, (dict(key=k, seen=0), q['choices'][-1]['value'])); x = self.say(x, (dict(key=k, seen=1), dict(row='A-3'))); self.assertEqual((x['parts'][0]['name'], x['parts'][0]['pieces']), ('Right', 1))
+        x = self.say(x, (dict(key=k, seen=2), dict(pieces=7))); x = self.say(x, (dict(key=k, seen=3), dict(row='A-1'))); self.assertEqual((x['parts'][0]['name'], x['parts'][0]['pieces']), ('Left', 7))                       # a typed one stays
+
     def test_one_row_given_twice_is_asked_again(self):
         """two screens: one counts both rows on an outline, the other gives the other outline one of them, or both: never more than the two rows"""
         self.data([row('A-1', M, 5, 200, 100, 1, 'Left'), row('A-3', M, 5, 201, 100, 1, 'Right')]); both = dict(row='A-1', pieces=2, also=['A-3']); n = 0

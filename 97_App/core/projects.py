@@ -508,7 +508,7 @@ def answer(cfg, model, version, answers):
             k, was = a['key'], now.get(a['key']) or {}
             if a.get('seen') != was.get('rev', 0): raise RuntimeError(f"Another screen answered this first ({_words(was.get('value'))}). Nothing was saved: the page shows it now")
             v = None if a.get('value') is None else _checked(k, a['value'], found, data, model)
-            if v is not None and k.startswith('part:'): v = ({x: y for x, y in (was.get('value') or {}).items() if x != 'also' or 'row' not in v}) | v
+            if v is not None and k.startswith('part:'): v = ({x: y for x, y in (was.get('value') or {}).items() if 'row' not in v or x != 'also' and (x != 'pieces' or was.get('typed'))}) | v          # another row: the count of the rows before it goes with them
             typed = v is not None and 'row' not in a['value'] and ('pieces' in a['value'] or was.get('typed', False))         # the pieces are a person's own number, not that of a row
             now[k] = dict(rev=was.get('rev', 0) + 1, at=_now(), value=v, typed=typed) | (dict(of=of[k]) if k in of else {})
         _save(_at(model, version, 'answers.json'), now)
