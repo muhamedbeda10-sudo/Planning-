@@ -1,5 +1,5 @@
 """core/cut_import.py: the actual cuts of an accepted plan by a file, in place of typing them."""
-import io, os, sys, tempfile, unittest
+import io, os, sys, tempfile, unittest, zipfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import openpyxl
 from core import backlog, cut_import, db
@@ -112,6 +112,10 @@ class CutFile(unittest.TestCase):
         for f, text in ((b'nothing', 'not an Excel file'), (b.getvalue(), 'no column plan_id'),
                         (self.file(edit=lambda ws: ws.delete_rows(2, 9)), 'no rows')):
             r = self.apply(f); self.assertFalse(r['ok']); self.assertIn(text, r['errors'][0]['error'])
+        half = io.BytesIO()                                       # it opens, and its sheet is cut in the middle
+        with zipfile.ZipFile(io.BytesIO(self.file(1, 1, 1))) as z, zipfile.ZipFile(half, 'w') as o:
+            for n in z.namelist(): o.writestr(n, z.read(n)[:-200] if 'sheets/sheet' in n else z.read(n))
+        self.assertIn('damaged', self.apply(half.getvalue())['errors'][0]['error'])
         with self.assertRaises(FileNotFoundError): cut_import.apply(self.c, 'P9', b'nothing', 'Beda', True)
 
 

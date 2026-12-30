@@ -95,10 +95,58 @@ def test_the_line_is_found_assembly_by_assembly(tmp_path):
     _files(tmp_path, [_row('S1', 'MO1', 'CB', 2), _row('S_1', 'MO1', 'CF', 0, 'P2')])
     orders, _, info = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 8}, 'balance wk49')], D0)
     assert _got(orders) == [('S1', 'backlog P1', {'CB': 2})] and info['balance_trimmed'] == 1      # nothing is cut twice
-    # the workbook's TN stands for the pair
+    # the workbook's TN stands for the pair: S1's TC is of the line with the TN, listed without its TC
     _files(tmp_path, [_row('S1', 'MO1', 'TC', 3)])
-    orders, _, info = OD.backlog(str(tmp_path), [_order('S2', 'MO1', {'CF': 3}), _order('S-1', 'MO1', {'TN': 3, 'TC': 3})], D0)
-    assert [o['src'] for o in orders] == ['weekly'] * 2 and info['conflicts'] == 0
+    orders, _, _ = OD.backlog(str(tmp_path), [_order('S2', 'MO1', {'CF': 3}), _order('S3', 'MO1', {'TN': 3})], D0)
+    assert [o['src'] for o in orders] == ['weekly'] * 2
+    assert [(c['so'], c['assy'], c['backlog_units'], c['workbook_units']) for c in _csv(tmp_path, 'backlog_conflicts.csv')] == [('S1', 'TC', '3', '0')]
+
+
+def _plan(t, rows, wbk):
+    _files(t, rows); orders, cut, _ = OD.backlog(str(t), wbk, D0)
+    return _got(orders), [(c['plan_id'], c['so'], c['assy']) for c in _csv(t, 'backlog_conflicts.csv')]
+
+
+def test_two_sales_orders_one_plan_holds_side_by_side_stay_two_lines(tmp_path):
+    # S1 cut in full, its day quantity is new; S2's units are not on the sheet and are still to be cut
+    assert _plan(tmp_path, [_row('S1', 'MO1', 'CF', 0), _row('S2', 'MO1', 'CF', 9)], [_order('S1', 'MO1', {'CF': 9})]) == (
+        [('S2', 'backlog P1', {'CF': 9}), ('S1', 'day', {'CF': 9})], [('P1', 'S2', 'CF')])
+    # side by side with another assembly
+    assert _plan(tmp_path, [_row('S1', 'MO1', 'TN', 3), _row('S2', 'MO1', 'TC', 2)], [_order('S1', 'MO1', {'TN': 3})]) == (
+        [('S2', 'backlog P1', {'TC': 2}), ('S1', 'day', {'TN': 3})], [])     # one row of the top cover: nothing beside it
+    # neither on the sheet
+    assert _plan(tmp_path, [_row('S1', 'MO1', 'CF', 5), _row('S2', 'MO1', 'CF', 4)], []) == (
+        [('S1', 'backlog P1', {'CF': 5}), ('S2', 'backlog P1', {'CF': 4})], [('P1', 'S1', 'CF'), ('P1', 'S2', 'CF')])
+    # a re-planned plan's too
+    assert _plan(tmp_path, [_row('S1', 'MO1', 'CF', 5, 'PA', 'replan'), _row('S2', 'MO1', 'CF', 3, 'PA', 'replan')], [_order('S1', 'MO1', {'CF': 5})]) == (
+        [('S2', 'backlog PA', {'CF': 3}), ('S1', 'day', {'CF': 5})], [])
+    # of two plans nobody knows: named, never closed as the same units
+    got, conf = _plan(tmp_path, [_row('S2', 'MO1', 'CF', 9), _row('S1', 'MO1', 'CF', 0, 'P2')], [_order('S1', 'MO1', {'CF': 9})])
+    assert got == [('S1', 'day', {'CF': 9})] and conf == [('P1', 'S2', 'CF')]
+
+
+def test_a_row_finds_its_line_among_several(tmp_path):
+    bal = lambda so, n, **k: _order(so, 'MO1', {'CF': n, **k}, 'balance wk49')
+    two = [_row('S1', 'MO1', 'CF', 10), _row('S2', 'MO1', 'CF', 5)]
+    for sheet in ([bal('S-2', 5), bal('S-1', 10)], [bal('S-1', 10), bal('S-2', 5)], [bal('S-2', 12), bal('S-1', 10)]):        # by the text
+        got, conf = _plan(tmp_path, two, sheet)
+        assert sorted((so, o['CF']) for so, _, o in got) == [('S-1', 10), ('S-2', 5)] and conf == []
+    assert _plan(tmp_path, [_row('S_2', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])[0] == [('S-1', 'balance wk49', {'CF': 10}), ('S-2', 'balance wk49', {'CF': 5})]
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5)], [bal('S-1', 10), bal('S-2', 5)])                                # by the units
+    assert [o['CF'] for _, _, o in got] == [10, 5] and conf == []
+    # the line taken for one assembly is the line of the others
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 5), _row('X', 'MO1', 'CB', 9)], [bal('S1', 8, CB=9), bal('S2', 5, CB=4)])
+    assert [o for _, _, o in got] == [{'CF': 8, 'CB': 9}, {'CF': 5, 'CB': 4}] and conf == [('P1', 'X', 'CB')]
+    # nothing tells which: named, and no balance is cut down on a guess
+    got, conf = _plan(tmp_path, [_row('X', 'MO1', 'CF', 3)], [bal('S-1', 10), bal('S-2', 5)])
+    assert [o['CF'] for _, _, o in got] == [10, 5] and conf == [('P1', 'X', 'CF')]
+
+
+def test_the_pieces_of_a_row_that_waits_in_a_replan_stay_with_it(tmp_path):
+    pcs = [['M1', 'S1', 'MO1', 'CF', 'PX', 8, 'PB'], ['M1', 'S-1', 'MO1', 'CF', 'PX', 2, 'PA']]
+    _files(tmp_path, [_row('S-1', 'MO1', 'CF', 4, 'PA', 'replan'), _row('S1', 'MO1', 'CF', 5, 'PB')], pcs)
+    _, cut, _ = OD.backlog(str(tmp_path), [_order('S-1', 'MO1', {'CF': 6})], D0)
+    assert [c['so'] for c in _csv(tmp_path, 'backlog_conflicts.csv')] == ['S1'] and [(c['source_plan'], c['pieces']) for c in cut] == [('PA', 2)]
 
 
 def test_two_open_rows_of_one_mo_the_workbook_does_not_list(tmp_path):

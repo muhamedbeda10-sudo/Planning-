@@ -94,6 +94,10 @@ def read_file(file):
             x = {c: (r[j] if j < len(r) else None) for c, j in at.items()}
             if any(_text(v) for v in x.values()): out.append((i, x))
         return out
+    except ValueError:
+        raise
+    except Exception as e:          # the sheet inside is broken: it opens, its rows do not
+        raise ValueError('This Excel file is damaged: download it again and fill the new one') from e
     finally:
         wb.close()
 
