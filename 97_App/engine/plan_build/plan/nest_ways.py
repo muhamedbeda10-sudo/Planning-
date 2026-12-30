@@ -35,7 +35,7 @@ class RowsFailed(Exception):
 
 
 def rows_on():
-    """the way in rows is one of the ways: free nesting asks for it (free_nest.py), a plan build only with NEST_ROWS=1 (its time on a week is not measured)"""
+    """the way in rows is one of the ways: free nesting asks for it (free_nest.py), a plan build only with NEST_ROWS=1 (D246: a week takes 2.5 times as long)"""
     return os.environ.get('NEST_ROWS', '0') == '1'
 
 

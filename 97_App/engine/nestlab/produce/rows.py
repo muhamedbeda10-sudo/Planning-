@@ -24,9 +24,10 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 from ..place import EngineError, Job, Need, OutOfTime
+from ..place.strips import ROUND, curved
 from ..rules import Margins, Profile, Shape, Sheet
 
-ROUND, APART = 0.2, (0.3, 2.5, 5.0)      # a part with this share of its outline in curves keeps thickness x 0.3 mm on each side, 2.5 to 5: `strips` closes less
+APART = 0.3, 2.5, 5.0                    # a round part (`curved`) keeps thickness x 0.3 mm on each side, 2.5 to 5: `strips` closes less
 WINDOW = (3.0, 0.6)                      # mm, and times the thickness: how far a part in a window stays from its edge
 SMALL = 0.05                             # a part this much smaller than its host may belong into its windows
 BUDGET = 1.5                             # the engine's work for one sheet
@@ -38,16 +39,6 @@ def turned(p, a): return affinity.rotate(p, a, origin=(0, 0)) if a else p
 def at_zero(p): return affinity.translate(p, -p.bounds[0], -p.bounds[1])
 def size(p) -> tuple[float, float]: x1, y1, x2, y2 = p.bounds; return x2 - x1, y2 - y1
 
-
-def curved(p: Polygon) -> float:
-    """The share of the outline that is curves: short edges that turn a little at both ends."""
-    c = shapely.get_coordinates(p.exterior)[:-1]; n = len(c)
-    if n < 8: return 0.0
-    way = [math.atan2(*(c[(i + 1) % n] - c[i])[::-1]) for i in range(n)]
-    turn = [abs(math.remainder(way[i] - way[i - 1], math.tau)) for i in range(n)]
-    long = [math.dist(c[i], c[(i + 1) % n]) for i in range(n)]
-    soft = lambda t: 1e-4 < t < 0.45
-    return sum(long[i] for i in range(n) if soft(turn[i]) or soft(turn[(i + 1) % n]) if long[i] < 0.12 * p.length) / p.length
 
 
 class Rows:
@@ -63,7 +54,7 @@ class Rows:
         self.neat = self.own = False; self._lying: dict[tuple, tuple] | None = None
         self._filled: dict[tuple, list[Piece]] = {}; self._windows: dict[str, list] = {}
         least = min(p.area for p in self.out.values()); self._holed = lambda k: any(Polygon(h).area > least for h in self.true[k].interiors)
-        self.apart = {k: min(APART[2], max(APART[1], APART[0] * thickness)) for k, p in self.true.items() if thickness and curved(p) > ROUND and not self._holed(k)}
+        self.apart = {k: min(APART[2], max(APART[1], APART[0] * thickness)) for k, p in self.true.items() if thickness and curved(p) > ROUND}
         for k in self.apart: self._stand_apart(k)
         self.tiles = {k: [self._exact(t) for t in self._tiles(k)] for k in self.true}
         for k in self.true: self._lay_along(k)
@@ -125,7 +116,7 @@ class Rows:
                 if len(kids) == 1 + sum(kin.values()) and self._as_one(k, kids):
                     self.sets[k] = kids; self._windows[k] = []; self.n = {q: n for q, n in self.n.items() if q not in kin}
                     break
-        self.small = [k for k in self.small if k in self.n]; self.like = {b: a for b, a in self.like.items() if a in self.n and b in self.n}
+        self.small = [k for k in self.small if k in self.n]; self.like = {b: a for b, a in self.like.items() if a in self.n and b in self.n and a not in self.sets and b not in self.sets}
 
     def _as_one(self, k: str, kids: list[Piece]) -> bool:
         """The outline of a set. Small parts in the open corners belong to it: a neighbour, and the tiles, keep off them."""

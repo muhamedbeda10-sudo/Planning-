@@ -53,6 +53,11 @@ class Strips(unittest.TestCase):
         for q in moved(P, close(P, SHEET, 3)): self.assertTrue(box(2.99, 2.99, 2437.01, 1217.01).covers(q))
 
 
+    def test_a_round_part_keeps_its_distance(self):
+        P = [box(3, 3, 203, 203), shapely.Polygon([(203, 3), (400, 3), (400, 203), (204.5, 203)]), shapely.Point(455, 103).buffer(50)]
+        Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertGreaterEqual(Q[1].distance(Q[2]), 1.99)
+
+
 class InRows(unittest.TestCase):
     def job(self, **parts): return Rows({k: (p, n) for k, (p, n) in parts.items()}, *SHEET, 3, 3)
 
@@ -108,6 +113,11 @@ class Arranged(unittest.TestCase):
         small, other = box(0, 0, 80, 60), box(0, 0, 80, 60).difference(shapely.Point(40, 30).buffer(5))
         b = self.block(a=(WINDOW, 2), c=(box(0, 0, 700, 500).difference(box(100, 100, 400, 300)), 3), s1=(small, 4), s2=(other, 5)); made = arranged(b, 3, 1)
         self.assertEqual(sum((Counter({k: n * p.runs for k, n in p.pieces.items()}) for p in made), Counter()), b.wanted)
+
+    def test_twins_of_which_one_holds_small_parts(self):
+        host = lambda r: box(0, 0, 800, 500).difference(box(300, 200, 500, 500)).difference(shapely.Point(100, 100).buffer(r)); parts = dict(a=(host(10), 2), b=(host(14), 5), s=(box(0, 0, 60, 40), 5), z=(box(0, 0, 90, 50), 36))
+        r = Rows(parts, *SHEET, 3, 3)
+        for seed in range(30): InRows.sound(self, r, r.rows(r.n, random.Random(seed)), parts)
 
     def test_a_part_that_no_sheet_holds_gives_no_way(self): self.assertIsNone(arranged(self.block(long=(box(0, 0, 3000, 100), 1)), 3, 1))
 

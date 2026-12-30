@@ -7,6 +7,7 @@ belong on one line, or far enough apart for two cuts. For each such strip a piec
 turned half round in its own box; with it go the pieces of its row, or all that lie beyond it, where that leaves a straighter sheet.
 A move that brings pieces into each other, off the margin, or no fewer strips is not made. Counted work: the same sheet, the same answer."""
 from __future__ import annotations
+import math
 from collections.abc import Collection, Sequence
 
 import numpy as np
@@ -14,11 +15,23 @@ import shapely
 from shapely import affinity
 
 NEAR, WIDE = 0.02, 2.0                   # mm: closer than NEAR is one line; from WIDE on there is room for two cuts
+ROUND = 0.2                              # a part with this share of its outline in curves is a round one: a move leaves it its distance
 LEAST = 12.0                             # mm: a shorter strip is a corner
 CLEAR = 5.0                              # mm: what is moved apart is moved so far
 ROUNDS = 40
 _ALONG = 0.9985                          # cosine: edges up to 3 degrees apart run along each other
 _AREA = 0.005                            # mm2: two pieces that touch may share this much by the numbers
+
+
+def curved(p: Polygon) -> float:
+    """The share of the outline that is curves: short edges that turn a little at both ends."""
+    c = shapely.get_coordinates(p.exterior)[:-1]; n = len(c)
+    if n < 8: return 0.0
+    way = [math.atan2(*(c[(i + 1) % n] - c[i])[::-1]) for i in range(n)]
+    turn = [abs(math.remainder(way[i] - way[i - 1], math.tau)) for i in range(n)]
+    long = [math.dist(c[i], c[(i + 1) % n]) for i in range(n)]
+    soft = lambda t: 1e-4 < t < 0.45
+    return sum(long[i] for i in range(n) if soft(turn[i]) or soft(turn[(i + 1) % n]) if long[i] < 0.12 * p.length) / p.length
 
 
 def _edges(p: shapely.Polygon) -> np.ndarray:
@@ -87,7 +100,7 @@ def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin
     """fixed: pieces that stay where they are."""
     P, held = list(polygons), set(fixed)
     room = shapely.box(margin - 1e-6, margin - 1e-6, size[0] - margin + 1e-6, size[1] - margin + 1e-6)
-    done = [[0.0, 0.0, False] for _ in P]; stuck = set()
+    done = [[0.0, 0.0, False] for _ in P]; stuck = set(); round_ = [curved(p) > ROUND for p in P]
 
     def tried(idx, change):
         if held.intersection(idx): return None
@@ -97,6 +110,8 @@ def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin
             if not room.covers(Q[i]): return None
         tree = shapely.STRtree(Q)
         for i in idx:
+            for j in tree.query(Q[i], predicate='dwithin', distance=WIDE):
+                if j != i and (round_[i] or round_[j]) and Q[i].distance(Q[j]) < min(WIDE, P[i].distance(P[j])) - 1e-3: return None
             for j in tree.query(Q[i]):
                 if (j not in inside or len(idx) == 1) and j != i and shapely.area(shapely.intersection(Q[i], Q[j])) > _AREA: return None
         return Q

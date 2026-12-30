@@ -20,7 +20,7 @@ from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
-from ..place import Job, Need, Run
+from ..place import EngineError, Job, Need, Run
 from ..rules import Layout, Piece, Placement, Turning, validate
 from .programs import Program
 from .rows import Rows
@@ -30,6 +30,7 @@ PRESSED = 600                            # tries to press the last sheet
 NEAT = 900, 4                            # tries for the tidiest sheet, and seeds
 OFFERS = 6, 9, 9, 9, 9, 9                # offers a step looks at, pass by pass, until one finds nothing better and no sheet could be saved
 BEAM = 4
+LASTS = 2                                # ways of equal sheets and programs whose last sheets are laid again
 MANY = 12                                # a way of more programs than this is not laid again in rows
 WORTH = 5                                # programs one sheet more must save
 NEARLY = 0.965                           # what fills a sheet to less than this may go on one
@@ -67,7 +68,8 @@ def arranged(b, thickness: float, processes: int | None = None, others: Sequence
         out.append(Program(Run(job, 'rows', '1', b.how.seed, 0.0, 0.0, True, (report,), {}), runs, 'rows'))
     made = Counter()
     for p in out: made.update({k: c * p.runs for k, c in p.pieces.items()})
-    return out if made == b.wanted and all(p.report.valid for p in out) else None
+    if made != b.wanted or not all(p.report.valid for p in out): raise EngineError('the way in rows laid a sheet that does not hold')          # a fault of ours: never kept as an answer
+    return out
 
 
 # ---------------------------------------------------------------------- the work of one process
@@ -146,8 +148,13 @@ class _Plan:
             if i and best and best == before and (best[0] <= least or best[1] == 1): break
         if not self.done: return None
         least = min(self._sheets(d) for d in self.done)
-        best = min(self.done, key=lambda d: ((self._sheets(d) - least) * (WORTH - 0.5) + len(d), self.r.end(d[-1][1])))
-        return self._neat(self._last(best))
+        cost = lambda d: (self._sheets(d) - least) * (WORTH - 0.5) + len(d); few = min(map(cost, self.done))
+        return self._neat(min((self._last(d) for d in sorted((d for d in self.done if cost(d) == few), key=self._left)[:LASTS]), key=self._left))
+
+    def _left(self, d) -> tuple[float, float]:
+        """The clean ends: the longest (in tenths of a sheet), then all of them together. The more the better: the least first."""
+        ends = [(m, self.r.L - self.r.end(s)) for m, s in d]
+        return -round(max(e for _, e in ends) / self.r.L * 10), -round(sum(m * e for m, e in ends), 1)
 
     @staticmethod
     def _sheets(d) -> int: return sum(m for m, _ in d)
@@ -219,8 +226,8 @@ class _Plan:
         return head + best[1]
 
     def _neat(self, d: list) -> list:
-        """The same pieces on the same sheets; the last one no longer than it was."""
-        r = self.r; tries, seeds = NEAT; end = min(r.L, r.end(d[-1][1]) + r.edge + 25)
+        """The same pieces on the same sheets; the last one gives up at most a twentieth of its clean end for it."""
+        r = self.r; tries, seeds = NEAT; end = r.end(d[-1][1]); end = min(r.L, end + r.edge + max(25, 0.05 * (r.L - end)))
         work = [(i, (s, 9000 + 10 * i + w, tries, r.L if i < len(d) - 1 else end)) for i, (_, s) in enumerate(d) for w in range(seeds)]; best: dict[int, tuple] = {}
         for (i, _), got in zip(work, self.share(_tidiest, [w for _, w in work])):
             if i not in best or got[0] < best[i][0]: best[i] = got
