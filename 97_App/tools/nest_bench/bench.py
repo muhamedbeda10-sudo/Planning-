@@ -3,7 +3,7 @@
 #   python bench.py <method> <job> <out_dir> [variant]
 #   method : repeat_fill (the build's way) | rect, hybrid (rectangles / true shapes mixed, no repeat layouts: the bench's
 #            own lanes) | kK (fixed kit of K whole units, e.g. k1 k2 k3 k4 k6 k8: batch study) | lab (the lab engine,
-#            engine/nestlab, by its own defaults: lab_lane.py; whole jobs only)
+#            by its own defaults: lab_lane.py; whole jobs only)
 #   job    : B### = one block of blocks.csv (make_blocks.py); O### = one order of orders.csv (#465: the order's files of one
 #            material, thickness and sheet size nested as ONE job, as the operator nests a whole order); O###-uN = the same
 #            pieces nested day by day, N units a day (keys.day_shares), each day its own block, as a plan nests them
