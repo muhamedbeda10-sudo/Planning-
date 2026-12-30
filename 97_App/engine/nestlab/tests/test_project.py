@@ -37,6 +37,17 @@ class Project(Base):
 
     def said(self, x): return sorted(str(p.stock) for p in x.parts)
 
+    def test_a_line_over_two_parts(self):
+        """each part that a line lies on is asked about"""
+        x = self.go(*box(0, 0, 200, 100), *box(210, 0, 200, 100), Line((50, 50), (350, 50)), text('5mm', 50, 160)); marks = [k for k in x.left_out if k.kind == 'mark']
+        self.assertEqual({k.on for k in marks}, {p.key for p in x.parts}); self.assertEqual([p.solid for p in x.parts], [False, False])
+
+    def test_a_line_in_an_outline_that_a_gap_opened(self):
+        x = self.go(*gapped(0.3), Line((50, 50), (150, 50)), text('5mm', 50, 160)); g, = x.gaps; self.assertEqual({k.on for k in x.left_out if k.kind == 'mark'}, {p.key for p in g.parts})
+
+    def test_a_hole_drawn_twice(self):
+        x = self.go(*box(0, 0, 200, 100), Circle((50, 50), 8), Circle((50, 50), 8), text('5mm', 50, 160)); self.assertEqual(([k for k in x.left_out if k.kind == 'mark'], len(x.parts)), ([], 1))
+
     def test_column_heading(self):
         x = self.go(*COLUMNS, *HEADS)
         self.assertEqual(self.said(x), ['3mm MS'] * 4 + ['5mm MS'] * 4 + ['SS'] * 4)           # no material: MS; a material with no thickness says so

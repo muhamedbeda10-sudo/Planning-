@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { LocateFixed, Save } from "lucide-react";
 import { Button, DataTable, Field, IconButton, NumberInput, Select, type Column } from "hadi-ui";
 import {
-  allOf, ASSEMBLIES, bareMaterial, choiceLabel, litOf, MATERIALS, oneOf, partLine, piecesAnswers, questionTitle, rowName, shareAnswers, many,
+  allOf, ASSEMBLIES, bareMaterial, choiceLabel, litOf, MATERIALS, partLine, piecesAnswers, questionTitle, shareAnswers, many,
   type Answer, type Drafts, type Draft, type Item, type Part, type Question, type Value, type View,
 } from "@/lib/projects";
 
@@ -103,8 +103,6 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
     }
     case "row":
       return <>{facts}<Answers>{choices}</Answers></>;
-    case "differs":
-      return <>{facts}<Answers>{choices}</Answers></>;
     case "pieces":
       return q.choices?.length ? (
         <>
@@ -115,23 +113,6 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
       ) : table;
     case "share":
       return <Share q={q} {...typing} />;
-    case "kept":
-      return (
-        <>
-          {q.items.length > 1 && <Answers>{button("Keep all", { keep: true })}{button("Leave all out", { keep: false })}</Answers>}
-          <ul className="pg-list">
-            {q.items.map((i) => (
-              <li key={i.key}>
-                <span>{rowName(i.row!)}{i.row!.pieces ? ` · ${i.row!.pieces} a unit` : ""}</span>
-                <span className="pg-q-answers">
-                  <Button disabled={busy} onClick={() => onAnswer(oneOf(i, { keep: true }))}>Keep</Button>
-                  <Button disabled={busy} onClick={() => onAnswer(oneOf(i, { keep: false }))}>Leave out</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      );
   }
 }
 
@@ -172,7 +153,7 @@ function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { 
   const typed = all.reduce((n, a) => n + Number(a.value?.pieces ?? 0), 0);
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (all.length && !busy) onAnswer(all, q.items.map((i) => i.key)); }} className="hd-stack">
-      <ul className="pg-list">
+      <ul className="pg-rows">
         {q.items.map((i, n) => {
           const name = `Outline ${n + 1}: ${partLine(part(i.part!)!)}`, draft = drafts[i.key]?.pieces;
           return (
@@ -184,7 +165,7 @@ function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { 
           );
         })}
       </ul>
-      {all.length > 0 && typed !== q.total && <p className="hd-muted">Together {typed + (q.whole! - q.total!)}; today&apos;s data has {q.whole}.</p>}
+      {all.length > 0 && typed !== q.total && <p className="hd-muted">Together {typed + (q.given ?? 0)}; today&apos;s data has {q.whole}.</p>}
       <p className="hd-muted">An outline that is no part: type 0.</p>
       <Answers><Button type="submit" icon={<Save />} variant="main" disabled={busy || !all.length}>Save</Button></Answers>
     </form>

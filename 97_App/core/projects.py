@@ -513,6 +513,7 @@ def confirm(cfg, model, version, sign):
         vs, x = _versions(model), _look(cfg, model, version)
         if x['questions']: raise RuntimeError(f"{len(x['questions'])} question{'s wait' if len(x['questions']) > 1 else ' waits'} for an answer: " + ', '.join(sorted({KINDS[q['kind']] for q in x['questions']})))
         if not x['parts']: raise RuntimeError('No part is left in this list')
+        if any(not p['pieces'] for p in x['parts']): raise RuntimeError('A part has no number of pieces')             # each is a question already; nothing without a count goes on
         if sign != _sign(x): raise RuntimeError('The list changed since this page was opened. Nothing was confirmed: look at it again')
         if int(version) != vs[-1]: raise RuntimeError(f'Version {vs[-1]} is newer than this one: confirm that')
         said = _load(_at(model, version, 'version.json')); most = _number_parts(model, said, x['parts'])

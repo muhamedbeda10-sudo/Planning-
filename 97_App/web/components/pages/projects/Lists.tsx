@@ -5,7 +5,7 @@ import { Button, DataTable, EditCell, Select, Status, useConfirm, type Column } 
 import { projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import {
-  ASSEMBLIES, asideName, countFrom, differed, leftOut, MACHINES, oneOf, partKey, partLine, partName, rowName, settled, sizeText, stockText, waits,
+  ASSEMBLIES, asideName, countFrom, differed, leftOut, MACHINES, oneOf, partKey, partLine, partName, settled, sizeText, stockText, waits,
   type Aside, type Answer, type Machine, type Part, type Value, type View,
 } from "@/lib/projects";
 import { LinkButton, useTable } from "../bits";
@@ -45,18 +45,11 @@ export function Settled({ view, busy, send, say, lit, onShow }: Props & { lit: s
     phone="cards" pageSize={50} full onOpen={(p) => onShow(p.key)} openKey={lit.length === 1 ? lit[0] : null} />;
 }
 
-export const hasDifferences = (v: View) => differed(v).length + v.kept.length + v.left_rows.length > 0;
-export function Differences({ view, busy, say }: Props) {
-  const rows = [...view.kept.map((r) => ({ r, keep: true })), ...view.left_rows.map((r) => ({ r, keep: false }))];
+export const hasDifferences = (v: View) => differed(v).length > 0;
+export function Differences({ view }: { view: View }) {
   return (
-    <ul className="pg-list">
+    <ul className="pg-rows">
       {differed(view).map((p) => <li key={p.key}><span>{partName(p)}: {stockText(p.thickness, p.material)}; today&apos;s data has {stockText(...p.data!)}</span></li>)}
-      {rows.map(({ r, keep }) => (
-        <li key={r.id}>
-          <span>{rowName(r)}: not drawn, {keep ? "kept from today's data" : "left out"}</span>
-          {editable(view) && <Button variant="quiet" disabled={busy} onClick={() => say(oneOf({ key: `row:${r.id}`, seen: r.seen }, { keep: !keep }))}>{keep ? "Leave it out" : "Keep it"}</Button>}
-        </li>
-      ))}
     </ul>
   );
 }
@@ -65,7 +58,7 @@ const back = (a: Aside): Value => (a.kind === "gap" ? { close: true } : { back: 
 export function LeftOut({ view, busy, say, onShow }: Props & { onShow: (id: string) => void }) {
   const edit = editable(view);
   return (
-    <ul className="pg-list">
+    <ul className="pg-rows">
       {leftOut(view).map((a) => (
         <li key={a.id}>
           <span>{asideName(a)}{a.taken ? ": taken back" : ""}</span>
@@ -100,7 +93,7 @@ export function Versions({ view, busy, onOpen, onUse }: { view: View; busy: bool
   };
   return (
     <>
-      <ul className="pg-list">
+      <ul className="pg-rows">
         {view.versions.map((v) => (
           <li key={v.version}>
             <span className="pg-facts">

@@ -10,7 +10,7 @@ const part = (o: Partial<Part> = {}): Part => ({
   group: null, assembly: "", machine: "laser", name: "", row: null, basis: "", answered: [], seen: 1, ...o,
 });
 const view = (o: Partial<View> = {}) => ({ headings: [], parts: [], questions: [], aside: [], ...o }) as unknown as View;
-const version = (o: Partial<Version>): Version => ({ version: 1, file: "a.dxf", at: "", confirmed: null, parts: 1, kept: 0, open: 0, ...o });
+const version = (o: Partial<Version>): Version => ({ version: 1, file: "a.dxf", at: "", confirmed: null, parts: 1, open: 0, ...o });
 
 test("curves become one path, y turned over", () => {
   assert.equal(loopPath([["L", 0, 0, 10, 0], ["L", 10, 0, 10, 5], ["L", 10, 5, 0, 0]]), "M0 0L10 0L10 -5L0 0Z");
@@ -44,7 +44,7 @@ test("what an answer sends", () => {
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 3 }, "part:b": { pieces: 1 } }).map((a) => a.value), [{ pieces: 3 }, { pieces: 1 }]);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 4 }, "part:b": { pieces: 0 } }).map((a) => a.value), [{ pieces: 4 }, { out: true }]);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 0 }, "part:b": { pieces: 0 } }), []);
-  assert.deepEqual(shareAnswers({ ...q, items: [items[0]], total: 1, whole: 4 }, { "part:a": { pieces: 0 } }).map((a) => a.value), [{ out: true }]);      // the others have their count
+  assert.deepEqual(shareAnswers({ ...q, items: [items[0]], total: 1, whole: 4, given: 3 }, { "part:a": { pieces: 0 } }).map((a) => a.value), [{ out: true }]);      // the others have their count
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: null } }), []);
   assert.deepEqual(shareAnswers(q, { "part:a": { pieces: 1.5 } }), []);
   // a row of the table of pieces goes out once it has pieces and an assembly, typed or known
@@ -59,12 +59,12 @@ test("the words of the questions", () => {
   const v = view({ headings: [{ text: "S.S", at: [0, 0], stock: [null, "SS"] }] });
   assert.equal(questionTitle(q({ kind: "material" }), v), "SS: which thickness?");
   assert.equal(questionTitle(q({ kind: "share", total: 4, whole: 4, outlines: 2 }), v), "2 outlines of one size share 4 pieces: how many is each?");
-  assert.equal(questionTitle(q({ kind: "share", total: 1, whole: 4, outlines: 1, items: [{ key: "part:a", seen: 0, part: "a" }] }), v), "1 outline of a size with 4 pieces, 1 not given yet: how many is it?");
+  assert.equal(questionTitle(q({ kind: "share", total: 1, whole: 4, given: 3, outlines: 1, items: [{ key: "part:a", seen: 0, part: "a" }] }), v), "1 outline of a size with 4 pieces, 1 not given yet: how many is it?");
   assert.equal(choiceLabel(q({ kind: "row" }), { of: "together", pieces: 4, value: {} }), "Drawn once for both: 4 pieces");
   assert.equal(choiceLabel(q({ kind: "row" }), { name: "Skid bar", pieces: 1, group: "TN", value: {} }), "Skid bar · 1 piece · Tank");
   assert.equal(choiceLabel(q({ kind: "pieces" }), { pieces: 6, group: "TC", models: 3, value: {} }), "6 pieces · Top cover, from 3 models");
-  assert.equal(choiceLabel(q({ kind: "differs" }), { thickness: 10, of: "data", value: {} }), "10 mm, as today's data says");
-  assert.equal(choiceLabel(q({ kind: "differs" }), { thickness: 16, of: "drawing", value: {} }), "16 mm, as drawn");
+  const two = [{ name: "Lug", thickness: 10, pieces: 1, value: {} }, { name: "Eye", thickness: 6, pieces: 2, value: {} }];
+  assert.equal(choiceLabel(q({ kind: "row", choices: two }), two[1]), "Eye · 6 mm there · 2 pieces");
 });
 
 test("the words of a part, of what was left out and of a project in the list", () => {
@@ -84,7 +84,7 @@ test("where the parts are cut, and what differs from today's data", () => {
 });
 
 test("what a question points at, and what is left out but not asked about", () => {
-  assert.deepEqual(litOf({ id: "q", kind: "gap", items: [{ key: "gap:1", seen: 1 }, { key: "part:a", seen: 1, part: "a" }, { key: "row:x", seen: 1 }, { key: "title", seen: 1 }] }), ["gap:1", "a"]);
+  assert.deepEqual(litOf({ id: "q", kind: "gap", items: [{ key: "gap:1", seen: 1 }, { key: "part:a", seen: 1, part: "a" }, { key: "title", seen: 1 }] }), ["gap:1", "a"]);
   const v = view({ aside: [{ id: "gap:1" }, { id: "frame:1" }] as View["aside"], questions: [{ id: "q", kind: "gap", items: [{ key: "gap:1", seen: 1 }] }] });
   assert.deepEqual(leftOut(v).map((a) => a.id), ["frame:1"]);
 });

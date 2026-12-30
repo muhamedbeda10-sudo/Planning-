@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Beside, DataTable, Empty, Loading, Notice, PageBar, PageHead, SidePanel, Status, Button, type Column } from "hadi-ui";
+import { Beside, DataTable, Empty, Fold, Loading, Notice, PageBar, PageHead, SidePanel, Status, Button, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
 import { LinkButton, useTable } from "@/components/pages/bits";
@@ -95,6 +95,7 @@ function Projects() {
             openKey={model} onOpen={(r) => open(r.model)} onShown={setShown} loading={!list.data && list.loading}
             error={list.error && !list.data ? { title: "The projects could not be read", body: list.error, onRetry: list.reload } : undefined}
             empty={<Empty title="No project yet">Press Upload drawing.</Empty>} />
+          {!!list.data?.without.length && <Fold title="Models that need a drawing" count={list.data.without.length}><p className="hd-muted">Until it is uploaded they are planned from the old data.</p><p className="pg-wrap">{list.data.without.join(" · ")}</p></Fold>}
         </Beside>
       )}
     </Page>

@@ -5,7 +5,7 @@ export type Curve = ["L", number, number, number, number] | ["A", number, number
 export type Box = [number, number, number, number];
 export type Group = "TN" | "TC" | "CF" | "CB";
 export type Machine = "laser" | "saw" | "none";
-export type Kind = "title" | "gap" | "defect" | "mark" | "thickness" | "no_heading" | "material" | "row" | "differs" | "pieces" | "share" | "kept";
+export type Kind = "title" | "gap" | "defect" | "mark" | "thickness" | "no_heading" | "material" | "row" | "pieces" | "share";
 export type Value = Record<string, unknown>;
 
 export interface Part {
@@ -20,23 +20,21 @@ export interface Aside {
   id: string; key: string; kind: string; box: Box; lines: number[][]; seen: number; can: boolean; taken: boolean;
   at?: [number, number]; size?: number; why?: string; count?: number;
 }
-/** a part of today's data that the drawing does not show */
-export interface DataRow { id: string; name: string; thickness: number | null; material: string; length: number | null; width: number | null; pieces: number | null; group: string; assembly: string; seen: number }
-export interface Choice { thickness?: number; material?: string; name?: string; pieces?: number; group?: Group; assembly?: string; models?: number; of?: "together" | "drawing" | "typed" | "data"; heading?: ("above" | "nearest")[]; value: Value }
-export interface Item { key: string; seen: number; part?: string; row?: DataRow; box?: Box; at?: [number, number] }
+export interface Choice { thickness?: number; material?: string; name?: string; pieces?: number; group?: Group; assembly?: string; models?: number; of?: "together"; heading?: ("above" | "nearest")[]; value: Value }
+export interface Item { key: string; seen: number; part?: string; box?: Box; at?: [number, number] }
 export interface Question {
   id: string; kind: Kind; items: Item[]; choices?: Choice[];
-  named?: string; material?: string; size?: number; hole?: boolean; can_close?: boolean; why?: string; total?: number; whole?: number; outlines?: number; each?: number | null;
+  named?: string; material?: string; size?: number; hole?: boolean; can_close?: boolean; why?: string; total?: number; whole?: number; /** pieces that outlines of the size have already */ given?: number; outlines?: number; each?: number | null;
 }
-export interface Version { version: number; file: string; at: string; confirmed: string | null; parts: number; kept: number; open: number }
+export interface Version { version: number; file: string; at: string; confirmed: string | null; parts: number; open: number }
 export interface Project { model: string; use: number | null; latest: Version; file: string; versions: number }
 export interface Reading { id: string; state: "reading" | "read" | "refused" | "kept"; file: string; why: string; model?: string | null; units?: number | null; parts?: number | null; known?: boolean | null }
-export interface List { projects: Project[]; reading: Reading | null; plan_reads: boolean }
+export interface List { projects: Project[]; /** models of today's data that have no drawing yet */ without: string[]; reading: Reading | null; plan_reads: boolean }
 export interface View {
   model: string; version: number; use: number | null; versions: Version[]; confirmed: string | null; known: boolean; plan_reads: boolean;
   title: { model: string | null; units: number | null }; warnings: string[]; not_read: [string, number][];
   headings: { text: string; at: [number, number]; stock: [number | null, string] | null }[];
-  aside: Aside[]; parts: Part[]; out: Part[]; kept: DataRow[]; left_rows: DataRow[]; questions: Question[]; sign: string;
+  aside: Aside[]; parts: Part[]; out: Part[]; /** assemblies that nothing in the drawing belongs to */ missing: Group[]; questions: Question[]; sign: string;
 }
 export interface Answer { key: string; seen: number; value: Value | null }
 
@@ -57,7 +55,6 @@ export const sizeText = (length: number | null, width: number | null) => (length
 export const partName = (p: Part) => p.label ?? (p.name || `Part ${sizeText(p.length, p.width)}`);
 /** "Tank wall · 1200 × 380 mm · 5 mm MS" */
 export const partLine = (p: Part) => [p.label ?? p.name, sizeText(p.length, p.width), p.thickness ? stockText(p.thickness, p.material) : ""].filter(Boolean).join(" · ");
-export const rowName = (r: DataRow) => `${r.name} · ${stockText(r.thickness, r.material)} · ${sizeText(r.length, r.width)}`;
 export const countFrom = (p: Part) => (p.basis === "model" ? "from this model" : p.basis === "others" ? `from ${many(p.models ?? 1, "other model")}` : p.basis === "typed" ? "typed" : "—");
 const assemblyName = (g: Group) => ASSEMBLIES.find((a) => a.value === g)?.label.slice(3) ?? g;
 
@@ -91,22 +88,16 @@ export function questionTitle(q: Question, v: View): string {
     case "no_heading": return "Which thickness? No heading gives it";
     case "material": return `${q.material ?? bareMaterial(v)}: which thickness?`;
     case "row": return "Which part of today's data is it?";
-    case "differs": return `Today's data has another thickness for ${q.choices?.[0]?.name ?? "it"}`;
     case "pieces": return q.choices?.length ? "How many pieces for one unit?" : `Type the pieces for one unit and the assembly of ${many(q.items.length, "part")}`;
-    case "share": return q.whole !== q.total ? `${many(q.outlines ?? q.items.length, "outline")} of a size with ${many(q.whole ?? 0, "piece")}, ${q.total} not given yet: how many is ${q.items.length > 1 ? "each" : "it"}?`
+    case "share": return q.given ? `${many(q.outlines ?? q.items.length, "outline")} of a size with ${many(q.whole ?? 0, "piece")}, ${q.total} not given yet: how many is ${q.items.length > 1 ? "each" : "it"}?`
       : `${many(q.outlines ?? q.items.length, "outline")} of one size share ${many(q.total ?? 0, "piece")}: how many is each?`;
-    case "kept": return "In today's data, not in the drawing";
   }
 }
 
 export function choiceLabel(q: Question, c: Choice): string {
-  if (q.kind === "differs") {
-    const which = (q.choices?.length ?? 0) > 2 ? `${c.name}: ` : "";
-    return `${which}${n1(c.thickness!)} mm, as ${c.of === "data" ? "today's data says" : c.of === "typed" ? "typed" : "drawn"}`;
-  }
   if (q.kind === "row") {
     if (c.of === "together") return `Drawn once for both: ${many(c.pieces ?? 0, "piece")}`;
-    return [c.name, c.pieces ? many(c.pieces, "piece") : "", c.group ? assemblyName(c.group) : ""].filter(Boolean).join(" · ");
+    return [c.name, c.thickness && new Set(q.choices!.map((x) => x.thickness)).size > 1 ? `${n1(c.thickness)} mm there` : "", c.pieces ? many(c.pieces, "piece") : "", c.group ? assemblyName(c.group) : ""].filter(Boolean).join(" · ");
   }
   if (q.kind === "pieces") return `${many(c.pieces ?? 0, "piece")} · ${c.group ? assemblyName(c.group) : ""}, from ${many(c.models ?? 1, "model")}`;
   const from = c.heading?.length === 1 ? (c.heading[0] === "above" ? ", the heading above it" : ", the nearest heading") : "";
@@ -135,7 +126,7 @@ export function piecesAnswers(items: Item[], drafts: Drafts, part: (key: string)
  * one has a whole number and one of the size is cut */
 export function shareAnswers(q: Question, drafts: Drafts): Answer[] {
   const out = q.items.map((i) => ({ i, pieces: drafts[i.key]?.pieces === undefined ? q.each : drafts[i.key].pieces }));
-  return out.every((x) => x.pieces === 0 || whole(x.pieces)) && (out.some((x) => x.pieces) || q.whole !== q.total) ? out.flatMap((x) => oneOf(x.i, x.pieces ? { pieces: x.pieces } : { out: true })) : [];
+  return out.every((x) => x.pieces === 0 || whole(x.pieces)) && (out.some((x) => x.pieces) || q.given) ? out.flatMap((x) => oneOf(x.i, x.pieces ? { pieces: x.pieces } : { out: true })) : [];
 }
 
 // ---------------------------------------------------------------- the list and the project
@@ -150,6 +141,8 @@ export const openIds = (v: View) => new Set(v.questions.flatMap((q) => q.items.m
 export const leftOut = (v: View) => { const open = openIds(v); return v.aside.filter((a) => !open.has(a.id)); };
 /** answered where the drawing and today's data differ */
 export const differed = (v: View) => v.parts.filter((p) => !p.open && p.data?.[0] && (p.data[0] !== p.thickness || p.data[1] !== p.material));
+/** parts that wait for their pieces: nothing proposes them */
+export const noCount = (v: View) => v.parts.filter((p) => !p.pieces);
 export const led = (v: View) => v.parts.filter((p) => p.led);
 export const onMachine = (v: View, machine: Machine) => v.parts.filter((p) => p.machine === machine);
 /** "31 parts: 19 laser, 12 saw" */
@@ -158,7 +151,7 @@ export const drawingRemarks = (v: View) =>
   [...v.warnings, v.not_read.length ? `Not read: ${v.not_read.map(([what, n]) => `${n} × ${what}`).join(", ")}` : ""].filter(Boolean).join(" · ");
 
 /** what a question points at in the drawing: keys of parts, ids of what was left out */
-export const litOf = (q: Question) => q.items.flatMap((i) => (i.part ? [i.part, ...(i.key.startsWith("left:") ? [i.key] : [])] : i.key.startsWith("row:") || i.key === "title" ? [] : [i.key]));
+export const litOf = (q: Question) => q.items.flatMap((i) => (i.part ? [i.part, ...(i.key.startsWith("left:") ? [i.key] : [])] : i.key === "title" ? [] : [i.key]));
 export const questionOf = (v: View, id: string) => v.questions.find((q) => litOf(q).includes(id));
 
 // ---------------------------------------------------------------- the drawing (DXF: y goes up; SVG: down)

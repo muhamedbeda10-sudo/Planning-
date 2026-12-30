@@ -8,7 +8,7 @@ import { ApiError, projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
 import {
-  asideName, drawingRemarks, leftOut, machinesText, MACHINES, led, many, oneOf, onMachine, partKey, partLine, PLAN_NOTE, questionOf, litOf, settled, waits,
+  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, many, noCount, oneOf, onMachine, partKey, partLine, PLAN_NOTE, questionOf, litOf, settled, waits,
   type Answer, type Draft, type Drafts, type Question, type View,
 } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
@@ -117,7 +117,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
 
   // ------------------------------------------------------------ the whole
   const open = view.questions.length, done = settled(view).length, newest = view.versions[0].version, now = view.versions.find((v) => v.version === version)!;
-  const saw = onMachine(view, "saw"), byNeighbours = led(view);
+  const saw = onMachine(view, "saw"), byNeighbours = led(view), blank = noCount(view);
   const out = leftOut(view).length + view.out.length, remarks = drawingRemarks(view);
   const body = (
     <div className="pg-project">
@@ -125,8 +125,15 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
       {version !== newest && <Notice tone="info" action={<Button onClick={() => void mayLeave().then((yes) => yes && onVersion(newest))}>Open version {newest}</Button>}>An earlier version. Version {newest} is the newest.</Notice>}
       {!view.known && <Notice tone="info">New model: only this drawing knows it.</Notice>}
       {remarks && <p className="pg-remarks"><Status tone="warning">{remarks}</Status></p>}
-      {byNeighbours.length + saw.length > 0 && (
+      {view.missing.length > 0 && <Notice tone="info">Nothing in this drawing belongs to {view.missing.map((g) => ASSEMBLIES.find((a) => a.value === g)!.label.slice(3)).join(", ")}. The plan takes a project from its drawing alone.</Notice>}
+      {blank.length + byNeighbours.length + saw.length > 0 && (
         <div>
+          {blank.length > 0 && (
+            <div className="pg-picked-part">
+              <span className="hd-grow"><Status tone="warning">{many(blank.length, "part")} without a count</Status></span>
+              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts without a number of pieces" onClick={() => show(blank.map((p) => p.key))}>Show them</Button>
+            </div>
+          )}
           {byNeighbours.length > 0 && (
             <div className="pg-picked-part">
               <span className="hd-grow">{many(byNeighbours.length, "part")} took the thickness of the parts beside {byNeighbours.length > 1 ? "them" : "it"}: another heading stands nearer.</span>
@@ -158,7 +165,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
           <Settled view={view} busy={busy} send={send} say={say} lit={lit} onShow={lookAt} />
         </Fold>
       )}
-      {hasDifferences(view) && <Section title="Different from today's data" level={3}><Differences view={view} busy={busy} send={send} say={say} /></Section>}
+      {hasDifferences(view) && <Section title="Different from today's data" level={3}><Differences view={view} /></Section>}
       {out > 0 && <Fold title="Left out of the drawing" count={out}><LeftOut view={view} busy={busy} send={send} say={say} onShow={lookAt} /></Fold>}
       <Fold title={view.versions.length > 1 ? "Earlier versions" : "The drawing file"} count={view.versions.length > 1 ? view.versions.length - 1 : undefined}>
         <Versions view={view} busy={busy} onOpen={(v) => void mayLeave().then((yes) => yes && onVersion(v))}
@@ -169,7 +176,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   );
 
   const reason = open ? `Confirm once the ${open === 1 ? "question is" : `${open} questions are`} answered.`
-    : version !== newest ? `Version ${newest} is newer: confirm that one, or use this drawing again.` : !view.parts.length && !view.kept.length ? "No part is left in this list." : "";
+    : version !== newest ? `Version ${newest} is newer: confirm that one, or use this drawing again.` : !view.parts.length ? "No part is left in this list." : "";
   // the drawing of an earlier version, right after all: a new version with that one's answers
   const again = version !== newest && (
     <Button icon={<FilePen />} busy={busy} onClick={() => quietly(async () => { const next = await projects.change(model, version, newest); onVersion(next.version); })}>Use this drawing again</Button>

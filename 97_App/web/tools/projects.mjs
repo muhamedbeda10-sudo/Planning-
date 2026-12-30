@@ -121,7 +121,6 @@ const ANSWER = {
   material: (card) => typeThickness(card),
   no_heading: (card) => typeThickness(card),
   row: (card) => card.getByRole("button", { name: /^Drawn once for both: 4 pieces/ }),
-  differs: (card) => card.getByRole("button", { name: "8 mm, as drawn" }),
   pieces: async (card) => {
     const choice = card.getByRole("button", { name: /^3 pieces · Top cover, from 1 model/ });
     if (await choice.count()) return choice;
@@ -136,7 +135,6 @@ const ANSWER = {
     await first.fill("3"); await first.press("Tab"); await second.fill("1"); await second.press("Tab");
     return card.getByRole("button", { name: "Save", exact: true });
   },
-  kept: (card) => card.getByRole("button", { name: "Leave out", exact: true }).first(),
 };
 async function typeThickness(card) {
   const field = card.getByRole("textbox", { name: /thickness/i });

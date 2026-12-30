@@ -27,7 +27,7 @@ export function Drawing({ view, lit, closer, onPick }: { view: View; lit: string
       boxes: new Map<string, Box>([...[...view.parts, ...view.out].map((p): [string, Box] => [p.key, p.box]), ...view.aside.map((a): [string, Box] => [a.id, a.box])]),
     };
   }, [view]);
-  const open = new Set(view.questions.flatMap((q) => (q.kind === "gap" ? q.items.map((i) => i.key) : [])));
+  const open = new Set(view.questions.flatMap((q) => (q.kind === "gap" || q.kind === "mark" ? q.items.map((i) => i.key) : [])));
   const all = viewOf([...shapes.boxes.values(), ...view.headings.map((h): Box => [h.at[0], h.at[1], h.at[0], h.at[1]])]);
   const asked = lit.map((id) => shapes.boxes.get(id)).filter((b) => b !== undefined);
   const box = closer && asked.length ? viewOf(asked, 0.5, all[2] / 15) : all;
@@ -40,22 +40,24 @@ export function Drawing({ view, lit, closer, onPick }: { view: View; lit: string
     if (Math.hypot(e.clientX - down.current[0], e.clientY - down.current[1]) < 5) onPick(id);      // the end of a drag is no press
   };
   const on = new Set(lit);
+  const drawnAside = ({ a, d }: (typeof shapes.aside)[number]) => (
+    <g key={a.id} data-aside={a.id} data-lit={on.has(a.id) || undefined} data-open={open.has(a.id) || undefined} onClick={press(a.id)}>
+      <path d={d} className="pg-d-hit" />
+      <path d={d} className="pg-d-left" />
+    </g>
+  );
 
   return (
     <Zoomable key={closer ? lit.join() : "whole"} label="The drawing" min={1} max={4} height="var(--pg-draw-box)">
       <svg ref={measure} className="pg-drawing" viewBox={[box[0], box[1] - head, box[2], box[3] + head].join(" ")} preserveAspectRatio="xMidYMid meet" role="img"
         aria-label={`The drawing: ${view.parts.length} parts`} onPointerDown={(e) => { down.current = [e.clientX, e.clientY]; }} onClick={press(null)}>
-        {shapes.aside.map(({ a, d }) => (
-          <g key={a.id} data-aside={a.id} data-lit={on.has(a.id) || undefined} data-open={open.has(a.id) || undefined} onClick={press(a.id)}>
-            <path d={d} className="pg-d-hit" />
-            <path d={d} className="pg-d-left" />
-          </g>
-        ))}
+        {shapes.aside.map((x) => x.a.kind !== "mark" && drawnAside(x))}
         {shapes.out.map(({ p, d }) => <path key={p.key} d={d} fillRule="evenodd" className="pg-d-out" data-part={p.key} data-lit={on.has(p.key) || undefined} onClick={press(p.key)}><title>{`Not a part: ${partLine(p)}`}</title></path>)}
         {shapes.parts.map(({ p, d, color }) => (
           <path key={p.key} d={d} fillRule="evenodd" className="pg-d-part" data-part={p.key} data-none={color === null || undefined} data-lit={on.has(p.key) || undefined}
             style={color === null ? undefined : { "--pg-part": `var(--viz-${color})` } as CSSProperties} onClick={press(p.key)}><title>{partLine(p)}</title></path>
         ))}
+        {shapes.aside.map((x) => x.a.kind === "mark" && drawnAside(x))}      {/* what lies on a part is seen on it */}
         {shapes.parts.map(({ p }) => fits(p.box, shapeLabel(p)) && (
           <text key={p.key} x={(p.box[0] + p.box[2]) / 2} y={-(p.box[1] + p.box[3]) / 2} fontSize={font} className="pg-d-label">{shapeLabel(p)}</text>
         ))}

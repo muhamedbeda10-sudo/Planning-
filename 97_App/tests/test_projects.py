@@ -135,7 +135,7 @@ class Store(Case):
     def test_wrong_answers(self):
         self.new(); x = self.one(); k = 'part:' + self.part(x, 200)['key']; send = lambda k, v: dict(model=M, version=1, answers=[dict(key=k, seen=0, value=v)])
         for v in (dict(pieces=0), dict(pieces=float('inf')), dict(pieces=1.5), dict(pieces=True), dict(thickness=5), dict(thickness=-1, material='MS'), dict(thickness=5, material='wood'), dict(group='XX'), dict(machine='axe'), dict(row='B-1'), dict(other=1), {}, 5): self.refused('', 'answer', send(k, v))
-        for bad in ('part:nothing', 'gap:nothing', 'row:B-1', 'title:x', 'x'): self.refused('No such question', 'answer', send(bad, dict(keep=True)))
+        for bad in ('part:nothing', 'gap:nothing', 'row:A-1', 'title:x', 'x'): self.refused('No such question', 'answer', send(bad, dict(keep=True)))
         self.refused('version', 'answer', send(k, dict(pieces=2)) | dict(version='1')); self.assertEqual(self.one()['parts'], x['parts'])
 
     def test_confirm_refused_while_open(self):
@@ -195,6 +195,17 @@ class Store(Case):
     def test_back_to_todays_data(self):
         self.new(); self.assertIsNone(self.one()['use']); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('use', dict(model=M, version=0, seen=1))['use'], 0); self.assertEqual(self.ok('use', dict(model=M, version=1, seen=0))['use'], 1)
 
+    def test_the_whole_drawing_moved(self):
+        """three alike under one heading, one answered: the answer goes with that one, though the drawing lies elsewhere"""
+        three = lambda x, y: [*plate(x, y), *plate(x, y - 150), *plate(x, y - 300), *plate(x, y - 450, 210), text('5mm', x + 50, y + 160), *plate(x + 1000, y, 220), text('3mm', x + 1050, y + 160)]
+        self.new(*three(0, 0)); x = self.one(); mine = next(p for p in x['parts'] if p['length'] == 200 and round(p['box'][1]) == -150); self.say(x, (dict(key='part:' + mine['key'], seen=0), dict(pieces=9)))
+        self.new(*three(340, 150)); x = self.one(); self.assertEqual(([round(p['box'][1]) for p in x['parts'] if p['pieces'] == 9], x['warnings']), ([0], []))
+
+    def test_left_out_is_not_carried_to_another_place(self):
+        """a part left out stays out where it stood; one of the same shape at another place under another heading is a part"""
+        self.new(); x = self.one(); self.say(x, (dict(key='part:' + self.part(x, 220)['key'], seen=0), dict(out=True)))
+        self.new(*SHEET[:-6], *plate(2000, 0, 220), text('8mm', 2050, 160)); x = self.one(); self.assertEqual((self.part(x, 220)['thickness'], x['out']), (8, []))
+
     def test_the_file_comes_back(self):
         body = self.bytes(*SHEET); self.ok('keep', dict(id=self.upload(body)['id'], model=M)); self.assertEqual(self.call(f'projects/file?model={M}&version=1'), (200, body)); self.assertEqual(self.call('projects/file?model=../..&version=1')[0], 400)
 
@@ -207,11 +218,11 @@ class Proposed(Case):
     def test_two_rows_fit(self):
         self.data([*DATA, row('A-3', M, 5, 201, 100, 1, 'Wall two')]); self.new(); x = self.one(); q, = x['questions']
         self.assertEqual((q['kind'], [c['name'] for c in q['choices']]), ('row', ['Wall', 'Wall two', 'Wall, Wall two'])); x = self.say(x, (q['items'][0], q['choices'][1]['value']))
-        self.assertEqual((self.part(x, 200)['pieces'], [q['kind'] for q in x['questions']]), (1, ['kept']))                                # the other row is not drawn, then
+        self.assertEqual((self.part(x, 200)['pieces'], x['questions']), (1, []))
 
     def test_drawn_once_for_two_rows(self):
         self.data([*DATA, row('A-3', M, 5, 200, 100, 1, 'Wall right')]); self.new(); x = self.one(); q, = x['questions']; both = q['choices'][-1]; self.assertEqual((both['of'], both['pieces']), ('together', 3))
-        x = self.say(x, (q['items'][0], both['value'])); self.assertEqual((self.part(x, 200)['pieces'], x['questions'], x['kept']), (3, [], []))
+        x = self.say(x, (q['items'][0], both['value'])); self.assertEqual((self.part(x, 200)['pieces'], x['questions']), (3, []))
 
     def test_two_outlines_two_rows(self):
         """the second outline takes the row that is left"""
@@ -221,21 +232,26 @@ class Proposed(Case):
     def test_other_models_differ(self):
         self.data([*DATA, row('C-1', '11111E11M11', 3, 220, 100, 8, 'Lid', 'TC')]); self.new(); q, = self.one()['questions']; self.assertEqual((q['kind'], [c['pieces'] for c in q['choices']]), ('pieces', [6, 8]))
 
-    def test_in_the_data_not_drawn(self):
-        self.data([*DATA, row('A-4', M, 8, 500, 300, 1), row('A-5', M, 8, '', '', 1), row('A-6', M, 8, 1, 1, 1, cut='No (dropped)'), row('A-7', M, 8, 9, 9, 1, machine='Hegstar / saw')]); self.new(); x = self.one(); q, = x['questions']
-        self.assertEqual((q['kind'], [i['row']['id'] for i in q['items']]), ('kept', ['A-4', 'A-5'])); x = self.say(x, (q['items'][0], dict(keep=True)), (q['items'][1], dict(keep=False)))
-        self.assertEqual(([r['id'] for r in x['kept']], [r['id'] for r in x['left_rows']], x['questions']), (['A-4'], ['A-5'], []))
+    def test_the_drawing_is_the_whole(self):
+        """what today's data has and the drawing has not is not asked about and not in the list; an assembly with nothing drawn is said"""
+        self.data([*DATA, row('A-4', M, 8, 500, 300, 1), row('A-5', M, 8, 400, 300, 1, group='CB')]); self.new(); x = self.one(); self.assertEqual((x['questions'], x['missing'], len(x['parts'])), ([], ['CF', 'CB'], 3))
+        done = self.confirm(x); self.assertEqual((len(done['parts']), done['missing']), (3, ['CF', 'CB'])); self.assertEqual(self.ok('list')['without'], [OTHER])
+        self.data(DATA); self.new(*SHEET, *plate(1000, -150, 230), model=OTHER); self.assertEqual(self.one(model=OTHER)['missing'], [])                 # one part has no assembly yet
 
-    def test_answer_leaves_the_list(self):
-        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); q, = x['questions']; self.assertEqual(q['kind'], 'differs')
-        self.assertEqual([(c['of'], c['thickness']) for c in q['choices']], [('drawing', 5), ('data', 10)])
-        for c in q['choices']:
-            i = dict(q['items'][0], seen=self.part(self.one(), 200)['seen']); y = self.say(x, (i, c['value'])); self.assertEqual((self.part(y, 200)['thickness'], self.part(y, 200)['pieces'], y['questions'], y['kept']), (c['thickness'], 2, [], []))
+    def test_other_thickness_in_the_data(self):
+        """5 drawn, 10 in the data: the drawing is right, the name and the count come with it, and the difference is said"""
+        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); p = self.part(x, 200)
+        self.assertEqual((x['questions'], p['thickness'], p['pieces'], p['name'], p['data']), ([], 5, 2, 'Wall', [10, 'MS']))
+        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), row('A-3', M, 8, 200, 100, 1, 'Eye'), *DATA[1:]]); q, = self.one()['questions']; self.assertEqual((q['kind'], [(c['name'], c['thickness']) for c in q['choices']]), ('row', [('Wall', 10), ('Eye', 8)]))
 
-    def test_same_name_other_thickness(self):
-        """16 drawn, 10 in the data: one question, never both cut"""
-        self.data([row('A-1', M, 10, 200, 100, 2, 'Wall'), *DATA[1:]]); self.new(); x = self.one(); self.assertEqual((len(x['questions']), x['kept']), (1, [])); q, = x['questions']
-        done = self.confirm(self.say(x, (q['items'][0], q['choices'][0]['value']))); self.assertEqual((len(done['parts']), done['kept'], sum(p['name'] == 'Wall' for p in done['parts'])), (3, [], 1))
+    def test_nothing_without_a_count(self):
+        self.new(); x = self.one()
+        with mock.patch.object(projects, '_look', lambda *a: dict(parts=[dict(p, pieces=None) for p in x['parts']], out=[], missing=[], questions=[])): self.refused('no number of pieces', 'confirm', dict(model=M, version=1, sign='x'), 409)
+
+    def test_one_count_for_outlines_near_one_size(self):
+        """outlines up to 4 mm apart that one row of the data fits share its count, whichever comes first"""
+        for sizes, L in (((399, 401.2), 400.1), ((398.3, 401.7, 400), 400)):
+            with self.subTest(sizes): self.data([*DATA, row('B-9', OTHER, 5, L, 100, 6)]); self.new(*SHEET, *(e for i, w in enumerate(sizes) for e in plate(0, -300 - 150 * i, w))); q, = self.one()['questions']; self.assertEqual((q['kind'], q['total'], q['given'], len(q['items'])), ('share', 6, 0, len(sizes)))
 
     def test_two_outlines_share_a_count(self):
         self.new(*SHEET, *plate(0, -300, 200)); x = self.one(); q, = x['questions']; self.assertEqual((q['kind'], q['total'], q['each'], len(q['items'])), ('share', 2, 1, 2))
