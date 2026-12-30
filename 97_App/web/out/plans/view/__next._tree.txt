@@ -5,8 +5,4 @@
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"view","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"plans","h":96,"c":"$Q2"}]]
-<<<<<<< HEAD
-0:{"b":"voCO6jPQevK1rIuvvGgAO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
-=======
-0:{"b":"7C4PJcO3ISv5lmzxUrooZ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
->>>>>>> origin/claude/project-thread-wh2pbt
+0:{"b":"8PVBIrQRx-QgU_RVrypAG","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

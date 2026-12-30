@@ -32,6 +32,15 @@ def _i(v, d=0):
         return d
 
 
+def _ways(r):
+    """how a block of nest_blocks.csv was laid: the way taken, every way tried as the file writes it, the reason and the
+    programs of the sheets as cut. Nothing of a plan built before these columns."""
+    if 'ways' not in r or 'programs_cut' not in r:
+        return {}
+    return dict(way=r.get('nest_layout') or '', way_programs=_i(r.get('programs'), None), ways=r['ways'] or '',
+                choice=r.get('nest_choice') or '', programs_cut=_i(r['programs_cut']))
+
+
 def _day_key(s):
     """('03-Dec', 'Thu') from either day label form; None if neither."""
     s = str(s).strip()
@@ -289,6 +298,7 @@ def _build(root, xlsx, cands):
             pulled_in_pieces=pulled.get((d, r['machine'], r['material'], _f(r['thk_mm']), r['sheet']), 0),
             remnant_sheets=rm['remnant_sheets'], offcuts=rm['offcuts'], offcut_m2=round(rm['offcut_m2'], 2),
             images=[L['image'] for L in lays if L['image']], layout_list=lays,
+            **_ways(r),
             _area=sw * sh, _parts_area=util / 100.0 * drawn * sw * sh))
 
     def summ(bl):

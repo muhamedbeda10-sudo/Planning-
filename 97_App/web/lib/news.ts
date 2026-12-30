@@ -5,6 +5,7 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "best-way", date: "2026-12-30", page: "/nesting-lab/", title: "No way of nesting to pick", body: "Every way that fits is laid and the best one is taken: the fewest sheets, then the fewest cutting programs. A trial and a block of a plan's nesting show the way taken and the other ways that were tried." },
   { id: "sheet-edge", date: "2026-12-30", page: "/", title: "A part may lie 0.5 mm from the sheet's edge when it has to", body: "The usual edge stays 3 mm. A block is nested with 0.5 mm only when a part fits no other way along a side of the sheet, and it is kept only when it saves a sheet or the part fits no other way. Such a block says so in its review. Sheets nested before keep their drawings." },
   { id: "stop-again-delete", date: "2026-12-30", page: "/free-nest/", title: "Stop, nest again, delete", body: "A free nesting can be stopped, its parts put back to be nested again, and deleted. A lab trial can be run again and deleted. A copy of what is deleted stays in the backup." },
   { id: "week-over", date: "2026-12-30", page: "/new/", title: "A week that is over is said at once", body: "When the demand file has no day left on or after the first cutting day, New plan says so before the build, with what to change. It no longer fails after minutes without a reason." },

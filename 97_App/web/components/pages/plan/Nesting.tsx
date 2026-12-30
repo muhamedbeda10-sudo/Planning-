@@ -5,6 +5,7 @@ import { Download, FileDown } from "lucide-react";
 import { Against, Beside, Button, DataTable, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Menu, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { api, downloadFile, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull } from "@/lib/api";
 import { fileDay, num, pct, signed } from "@/lib/format";
+import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { usePoll, type Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable } from "../bits";
@@ -13,6 +14,7 @@ import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, ty
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
 import { Rough } from "../nest/Rough";
+import { WaysTried } from "../nest/Ways";
 
 // A plan's nesting. Before it is made: the way to it, the batches that go into it, and the rough one. Once made: its
 // totals and files, a day's blocks, each with its drawings and DXF files beside the list, then its use against the operator's.
@@ -242,6 +244,7 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
 }
 
 function OneBlock({ b, shots, onOpen }: { b: NestBlock; shots: Shot[]; onOpen: (id: string) => void }) {
+  const ways = shownWays(parseWays(b.ways ?? ""), b.way ?? "", b.way_programs);
   return (
     <div className="hd-stack">
       {b.review && <Notice tone="warning"><b>Review.</b> <Code>{b.review_text}</Code></Notice>}
@@ -249,11 +252,19 @@ function OneBlock({ b, shots, onOpen }: { b: NestBlock; shots: Shot[]; onOpen: (
         { label: "Sheets", value: `${b.issue_sheets} issued, net ${num(b.net_sheets)}` },
         ...(b.raised_from_net ? [{ label: "Raised from net", value: b.raised_from_net }] : []),
         { label: "Drawn", value: `${b.drawn_sheets} of ${b.expected_sheets} expected, in ${b.layouts} layouts` },
+        ...(b.way && ways.length ? [{ label: "Way taken", value: wayTitle(b.way) }] : []),
+        ...(b.programs_cut === undefined ? [] : [{ label: "Programs as cut", value: num(b.programs_cut) }]),
+        ...(b.choice && ways.length ? [{ label: "Why", value: <Code>{reasonWords(b.choice)}</Code> }] : []),
         { label: "Use", value: `Drawing ${pct(b.drawing_util_pct)}, used ${pct(b.util_used_pct)}` },
         { label: "From", value: b.util_source },
         { label: "Pieces", value: `${num(b.pieces)}${b.pulled_in_pieces ? `, ${num(b.pulled_in_pieces)} pulled ahead` : ""}` },
         { label: "Remnants", value: `${b.remnant_sheets || "None"}${b.offcuts ? `, ${b.offcuts} offcuts` : ""}` },
       ]} />
+      {ways.length > 0 && (
+        <Section level={3} title="The ways that were tried" note="Before pieces of later days were added">
+          <WaysTried ways={ways} />
+        </Section>
+      )}
       <Section level={3} title={`Drawings and DXF files (${shots.length})`}>
         {shots.length ? <Drawings shots={shots} large onOpen={onOpen} /> : <p className="hd-muted">No drawings for this block.</p>}
       </Section>

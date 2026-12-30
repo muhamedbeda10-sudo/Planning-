@@ -18,7 +18,7 @@ Decisions are rows of `01_Decisions_Log.csv` (first one: D206).
 | `r_rules.md` | R1 to R7: the rules of a layout and the one validator that judges it |
 | `p_place.md` | P1 to P8: engines that lay the parts, the numbers of a run, which run is better, and the file for the cutting software |
 | `d_demand.md` | D1 to D7: counts for a unit from the part table, what does not agree with the drawings, shapes from the component library, units from the plan, the jobs of an order, and what differs between revisions |
-| `s_produce.md` | S1 to S5: how an order is made: programs and complete units, a kit that is repeated, pieces of later days, presets side by side |
+| `s_produce.md` | S1 to S5: how an order is made: programs and complete units, the ways of laying a block and the one choice between them, pieces of later days |
 | `a_copilot.md` | A1 to A4: trials by hand and by the copilot on one service, its tools and what it may not do, the budget, the Claude API |
 | `screen.md` | The screen in the planner: trials, decisions, copilot |
 
