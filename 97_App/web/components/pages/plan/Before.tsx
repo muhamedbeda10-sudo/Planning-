@@ -35,7 +35,7 @@ export function Conflicts({ path }: { path: string }) {
     ...LINE, ASSEMBLY, FROM,
     { id: "workbook_units", header: "Workbook units", kind: "number", width: 125, value: (r) => Number(r.workbook_units) },
     { id: "backlog_units", header: "Backlog units", kind: "number", width: 120, value: (r) => Number(r.backlog_units) },
-    { id: "note", header: "Note", width: 175, value: (r) => r.note },
+    { id: "note", header: "Note", width: 260, value: (r) => r.note, cell: (r) => <span className="pg-wrap">{r.note}</span> },
     { id: "keep", header: "Which is right?", width: 230, value: (r) => chosen[r.at] ?? "",
       cell: (r) => (chosen[r.at] ? <Status tone="success">{chosen[r.at] === "workbook" ? "Workbook" : "Backlog"}</Status> : (
         <span className="hd-row">

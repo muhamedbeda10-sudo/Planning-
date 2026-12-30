@@ -50,7 +50,7 @@ function Body({ fit }: { fit: PlanFit }) {
     { id: "programs", header: "Programs", kind: "number", width: 100, value: (d) => d.expected?.programs ?? null },
     { id: "change", header: "Change time (h)", kind: "number", width: 130, value: (d) => d.expected?.change_h ?? null, about: { rule: `Programs × ${fit.change_min} minutes` } },
     { id: "flags", header: "Check", width: 250, value: (d) => (d.flags.length ? d.flags.map((x) => FLAG[x]).join(", ") : d.expected ? "OK" : ""),
-      cell: (d) => (d.flags.length ? <span className="hd-row">{d.flags.map((x) => <Status key={x} tone="warning">{FLAG[x]}</Status>)}</span> : d.expected ? <Status tone="success">OK</Status> : undefined) },
+      cell: (d) => (d.flags.length ? <span className="hd-row pg-wrap">{d.flags.map((x) => <Status key={x} tone="warning">{FLAG[x]}</Status>)}</span> : d.expected ? <Status tone="success">OK</Status> : undefined) },
   ], [fit.change_min]);
   return (
     <Section title={TITLE} note={<>By sheets a day: each day is held to {fit.sheets_per_day} net sheets, and a light day cuts whole later BoMs ahead.</>}>

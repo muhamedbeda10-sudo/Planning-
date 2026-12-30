@@ -30,7 +30,7 @@ test("it comes back when the values differ, and never leaves for one row", () =>
 test("a kept column, a total and a column of buttons stay; a 0 is a figure, not an empty cell", () => {
   assert.deepEqual(hidden([row("A", { so: "1" }), row("B", { so: "1" })], ["due", "note"]), ["so"]);
   const zero = foldColumns([row("A"), row("B")], [{ id: "n", header: "Late", value: () => 0 }]);
-  assert.deepEqual(zero.said.map((s) => s.value), ["0"]);
+  assert.deepEqual(zero.said.map((s) => s.value), [0]);
 });
 
 test("the best of rows that compete: ties all, all equal none, one row none, unknown is out", () => {

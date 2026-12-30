@@ -47,8 +47,8 @@ export function useCompare({ bodyOf, blocked, value, onPick }: {
   const changed = of.key !== (bodyOf ? JSON.stringify(bodyOf(of.picks || value === "fit_nesting")) : "");
   const rows = COMPARE_METHODS.flatMap((m) => { const r = st?.rows.find((x) => (x.plan_method ?? x.objective) === m.id); return r ? [{ ...m, r }] : []; });
   const button = (
-    <Button icon={<GitCompareArrows />} busy={starting || running} onClick={() => setOpen(true)} title="Plans the same demand once per plan method, in parallel, each with the rough nesting of its plan">
-      {running ? "Comparing" : rows.length ? "See the comparison" : "Compare the methods"}
+    <Button icon={<GitCompareArrows />} onClick={() => setOpen(true)} title="Plans the same demand once per plan method, in parallel, each with the rough nesting of its plan">
+      {starting || running ? "Comparing, see how far" : rows.length ? "See the comparison" : "Compare the methods"}
     </Button>
   );
   const drawer = (

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Failed, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
 import { api, type Plan, type PlanCapacity, type RunRow } from "@/lib/api";
-import { num, planHref, releaseState } from "@/lib/format";
+import { num, pct, planHref, releaseState } from "@/lib/format";
 import { dayStats, machinesOver, planKpis, splitDay } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Drawer, LinkButton, RELEASE, useTable, Table } from "../bits";
@@ -70,7 +70,7 @@ export function Preview({ run, path, cap }: { run: RunRow; path: string; cap: Lo
         <ol className="pg-cards" dir="ltr" aria-label="The days of the plan">
           {stats.map((s) => {
             const { wd, date } = splitDay(s.day), u = laser(s.day), over = u === "none" || (u ?? 0) > 1 + 1e-9;
-            const share = u === null ? "—" : u === "none" ? "no capacity" : `${Math.round(u * 100)}%`;
+            const share = u === null ? "—" : u === "none" ? "no capacity" : pct(100 * u, over && u < 1.005 ? 1 : 0);
             return (
               <li key={s.day}>
                 <button type="button" className="pg-day" data-over={over || undefined} onClick={() => setDay(s.day)}

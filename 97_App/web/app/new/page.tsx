@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Hammer, ScrollText, SlidersHorizontal } from "lucide-react";
 import { Button, Failed, Field, Notice, PageBar, PageHead, Select } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
@@ -24,13 +25,14 @@ import { isFriday, isoDay, nextWorkDay, planHref, weekOf } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
 import { shownOf, type Started } from "@/lib/planBuild";
 import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid, PICK_METHODS, weekOver } from "@/lib/planInputs";
-import { SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
+import { changed, SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
 
 // One workflow (Beda 03-12): the week, its first day and the order of work on one line, everything else under More; what they
 // give takes the whole width. Then on the plan: release check, accept, nesting, actual cuts.
 export default function NewPlan() {
+  const router = useRouter();
   const [demandId, setDemandId] = useState("");
   const [sheet, setSheet] = useState(""); // weekly plan workbook: WEEK-nn sheet ("" = newest)
   const pickDemand = (id: string) => { setDemandId(id); setSheet(""); };
@@ -140,7 +142,7 @@ export default function NewPlan() {
     : missing[0] ?? (preview.loading ? "Reading the demand file" : manualOn && !manualDays ? (moved ? "The days have changed: build the preview again" : "Place the units, then build the preview")
       : shown.is === "changed" && shown.last === "plan" ? "The inputs have changed: press Build" : shown.is === "stopped" ? "The build was stopped" : "Ready to build");
 
-  const changes = changedSettings({ method: planMethod, lead: leadDays, days: buildDays, units: dayUnits, first, usualFirst: preview.data?.default_first ?? [], tracker: !!trackerId && preview.data?.kind !== "weekly_plan", whatIf: !!applied, fit });
+  const changes = changedSettings({ method: planMethod, lead: leadDays, days: buildDays, units: dayUnits, first, usualFirst: preview.data ? preview.data.default_first ?? [] : first, tracker: !!trackerId && preview.data?.kind !== "weekly_plan", whatIf: !!applied, fit });
   const week = preview.data?.weekly?.sheet;
   const title = `Building ${(week && weekOf(week)) || (demandId ? fileLabel(fileName(demandId)) : "the plan")}`;
   const onPreview = !!path && !busy;
@@ -165,14 +167,14 @@ export default function NewPlan() {
         }
         actions={<>
           {live?.run_id && <StopBuild key={live.run_id} runId={live.run_id} nesting={liveRow?.nesting === "yes"} onStopped={loadStatus} />}
-          {offer && !busy && <Button variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!key || other || !status} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{path ? "Build again" : "Build"}</Button>}
+          {offer && <Button busy={busy} variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!key || other || !status} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{busy ? "Building" : path ? "Build again" : "Build"}</Button>}
           {onPreview && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>}
         </>} />
       <span role="status" className="hd-sr">{state}</span>
       {changes.length > 0 && <p className="hd-note pg-changed">Changed under More: {changes.join(" · ")}</p>}
       {preview.error && !preview.data && demandId && <Failed title="The demand file could not be read" onRetry={preview.reload}>{preview.error}</Failed>}
       {preview.data?.errors.map((e) => <Notice key={e} tone="danger">{e}</Notice>)}
-      {preview.data && !preview.data.ok && <div><UploadButton label="Upload another file" onFile={async (f) => { const r = await api.uploadDemand(f); pickDemand(r.id); }} /></div>}
+      {preview.data && !preview.data.ok && <div><UploadButton label="Upload another file" onFile={async (f) => { const r = await api.uploadDemand(f); changed("demand"); pickDemand(r.id); }} /></div>}
       {pending.length > 0 && <Waits pending={pending} />}
       {fri && <Notice tone="danger" action={<Button onClick={() => setStart(friNext)}>Take {isoDay(friNext)}</Button>}>The first cutting day is a Friday, a day off.</Notice>}
       {over && <Notice tone="danger" action={<Button onClick={() => setBuildDays({ mode: "all" })}>Build the whole quantity</Button>}>{over}</Notice>}
@@ -183,7 +185,7 @@ export default function NewPlan() {
       {shown.is === "changed" && shown.last !== "nothing" && !missing.length && <Notice tone="info">{shown.last === "plan" ? "The inputs are not those of the last preview any more, so it is not shown. With the inputs as they were it comes back."
         : "The build that runs is of the inputs as they were. With those its preview shows here."}{other || !complete ? "" : manualOn ? " Build it again from the days below for these." : " Press Build for the plan of these."}</Notice>}
       {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
-      <Look preview={preview.data} cap={onPreview ? capacity : null} onDay={(d) => window.location.assign(planHref(path!, `&tab=days&day=${encodeURIComponent(d)}`))} />
+      <Look preview={preview.data} cap={onPreview ? capacity : null} onDay={(d) => router.push(planHref(path!, `&tab=days&day=${encodeURIComponent(d)}`))} />
       {manualOn && demandId && <Manual base={pending.length ? null : manualBase} blocked={blocked} building={busy || other} built={onPreview} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); void build(bodyOf(layout)); }} />}
       <div className="pg-result">
       {busy ? <Steps title={title} runId={shown.is === "running" ? shown.runId : null} live={ours ? live : null} took={lastTook(status?.runs)} onLog={openLog} />

@@ -5,7 +5,7 @@ import type { Column } from "hadi-ui";
 
 const blank = (v: unknown) => v === null || v === undefined || v === "" || v === "—" || (typeof v === "number" && Number.isNaN(v));
 
-export interface Said<T> { id: string; header: string; value: string; row: T }
+export interface Said<T> { id: string; header: string; value: unknown; row: T }
 /**
  * `columns` with those hidden that have nothing to add: a column that is empty in every row, and a column that says the same
  * in every row of two or more (`said` holds those, to be said once above the table). A hidden column is still the table's:
@@ -20,7 +20,7 @@ export function foldColumns<T>(rows: T[], columns: Column<T>[], keep: readonly s
     const values = rows.map((r) => (c.applies && !c.applies(r) ? null : c.value(r)));
     if (values.every(blank)) return { ...c, hidden: true };
     if (rows.length < 2 || blank(values[0]) || values.some((v) => v !== values[0])) return c;
-    said.push({ id: c.id, header: c.header, value: String(values[0]), row: rows[0] });
+    said.push({ id: c.id, header: c.header, value: values[0], row: rows[0] });
     return { ...c, hidden: true };
   });
   return { columns: out, said };

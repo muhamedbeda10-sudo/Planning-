@@ -3,7 +3,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Check, Ellipsis } from "lucide-react";
 import { Badge, Button, DataTable, DateInput, Dialog, emptyState, Field, IconButton, Link, Menu, Notice, NumberInput, SearchInput, Status, type Column, type MenuEntry, type TableState } from "hadi-ui";
-import { downloadCsv, releaseState, signed } from "@/lib/format";
+import { downloadCsv, num, releaseState, signed } from "@/lib/format";
 import { foldColumns } from "@/lib/tables";
 import type { Loaded } from "@/lib/useApi";
 
@@ -100,7 +100,7 @@ export const Best = ({ children }: { children: ReactNode }) => <Badge tone="succ
 /** What a row offers beside its one main answer, behind one button. `of` names the row for a screen reader. */
 export const RowMenu = ({ of, items }: { of: string; items: MenuEntry[] }) => <Menu align="end" trigger={<IconButton label={`More for ${of}`} icon={<Ellipsis />} />} items={items} />;
 
-/** A table by the house rules. A row is one line, and a text that is cut short says the whole under the hand. A column that
+/** A table by the house rules. A row is one line, and a text that is cut short says the whole under the hand; words a decision needs are never cut (pg-wrap). A column that
  *  says the same in every row stands once above the table, an empty column is hidden (lib/tables foldColumns): both come back
  *  by themselves when the rows differ, or by Columns. `keep`: columns that never leave, such as a box that is typed in or one
  *  whose cell says more than its value. `all`: the rows to judge by where a search narrows `rows`, so that columns do not come
@@ -112,7 +112,7 @@ export function Table<T>({ keep, all, columns, ...p }: ComponentProps<typeof Dat
     <div className="pg-lines">
       {folded.said.length > 0 && (
         <p className="pg-said-once">
-          {folded.said.map((x) => <span key={x.id}><span className="hd-muted">{x.header}:</span> {columns.find((c) => c.id === x.id)?.cell?.(x.row) ?? <b>{x.value}</b>}</span>)}
+          {folded.said.map((x) => <span key={x.id}><span className="hd-muted">{x.header}:</span> {columns.find((c) => c.id === x.id)?.cell?.(x.row) ?? <b>{typeof x.value === "number" ? num(x.value) : String(x.value)}</b>}</span>)}
           <span className="hd-muted">in every row</span>
         </p>
       )}

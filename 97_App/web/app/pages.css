@@ -231,6 +231,8 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-lines { display: contents; }
 .pg-lines .hd-table td { white-space: nowrap; }
 .pg-lines .hd-table td .hd-row { flex-wrap: nowrap; }
+/* but the words a decision needs are never cut */
+.pg-lines .hd-table td :is(.pg-wrap, .pg-words) { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
 .pg-acts { justify-content: flex-end; }
 .pg-said-once { display: flex; flex-wrap: wrap; gap: 4px var(--hd-space-5); }
 .pg-one { display: flex; align-items: center; gap: var(--hd-space-2); min-inline-size: 0; }

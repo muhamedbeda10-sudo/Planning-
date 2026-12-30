@@ -22,7 +22,7 @@ const CHANGES: Column<Change>[] = [
 ];
 const REFUSED: Column<Refused>[] = [
   { id: "row", header: "Row in the file", kind: "number", width: 120, value: (r) => r.row },
-  { id: "error", header: "Why", width: 380, value: (r) => r.error },
+  { id: "error", header: "Why", width: 380, value: (r) => r.error, cell: (r) => <span className="pg-wrap">{r.error}</span> },
   ...LINE, ASSEMBLY,
 ];
 

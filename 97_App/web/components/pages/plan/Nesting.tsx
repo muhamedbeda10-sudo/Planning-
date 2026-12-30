@@ -57,7 +57,7 @@ function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; r
     <>
       <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>
       <Section title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
-        <Generate path={path} days={preview.data?.days ?? []} values={values} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
+        <Generate path={path} days={preview.data?.days ?? []} values={runs.settings ?? null} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
           onRun={(id) => { onRuns({ ...runs, nest: id }); settings.reload(); status.reload(); }}>
           <NestSettings settings={settings} value={values} onChange={(v) => onRuns({ ...runs, settings: v })} running={!!status.data?.running} />
         </Generate>
@@ -245,7 +245,7 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
             <OneBlock b={row} shots={shots.filter((x) => x.block === row.tab)} onOpen={setLarge} />
           </SidePanel>
         )}>
-          <Table name="nest-blocks" {...tables.blocks} label="Nesting blocks" noun={{ one: "block", other: "blocks" }} rows={d.blocks} columns={SEEN} keep={["issue_sheets", "remnant_sheets", "dxf"]} rowKey={(b) => b.tab} rowTone={(b) => (b.review ? "warning" : undefined)} phone="cards" full
+          <Table name="nest-blocks" {...tables.blocks} label="Nesting blocks" noun={{ one: "block", other: "blocks" }} rows={d.blocks} columns={SEEN} keep={["issue_sheets", "remnant_sheets", "dxf", "review"]} rowKey={(b) => b.tab} rowTone={(b) => (b.review ? "warning" : undefined)} phone="cards" full
             openKey={open} onOpen={(b) => setOpen(b.tab)} onShown={setShown} onExport={exportAs(`nest_blocks_${fileDay(d.day)}`, BLOCKS)} note="A block is a machine, a material, a thickness and a sheet size. It opens with its drawings and DXF files." />
         </Beside>
       )}
