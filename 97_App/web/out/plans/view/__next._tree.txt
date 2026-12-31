@@ -1,16 +1,8 @@
 :HL["/planning/_next/static/chunks/0b0plwg-v5vto.css","style"]
 :HL["/planning/_next/static/chunks/15ehb-7-2pcnb.css","style"]
-<<<<<<< HEAD
-:HL["/planning/_next/static/chunks/412o0llm2pnt3.css","style"]
-=======
-:HL["/planning/_next/static/chunks/1vw05u-b_wcu9.css","style"]
->>>>>>> origin/main
+:HL["/planning/_next/static/chunks/0sds9-z_u0mfc.css","style"]
 :HC["/",""]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"view","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"plans","h":96,"c":"$Q2"}]]
-<<<<<<< HEAD
-0:{"b":"W2PhCxIO0MP4jz7lJFg34","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
-=======
-0:{"b":"soymcmvtINQmOtfWSHq9Z","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
->>>>>>> origin/main
+0:{"b":"CbsJsgT8B4Iwm6dBfbIE_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

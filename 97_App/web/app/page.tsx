@@ -69,7 +69,7 @@ export default function Plans() {
         </>}
         actions={<>
           <IconButton label="Refresh" icon={<RefreshCw />} busy={plans.loading} onClick={refresh} />
-          <Button icon={<Route />} title="Demand, check, accept, nest, actual cuts: where the week stands" onClick={round}>Weekly round</Button>
+          <Button icon={<Route />} title="Drawing, demand, check, accept, nest, cutting files, actual cuts: where the week stands" onClick={round}>Weekly round</Button>
           <LinkButton main href="/new/" icon={<CirclePlus />}>New plan</LinkButton>
         </>} />
       {plans.data && plans.data.length > 0 && <Decide key={look} plans={plans.data} runs={runs} />}

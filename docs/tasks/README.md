@@ -37,14 +37,14 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 | T015 | The store of projects: the file, its list, the answers, the versions | 1 | done | T014 | A016, R6, R7 | Opus |
 | T016 | What the drawing does not say is proposed from today's data | 1 | done | T015 | A016, R8, R9 | Opus |
 | T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | done | T015, T016 | A016, A018 | Sonnet |
-| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | building: projects are laid and the trials compared on Free nesting; two side by side, R23 and the page's name are left | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
+| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | done; what it lacked came with release 5: the page's name, thicknesses and assemblies, the sheet of a thickness, two and more trials side by side, the operator's programs beside a trial, and R23 on the page. Later units for the free room became "the orders of the week that fill it" (asked 31-12), built after release 5 | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
 | T019 | The cutting files of a trial | 2 | building | T018 | A016, R10 | Opus |
 | T020 | The ways of a block, and the choice between them | 3 | ready | | A017, R11 to R14 | Opus |
 | T021 | The choice is told: the way taken and the figures of the others, on a plan and on a trial | 3 | waiting | T018, T020 | A017 | Sonnet |
 | T022 | The plan reads a confirmed project | 4 | building | T015, T016, T017 | A016, R15 to R17 | Opus |
 | T023 | A model known only by its drawing can be planned | 4 | building | T022 | A016, R18 | Opus |
-| T024 | The menu and the weekly round follow the way from the drawing to the machine; a build goes on into its nesting | 5 | waiting (releases 1 to 4) | T019, T022 | A018 | Sonnet |
-| T025 | Free nesting and Nesting lab leave the menu; every function of theirs has its place or its reason | 5 | waiting | T024 | A018, R19 | Sonnet |
+| T024 | The menu and the weekly round follow the way from the drawing to the machine; a build goes on into its nesting | 5 | done | T019, T022 | A018 | Sonnet |
+| T025 | Free nesting and Nesting lab leave the menu; every function of theirs has its place or its reason | 5 | done | T024 | A018, R19 | Sonnet |
 | T026 | Several drawings at once, and the counts of their parts by an Excel file | 4 | building | T015 | A035 | Opus |
 
 ## Rules of this plan
@@ -74,7 +74,7 @@ Each becomes a row of `01_Decisions_Log.csv` in the release that brings it. Real
 | R20 | A part drawn at another thickness than the one row of today's data of its size takes the drawing's thickness and the row's name and count, and stands under Different from today's data; with several such rows it is asked which one it is. Outlines of one size that share one row of the data share its count: it is proposed once and split by a person | A lug of 16 mm drawn, 10 mm in the data: 16 mm is cut, once |
 | R21 | A confirmed project's parts keep the thickness and the material of the confirmed list and the shape of the drawing: the plan does not move them to the thicknesses of the ERP rows or force a material or a sheet on them (`plan.py`, `map_thk`). Their sheet size: of the sizes the operator has cut in that material and thickness, the one that gives the smaller total sheet area for the trial or the block; none known: 1220 x 2440 | A 16 mm part stays 16 mm |
 | R22 | The model of an upload is picked by the person, proposed from the title; where the title names another model it stands under Needs an answer. "Use today's data again" takes a project out of use for the plan without deleting it. A new version starts with the answers of the one before for the parts that are the same; until it is confirmed the plan reads the confirmed one. The same file uploaded again is the same version. A plan built from a version that is no longer the one in use says so on its page and beside its cutting files | |
-| R23 | A project that is not confirmed can be laid as a trial, marked so, with its open counts shown as taken for 1; it gives no cutting files | |
+| R23 | A project that is not confirmed can be laid as a trial, marked so, with its open counts shown as taken for 1; it gives no cutting files | (server: `draft` of `free_nest/parts`, with the sign that `free_nest/start` asks for) |
 | R24 | A drawn part is named by its thickness and its number in the confirmed list, with the name of the matched row of today's data where there is one; the name does not change between versions for a part that is the same | |
 | R19 | Gone from the screens with release 5: the entries Free nesting and Nesting lab (their addresses lead to Nest, and the bell, the button on Plans, the news and the stories that pointed to them with them), the tab Copilot (never switched on), the tab Parts and sheets (its answers are Needs an answer of a project; a sheet size is added in a trial's settings). Their code on the server and their data stay; the way back is the version before | |
 

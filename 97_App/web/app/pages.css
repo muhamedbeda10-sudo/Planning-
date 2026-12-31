@@ -194,7 +194,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-board li > button[data-bad] { border-color: var(--hd-danger); }
 .pg-board small { color: var(--hd-muted); }
 
-/* Nesting lab: a few things to switch on and off, and lists where each line waits for somebody's decision */
+/* Nest: a few things to switch on and off */
 .pg-picks { display: grid; gap: 6px; }
 .pg-picks > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-picks button { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 4px 12px; border: 1px solid var(--hd-edge); border-radius: 999px; background: var(--hd-surface); color: var(--hd-text); cursor: pointer; }
@@ -203,19 +203,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-form:has(> .pg-picks) { gap: var(--hd-space-4) var(--hd-space-6); }
 .pg-form[data-fields] { align-items: flex-start; }
 .pg-form[data-fields] > .hd-field { inline-size: 230px; }
-.pg-name { max-inline-size: 300px; }
-.pg-decide { display: grid; }
-.pg-decide > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2) var(--hd-space-5); padding-block: var(--hd-space-3); border-block-end: 1px solid var(--hd-border); }
-.pg-decide .pg-form > .hd-field { inline-size: 160px; }
-.pg-decide > li > div.hd-grow { flex: 1 1 320px; min-inline-size: 0; }
-.pg-stock { min-inline-size: 80px; }
-.pg-said { white-space: pre-wrap; overflow-wrap: anywhere; }
-.pg-away { display: inline-grid; justify-items: end; line-height: 1.3; }
-.pg-away > small { font-size: var(--hd-fs-note); font-weight: 400; }
-.pg-away > small[data-tone="success"] { color: var(--hd-success); }
-.pg-away > small[data-tone="danger"] { color: var(--hd-danger); }
-/* the library's conversation takes the whole window or a panel beside the page: here it is a part of the page */
-.pg-talk .hd-assistant { position: static; inline-size: auto; block-size: min(70dvh, 640px); padding: 0; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); overflow: hidden; }
 /* two held against each other: the library's hidden head row shares the width in three, so its names stand off its columns */
 .hd-facing-facts { table-layout: auto; }
 .hd-facing-facts tbody td { inline-size: 42.7%; }
@@ -224,7 +211,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
   .hd-facing-heads { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .hd-facing-heads > :empty, .hd-facing-bar { display: none; }
   .hd-facing-value { justify-content: flex-start !important; flex-direction: row !important; }
-  .pg-away { justify-items: start; }
 }
 
 /* a table: what every row says the same stands once above it, and a row stays one line (components/pages/bits Table) */
@@ -323,3 +309,6 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 
 /* the best figure of the trials of the same parts */
 .pg-best { color: var(--hd-success); font-weight: 700; background: var(--hd-success-tint); padding: 2px 8px; border-radius: var(--hd-radius-control); }
+/* trials side by side: a column each, under one another on a phone */
+.pg-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--hd-space-5); align-items: start; }
+.pg-side > * { min-inline-size: 0; align-content: start; }

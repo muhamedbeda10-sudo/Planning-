@@ -69,6 +69,20 @@ class FreeNest(unittest.TestCase):
         self.assertEqual(r.stdout.split('\n')[:2], ["[('1500x3000', 3)] [('Plate', '1500x3000', 3), ('Wall', '1500x3000', 3)]",
                          "[('1220x2440', 2), ('1500x3000', 3)] [('Plate', '1220x2440', 3), ('Wall', '1500x3000', 3)]"], r.stderr[-1500:])
 
+    def test_the_ways_not_taken_are_drawn(self):
+        job = os.path.join(self.d, 'ways'); os.makedirs(job, exist_ok=True)
+        lines = [dict({k: v for k, v in p.items() if k not in ('per_unit', 'L', 'W')}, qty=p['per_unit'] * 4, units=4, sheet='1250x3000') for p in self.parts if p['size'] == '1500x3000' and p['thk'] == 3.0]
+        with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as f: json.dump(dict(method='repeat_fill', lines=lines), f)
+        run('nest', job, cwd=job)
+        with open(os.path.join(job, 'out', 'result.json'), encoding='utf-8') as f: b = json.load(f)['blocks'][0]
+        self.assertEqual((b['size'], b['placed']), ('1250x3000', sum(x['qty'] for x in lines)))
+        self.assertTrue(b['ways'] and b['way']); self.assertLessEqual(len(b['others']), F.OTHER_WAYS)
+        self.assertNotIn((b['sheets'], b['way_programs']), [(x['sheets'], x['programs']) for x in b['others']])
+        self.assertTrue(b['others'] or len({w.rsplit(' ', 1)[1] for w in b['ways'].split('; ')}) == 1, b['ways'])
+        for x in b['others']:
+            self.assertEqual((sum(l['sheets'] for l in x['layouts']), sum(l['sheets'] * l['pieces'] for l in x['layouts'])), (x['sheets'], b['placed']))
+            for l in x['layouts']: self.assertTrue(os.path.exists(os.path.join(job, 'out', l['image'])), l)
+
     def test_a_job_nests_draws_and_exports(self):
         job = os.path.join(self.d, 'job'); os.makedirs(job, exist_ok=True)
         lines = [dict(p, qty=p['per_unit'] * 2, units=2) for p in self.parts if p['size'] == '1500x3000' and p['thk'] == 3.0]

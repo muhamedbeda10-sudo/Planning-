@@ -72,8 +72,13 @@ def _ends(S, apart, day, rids):
         i = min(range(len(bk['bins'])), key=lambda i: bk['bins'][i].used()); take = collections.Counter(int(p.key) for p in bk['bins'][i].placed)
         rows, rest = bk['rows'], [b for j, b in enumerate(bk['bins']) if j != i]
         mine = pd.DataFrame([of[int(x)] for x in rows.rid if take[int(x)]]); mine = _part(mine, [take[int(x)] for x in mine.rid]).copy(); mine['rid'] = [next(rids) for _ in range(len(mine))]; pool.append(mine)
-        if rest: out.append(nesting._finish(dict(bk, bins=rest, rows=_less(rows, take), laid=True)))
+        if rest: out.append(nesting._finish(_cut(bk, bins=rest, rows=_less(rows, take))))
     return out + _nest(pd.concat(pool, ignore_index=True), day)
+
+
+def _cut(bk, **k):
+    """a block made of a part of bk's sheets, or of its sheet repeated: the ways that were not taken were laid for other pieces, so they go"""
+    return dict(bk, laid=True, **k, nest_choice={**(bk.get('nest_choice') or {}), 'others': []})
 
 
 def _less(rows, take):
@@ -108,7 +113,7 @@ def _per_sheet(S, k, day, said):
         if u % k: bins += [b for x in _nest(_part(B, [q // u * (u % k) for q in B.qty]), day) for b in x['bins']]
         full = {int(r.rid): (int(r.qty), float(r.sheets)) for r in B.itertuples()}
         bk['rows'] = bk['rows'].assign(qty=[full[int(i)][0] for i in bk['rows'].rid], sheets=[full[int(i)][1] for i in bk['rows'].rid])
-        bk.update(bins=bins, laid=True); out.append(nesting._finish(bk))
+        out.append(nesting._finish(_cut(bk, bins=bins)))
     return out, keep
 
 
@@ -138,8 +143,8 @@ def _clean_end(S, blocks, w, day, said, rids):
         bins = [b for x in _nest(short, day) for b in x['bins']]
         for b in bins: b.H = bk['H']
     rest = [b for j, b in enumerate(bk['bins']) if j != i]; keep = [b for b in blocks if b is not bk]
-    new = dict(bk, bins=bins, rows=pd.DataFrame([nesting._row(nesting.library(), r, bk['thk']) for r in own.itertuples()]), closed=True, laid=True)
-    if rest: keep.append(nesting._finish(dict(bk, bins=rest, rows=_less(bk['rows'], take), laid=True)))
+    new = _cut(bk, bins=bins, rows=pd.DataFrame([nesting._row(nesting.library(), r, bk['thk']) for r in own.itertuples()]), closed=True)
+    if rest: keep.append(nesting._finish(_cut(bk, bins=rest, rows=_less(bk['rows'], take))))
     return keep + [nesting._finish(new)]
 
 
