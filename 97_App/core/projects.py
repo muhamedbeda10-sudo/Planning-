@@ -332,12 +332,23 @@ def _stock_choice(t, m): return dict(thickness=t, material=m, value=dict(thickne
 def _whole(n): return n is not None and n >= 1 and n == int(n)
 
 
+LARGEST = 3000.0, 1500.0                       # mm, the largest sheet (nestlab.geometry.project.LARGEST_SHEET)
+
+
+def _too_large(p): return max(p['length'], p['width']) > LARGEST[0] or min(p['length'], p['width']) > LARGEST[1]
+
+
+def _machine(p, said):
+    """a part larger than every sheet stays in the project and is not cut: it would stop every nesting it stands in"""
+    return 'none' if _too_large(p) else said
+
+
 def _part(p, a, model, data, taken=(), alone=True, held=()):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; held: those of them that it counted together with its own, so nobody else takes them; alone: no other outline of this size is drawn"""
     here = [r for r in data if r['model'] == model and _fits(p, r)]; odd = [] if here else [r for r in data if r['model'] == model and _sized(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
     out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, letters=p.get('letters', []), thickness=None, material=None, pieces=None, group=None, assembly='',
-               machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
+               machine=_machine(p, a.get('machine') or ('saw' if p['solid'] else 'laser')), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
     elsewhere = [] if own or odd else [r for r in data if r['model'] != model and _fits(p, r) and (_plain(p) or r['area'])]                # a size that no row of this model has: what other models cut it of
     had = Counter((r['thickness'], r['material']) for r in own or odd or elsewhere if r['thickness'])
@@ -384,7 +395,7 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     if 'name' in a: out['name'] = a['name'].strip()
     if a.get('group'): out.update(group=a['group'], assembly=a.get('assembly', out['assembly'] if a['group'] == out['group'] else ''))
     if not out['pieces'] or not out['group']: return out, dict(kind='pieces', choices=[])
-    if saw and not a.get('machine'): out['machine'] = 'saw'                          # today's data cuts it there already
+    if saw and not a.get('machine'): out['machine'] = _machine(p, 'saw')                          # today's data cuts it there already
     return out, None
 
 
@@ -542,6 +553,7 @@ def _checked(key, v, found, data, model):
         if 'assembly' in v and not (isinstance(v['assembly'], str) and len(v['assembly']) <= 60): raise ValueError('The name of an assembly is a text')
         if 'name' in v and not (isinstance(v['name'], str) and len(v['name']) <= 60 and v['name'].isprintable()): raise ValueError('The name of a part is a text of up to 60 letters')
         if 'machine' in v and v['machine'] not in MACHINES: raise ValueError('The machine is one of ' + ', '.join(MACHINES))
+        if v.get('machine', 'none') != 'none' and _too_large(next(p for p in _all(found) if p['key'] == what)): raise ValueError('It is larger than every sheet: divide it in the drawing and upload that')
         if 'also' in v and not ('row' in v and 'pieces' in v and isinstance(v['also'], list) and all(isinstance(i, str) and any(r['id'] == i and r['model'] == model for r in data) for i in v['also'])): raise ValueError('also: other rows of this model, with the row and the pieces')
         if 'row' in v and not any(r['id'] == v['row'] and r['model'] == model for r in data): raise ValueError(f"{model} has no part {str(v['row'])[:40]} in today's data")
         if 'out' in v and not isinstance(v['out'], bool): raise ValueError('out is yes or no')

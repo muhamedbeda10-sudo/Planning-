@@ -113,7 +113,7 @@ def _along(P, E, tree, idx: list[int], d, not_: int) -> list[int] | None:
 def _ways(n: np.ndarray, by: float) -> list[np.ndarray]:
     """The moves that open a strip with the direction n by so much: along n, and where it is a slanted one along the sheet, so that
     what stands in rows slides in its row."""
-    return [n * by] + ([np.array([by / n[0], 0.0]), np.array([0.0, by / n[1]])] if min(abs(n)) > 0.1 else [])
+    return [n * by, *(np.array([by / n[0], 0.0] if k == 0 else [0.0, by / n[1]]) for k in (0, 1) if abs(n[k]) > 0.1 and abs(n[1 - k]) > 1e-3)]
 
 
 def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin: float, fixed: Collection[int] = ()) -> list | None:

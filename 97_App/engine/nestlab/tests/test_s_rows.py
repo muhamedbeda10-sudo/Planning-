@@ -67,6 +67,11 @@ class Strips(unittest.TestCase):
         P = [*row, box(3, 53, 1500, 1217)]; self.assertEqual(len(strips(P)), 6)
         Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertAlmostEqual(shapely.union_all(Q).area, sum(p.area for p in P), 1)
 
+    def test_a_wedge_at_the_side_of_the_sheet_leaves_straight_down(self):
+        wedge = shapely.Polygon([(3, 300), (203, 300), (203, 310), (3, 320)][::-1]); P = [wedge, box(3, 233, 70, 300 - 0.0)]        # along the slant the box would leave the margin
+        P[0] = shapely.Polygon([(3, 303.4), (203, 293), (203, 320), (3, 320)]); P[1] = box(3, 200, 70, 299.9)
+        self.assertTrue(strips(P)); Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), [])
+
     def test_a_round_part_keeps_its_distance(self):
         P = [box(3, 3, 203, 203), shapely.Polygon([(203, 3), (400, 3), (400, 203), (204.5, 203)]), shapely.Point(455, 103).buffer(50)]
         Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertGreaterEqual(Q[1].distance(Q[2]), 1.99)

@@ -98,7 +98,7 @@ def write(cfg, folder, like=None):
         if m not in known: models.append(dict(model_id=m, status=ONLY_DRAWN))
         elif undrawn[m]: next(r for r in models if r['model_id'] == m)['status'] = MISSING
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
-    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
+    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: f.write(json.dumps(shapes))          # dumps: many times quicker than dump
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
     with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(_names(use), f, ensure_ascii=False)
     with open(os.path.join(out, UNDRAWN), 'w', encoding='utf-8', newline='\n') as f: json.dump({m: g for m, g in undrawn.items() if g}, f)

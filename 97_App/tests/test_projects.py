@@ -352,6 +352,8 @@ class Proposed(Case):
         """left out, what stands in it are parts"""
         self.new(*SHEET, *box(0, -3000, 2100, 2100), *(replace(plate(0, 0)[4], center=(500 + 300 * n, -2000), radius=60) for n in range(4))); x = self.one(); q, = self.ask(x, 'defect'); self.assertEqual((q['why'], len(x['parts'])), ('oversize', 3))
         self.assertEqual(len(self.say(x, (q['items'][0], dict(out=True)))['parts']), 7); x = self.one(); self.assertEqual(len(self.say(x, (dict(q['items'][0], seen=1), dict(back=True)))['parts']), 4)
+        x = self.one(); p, = [p for p in x['parts'] if p['length'] > 2000]; self.assertEqual(p['machine'], 'none')          # no sheet holds it: it would stop every nesting
+        self.refused('larger than every sheet', 'answer', dict(model=M, version=1, answers=[dict(key='part:' + p['key'], seen=p['seen'], value=dict(machine='laser'))]), 400)
 
     def test_only_a_view(self):
         self.new(*box(0, 0, 100, 100), *box(100.5, 0, 100, 100), *box(0, 100.5, 100, 100), text('5mm', 50, 260)); x = self.one(); self.assertEqual((x['parts'], [a['kind'] for a in x['left_out']] if 'left_out' in x else ['faces']), ([], ['faces']))

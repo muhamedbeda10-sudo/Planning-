@@ -23,7 +23,7 @@ _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.d
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
 from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles, strips       # noqa: E402
-from nestlab.produce import arranged, Block, Search                                      # noqa: E402
+from nestlab.produce import arranged, Block, room, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
@@ -138,3 +138,27 @@ def sheets(way, d, rows):
     bad = nsa.check(out, {rid: q for rs in rows.values() for rid, q in rs}, d['gap'], d['edge'])
     if bad: raise RuntimeError(f'check of the way {way[0]}: {bad[0]}')
     return out
+
+
+def beside(R, bins, small, SW, SH, outlines, edge):
+    """what fits on the sheets of a block beside its own pieces: R = its rows, bins = its sheets, small = rows that wait for a smaller sheet
+    -> {rid of small: pieces}. Every run of a program takes the same (nestlab.produce.room)"""
+    import nest_hybrid as HY
+    of, shape, rows = {}, {}, collections.OrderedDict()
+    for frame, mine in ((R, True), (small, False)):
+        for r in frame.sort_values('rid').itertuples():
+            t = type_of(r); name = of.setdefault(t, f'T{len(of):03d}'); shape.setdefault(name, _polygon(outlines, r))
+            if mine: of[int(r.rid)] = name
+            elif int(r.qty) > 0: rows.setdefault(name, []).append([int(r.rid), int(r.qty)])
+    runs = collections.Counter(tuple(sorted(collections.Counter(of[int(p.key)] for p in b.placed).items())) for b in bins)
+    programs = [(n, dict(c)) for c, n in sorted(runs.items(), key=lambda x: (-x[1], x[0]))]
+    more = room(shape, programs, {k: sum(q for _, q in v) for k, v in rows.items()}, Sheet(float(max(SW, SH)), float(min(SW, SH))), _profile(edge, 0.0),
+                float(R.thk.iloc[0]), Nestbolt(HY.EXE))
+    out = collections.Counter()
+    for (n, _), m in zip(programs, more):
+        for k, q in m.items():
+            q *= n
+            for row in rows[k]:
+                take = min(q, row[1])
+                if take: out[row[0]] += take; row[1] -= take; q -= take
+    return dict(out)
