@@ -349,7 +349,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
         why = f"{len(bins)} sheets, {n0} with {ne.MARGIN:g} mm: a part lies across the sheet only with this edge (NR23)" if x is not lays[0] else \
               f'a part does not fit with {ne.MARGIN:g} mm (D061)'
         note = (note + '; ' if note else '') + f"sheet edge {x['edge']:g} mm (NR23): {why}"
-    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice))
+    return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice, own=frozenset(R.rid.astype(int))))
 
 
 def _lay(lib, d, R, SW, SH, edge, fast=False):
@@ -564,14 +564,16 @@ def _length(c):
     return c['length']
 
 
+def _end(b):
+    """the clean end of a sheet, as a share of it"""
+    G = [p.geom.bounds if getattr(p, 'geom', None) is not None else (p.x, p.y, p.x + p.w, p.y + p.h) for p in b.placed]
+    k, size = (1, b.H) if b.H >= b.W else (0, b.W)
+    return max(min(g[k] for g in G), size - max(g[k + 2] for g in G)) / size
+
+
 def _clean(c):
     """the largest clean piece that a layout leaves at an end of one of its sheets, as a share of the sheet; 0 without the way in rows"""
-    if not NW.rows_on(): return 0.0
-    def end(b):
-        G = [p.geom.bounds if getattr(p, 'geom', None) is not None else (p.x, p.y, p.x + p.w, p.y + p.h) for p in b.placed]
-        k, size = (1, b.H) if b.H >= b.W else (0, b.W)
-        return max(min(g[k] for g in G), size - max(g[k + 2] for g in G)) / size
-    return max(end(b) for b in c['bins'])
+    return max(map(_end, c['bins'])) if NW.rows_on() else 0.0
 
 
 def _choose(lays, no_extra=False):
@@ -1047,6 +1049,37 @@ LEDGER_COLS = ['to_day', 'from_day', 'machine', 'material', 'thk_mm', 'sheet', '
                'rid_from', 'rid_to', 'units_src']      # the pull ledger of build(), also when nothing was pulled
 
 
+def lay_again(bk):
+    """A sheet that got pieces one by one after its nest (pulled ahead, a filler), or was laid by an engine that knows no rows, has its small
+    parts wherever there was room. Every such program is laid again as a whole, in rows (nest_ways.again): the same pieces on the same
+    number of sheets, taken only where its clean end is not more than a twentieth of the sheet shorter and its cut not more than 4 % longer (a
+    sheet that lay straight already loses by it). An operator program, a sheet a
+    person asked to be kept as it lies (closed) and a block with a part gap stay. -> the number of sheets laid again."""
+    if not (NW.rows_on() and TRUE_SHAPES) or ne.GAP or bk.get('closed'): return 0
+    R = bk['rows']; sig = _gsig(R); rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'; own = bk.get('own', frozenset()); g = collections.OrderedDict()
+    for i, b_ in enumerate(bk['bins']):
+        if not getattr(b_, 'program', None) and len(b_.placed) > 2 and not (rows and all(int(p.key) in own for p in b_.placed)): g.setdefault(sig(b_), []).append(i)
+    n = 0; new = list(bk['bins']); O = library().O; out = {int(r.rid): O.get(r.outline) if isinstance(r.outline, str) else None for r in R.itertuples()}
+    cut = lambda b: NM.cut_metrics([[_placed_shape(p, out[int(p.key)])[0] for p in b.placed]])['net_mm']
+    for at in g.values():
+        old = bk['bins'][at[0]]
+        try:
+            for i in at:                                                             # every run of the program: the same sheet with its own rows
+                have = collections.Counter(int(p.key) for p in bk['bins'][i].placed); r = R[R.rid.isin(have)].copy(); r['qty'] = [have[int(x)] for x in r.rid]
+                path, job, by = NW.job(r, bk['W'], bk['H'], O, old.m, ne.GAP, _NSCFG.seed); way = NW.again(path, job)
+                if way is None: break
+                b_ = NW.sheets(('laid again', 0, [(way, 1)]), job, by)[0]
+                if i == at[0] and (_end(b_) < _end(old) - 0.05 or cut(b_) > 1.04 * cut(old)): break
+                new[i] = b_; n += 1
+        except (NW.EngineError, NW.OutOfTime, RuntimeError) as e:
+            bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), f'a sheet was not laid again in rows ({type(e).__name__}: {str(e)[:60]})']))
+            for i in at: new[i] = bk['bins'][i]
+    if n:
+        old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
+        if len(bk['bad']) > bad0: bk['bins'] = old; _finish(bk); return 0
+    return n
+
+
 def tidy_blocks(blocks):
     """#450 (Beda 12-12): on every drawn sheet, a split-off group of a part's pieces moves next to the part's main group
     (nest_tidy: touching = common line, inside the edge, no overlap, all of the group or none; operator program pieces
@@ -1056,6 +1089,7 @@ def tidy_blocks(blocks):
     A block laid in rows (nest_ways) is left as it is. Last, on every sheet: no two cuts that run a hair apart (nest_tidy.press)."""
     O = library().O
     for bk in blocks:
+        lay_again(bk)
         new, n = [], 0; rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
         whole = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)

@@ -195,3 +195,12 @@ export const wishesLeft = (wishes: FreeWish[], lines: FreeLine[]): FreeWish[] =>
   const parts = w.parts.filter(has);
   return parts.length ? [{ ...w, parts }] : [];
 });
+
+/** One sheet for a stock, whoever asked for it: the sheet chosen for an order's thickness holds for the loose parts of it, and the other
+ * way round, as the server lays them together. known: the parts of the orders are read; until then a remembered sheet stays. */
+export function oneSheet(lines: FreeLine[], ofOrders: FreeLine[], chosen: Record<string, string>, known: boolean): { lines: FreeLine[]; sheets: Record<string, string> } {
+  const mine = new Set(ofOrders.map(stockKey)), all: Record<string, string> = {};
+  for (const l of lines) if (l.sheet) all[stockKey(l)] ??= l.sheet;
+  for (const [k, v] of Object.entries(chosen)) if (!known || mine.has(k)) all[k] = v;      // a sheet chosen for an order that went goes with it
+  return { lines: lines.map((l) => (all[stockKey(l)] ? { ...l, sheet: all[stockKey(l)] } : l)), sheets: known ? Object.fromEntries(Object.entries(all).filter(([k]) => mine.has(k))) : chosen };
+}

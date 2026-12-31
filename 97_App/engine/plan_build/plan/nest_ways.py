@@ -23,7 +23,7 @@ _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.d
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
 from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles, strips       # noqa: E402
-from nestlab.produce import arranged, Block, room, Search                                      # noqa: E402
+from nestlab.produce import arranged, Block, once_more, room, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
@@ -153,6 +153,22 @@ def sheets(way, d, rows):
             out.append(b)
     bad = nsa.check(out, {rid: q for rs in rows.values() for rid, q in rs}, d['gap'], d['edge'])
     if bad: raise RuntimeError(f'check of the way {way[0]}: {bad[0]}')
+    return out
+
+
+def again(path, d):
+    """one sheet's own pieces (job() of its rows with what lies on it) laid again whole, in rows -> [(type name, x, y, angle)] or None;
+    kept in the cache file"""
+    path = os.path.join(os.path.dirname(path), os.path.basename(path).replace('ways_', 'again_'))
+    if os.path.exists(path):
+        with open(path, 'rb') as f: return pickle.load(f)
+    import nest_hybrid as HY
+    b = Block([Need(Shape.of_polygon(n, shapely.from_wkb(g)), q) for n, g, q in d['parts']], Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))),
+              _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)), Search(seed=d['seed'], budget=BUDGET))
+    g = once_more(b, d['thk']); out = g and [(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces]
+    os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
+    with open(tmp, 'wb') as f: pickle.dump(out, f)
+    os.replace(tmp, path)
     return out
 
 

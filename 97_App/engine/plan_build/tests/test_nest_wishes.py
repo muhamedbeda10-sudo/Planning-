@@ -97,6 +97,13 @@ class Asked(unittest.TestCase):
             bad = [dict(bl[0], rows=wrong(bl[0]['rows'])), *bl[1:]]
             with self.assertRaisesRegex(AssertionError, 'do not add up'): W.check(bad, S, [], {})
 
+    def test_a_wish_after_one_that_took_everything(self):
+        S = rows(('M1', 'A', 'plate', 1200, 800, 2, 2), ('M1', 'A', 'rib', 600, 400, 2, 2)); part = lambda n, d: dict(model='M1', assy='TC', part=f'{n} ({d})', thk=5, mat='MS HR')
+        both = [part('plate', '1200x800'), part('rib', '600x400')]; units = dict(want='per_sheet', model='M1', mat='MS HR', thk=5.0, n=1)
+        for wishes in ([dict(want='together', parts=both), units], [dict(want='alone', parts=both), dict(want='together', parts=both)], [dict(want='together', parts=both)] * 2, [units, units]):
+            for mix in W_MIX:
+                bl, told = W.nest(S, wishes, DAY, mix); self.assertEqual(pieces(bl), {('M1', 'plate'): 2, ('M1', 'rib'): 2}); self.assertEqual(len(told), 2)
+
     def test_a_wish_of_nothing_is_said(self):
         _, told = W.nest(rows(*self.HALF), [dict(want='per_sheet', model='M9', mat='MS HR', thk=5.0, n=1)], DAY); self.assertEqual(told[0]['said'], 'none of its parts is laid here')
 

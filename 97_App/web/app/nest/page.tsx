@@ -18,14 +18,14 @@ import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine, type FreeOrder } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
 import { num, stamp } from "@/lib/format";
-import { addLines, addOrder, FIRSTS, NOTHING_ASKED, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
+import { addLines, addOrder, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Nest (#378, ADR 0039): Bodor parts and quantities laid without a weekly plan, with the plan's own rows of each part and the
 // plan's own nest; a trial, its drawings and DXF files, and trials side by side. Transformers only: the library holds the TX
 // models' parts (LV and MB have no cutting library in the planner).
 export default function Nest() {
-  const [lines, setLines] = useStored<FreeLine[]>("free-nest-lines", []);
+  const [typed, setLines] = useStored<FreeLine[]>("free-nest-lines", []);
   const jobs = useApi("free-jobs", api.freeJobs);
   const waiting = !!jobs.data?.jobs.some((j) => j.state === "waiting"), running = !!jobs.data?.running || waiting;
   usePoll(jobs.reload, 3000, running);
@@ -34,9 +34,11 @@ export default function Nest() {
   const models = [...new Set(orders.map((o) => o.model))].sort();
   const parts = useApi(models.length ? `free-order-parts:${models.join()}` : null, async () => Object.fromEntries(await Promise.all(models.map(async (m) => [m, (await api.freeParts(m)).parts] as const))));
   // what the orders stand for, to pick sheets and wishes from; the server counts the pieces itself
-  const ofOrders = useMemo(() => orderLines(orders, parts.data ?? {}, kept.sheets), [orders, parts.data, kept.sheets]);
+  const { loose: lines, ofOrders, sheets } = useMemo(() => {
+    const bare = orderLines(orders, parts.data ?? {}, {}), s = oneSheet(typed, bare, kept.sheets, !!parts.data || !orders.length);
+    return { loose: s.lines, sheets: s.sheets, ofOrders: orderLines(orders, parts.data ?? {}, s.sheets) };
+  }, [typed, orders, parts.data, kept.sheets]);
   const all = [...lines, ...ofOrders], wishes = parts.data || !orders.length ? wishesLeft(kept.wishes, all) : kept.wishes;
-  const mine = new Set(ofOrders.map(stockKey)), sheets = parts.data || !orders.length ? Object.fromEntries(Object.entries(kept.sheets).filter(([k]) => mine.has(k))) : kept.sheets;      // a sheet chosen for an order that went goes with it
   const several = orders.length + (lines.length ? 1 : 0) > 1;      // the loose parts are one group, as an order is
   const asked: Asked = { ...kept, wishes, sheets, ...(several ? {} : { mix: "saves", ways: false }) };
   const what = [orders.length ? `${orders.length} order${orders.length === 1 ? "" : "s"}` : "", lines.length || !orders.length ? `${lines.length} line${lines.length === 1 ? "" : "s"} · ${num(lines.reduce((a, l) => a + l.qty, 0))} pcs` : ""].filter(Boolean).join(" + ");

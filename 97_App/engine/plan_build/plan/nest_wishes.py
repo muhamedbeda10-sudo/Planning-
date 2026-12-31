@@ -18,12 +18,17 @@ CLEAN_MM = 1000
 def stock(r): return r.mat, round(float(r.thk), 3)
 
 
+def _rows(S, keep):
+    """the rows of S for which keep holds; none of them is still a table with its columns (an earlier wish may have taken all)"""
+    return S[pd.Series([bool(keep(r)) for r in S.itertuples()], index=S.index, dtype=bool)]
+
+
 def _of(w, S):
     """the rows of S that a wish names"""
     if w['want'] in ('alone', 'together'):
         names = {(p['model'], p['assy'], p['part'], round(float(p['thk']), 3), p['mat']) for p in w['parts']}
-        return S[[(r.model, r.assy, r.part, round(float(r.thk), 3), r.mat) in names for r in S.itertuples()]]
-    S = S[[stock(r) == (w['mat'], round(float(w['thk']), 3)) for r in S.itertuples()]]
+        return _rows(S, lambda r: (r.model, r.assy, r.part, round(float(r.thk), 3), r.mat) in names)
+    S = _rows(S, lambda r: stock(r) == (w['mat'], round(float(w['thk']), 3)))
     return S[S.model == w['model']] if w['want'] == 'per_sheet' else S
 
 
@@ -188,7 +193,7 @@ def _lay(S, wishes, day, said, rids, mix):
         mine = _of(w, rest); rest = rest[~rest.rid.isin(mine.rid)]
         for G in split(mine):
             if not len(G): continue
-            near = [mix != 'never' or x in set(_whose(G)) for x in _whose(rest)]; other = rest[[not x for x in near]]
+            near = pd.Series([mix != 'never' or x in set(_whose(G)) for x in _whose(rest)], index=rest.index, dtype=bool); other = rest[~near]
             got, left = _with(_nest(G, day), G, rest[near], day, mix, rids); out += got; rest = pd.concat([left, other])
     for w in (w for w in wishes if w['want'] == 'per_sheet'):
         mine = _of(w, rest); got, keep = _per_sheet(mine, int(w['n']), day, said); rest = pd.concat([rest[~rest.rid.isin(mine.rid)], *keep]) if keep else rest[~rest.rid.isin(mine.rid)]; out += got

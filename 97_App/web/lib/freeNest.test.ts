@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -101,4 +101,13 @@ test("the operator's programs: every one of a file, and a model of two trials on
   const p = (runs: number) => ({ model: "M1", file: "f", thickness: 3, material: "MS", sheet: "1220x2440", runs, pieces: 5, utilisation: 0.8 });
   assert.equal(programsOf([[p(1), p(2), p(2)]]).length, 3);
   assert.equal(programsOf([[p(1), p(2), p(2)], [p(1), p(2), p(2)], [p(4)]]).length, 4);
+});
+
+test("one sheet for a thickness, whether an order or a loose part asked for it", () => {
+  const order = unitLines(P, 1), loose = [partLine(part("New", 1), 1), partLine(part("Rib", 1, 5), 2)];
+  const a = oneSheet(loose, order, { "3|MS HR": "1220x2440" }, true);
+  assert.deepEqual([a.lines.map((l) => l.sheet), a.sheets], [["1220x2440", undefined], { "3|MS HR": "1220x2440" }]);
+  const b = oneSheet(onSheet(loose, "3|MS HR", "1220x2440"), order, {}, true);      // a loose part's sheet, then an order
+  assert.deepEqual(b.sheets, { "3|MS HR": "1220x2440" });
+  assert.deepEqual(oneSheet(loose, [], { "3|MS HR": "1220x2440" }, true), { lines: loose, sheets: {} });      // the order went, its sheet too
 });
