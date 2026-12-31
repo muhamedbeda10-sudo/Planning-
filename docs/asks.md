@@ -28,3 +28,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A029 | Take the dead code out and keep everything simple, without clutter; take out the ways and methods that are of no use | 2026-12-30 | #143 (the database's copy of the library); later: the Excel and Windows code of the days on a PC, addresses and functions nothing calls, after the open pull requests; what the new way of nesting leaves behind, after its release |
 | A030 | Releases take too long: shorten the time of the tests and the release, without leaving a check out | 2026-12-30 | #148 |
 | A034 | A new look for New plan and for the tables, after a drawing that was approved: the choices in one line on top and no side column, what needs a look first, a card for each day, one line a row in the tables | 2026-12-30 | #151 |
+| A036 | Claude runs the planner through its API, with every permission the screens have | 2026-12-31 | the scope `all` of a token (D246) |

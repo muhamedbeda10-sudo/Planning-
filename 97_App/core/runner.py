@@ -1233,13 +1233,13 @@ def save_actuals(cfg, rel, cuts, conn, seen, by='Beda'):
     return dict(backlog.set_actuals(conn, rid, cuts or [], by, seen), now=plan_actuals(cfg, rel, conn))
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None, may_set=False):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     It is a full rebuild with NEST=1 (the one build: there is no nesting-only script). days (D082) = ISO dates of the plan to
     nest (default: every day the preview built). D184: each of them is that day of the preview's plan (the week): it takes
     pieces of any later day of the week and has lost what the earlier days take, nested or not. by = a token's name: its
-    nesting saves no settings, so a plan that holds other ones than those in force is nested on the screen."""
+    nesting saves no settings (but with may_set), so a plan that holds other ones than those in force is nested on the screen."""
     xl = plan_file(cfg, rel)
     folder = os.path.dirname(xl); p = _built_params(folder)
     if db_conn is not None:              # #429: an accepted plan is nested while it is cut, not once the next plan took its backlog
@@ -1247,7 +1247,7 @@ def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None):
         if backlog.taken_by_later(db_conn, p['run_id']):
             raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
     own = nest_vals or p.get('nest_vals')
-    if by and own:
+    if by and own and not may_set:
         from . import nest_settings
         now = nest_settings.read(cfg)['values']
         if any(now.get(k) != v for k, v in own.items()):
@@ -1316,7 +1316,7 @@ def replan_check(cfg, rel, conn, today=None):
     return out
 
 
-def replan_plan(cfg, rel, conn):
+def replan_plan(cfg, rel, conn, by=None):
     """ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan: a new plan of its own inputs
     (demand file and week sheet, method and settings; the machines as they are now) from the working day after the
     day it keeps, of the units it has not cut and does not keep (start: the cuts are read first). No nesting: it is a
@@ -1333,7 +1333,7 @@ def replan_plan(cfg, rel, conn):
             did = save_upload(p['demand'], f.read())
     days = p.get('build_days') if (p.get('build_days') or {}).get('mode') == 'all' else None      # a range of days is the plan's own
     return _rebuild(cfg, folder, p, False, snapshot_from=None, demand_id=did, start_date=chk['first_day'], db_conn=conn, build_days=days,
-                    sheet=_week_sheet(folder, p), replan=dict(of=rid, frozen=chk['frozen_day']))
+                    sheet=_week_sheet(folder, p), by=by, replan=dict(of=rid, frozen=chk['frozen_day']))
 
 
 def _line_days(folder, after=None):
@@ -1442,7 +1442,7 @@ def plan_batch(cfg, rel):
                 nested=bool((_folder_json(folder, 'app_run_params.json') or {}).get('nesting')))
 
 
-def rebatch(cfg, rel, picks):
+def rebatch(cfg, rel, picks, by=None):
     """D211: Beda's batch sizes {model: K} (0 / empty = back to the best K) -> the same plan built again (no nesting) with
     them: same demand, days, method and backlog; the new plan is a new folder, as every build."""
     folder = os.path.dirname(plan_file(cfg, rel))
@@ -1457,7 +1457,7 @@ def rebatch(cfg, rel, picks):
         top = min(int(st[m]['units']), 30)                  # Beda may type any K (D211); a batch above 30 cannot be one day
         if k < 0 or k > top: raise ValueError(f'{m}: the batch size must be 1 to {top} (0 = the best)')
         if k: clean[m] = k
-    return _rebuild(cfg, folder, p, False, build_days=_nest_days(folder, p.get('build_days'), None), batch_picks=clean)
+    return _rebuild(cfg, folder, p, False, build_days=_nest_days(folder, p.get('build_days'), None), batch_picks=clean, by=by)
 
 
 def _plan_is_all(folder, pv):

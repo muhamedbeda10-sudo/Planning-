@@ -14,6 +14,7 @@ from .common import APP_DIR, DATA_DIR, load_config
 MIGRATIONS_DIR = os.path.join(APP_DIR, 'db', 'migrations')
 DEFAULT_DB = os.path.join(DATA_DIR, 'atc.db')
 _WRITE = threading.RLock()
+_ACTING = threading.local()       # .name: the token this thread answers now (app._door)
 
 
 # ---------------- paths, connection, migrations ----------------
@@ -96,7 +97,13 @@ def _atomic_write(path, data, tries=10):
             os.remove(tmp)
 
 
+def acting(name):
+    """who the changes this thread writes from here on are by, whatever their code calls the actor; None = as the code says"""
+    _ACTING.name = name
+
+
 def _audit(conn, actor, table, row_key, op, before, after, source, note=''):
+    actor = getattr(_ACTING, 'name', None) or actor
     j = lambda d: None if d is None else json.dumps(d, ensure_ascii=False)
     conn.execute('INSERT INTO audit_log (ts, actor, table_name, row_key, op, before_json, after_json, source, note) '
                  'VALUES (?,?,?,?,?,?,?,?,?)', (now_utc(), actor, table, row_key, op, j(before), j(after), source, note))
