@@ -75,7 +75,7 @@ class NarrowEdge(unittest.TestCase):
         old = HN.clean(D, [dict(s, edge=3.0) for s in S]); base = dict(lay=[(lays[0][0], 1) for lays in HN.laid(D, S)])          # a draft from before the sheets had an edge of their own
         for b, _ in base['lay']: b.hand = False
         for k, t in enumerate(D['sheets']): t['lay'] = [k]
-        self.assertEqual(HN.judge(D, old, HN.laid(D, old, base))[0], []); self.assertEqual([s['edge'] for s in HN.entry(D, old)['sheets']], [3.0, 1.0])
+        self.assertEqual(HN.judge(D, old, HN.laid(D, old, base))[0], []); self.assertEqual([s['edge'] for s in HN.entry(D, old)['sheets']], [3.0, 1.0]); self.assertIsNone(HO.Board(D, old).fault(1))
         near = copy.deepcopy(D['sheets']); near[0]['pieces'][0][1] = 1.0; T = HN.clean(D, near)
         self.assertEqual({(f['code'], f['sheet']) for f in HN.judge(D, T, HN.laid(D, T))[0]} - {('overlap', 0)}, {('edge', 0)})
         for e in (0.5, 0.9):
@@ -237,6 +237,12 @@ class Again(unittest.TestCase):
         bins, _, why = HN.cover(e, R, 1220, 2440, 3.0, O(SQ(320, 320, 90, 90))); self.assertEqual((len(bins), why), (2, []))
         for holes in ((SQ(100, 100, 200, 200),), (), (corners,)):
             bins, left, why = HN.cover(e, R, 1220, 2440, 3.0, O(*holes)); self.assertEqual((bins, left), ([], {1: 2, 2: 2}), holes); self.assertIn('other holes today', why[0]); self.assertIn('overlaps', why[1])
+
+    def test_a_corner_that_the_nest_rounds_off_is_no_other_part(self):
+        """the long side of what is left lies a little aslant: the part was said to be another one, and its file got _CHECK (geo:G612853507F)"""
+        import nest_dxf
+        P = Polygon([(154.5, 50), (154.5, 10), (144.5, 0), (15, 0), (0, 15), (0, 45), (149.5, 50)]); g = P.simplify(0.2); self.assertLess(len(g.exterior.coords), len(P.exterior.coords))
+        self.assertTrue(HN._alike(P, g)); self.assertTrue(HN._alike(shapely.affinity.rotate(P, 90), g)); self.assertLess(nest_dxf._register(P, shapely.affinity.rotate(g, 270))[3], 0.3)
 
     def test_a_part_that_is_another_today_falls(self):
         bins, left, why = HN.cover(self.e, self.rows(4, L=620.0), 1220, 2440, 3.0, {}); self.assertEqual((bins, left), ([], {1: 4})); self.assertIn('not in this block', why[0])
