@@ -1270,19 +1270,23 @@ def save_actuals(cfg, rel, cuts, conn, seen, by='Beda'):
     return dict(backlog.set_actuals(conn, rid, cuts or [], by, seen), now=plan_actuals(cfg, rel, conn))
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None, may_set=False):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None, may_set=False, cut_ok=False):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     It is a full rebuild with NEST=1 (the one build: there is no nesting-only script). days (D082) = ISO dates of the plan to
     nest (default: every day the preview built). D184: each of them is that day of the preview's plan (the week): it takes
     pieces of any later day of the week and has lost what the earlier days take, nested or not. by = a token's name: its
-    nesting saves no settings (but with may_set), so a plan that holds other ones than those in force is nested on the screen."""
+    nesting saves no settings (but with may_set), so a plan that holds other ones than those in force is nested on the screen.
+    cut_ok: a day with sheets recorded as cut (page Today) is nested again on purpose; without it that is refused."""
     xl = plan_file(cfg, rel)
     folder = os.path.dirname(xl); p = _built_params(folder)
     if db_conn is not None:              # #429: an accepted plan is nested while it is cut, not once the next plan took its backlog
         from . import backlog
         if backlog.taken_by_later(db_conn, p['run_id']):
             raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
+        if not cut_ok:
+            from . import today
+            today.before_nest(db_conn, p['run_id'], days)
     own = nest_vals or p.get('nest_vals')
     if by and own and not may_set:
         from . import nest_settings
@@ -1353,7 +1357,7 @@ def replan_check(cfg, rel, conn, today=None):
     return out
 
 
-def replan_plan(cfg, rel, conn, by=None):
+def replan_plan(cfg, rel, conn, by=None, cut_ok=False):
     """ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan: a new plan of its own inputs
     (demand file and week sheet, method and settings; the machines as they are now) from the working day after the
     day it keeps, of the units it has not cut and does not keep (start: the cuts are read first). No nesting: it is a
@@ -1362,6 +1366,9 @@ def replan_plan(cfg, rel, conn, by=None):
     if not chk['ok']:
         raise ValueError(chk['reason'])
     folder, rid = _accepted(cfg, rel, conn)
+    if not cut_ok:
+        from . import today
+        today.before_replan(conn, rid, chk['frozen_day'])
     p = _folder_json(folder, 'app_run_params.json')
     try:
         did = os.path.basename(_demand_path(p.get('demand_id') or ''))

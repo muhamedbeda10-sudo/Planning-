@@ -174,5 +174,11 @@ Done when:
 - Tests: `test_project_counts.py`. In the browser: `several drawings and their counts by a file`.
 - The list of forty waiting projects is answered in under a second.
 
+## T027 · Today: sheets in stock, the shift's programs and a paper for each
+How: `core/today.py` reads the nestings as they were built and changes none; `core/sheet_paper.py` draws the papers; migration 0014 (two new tables). The page `web/app/today/`, the same calls on `/api/v1/`.
+Rules: a sheet nobody typed is not checked, 0 is none; compared with the sheets drawn, a day not nested by the plan's own figure, marked as an estimate; accepted plans take the sheets first, days in the order of their dates; the stock falls only on Done, and a take-back gives back only what was cut after the last count; it warns and stops nothing.
+Done when: `test_today.py`, `lib/today.test.ts`; in the browser: a count, a short sheet, Done, a part of a program, its minutes, a take-back, a count changed by somebody else, a day not nested.
+Later releases, agreed with it: learned cutting times; a nesting that stops at the sheets there are; a laser down or an urgent order on a running plan.
+
 ## Going back
 A release goes back by the version before it (`docs/deploy.md`), which takes the later ones with it: each later release is then put out again from the main version without the one that went back. The data of projects and trials stays where it is.
