@@ -204,12 +204,13 @@ def _out_of_use():
 
 
 def _drawn(cfg, model, version):
-    """the parts of a drawing whose shape and thickness are settled: no line of theirs is open, no thickness is still asked"""
+    """the parts of a drawing, `asked` on those whose shape or thickness is not settled: a shape is never taken from them. None: it could not be read"""
     projects.rows(cfg); k = (projects.ROOT, model); now = (version, projects.sign(model, version), projects._DATA['sign'])          # many drawings are asked again and again
     if (_DRAWN.get(k) or [None])[0] != now:
         try: done = projects._load(projects._at(model, version, 'confirmed.json')); x = done or projects._look(cfg, model, version)
-        except (OSError, ValueError, KeyError) as e: print(f'The drawing of {model} could not be read, its shapes are left out: {type(e).__name__}: {e}'); x = dict(parts=[])          # one damaged file stops no other model's plan
-        _DRAWN[k] = now, [p for p in x['parts'] if p['thickness'] and p['key'] not in _asked(x)]
+        except (OSError, ValueError, KeyError) as e: print(f'The drawing of {model} could not be read, its shapes are left out: {type(e).__name__}: {e}'); x = None          # one damaged file stops no other model's plan
+        asked = _asked(x) if x else (); under = {p['key']: (p.get('column') or [None])[0] for p in projects._all(x['found'])} if x and 'found' in x else {}
+        _DRAWN[k] = now, x and [p | dict(asked=not p['thickness'] or p['key'] in asked, under=under.get(p['key'])) for p in x['parts']]
     return _DRAWN[k][1]
 
 
@@ -227,27 +228,40 @@ def outlines(parts, index, drawn, leave=()):
     """[(row of today's data, the drawn part that is its shape, [the models whose drawings have it])]: the laser parts that have no sure drawing.
     drawn: {model: its settled parts}. Taken where one shape alone of the model's own drawing has the part's thickness and size. Where that
     drawing has nothing of the size, or there is none, the shape of the other models, if two or more have the size in that thickness and
-    all draw it alike. Two shapes that fit, the size in another thickness, or an area that is not the data's: none, it stays open. leave: models that are not looked at"""
+    all draw it alike. Two shapes that fit, the size in another thickness, a question that is
+    open on it, or an area that is not the data's: none, it stays open. leave: models that are not looked at"""
     has = defaultdict(list); own = lambda r, a, b: (projects._number(r[a]), projects._number(r[b])); out, seen = [], {}
     for r in index:
         if r['geometry_confidence'].startswith('High'): has[r['part_id']].append(own(r, 'geom_L_mm', 'geom_W_mm'))
     for r in parts:
         m, size, t = r['model_id'], own(r, 'L_mm', 'W_mm'), projects._number(r['thk_mm'])
-        if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or any(_alike(g, size, SURE) for g in has[r['part_id']]): continue
+        if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or drawn.get(m, ()) is None or any(_alike(g, size, SURE) for g in has[r['part_id']]): continue
         mine = [q for p in drawn.get(m, ()) for q in [_laid(p, size)] if q]
         area = projects._number(r.get('area_mm2')); filled = lambda q: not area or abs(area - q['area']) <= projects.SAME_AREA * area          # another area says another part, whatever its size (projects._fits)
-        fit = [q for q in mine if abs(q['thickness'] - t) < 1e-6 and filled(q)]
+        thick = lambda p: (v := p['thickness'] or p.get('under')) is None or abs(v - t) < 1e-6          # one whose thickness is asked counts with that of its heading, one under none with any
+        fit = [q for q in mine if thick(q) and filled(q)]
         fit = [q for q in fit if q.get('row') == r['part_id'] and 'row' in q.get('answered', ())] or fit                  # a person said which one it is
         if fit:
-            if _one_shape(fit): out.append((r, fit[0], [m]))
+            if not any(q.get('asked') for q in fit) and _one_shape(fit): out.append((r, fit[0], [m]))
             continue
         if mine: continue
         k = (*sorted(size), t)
         if k not in seen:
-            others = [(o, q) for o, ps in drawn.items() for p in ps if abs(p['thickness'] - t) < 1e-6 for q in [_laid(p, size)] if q]
-            seen[k] = (others[0][1], sorted({o for o, _ in others})) if len({o for o, _ in others}) > 1 and _one_shape([q for _, q in others]) else None
+            others = [(o, q) for o, ps in drawn.items() for p in ps or () if thick(p) for q in [_laid(p, size)] if q]
+            seen[k] = (others[0][1], sorted({o for o, _ in others})) if len({o for o, _ in others}) > 1 and not any(q.get('asked') for _, q in others) and _one_shape([q for _, q in others]) else None
         if seen[k] and filled(seen[k][0]): out.append((r, *seen[k]))
-    return out
+    return _of_twins(out, parts)
+
+
+def _of_twins(got, parts):
+    """without the shapes of parts that the plan cannot tell apart, one name, thickness and size in a model (nesting.Library._serves), unless all of them have one shape"""
+    name = lambda r: re.sub('[^a-z0-9]', '', re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', r['part_name']).lower())          # as nesting.norm
+    k = lambda r: (r['model_id'], name(r), projects._number(r['thk_mm']), *sorted(projects._number(r[c]) or 0 for c in ('L_mm', 'W_mm'))); have, all_ = defaultdict(list), defaultdict(int)
+    for r, p, _ in got: have[k(r)].append(p)
+    for r in parts:
+        if projects._of_laser(r) and r['in_cut_set'].strip().startswith('Yes') and k(r) in have: all_[k(r)] += 1
+    good = {x for x, ps in have.items() if len(ps) >= all_[x] and _one_shape(ps)}
+    return [g for g in got if k(g[0]) in good]
 
 
 def _one_shape(ps):

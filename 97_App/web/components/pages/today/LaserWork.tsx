@@ -70,7 +70,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
       ...(p.cuts.length ? [{ label: `Take back the last ${sheets(p.cuts[p.cuts.length - 1].sheets)}`, icon: <Undo2 />, onSelect: () => void back(p, p.cuts[p.cuts.length - 1]) }] : []),
     ]} /> },
   ];
-  const toCheck = picked.filter((p) => p.check).length;
+  const toCheck = picked.filter((p) => p.old || p.check > 0).length;
   const shownOpen = all.find((p) => p.id === open);
   return (
     <Part sign="laser" hue={1} title={`${laser.title} · next ${num(laser.shift_h)} hours`} note={picked.length ? pickedText(picked) : left.length ? "No program is ticked" : "All its programs of this day are cut"}
@@ -80,7 +80,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
           { value: "next", label: "Next shift" }, { value: "left", label: `To cut (${left.length})` }, { value: "cut", label: `Cut (${cut.length})` }]} />
         <Table name="today-programs" {...table} label={`Programs of ${laser.title}`} noun={{ one: "program", other: "programs" }} rows={rows} all={all} columns={columns} keep={["tick", "name", "plate", "sheets", "n", "took", "done", "state", "more"]} rowKey={(p) => p.id}
           none={view === "cut" ? "Nothing is recorded as cut." : "Nothing is left to cut on this day."} phone="cards"
-          note={view !== "cut" && toCheck ? `${toCheck} of the ${picked.length} ticked are not ready for the machine: pieces in them have no sure drawing. Open the program to see which` : undefined} />
+          note={view !== "cut" && toCheck ? `${toCheck} of the ${picked.length} ticked are not ready for the machine. Open the program to see why` : undefined} />
       </div>
       <Drawer open={!!shownOpen} onClose={() => setOpen(null)} title={shownOpen ? `Program ${shownOpen.name}` : ""}>{shownOpen && <Details key={shownOpen.id} plan={plan} p={shownOpen} busy={busy !== null} onBack={(c) => back(shownOpen, c)}
         onTime={(c, m) => one(shownOpen.id, async () => { await today.time(c.id, m); return "The time is saved"; })} />}</Drawer>

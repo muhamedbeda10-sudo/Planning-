@@ -168,11 +168,17 @@ class Outlines(Case):
         self.assertTrue(made()); self.assertTrue(made(gaps=[gap([a + 50, 0, a + 60, 9])]))                        # one that lies elsewhere
         self.assertFalse(made(gaps=[gap([5, 5, 9, 9])])); self.assertTrue(made(gaps=[gap([5, 5, 9, 9])], answers={'gap:g': dict(rev=1, value=dict(out=True))}))          # a person said it is nothing
         self.assertFalse(made(left_out=[left('mark', [5, 5, 9, 9])])); self.assertFalse(made(left_out=[left('defect', [5, 5, 9, 9])]))
-        self.upload(m, p, version=90); self.assertEqual(len(L._drawn(self.cfg, m, 90)), 1)
+        self.upload(m, p, version=90); self.assertEqual([p['asked'] for p in L._drawn(self.cfg, m, 90)], [False])
         asked = dict(parts=[p], questions=[dict(kind='row', items=[dict(part=key)]), dict(kind='opened', items=[dict(part=key)])]); self.assertEqual(L._asked(asked), {key})          # a second question hides the first on the part
         self.assertEqual(L._asked(dict(parts=[p], questions=[dict(kind='title', items=[{}])])), {key})
         with open(projects._at(m, 90, 'read.json'), 'w') as f: f.write('{')
         L._DRAWN.clear(); self.assertIsNone(L.write(self.cfg, self.folder('broken')))                              # a damaged file stops no plan
+
+    def test_twins_have_one_shape_or_none(self):
+        """two parts of one name, thickness and size: the plan cannot tell them apart, so one is never cut by the other's shape"""
+        m = '14002E13M13'; two = [r for r in rows(self.home) if r['part_id'] in (f'{m}-TC-002', f'{m}-TN-012')]; a, b, t = (float(two[0][k]) for k in ('L_mm', 'W_mm', 'thk_mm')); at = lambda x, r: part(1, a, b, t, inside=[[['C', x, b / 2, 3]]], row=r['part_id'], answered=['row'])
+        ask = lambda *ps: len(L.outlines(two, [], {m: list(ps)})); self.assertEqual((ask(at(10, two[0]), at(40, two[1])), ask(at(10, two[0]), at(10, two[1]))), (0, 2))
+        self.assertEqual(len(L.outlines(two, [dict(part_id=two[1]['part_id'], geometry_confidence='High', geom_L_mm=str(a), geom_W_mm=str(b))], {m: [at(10, two[0])]})), 0)
 
     def test_a_corrected_drawing_is_read_anew(self):
         r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y, d: part(1, a, b, t, inside=[[['C', x, y, d / 2]]])
@@ -207,6 +213,8 @@ class OtherModels(Case):
         self.assertEqual(self.ask(A=[one], B=[same], own=[at(5, 5, thickness=t + 1)]), [])              # its own drawing has the size in another thickness
         self.assertEqual(self.ask(A=[one], B=[part(1, a, b, t, inside=[[['C', 15, 25, 2.4]]], holes=1)]), [])          # its hole is larger
         self.assertEqual(self.ask(A=[one], B=[same | dict(marks=[ring((30, 30), (40, 30), (40, 40))])]), [])          # lines on it
+        self.assertEqual((self.ask(A=[one], B=[same], own=[other | dict(asked=True)]), self.ask(A=[one], B=[same], own=[other | dict(asked=True, thickness=None)]), self.ask(A=[one], B=[same], own=None)), ([], [], []))          # its own drawing has it, with a question open, or cannot be read
+        self.assertEqual(self.ask(A=[one], B=[same], C=[same | dict(asked=True)]), [])
         self.assertEqual([of for _, of in self.ask(A=[one], B=[same], own=[other])], [[r['model_id']]])          # its own drawing comes first
 
 
