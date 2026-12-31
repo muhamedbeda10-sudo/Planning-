@@ -34,3 +34,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A035 | Several drawings of projects uploaded at once, and the count of each part given later, from an Excel file; a project without its counts enters no plan | 2026-12-30 | #150 |
 | A036 | Claude runs the planner through its API, with every permission the screens have | 2026-12-31 | #154 |
 | A037 | A way to delete lines, or anything else that is too much, from a drawn part | 2026-12-31 | #155 |
+| A038 | One page to nest, one menu and one weekly round from the drawing to the actual cuts; a plan that is built is nested by itself | 2026-12-30 | #156 |

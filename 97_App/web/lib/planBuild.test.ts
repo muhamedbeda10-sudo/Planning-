@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RunRow } from "./api";
-import { shownOf, type Started } from "./planBuild.ts";
+import { nestingOf, shownOf, type Started } from "./planBuild.ts";
 
 const row = (id: string, status: string, more: Partial<RunRow> = {}): RunRow => ({
   run_id: id, created_at: "2026-12-30T10:00:00", demand_file: "WEEK - 49 PLAN.xlsx", mode: "auto", per_day: "0", start_date: "", priority_first: "", nesting: "no", folder: "", status, exit_code: "", seconds: "90", excel: status === "done" ? `${id}.xlsx` : "", release: "", ...more,
@@ -40,4 +40,12 @@ test("a build that is gone from the list was deleted, unless newer ones pushed i
   const was = row("R1", "done"), newer = Array.from({ length: 30 }, (_, i) => row(`N${i}`, "done", { created_at: "2026-12-30T11:00:00" }));
   assert.deepEqual(shownOf(mine({ row: was }), "a", newer.slice(0, 3)), { is: "failed", error: "Its build was deleted." });
   assert.deepEqual(shownOf(mine({ row: was }), "a", newer), { is: "done", run: was });
+});
+
+test("the nesting that runs of the plan of a file: only its own, only while it runs", () => {
+  const runs = [row("N1", "running", { nest_of: "R1" }), row("R1", "done"), row("R2", "done")];
+  assert.equal(nestingOf(runs, "R1.xlsx"), "N1");
+  assert.equal(nestingOf(runs, "R2.xlsx"), null);
+  assert.equal(nestingOf([row("N1", "done", { nest_of: "R1" }), row("R1", "done")], "R1.xlsx"), null);
+  assert.equal(nestingOf(undefined, "R1.xlsx"), null);
 });
