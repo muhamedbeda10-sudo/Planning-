@@ -334,7 +334,7 @@ function Issues({ local, line, fresh, checking, checkErr }: {
 function Compare({ r }: { r: ManualCheck }) {
   const auto = PLAN_METHODS.find((m) => m.id === r.compare.best)?.title ?? r.compare.best;
   return (
-    <table className="pg-cmp">
+    <table className="pg-cmp" /* hadi-ok: measures down and plans across, six rows at most: no records to sort */>
       <caption>Your plan next to {auto}. Green is better for your plan. Sheets are the estimate before nesting.</caption>
       <thead><tr><td /><th scope="col">Yours</th><th scope="col">Difference</th><th scope="col">{auto}</th></tr></thead>
       <tbody>

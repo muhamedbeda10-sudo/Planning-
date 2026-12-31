@@ -16,8 +16,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#141414" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f9f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#141414" }, // hadi-ok: the library's own ground, for the browser's bar
+    { media: "(prefers-color-scheme: light)", color: "#f7f9f8" }, // hadi-ok: the library's own ground, for the browser's bar
   ],
 };
 
