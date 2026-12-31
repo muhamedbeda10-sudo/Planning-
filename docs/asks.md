@@ -36,4 +36,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A037 | A way to delete lines, or anything else that is too much, from a drawn part | 2026-12-31 | #155 |
 | A038 | One page to nest, one menu and one weekly round from the drawing to the actual cuts; a plan that is built is nested by itself | 2026-12-30 | #156 |
 | A039 | The sheets in stock against what a day needs, and a paper for each cutting program of the shift; what was cut is recorded and comes off the stock. No store of left-over pieces | 2026-12-31 | #158 |
-| A042 | Every page in the look of Production Control: Hadi's colours, light and dark, the width of the screen used, easy to read and to use | 2026-12-31 | #160 |
+| A041 | Every page in the look of Production Control: Hadi's colours, light and dark, the width of the screen used, easy to read and to use | 2026-12-31 | #159 |
