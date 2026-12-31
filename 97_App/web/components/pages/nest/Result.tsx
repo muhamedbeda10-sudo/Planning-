@@ -58,7 +58,7 @@ function Shown({ R }: { R: FreeResult }) {
     { id: "util_pct", header: "Use %", kind: "number", width: 124, value: (b) => b.util_pct, bar: { to: 100 } },
     { id: "pieces", header: "Placed", kind: "number", width: 100, value: (b) => b.pieces, cell: (b) => (b.placed < b.pieces ? <b data-tone="warning">{b.placed} / {b.pieces}</b> : `${b.placed} / ${b.pieces}`) },
     { id: "img", header: "Drawings", kind: "number", width: 95, filterable: false, value: (b) => b.layouts.length },
-    { id: "dxf", header: "DXF", kind: "number", width: 148, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <DxfCount layouts={b.layouts} />, about: DXF_MEANS },
+    { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layouts} /></span>, about: DXF_MEANS },
     { id: "note", header: "Note", width: 200, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
   ];
   return (

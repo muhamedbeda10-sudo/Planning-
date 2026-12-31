@@ -199,7 +199,7 @@ const BLOCKS: Column<NestBlock>[] = [
   { id: "remnant_sheets", header: "Remnants", kind: "number", width: 105, value: (b) => b.remnant_sheets, cell: (b) => `${b.remnant_sheets || "—"}${b.offcuts ? ` +${b.offcuts} off` : ""}` },
   { id: "review", header: "Review", width: 95, value: (b) => (b.review ? b.review_text || "review" : ""), cell: (b) => (b.review ? <Status tone="warning">Review</Status> : <Status tone="success">OK</Status>) },
   { id: "img", header: "Drawings", kind: "number", width: 95, hidden: true, filterable: false, value: (b) => b.images.length },
-  { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <DxfCount layouts={b.layout_list} />, about: DXF_MEANS },
+  { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layout_list} /></span>, about: DXF_MEANS },
 ];
 // on the page what wants a look, and the files, stand first; a layout is a drawing, so their count starts hidden
 const FIRST = ["machine", "material", "thk_mm", "sheet", "review", "dxf", "issue_sheets"];

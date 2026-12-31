@@ -40,7 +40,7 @@ export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked,
         {j.totals && j.totals.placed < j.totals.pieces && <Status tone="warning">{num(j.totals.pieces - j.totals.placed)} pieces not placed</Status>}
       </span>
     ) },
-    figure("sheets", "Sheets", 76), figure("layouts", "Programs", 90), figure("use_pct", "Use %", 76, 1), OPEN, figure("cut_m", "Cut (m)", 80, 1), figure("pierces", "Pierces", 80),
+    OPEN, figure("sheets", "Sheets", 76), figure("layouts", "Programs", 90), figure("use_pct", "Use %", 76, 1), figure("cut_m", "Cut (m)", 80, 1), figure("pierces", "Pierces", 80),
     { id: "settings", header: "Settings", width: 186, value: (j) => j.settings ?? "", cell: (j) => (j.settings ? <span title={j.settings}>{j.settings}</span> : "—") },
     { id: "pieces", header: "Pieces", kind: "number", width: 82, hidden: true, value: (j) => j.pieces },
     { id: "from", header: "Parts from", width: 156, hidden: true, value: (j) => partsFrom(j), cell: (j) => <span className="pg-wrap" data-tone={Object.keys(j.draft ?? {}).length ? "warning" : undefined}>{partsFrom(j)}</span> },
