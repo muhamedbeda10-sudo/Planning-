@@ -288,8 +288,13 @@ COLOURS = '#9ECAE1', '#FCBBA1', '#C7E9C0', '#FDD49E', '#DADAEB', '#FFF2AE', '#B3
 
 def colours(bk, orders, mo):
     """the pieces of more than one order in one drawing: each order its own colour, and which is which. orders as asked; mo(i, order) = its name in the rows"""
-    of = {(x['model'], mo(i, x)): i for i, x in enumerate(orders)}; at = {int(r.no): of.get((r.model, r.mo)) for r in bk['rows'].itertuples()}
-    if len(set(of.values())) < 2: return
+    of = {(x['model'], mo(i, x)): i for i, x in enumerate(orders)}
+    colour(bk, orders, {int(r.no): of.get((r.model, r.mo)) for r in bk['rows'].itertuples()})
+
+
+def colour(bk, orders, at):
+    """the same for a nest a hand changed (D255), whose rows are known by their number alone: at = {row: its order's place in the list, or None}"""
+    if len(orders) < 2: return
     name = lambda i: 'loose parts' if i is None else ' '.join(filter(None, [f'{i + 1}:', orders[i]['model'], orders[i].get('mo')]))
     bk['colour'] = {k: '#E0E0E0' if i is None else COLOURS[i % len(COLOURS)] for k, i in at.items()}
     bk['orders'] = {k: (name(i), bk['colour'][k]) for k, i in at.items()}

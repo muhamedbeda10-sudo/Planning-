@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts, today, plan_change
+from core import hand_nest, plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts, today, plan_change
 
 CFG = load_config()
 _TL = threading.local()
@@ -361,6 +361,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.operator(CFG, q.get('id')))
             if u.path == '/api/free_nest/result':
                 return self._send(200, free_nest.result(CFG, q.get('id')))
+            if u.path == '/api/hand_nest/list':     # A044 a nest changed by hand: the blocks of a nesting
+                return self._send(200, hand_nest.overview(CFG, q['nest'], conn()))
+            if u.path == '/api/hand_nest/state':
+                return self._send(200, hand_nest.state(CFG, q['nest'], conn()))
+            if u.path == '/api/hand_nest/open':
+                return self._send(200, hand_nest.opened(CFG, q['nest'], q['block'], conn()))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)
                 return self._file(self._lib_file(q['path']))
             if u.path == '/api/library/tables':         # the library's tables, read only
@@ -520,6 +526,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.start(CFG, b))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
+            if u.path.startswith('/api/hand_nest/'):       # A044
+                b = self._json(); what = u.path[len('/api/hand_nest/'):]
+                if what == 'do': return self._send(200, hand_nest.do(CFG, b, conn()))
+                if what == 'lay': return self._send(200, hand_nest.lay(CFG, b))
+                if what == 'save': return self._send(200, hand_nest.save(CFG, b, conn()))
+                if what == 'nest': return self._send(200, hand_nest.nest_again(CFG, b['nest'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
             if u.path == '/api/free_nest/delete':
                 return self._send(200, trash.delete_free_nest(CFG, self._json()['id'], conn()))
             if u.path == '/api/nest_lab/delete':

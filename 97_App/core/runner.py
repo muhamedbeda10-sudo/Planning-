@@ -85,6 +85,7 @@ def engine_env(folder=None, **extra):
     folder = the plan's (or trial's) own: its engine reads the confirmed projects it was made from (project_library, T022)"""
     env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', OFFICE_PIDFILE=EXCEL_PIDS, **extra)
     env.pop('PLAN_MACHINES', None); env.pop('PLAN_LIBRARY', None)
+    if 'HAND_NESTS' not in extra: env.pop('HAND_NESTS', None)
     own = folder and project_library.of_plan(folder)
     if own: env['PLAN_LIBRARY'] = os.path.abspath(own)
     return env
@@ -946,6 +947,10 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         if nesting and not os.environ.get('NEST_CACHE'):
             os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
         env.update(_batch_setup(folder, snapshot_from, batch_picks))    # D211 batch per model
+        if nesting:
+            from . import hand_nest
+            hand = hand_nest.write_input(cfg, folder, nest_of or '', db_conn)            # D255: what a hand changed in this plan's nesting
+            if hand: env['HAND_NESTS'] = hand
         if machines:
             env['PLAN_MACHINES'] = json.dumps(machines, sort_keys=True)
         from . import nest_settings
