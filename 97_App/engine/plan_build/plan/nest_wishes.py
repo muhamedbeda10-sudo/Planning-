@@ -295,7 +295,7 @@ def colours(bk, orders, mo):
 def colour(bk, orders, at):
     """the same for a nest a hand changed (D255), whose rows are known by their number alone: at = {row: its order's place in the list, or None}"""
     if len(orders) < 2: return
-    name = lambda i: 'loose parts' if i is None else ' '.join(filter(None, [f'{i + 1}:', orders[i]['model'], orders[i].get('mo')]))
+    name = lambda i: 'loose parts' if i is None else ' '.join(filter(None, [f'{i + 1}:', orders[i]['model'], (orders[i].get('mo') or '').rsplit('/', 1)[-1]]))          # the number of the MO without its book, as the page writes it
     bk['colour'] = {k: '#E0E0E0' if i is None else COLOURS[i % len(COLOURS)] for k, i in at.items()}
     bk['orders'] = {k: (name(i), bk['colour'][k]) for k, i in at.items()}
 

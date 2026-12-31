@@ -1421,7 +1421,7 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
     t = f'Layout {k} of {len(bk["lay"])}   |   x {n} sheet{"s" if n > 1 else ""}   |   parts area {round(b.util() * 100)}% of sheet ({"true shapes" if b.placed and getattr(b.placed[0], "geom", None) is not None else "rectangles"})'
     if cl: t += f'   |   common line {cl / 1000:.1f} m (red)'
     fig.text(0.012, 1 - 0.20 / fh, t, fontsize=12, fontweight='bold', va='center')
-    fig.text(0.012, 1 - 0.52 / fh, f'{day_label}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {W} x {H}   |   EXPECTED NESTING (not a CypNest program)',
+    fig.text(0.012, 1 - 0.52 / fh, f'{day_label}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {W} x {H}' + ('' if bk.get('orders') else '   |   EXPECTED NESTING (not a CypNest program)'),          # the names of the orders stand there
              fontsize=8.5, color='#C00000', va='center')
     x = 0.988                                                            # whose pieces these are (free nesting of several orders)
     for name, c in list(dict.fromkeys(bk.get('orders', {}).get(int(p.key)) for p in b.placed if bk.get('orders')))[:4][::-1]:

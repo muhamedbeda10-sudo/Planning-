@@ -28,7 +28,7 @@ export function Orders({ orders, onChange }: { orders: FreeOrder[]; onChange: (o
         onBlur={(e) => units(o, e.target)} onKeyDown={(e) => { if (e.key === "Enter") units(o, e.currentTarget); }} />) },
     { id: "role", header: "Role", width: 162, filterable: false, value: (o) => ROLES.find((r) => r.value === o.role)!.label,
       cell: (o) => <Segmented label={`Role of ${o.model} ${o.mo ?? ""}`} value={o.role} options={SHORT} onChange={(v) => put(o, { role: v as FreeOrder["role"] })} /> },
-    { id: "x", header: "", width: 60, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
+    { id: "x", header: "", width: 84, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
     { id: "mo", header: "MO", width: 160, hidden: true, value: (o) => o.mo ?? "" },
     { id: "due", header: "Due", width: 120, hidden: true, value: (o) => o.due ?? "", cell: (o) => (o.due ? isoDay(o.due) : "—") },
   ];
