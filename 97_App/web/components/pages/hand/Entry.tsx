@@ -12,7 +12,7 @@ import { useApi } from "@/lib/useApi";
 import { LinkButton } from "../bits";
 import { useCutAsk } from "../CutAsk";
 
-// The ways into changing a nest by hand (D253), from a block of a free nesting and of a plan's nesting.
+// The ways into changing a nest by hand (D254), from a block of a free nesting and of a plan's nesting.
 
 const useHandState = (nest: string) => useApi(`hand-state:${nest}`, () => api.handState(nest));
 

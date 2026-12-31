@@ -1,4 +1,4 @@
-"""A nest changed by hand (A042, D253): the drafts, the saved versions, and the way of both to a cutting file. The engine reads the finished nesting
+"""A nest changed by hand (A043, D254): the drafts, the saved versions, and the way of both to a cutting file. The engine reads the finished nesting
 and judges every change (engine/plan_build/plan/hand_nest.py, hand_ops.py); here is what is kept, who may change what, and what a build is given.
 A nesting is named by `nest`: a free nesting's id (F...), or the path of a nested plan's Excel file.
   - one draft per block, in the database: the page and a program (/api/v1/hand_nest/do) work on the same one; a change says the draft it saw (rev)

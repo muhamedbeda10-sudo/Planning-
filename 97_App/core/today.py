@@ -184,7 +184,7 @@ def _groups(cfg, conn):
 
 
 def _free(cfg, g):
-    folder = os.path.join(free_nest.ROOT, g['id']); out = free_nest.out_of(folder); iso = g['made'][:10]          # a hand may have changed it (D253)
+    folder = os.path.join(free_nest.ROOT, g['id']); out = free_nest.out_of(folder); iso = g['made'][:10]          # a hand may have changed it (D254)
     def make():
         with open(os.path.join(out, 'result.json'), encoding='utf-8') as f: mo = {(b['block'], p['no']): p.get('mo') or '' for b in json.load(f)['blocks'] for p in b['parts']}
         days = {r['day']: iso for r in _read(os.path.join(out, 'nest_blocks.csv'))}
@@ -460,7 +460,10 @@ def undo(conn, cid, by='Beda (app)'):
     """a recorded cut was not so: its sheets are to cut again, and back in the plate, unless it was counted since (the count was true
     when it was made)"""
     with backlog.Tx(conn):
-        r = _cut_row(conn, cid); k = (r['material'], r['thk_mm'], r['sheet']); a = on_hand(conn).get(k)
+        r = _cut_row(conn, cid)
+        from . import plan_change
+        if r['id'] <= plan_change.settled(conn, r['plan']): raise RuntimeError(f"A plan that was accepted since counts with what was cut of {r['plan']}, so it cannot be taken back: its pieces would be in no plan. Nest or plan the missing pieces instead")
+        k = (r['material'], r['thk_mm'], r['sheet']); a = on_hand(conn).get(k)
         conn.execute('UPDATE program_cuts SET undone_at=?, undone_by=? WHERE id=?', (db.now_utc(), by, r['id']))
         b = on_hand(conn).get(k); db._audit(conn, by, 'program_cuts', str(r['id']), 'update', dict(undone=False), dict(undone=True), 'app')
     return dict(id=r['id'], program=r['program'], sheets=r['sheets'], have=b and b['have'], given_back=bool(a and b['have'] != a['have']))

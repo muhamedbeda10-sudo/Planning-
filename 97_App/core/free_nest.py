@@ -173,7 +173,7 @@ def start(cfg, lines, draft=None):
         os.makedirs(folder)
         project_library.write(cfg, folder, drafts=drafts)          # takes seconds: before job.json, without which the list does not show the folder as a job that failed
         from . import hand_nest
-        hand = hand_nest.write_input(cfg, folder, '')              # the kept hand nests are one more way (D253)
+        hand = hand_nest.write_input(cfg, folder, '')              # the kept hand nests are one more way (D254)
         os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds'), **(dict(draft={m: _told(x) for m, x in drafts.items()}) if drafts else {})), f, indent=1)

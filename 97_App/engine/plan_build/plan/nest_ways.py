@@ -27,7 +27,7 @@ from nestlab.produce import arranged, Block, room, Search                       
 from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
-# for a nest changed by hand (hand_nest.py, hand_ops.py, D253): it asks the lab through this door too
+# for a nest changed by hand (hand_nest.py, hand_ops.py, D254): it asks the lab through this door too
 from nestlab.place import Job, run                                            # noqa: E402,F401
 from nestlab.place.settle import _fall, _segments                             # noqa: E402,F401
 from nestlab.place.strips import ROUND, curved                                # noqa: E402,F401

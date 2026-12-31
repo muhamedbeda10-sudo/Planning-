@@ -300,7 +300,7 @@ CREATE TABLE program_cuts (
 CREATE INDEX ix_program_cuts_plan ON program_cuts(plan, day);
 CREATE INDEX ix_program_cuts_sheet ON program_cuts(material, thk_mm, sheet, id);
 
--- 0015 (A042, D253): a nest changed by hand. Rows are only added: the last one of a block is the one in force, sheets NULL = the
+-- 0015 (A043, D254): a nest changed by hand. Rows are only added: the last one of a block is the one in force, sheets NULL = the
 -- nest as it was made. nest = the free nesting (F...) or the plan build whose nesting was changed (R...); plan = the plan that build nested
 -- (its next nesting takes these places as an input), '' for a free nesting.
 CREATE TABLE hand_nests (
