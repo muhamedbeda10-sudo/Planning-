@@ -668,7 +668,7 @@ def said(blocks, made, week):
     for e in inputs()['blocks']:
         if e['day'] in week and e['day'] not in made: continue
         bk = next((b for b in blocks if of_block(b) is e), None)
-        x = bk.get('hand_said') or dict(kept=0, why='') if bk else dict(kept=0, why='nothing of it is cut on that day and laser any more')
+        x = bk.get('hand_said') or dict(kept=0, why='') if bk else dict(kept=0, why='nothing is cut there any more: no such plate on that day, laser and sheet size')
         out.append(dict({k: e[k] for k in ('day', 'machine', 'material', 'thk', 'size')}, of=e.get('of'), sheets=sum(s['runs'] for s in e['sheets']), **x))
     return out
 

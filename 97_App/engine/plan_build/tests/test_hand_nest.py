@@ -209,7 +209,7 @@ class Again(unittest.TestCase):
             for b in (whole, part): self.assertTrue(HN.apply(b, {}, more))
             got = HN.said([whole, part], {'Sat', 'Sun'}, {'Sat', 'Sun', 'Tue'})
         self.assertEqual([(x['day'], x['of'], x['sheets'], x['kept']) for x in got], [('Sat', 'P1', 2, 2), ('Sun', 'P1', 2, 1), ('Mon', 'P1', 2, 0)])          # Tue is a day of the plan that this build does not make
-        self.assertEqual(got[0]['why'], ''); self.assertIn('fewer pieces', got[1]['why']); self.assertIn('nothing of it', got[2]['why'])
+        self.assertEqual(got[0]['why'], ''); self.assertIn('fewer pieces', got[1]['why']); self.assertIn('nothing is cut there', got[2]['why'])
 
     def test_a_window_that_is_smaller_today_holds_no_piece(self):
         import pandas as pd
