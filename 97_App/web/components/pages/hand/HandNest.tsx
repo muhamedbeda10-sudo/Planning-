@@ -19,7 +19,7 @@ import { Sheet, type Fresh, type Tool } from "./Sheet";
 import { Side } from "./Side";
 import { Strip } from "./Strip";
 
-// A nest changed by hand (D254): one block of a finished nesting, a sheet at a time. The page draws, drags and snaps; every change is a call to the
+// A nest changed by hand (D255): one block of a finished nesting, a sheet at a time. The page draws, drags and snaps; every change is a call to the
 // server, which judges it with the engine's own check and keeps the draft, so the same can be done by Claude over the API while the page is open.
 
 const HINT: Record<Tool, string> = {

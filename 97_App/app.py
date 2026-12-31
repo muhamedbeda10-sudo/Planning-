@@ -361,7 +361,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.operator(CFG, q.get('id')))
             if u.path == '/api/free_nest/result':
                 return self._send(200, free_nest.result(CFG, q.get('id')))
-            if u.path == '/api/hand_nest/list':     # A043 a nest changed by hand: the blocks of a nesting
+            if u.path == '/api/hand_nest/list':     # A044 a nest changed by hand: the blocks of a nesting
                 return self._send(200, hand_nest.overview(CFG, q['nest'], conn()))
             if u.path == '/api/hand_nest/state':
                 return self._send(200, hand_nest.state(CFG, q['nest'], conn()))
@@ -526,7 +526,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft')))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
-            if u.path.startswith('/api/hand_nest/'):       # A043
+            if u.path.startswith('/api/hand_nest/'):       # A044
                 b = self._json(); what = u.path[len('/api/hand_nest/'):]
                 if what == 'do': return self._send(200, hand_nest.do(CFG, b, conn()))
                 if what == 'lay': return self._send(200, hand_nest.lay(CFG, b))

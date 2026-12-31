@@ -23,7 +23,7 @@ PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'lines', 'reading'
 LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'experiment', 'proposals', 'picture')} | {
     ('POST', 'nest_lab/' + p) for p in ('start', 'again', 'stop', 'compare', 'decide_part', 'decide_sheet', 'decide_proposal', 'delete')}
 TODAY = {('GET', 'today')} | {('GET', 'today/' + p) for p in ('stock', 'program', 'cuts', 'papers')} | {('POST', 'today/' + p) for p in ('stock', 'done', 'time', 'undo')}
-HAND = {('GET', 'hand_nest/' + p) for p in ('list', 'state', 'open')} | {('POST', 'hand_nest/' + p) for p in ('do', 'lay', 'save', 'nest')}      # a nest changed by hand (A043)
+HAND = {('GET', 'hand_nest/' + p) for p in ('list', 'state', 'open')} | {('POST', 'hand_nest/' + p) for p in ('do', 'lay', 'save', 'nest')}      # a nest changed by hand (A044)
 CHANGE = {('GET', 'change'), ('GET', 'change/status'), ('POST', 'change/start'), ('POST', 'change/build')}
 ALL = RUN | LAB | PROJECTS | TODAY | HAND | CHANGE | {('GET', p) for p in (
     'nest_settings', 'library/tables', 'library/table', 'trackers', 'sims', 'sim/status', 'compares', 'compare/status', 'manual/status', 'manual/session',

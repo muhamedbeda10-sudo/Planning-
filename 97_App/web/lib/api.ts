@@ -120,7 +120,7 @@ export type Nesting =
       dxf_running?: boolean;
     };
 
-// ---------------------------------------------------------------- a nest changed by hand (D254, core/hand_nest.py)
+// ---------------------------------------------------------------- a nest changed by hand (D255, core/hand_nest.py)
 /** One cutting program of the block being changed: what is on it, and the rules a person set for it. */
 export interface HandSheet { runs: number; gap: number; sep: number; edge: number; least: number; most: number; pieces: Piece[]; program?: string }
 /** What the server found of a program: `wrong` = the pieces that cannot stay where they are, `fault` = why. */
