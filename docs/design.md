@@ -130,7 +130,7 @@ One block of a finished nesting, opened with "Change by hand" from a block's pan
 - **Beside it** (under it on a narrow screen): the whole block's sheets, programs, use and metres, as made and now; the program; the picked piece with what can be done to it; the pieces off the sheets; the rules of the cut, folded.
 - **Drags are only shown by the page.** Every change is a call to `hand_nest/do`; the server judges it and keeps the draft, so leaving loses nothing and Claude can work on the same draft. The page asks every five seconds whether somebody else changed it.
 - **Saving** shows the figures before and after, and asks for more sheets, more programs and near cuts by name. On a plan it then offers to make the nesting again; until then the Nesting tab says how many blocks wait.
-- **On a plan that changes another one** the Nesting tab names each nest that was changed by hand before and is not kept whole: how many of its sheets are, and why (A045).
+- **On a plan that changes another one** the plan's page names, over what the plan moves, each nest that was changed by hand before and is not kept as it was: how many of its sheets are, and why (A045).
 
 ## Settings (`/settings/`)
 Light, dark or as the computer; the size of the text and the room between the rows; whether the planner runs and its version, with What is new. Gone (D237): the addresses of the page and the API, the versions of the parts, the sentences on how the planner is made. All of it is kept in this browser.

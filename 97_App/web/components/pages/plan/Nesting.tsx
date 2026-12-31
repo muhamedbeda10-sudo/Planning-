@@ -13,7 +13,7 @@ import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { BigFigure, Part } from "../PartSign";
 import { DayPicker } from "../DayPicker";
-import { ByHand, HandCarried, HandWaiting } from "../hand/Entry";
+import { ByHand, HandWaiting } from "../hand/Entry";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
@@ -91,7 +91,6 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
       <HandWaiting nest={path} />
-      <HandCarried nest={path} />
       <div ref={head} className="pg-at"><Part sign="sheet" title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
         {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}

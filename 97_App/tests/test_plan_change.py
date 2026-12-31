@@ -1,7 +1,7 @@
 """D253 a laser down or an urgent order in a running plan (core/plan_change.py): what was cut is read piece by piece from page Today, the
 accepted plan is taken over from its next day, and nothing changes before Accept. Store and runner; the engine that works the days out has
 its own tests (engine/scheduler/tests/test_keep_plan.py)."""
-import datetime as dt, json, os, sys, unittest
+import datetime as dt, json, os, shutil, sys, unittest
 from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -105,6 +105,12 @@ class Change(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT SUM(cut_units), COUNT(actual_at) FROM open_demand").fetchone()[:], (0, 0)); self.assertEqual(self.pieces(), {})
         b = self.plan('B', [f'{m},{",".join(LINES[m])},{n},x,2026-12-13,replan R_A' for m, n in got.items() if n], [(SUN, dict(M1=7, M2=4)), (MON, dict(M3=3, M4=2))], method='manual', as_of=SUN, replan=rp, change_of=dict(plan='R_A', way='keep'))
         self.assertTrue((x := runner.accept_check(self.cfg, b, self.c))['ok'], x); self.assertEqual(runner.plan_replan(self.cfg, b, self.c)['change']['way'], 'keep')
+        n = os.path.join(self.cfg['library_root'], os.path.dirname(b)); f = os.path.join(n, 'app_run_params.json')
+        with open(f, encoding='utf-8') as h: was = h.read()
+        nest = dict(json.loads(was), run_id='R_N', nest_of='R_B', snapshot_from='base'); nest.pop('change_of'); base = os.path.join(self.cfg['library_root'], 'base'); os.makedirs(base); shutil.copy(f, base)
+        with open(f, 'w', encoding='utf-8') as h: json.dump(nest, h)
+        c = runner.plan_replan(self.cfg, b, self.c)['change']; self.assertEqual((c['way'], bool(c['accept_by'])), ('keep', True))          # its nesting says so too
+        with open(f, 'w', encoding='utf-8') as h: h.write(was)
         runner.accept_plan(self.cfg, b, self.c); rows = {r['model']: r for r in self.c.execute("SELECT * FROM open_demand WHERE plan_id='R_A'")}
         self.assertEqual((rows['M1']['cut_units'], rows['M1']['open_units'], rows['M2']['status']), (3, 7, 'carried'))
         self.assertEqual(self.c.execute("SELECT SUM(open_units) FROM open_demand WHERE plan_id='R_B'").fetchone()[0], 16)

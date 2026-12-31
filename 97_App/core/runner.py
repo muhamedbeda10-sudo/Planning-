@@ -1480,11 +1480,12 @@ def plan_replan(cfg, rel, conn, today=None):
     p = _folder_json(here, 'app_run_params.json') or {}
     if p.get('nest_of') and p.get('snapshot_from'):
         here = os.path.join(cfg['library_root'], p['snapshot_from'])
+    chg = p.get('change_of') or (_folder_json(here, 'app_run_params.json') or {}).get('change_of')         # D253: a nesting says what the plan it was made on changes
     try:
         out = replan_check(cfg, rel, conn, today)
     except ValueError as e:         # not a plan of the app
-        return dict(ok=False, reason=str(e), offer=False, of=None, change=p.get('change_of'))
-    out['change'] = dict(p['change_of'], accept_by=p['start_date'] if _whole_of(p.get('replan')) and not _is_accepted(conn, p['run_id']) else None) if p.get('change_of') else None
+        return dict(ok=False, reason=str(e), offer=False, of=None, change=chg)
+    out['change'] = dict(chg, accept_by=p['start_date'] if _whole_of(p.get('replan')) and not any(_is_accepted(conn, r) for r in (p['run_id'], p.get('nest_of')) if r) else None) if chg else None
     if out.get('replaced_by'):
         out['replaced_by_path'] = excel_of_run(cfg, out['replaced_by'])
     rp = p.get('replan'); xl = excel_of_run(cfg, rp['of']) if rp else None
