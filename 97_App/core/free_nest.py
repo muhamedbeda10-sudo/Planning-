@@ -352,7 +352,7 @@ WISH_SAID = dict(alone='alone', together='together', per_sheet='units a sheet', 
 
 def _asked(J):
     """the name of a trial and what it was asked beside its sheets, in words"""
-    said = [J.get('name'), {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
+    said = [J.get('name'), None if J.get('name') else {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
     return '; '.join(x for x in said if x)
 
 

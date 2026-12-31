@@ -12,7 +12,7 @@ import { isBest, trialGroups, type Figure } from "@/lib/freeNest";
 const STATE = { running: { tone: "info", word: "Running" }, waiting: { tone: "neutral", word: "Waits its turn" }, done: { tone: "success", word: "Done" }, stopped: { tone: "neutral", word: "Stopped" }, failed: { tone: "danger", word: "Failed" } } as const;
 const FIGURES: Figure[] = ["sheets", "layouts", "use_pct", "cut_m", "pierces"];
 const said = (j: FreeJob) => [j.asked, j.settings].filter(Boolean).join("; ");
-const partsFrom = (j: FreeJob) => j.models.map((m) => (j.versions?.[m] ? `${j.models.length > 1 ? `${m}: ` : ""}drawing, version ${j.versions[m]}${j.draft?.[m] ? ", not confirmed" : ""}` : j.models.length > 1 ? `${m}: old data` : "the old data")).join("; ");
+const partsFrom = (j: FreeJob) => !Object.keys(j.versions ?? {}).length ? "the old data" : j.models.map((m) => (j.versions?.[m] ? `${j.models.length > 1 ? `${m}: ` : ""}drawing, version ${j.versions[m]}${j.draft?.[m] ? ", not confirmed" : ""}` : j.models.length > 1 ? `${m}: old data` : "the old data")).join("; ");
 
 export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked, onOpen, onStop, onAgain, onDeleted }: {
   jobs: FreeJob[]; loading: boolean; error: string | null; onRetry: () => void; shown: string | null; picked: string[]; onPicked: (ids: string[]) => void;

@@ -112,7 +112,7 @@ function OrdersCut({ R }: { R: FreeResult }) {
   const left = (o: Cut) => o.left.map((x) => `${x.qty} × ${x.part} (${x.thk} mm)`).join("; ");
   const columns: Column<Cut>[] = [
     { id: "no", header: "Order", pinned: true, width: 230, value: (o) => o.no, cell: (o) => <b>{o.no}: {o.model} {o.mo}</b> },
-    { id: "units", header: "Units", kind: "number", width: 110, value: (o) => unitsOf(o) },
+    { id: "units", header: "Units", width: 170, value: (o) => unitsOf(o) },
     { id: "role", header: "Role", width: 160, value: (o) => (o.role === "fill" ? "Fills free room" : "Must be complete") },
     { id: "placed", header: "Pieces placed", kind: "number", width: 140, value: (o) => o.placed, cell: (o) => (o.placed < o.pieces && o.role === "whole" ? <b data-tone="warning">{num(o.placed)} of {num(o.pieces)}</b> : `${num(o.placed)} of ${num(o.pieces)}`) },
     { id: "left", header: "Still to cut", width: 420, value: left, cell: (o) => <span className="pg-wrap">{left(o) || "Nothing"}</span> },
