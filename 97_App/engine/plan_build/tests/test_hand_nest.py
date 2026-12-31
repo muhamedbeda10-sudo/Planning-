@@ -201,6 +201,16 @@ class Again(unittest.TestCase):
             with mock.patch.object(HN, 'inputs', return_value=dict(blocks=[dict(self.e, more=extra)], keep=[])): self.assertEqual(HN.apply(bk, {}, more), ok, (n, extra))
             self.assertEqual(len(bk['bins']), 3 if ok else n); self.assertIn('3 sheets, without it 2' if not ok else 'kept', bk['engine_note'])
 
+    def test_what_became_of_each_is_said(self):
+        from unittest import mock
+        E = [dict(self.e, day=d, of='P1') for d in ('Sat', 'Sun', 'Mon', 'Tue')]; bk = lambda d, *q: dict(day=d, machine=self.e['machine'], mat=self.e['material'], thk=self.e['thk'], size=self.e['size'], W=1220, H=2440, edge=3.0, rows=self.rows(*q), bins=[None] * 2)
+        whole, part = bk('Sat', 4), bk('Sun', 3); engine = lambda bins: [setattr(b, 'hand', False) for b in bins] and bins; more = lambda left: engine(HN.cover(dict(self.e, sheets=[dict(self.e['sheets'][0], runs=1, pieces=self.e['sheets'][0]['pieces'][:1])]), self.rows(1), 1220, 2440, 3.0, {})[0])
+        with mock.patch.object(HN, 'inputs', return_value=dict(blocks=E, keep=[])):
+            for b in (whole, part): self.assertTrue(HN.apply(b, {}, more))
+            got = HN.said([whole, part], {'Sat', 'Sun'}, {'Sat', 'Sun', 'Tue'})
+        self.assertEqual([(x['day'], x['of'], x['sheets'], x['kept']) for x in got], [('Sat', 'P1', 2, 2), ('Sun', 'P1', 2, 1), ('Mon', 'P1', 2, 0)])          # Tue is a day of the plan that this build does not make
+        self.assertEqual(got[0]['why'], ''); self.assertIn('fewer pieces', got[1]['why']); self.assertIn('nothing of it', got[2]['why'])
+
     def test_a_window_that_is_smaller_today_holds_no_piece(self):
         import pandas as pd
         D = dict(block(), rows=[row(1, 'frame', 500, 500, 2, 'geo:F'), row(2, 'triangle', 300, 300, 2, 'geo:T')], parts=[part(1, SQ(500, 500), [SQ(320, 320, 90, 90)[::-1]]), part(2, [(0, 0), (300, 0), (0, 300)])], sheets=[dict(runs=2, pieces=[[0, 3, 3, 0], [1, 100, 100, 0]])])

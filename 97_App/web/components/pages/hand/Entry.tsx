@@ -7,6 +7,7 @@ import { Button, Notice, Status } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { stamp } from "@/lib/format";
+import { handText } from "@/lib/change";
 import { handHref } from "@/lib/handNest";
 import { useApi } from "@/lib/useApi";
 import { LinkButton } from "../bits";
@@ -26,6 +27,18 @@ export function ByHand({ nest, block }: { nest: string; block: string }) {
       <LinkButton icon={<Move />} href={handHref(nest, block)} title="Move, turn and snap the pieces of these sheets yourself">Change by hand</LinkButton>
       {draft ? <Status tone="info">A change is not saved yet</Status> : saved?.changed ? <Status tone="success">Changed by hand, {saved.by}, {stamp(saved.at)}</Status> : null}
     </div>
+  );
+}
+
+/** On a plan that changes another one: what became of the nests a hand changed there. */
+export function HandCarried({ nest }: { nest: string }) {
+  const all = useHandState(nest).data?.carried ?? [], lost = all.filter((c) => c.kept < c.sheets);
+  if (!all.length) return null;
+  return (
+    <Notice tone={lost.length ? "warning" : "info"}>
+      <b>{all.length} {all.length === 1 ? "nest" : "nests"} changed by hand on the plan before.</b> {lost.length ? "Not kept whole:" : "All of them are in this nesting, as they were."}
+      {lost.length > 0 && <ul>{lost.map((c) => <li key={handText(c)}><b>{handText(c)}</b>: {c.kept ? `${c.kept} of ${c.sheets} sheets kept, the rest nested again` : "not kept, nested again"}{c.why && ` (${c.why})`}</li>)}</ul>}
+    </Notice>
   );
 }
 

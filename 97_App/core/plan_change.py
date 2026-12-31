@@ -8,7 +8,7 @@ An accepted plan keeps its days up to yesterday; the new plan takes over from to
 moves or waits like the rest. What was cut is read from page Today, piece by piece (sync): the complete units come off, and the pieces
 beyond them are not cut again. A plan that is not accepted is only a proposal: its change is a second one beside it."""
 import datetime as dt, hashlib, json, os, shutil, threading
-from . import backlog, capacity, db, plans, runner, today
+from . import backlog, capacity, db, hand_nest, plans, runner, today
 from .common import DATA_DIR
 from .plans import ASSY
 
@@ -292,13 +292,24 @@ def _json(W, name):
     with open(os.path.join(W, name), encoding='utf-8') as f: return json.load(f)
 
 
+def by_hand(cfg, conn, a, r, now):
+    """A045 on each way `hand`: the nests a hand changed on the days that can change: [{day (ISO), machine, material, thk, size, same}]. same: that day keeps
+    its orders and its lasers, so the pieces should be the same ones; else what still fits is kept when the new plan is nested (hand_said.json says it)"""
+    folder = runner._folder_of_run(cfg, a['plan']); iso = dict(runner.built_days(folder)) if folder else {}
+    es = [e for e in hand_nest.lasts(conn, a['plan'], hand_nest.older(cfg, a['plan'])) if iso.get(e['day'], '') >= r['first_day']]
+    of = lambda rows: sorted((x['model'], x['so'], x.get('mo') or '', *(int(x.get(k) or 0) for k in ASSY)) for x in rows or [])
+    down = {d for l in a['change']['laser_down'] for d in iso.values() if l['from'] <= d <= l['to']}
+    for w in r['ways'].values():
+        w['hand'] = [dict({k: e[k] for k in ('machine', 'material', 'thk', 'size')}, day=iso[e['day']], same=iso[e['day']] not in down and of(now.get(iso[e['day']])) == of(w['layout'].get(iso[e['day']]))) for e in es]
+
+
 def status(cfg, conn, cid):
     """{id, running, error, asked, result}: the result without its day layouts"""
     cid, W = _folder(cid); a = _json(W, 'asked.json'); run = _JOB.get('id') == cid and runner._alive(_JOB.get('proc'))
     out = dict(id=cid, running=run, error=None, plan=a['plan'], path=a['path'], accepted=a['accepted'], asked=a['change'], result=None)
     if run: return out
     if os.path.exists(os.path.join(W, 'change.json')):
-        r = _json(W, 'change.json')
+        r = _json(W, 'change.json'); by_hand(cfg, conn, a, r, _json(W, 'running.json')['layout'])
         for w in r['ways'].values(): w.pop('layout')
         m = capacity.library(cfg)['machines']; out['result'] = dict(r, best=best(r), laser_hours={c: capacity._f(m.get(c, {}).get('hours_per_day')) for c in LASERS}, all_days=a.get('all_days'), stale=a['cuts'] != _cut_mark(conn, a['plan']))
     else:

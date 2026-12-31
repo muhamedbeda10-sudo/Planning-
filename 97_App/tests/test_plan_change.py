@@ -161,4 +161,12 @@ class Change(unittest.TestCase):
             self.assertEqual(PC.best(dict(ways=dict(keep=keep, again=again))), want)
 
 
+    def test_the_nests_a_hand_changed_are_named_with_the_days_that_change(self):
+        e = lambda d: dict(day=d, machine='Bodor 1', material='MS', thk=3, size='1500x3000', sheets=[]); L = lambda n: [dict(model='M1', so='S', mo='', CB=0, TC=0, CF=0, TN=n)]; D = ['2027-01-0%d' % i for i in range(2, 7)]
+        now = {d: L(2) for d in D}; r = dict(first_day=D[1], ways=dict(keep=dict(layout=dict(now, **{D[2]: L(1)})), again=dict(layout={d: [dict(L(2)[0], mo=None)] for d in D})))
+        with mock.patch.object(PC.runner, '_folder_of_run', return_value='x'), mock.patch.object(PC.runner, 'built_days', return_value=[('d%d' % i, d) for i, d in enumerate(D)]), mock.patch.object(PC.hand_nest, 'older', return_value=[]), mock.patch.object(PC.hand_nest, 'lasts', return_value=[e('d%d' % i) for i in range(4)] + [e('gone')]):
+            PC.by_hand(self.cfg, self.c, dict(plan='R_A', change=dict(laser_down=[{'machine': 'BOD1', 'from': D[3], 'to': D[3]}])), r, now)
+        self.assertEqual([(h['day'], h['same']) for h in r['ways']['keep']['hand']], [(D[1], True), (D[2], False), (D[3], False)]); self.assertEqual([h['same'] for h in r['ways']['again']['hand']], [True, True, False])
+
+
 if __name__ == '__main__': unittest.main()

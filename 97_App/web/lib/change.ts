@@ -16,7 +16,8 @@ export interface MovedOrder extends LineRef {
   /** Working days it ends later; less than 0: sooner. null: not known */ days: number | null; late: number; due: string | null; urgent: boolean; new: boolean;
 }
 export type WayId = "keep" | "again";
-export interface Way { ok: boolean; errors: string[]; last_day: string; orders: MovedOrder[]; later: number; sooner: number; late_orders: number }
+export interface HandOn { day: string; machine: string; material: string; thk: number; size: string }
+export interface Way { /** Nests a hand changed on days that can change; same: that day's orders and lasers stay. */ hand: (HandOn & { same: boolean })[]; ok: boolean; errors: string[]; last_day: string; orders: MovedOrder[]; later: number; sooner: number; late_orders: number }
 export interface LaserDay { date: string; day: string; laser: string; name: string; sheets: number; pieces: number; minutes: number | null; down: boolean }
 type LaserWays = Partial<Record<WayId | "now", { days: LaserDay[]; not_cut: unknown[] }>>;
 export interface ChangeResult {
@@ -31,6 +32,8 @@ export const WAY: Record<WayId, { name: string; says: string }> = {
 };
 export const LASER: Record<string, string> = { BOD1: "Bodor 1", BOD2: "Bodor 2" };
 
+/** A nest changed by hand, by its place. */
+export const handText = (h: HandOn) => `${/^\d/.test(h.day) ? isoDay(h.day) : h.day}, ${h.machine}, ${h.material} ${h.thk} mm ${h.size}`;
 export const lineKey = (r: LineRef) => `${r.model}|${r.so}|${r.mo}`;
 export const nothing = (): Asked => ({ laser_down: [], urgent: [], first: [] });
 export const askedSize = (a: Asked) => a.laser_down.length + a.urgent.length + a.first.length;

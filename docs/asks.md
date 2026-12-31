@@ -41,3 +41,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A042 | A laser that is down, or an urgent order, taken into a plan that already runs: as few orders as possible end later, each named before anything is applied, and nothing is cut twice | 2026-12-31 | #163 |
 | A043 | The week planned with its backlog first; every order row of the weekly sheet is read, also those under a merged model cell | 2026-12-31 | #161 |
 | A044 | Change a nest by hand with the helps of a nesting program: pieces that snap and share a cut, push, turn, fill, rows, rules of the cut, undo, versions; in free nesting and on a plan, and all of it through the API too | 2026-12-31 | #162 |
+| A045 | A nest changed by hand stays when its plan is changed by a laser that is down or an urgent order; the ones that cannot stay are named, with the reason | 2026-12-31 | |
