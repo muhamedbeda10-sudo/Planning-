@@ -60,6 +60,13 @@ class Library(Case):
         self.project(NEW, part(1, 400, 300)); self.assertNotIn(NEW, {r['model_id'] for r in rows(self.home, L.MODELS)}); self.assertIn(NEW, library.model_ids(self.cfg))
         self.assertEqual([r['status'] for r in rows(L.write(self.cfg, self.folder('p')), L.MODELS) if r['model_id'] == NEW], [L.ONLY_DRAWN])
 
+    def test_demand_warnings(self):
+        """a model read from its drawing is not called partial; one that only its drawing names is said to have no profiles in the plan"""
+        self.project(self.old, part(1, 400, 300)); self.project(NEW, part(1, 50, 40)); r = lambda m, s: dict(model=m, status=s)
+        self.assertEqual(runner._gaps([r(self.old, 'PARTIAL - 2'), r('other', 'PARTIAL - 1'), r('other', 'PARTIAL - 1'), r('whole', 'COMPLETE')], None), ['1 models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)'])
+        self.assertEqual(runner._gaps([r(NEW, L.ONLY_DRAWN)], None), [f'Known from the drawing alone, so their profiles and fins are not planned: {NEW}'])
+        self.assertEqual(len(runner._gaps([r(self.old, 'PARTIAL - 2')], self.folder('p'))), 1)                                                     # a plan of today's data
+
     def test_unknown_model(self): self.project(NEW, part(1, 400, 300)); projects._use(NEW, 0); self.assertNotIn(NEW, library.model_ids(self.cfg))
 
     def test_a_missing_assembly_is_said(self):

@@ -2,7 +2,7 @@
   read  the plans, the state of the builds, a plan's files, the backlog
   run   read, and upload a week's workbook, start a build, generate nesting; the actual cuts' file: its template and its dry run
   all   what the planner's own screens do: accept, delete, actual cuts, settings, re-plan, batch sizes, stop, what-if, manual plan,
-        free nesting, Nesting lab, and a project's drawing uploaded and read. Not its answers, its counts and its confirming: a person's. Not its copilot (each answer is paid) and nothing of CLOSED
+        free nesting, Nesting lab, projects. Not its copilot (each answer is paid) and nothing of CLOSED
 A route of tomorrow is closed to every token until it is written here: a test asks for each one. A token has a name (the actor of its calls in the audit), a scope and a last day. Its text is shown once, when it is
 made; the file in the data volume keeps its sha256 only. Made and closed on the server, from 97_App:
   python -m core.api_token make <name> read|run|all [--days 90]
@@ -18,8 +18,8 @@ READ = {('GET', p) for p in ('plans', 'plan', 'run/status', 'backlog', 'nesting'
                              'plan/balance_trimmed', 'plan/batch', 'plan/capacity', 'plan/fit', 'plan/nest_preview')}
 RUN = READ | {('GET', 'demand'), ('GET', 'demand/preview'), ('GET', 'plan/cuts/template'), ('POST', 'demand/upload'), ('POST', 'run/start'), ('POST', 'plan/nest'),
               ('POST', 'plan/cuts')}
-PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'reading', 'file', 'counts')} | {('POST', 'projects/' + p) for p in ('upload', 'keep')}      # a drawing comes in and is read
-DECIDED = {('POST', 'projects/' + p) for p in ('answer', 'counts', 'confirm', 'use', 'change', 'drop')}                                         # what it holds, a person says
+PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'reading', 'file', 'counts')} | {
+    ('POST', 'projects/' + p) for p in ('upload', 'keep', 'drop', 'answer', 'counts', 'confirm', 'use', 'change')}
 LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'experiment', 'proposals', 'picture')} | {
     ('POST', 'nest_lab/' + p) for p in ('start', 'again', 'stop', 'compare', 'decide_part', 'decide_sheet', 'decide_proposal', 'delete')}
 ALL = RUN | LAB | PROJECTS | {('GET', p) for p in (
@@ -29,7 +29,7 @@ ALL = RUN | LAB | PROJECTS | {('GET', p) for p in (
     'plan/accept', 'plan/delete', 'run/delete', 'upload/delete', 'plan/actuals', 'backlog/resolve', 'nest_settings', 'plan/replan', 'plan/batch', 'run/cancel',
     'plan/dxf', 'plan/nest_preview/draw', 'tracker/upload', 'sim/start', 'compare/start', 'manual/start', 'manual/find', 'manual/check', 'manual/save',
     'free_nest/start', 'free_nest/stop', 'free_nest/delete')}
-CLOSED = {('GET', 'ping'), ('GET', 'busy'), ('POST', 'open_folder'), ('GET', 'nest_lab/talk'), ('POST', 'nest_lab/ask')} | DECIDED      # to every token, on purpose
+CLOSED = {('GET', 'ping'), ('GET', 'busy'), ('POST', 'open_folder'), ('GET', 'nest_lab/talk'), ('POST', 'nest_lab/ask')}      # to every token, on purpose
 SCOPES = dict(read=READ, run=RUN, all=ALL)
 ONLY_WITH = {('POST', 'plan/cuts'): ('dry_run', 'true')}         # open to a run token only when its address says this, once: to write the cuts takes `all`
 A_MINUTE = 60                   # calls a token may make in any 60 seconds
