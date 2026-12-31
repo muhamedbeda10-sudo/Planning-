@@ -5,7 +5,7 @@ from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, APP)
 import app  # noqa: E402
-from core import free_nest, library, plans, project_library as L, projects, runner  # noqa: E402
+from core import common, free_nest, library, plans, project_library as L, projects, runner  # noqa: E402
 
 NEW = '99999E01M01'                                 # no model of the library
 ring = lambda *p: [['L', *a, *b] for a, b in zip(p, p[1:] + p[:1])]
@@ -65,9 +65,15 @@ class Library(Case):
         self.project(self.old, part(1, 400, 300)); self.project(NEW, part(1, 50, 40)); r = lambda m, s: dict(model=m, status=s)
         self.assertEqual(runner._gaps([r('other', 'PARTIAL - 1'), r('other', 'PARTIAL - 1'), r('whole', 'COMPLETE')]), ['1 models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)'])
         self.assertEqual(runner._gaps([r(NEW, L.ONLY_DRAWN)]), [f'Known from the drawing alone, so their profiles and fins are not planned: {NEW}'])
-        est = 'PARTIAL - 2 item(s) estimated/to confirm'; lib = lambda s, f=None: L.model_ids({self.old: dict(model_id=self.old, status=s), 'other': dict(model_id='other', status=est)}, f)
-        self.assertEqual((lib(est)[self.old]['status'], lib(L.MISSING)[self.old]['status'], lib(est)['other']['status'], lib(est)[NEW]['status']), ('COMPLETE', L.MISSING, est, L.ONLY_DRAWN))
-        self.assertEqual(lib(est, self.folder('p'))[self.old]['status'], est)                                                                    # a plan of today's data
+        self.assertEqual(runner._gaps([r(self.old, L.MISSING)]), [f'No part list for some assemblies; units of these are listed in the plan as not planned: {self.old}'])
+
+    def test_status(self):
+        """complete only where every assembly has a part list by the build's rule, else release item 6 stops the plan; the preview says what the plan writes"""
+        est = 'PARTIAL - 2 item(s) estimated/to confirm'; data = rows(self.home); _, models = common.read_csv(os.path.join(self.home, L.MODELS)); has = lambda m: {x['plan_group'] for x in data if x['model_id'] == m}
+        whole = next(m['model_id'] for m in models if L.ESTIMATED.fullmatch(m['status']) and has(m['model_id']) >= {'TN', 'TC', 'CF', 'CB'}); no_cb = next(m['model_id'] for m in models if L.ESTIMATED.fullmatch(m['status']) and 'CB' not in has(m['model_id']))
+        parts = [part(i, 400 + i, 300) | dict(group=g) for i, g in enumerate(('TN', 'TC', 'CF', 'CB'), 1)]
+        self.project(whole, *parts); self.project(no_cb, *parts[:3]); self.project(NEW, *parts); p = self.folder('p'); L.write(self.cfg, p)
+        self.assertEqual(L.statuses(self.cfg), {whole: 'COMPLETE', no_cb: L.MISSING, NEW: L.ONLY_DRAWN}); self.assertEqual(L.statuses(self.cfg, p), L.statuses(self.cfg)); self.assertEqual(L.statuses(self.cfg, self.folder('q')), {})
 
     def test_unknown_model(self): self.project(NEW, part(1, 400, 300)); projects._use(NEW, 0); self.assertNotIn(NEW, library.model_ids(self.cfg))
 

@@ -189,7 +189,7 @@ def reading(cfg, id):
     return out
 
 
-def named(id): x = _IN.get(id) if isinstance(id, str) else None; return (x or {}).get('file') or str(id)
+def named(id): return (_IN.get(id) or {}).get('file') if isinstance(id, str) else None
 
 
 def drop(cfg, id):
