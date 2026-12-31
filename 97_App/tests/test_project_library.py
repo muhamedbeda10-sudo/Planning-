@@ -155,10 +155,10 @@ class Outlines(Case):
     def test_it_serves_its_own_part_alone(self):
         """two parts of one name in a model: of one size in another thickness, and of a size 1 mm off with a drawing of its own"""
         lug = '40015E11M11'; self.upload(lug, part(1, 100, 100, 16, inside=[[['C', 50, 50, 10]]])); f = self.folder('lug'); L.write(self.cfg, f)
-        own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t); self.assertIn('-O1', own(16.)[0]); self.assertNotIn('-O1', own(10.)[0]); self.assertNotEqual(own(10.)[1], 'High')
+        own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t); self.assertIn('CF-001-O', own(16.)[0]); self.assertNotIn('CF-001-O', own(10.)[0]); self.assertNotEqual(own(10.)[1], 'High')
         m = '14005E18M15'; a, b = (next(r for r in rows(self.home) if r['part_id'] == f'{m}-{k}') for k in ('TN-021', 'TN-022')); size = lambda r: (float(r['L_mm']), float(r['W_mm']))
         self.upload(m, part(1, size(b)[0] + .2, size(b)[1], float(b['thk_mm']))); g = self.folder('cover'); L.write(self.cfg, g); self.assertEqual([r['part_id'] for r in self.got(g) if r['model_id'] == m], [b['part_id']])
-        at = lambda r: self.shape_of(g, m, r['part_name'], size(r), float(r['thk_mm'])); self.assertIn('-O1', at(b)[0]); self.assertNotIn('-O1', at(a)[0]); self.assertEqual(at(a)[1], 'High')
+        at = lambda r: self.shape_of(g, m, r['part_name'], size(r), float(r['thk_mm'])); self.assertIn('TN-022-O', at(b)[0]); self.assertNotIn('TN-022-O', at(a)[0]); self.assertEqual(at(a)[1], 'High')
 
     def test_an_open_question_gives_no_shape(self):
         """a hole that does not close is not in what was read: the part would be cut without it"""
@@ -174,6 +174,11 @@ class Outlines(Case):
         with open(projects._at(m, 90, 'read.json'), 'w') as f: f.write('{')
         L._DRAWN.clear(); self.assertIsNone(L.write(self.cfg, self.folder('broken')))                              # a damaged file stops no plan
 
+    def test_a_name_is_read_as_the_engine_reads_it(self):
+        names = sorted({r['part_name'] for r in rows(self.home)}); code = "import sys, json, nesting; print(json.dumps([nesting.norm(n) for n in json.load(sys.stdin)]))"
+        x = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], input=json.dumps(names), cwd=os.path.join(APP, 'engine', 'plan_build', 'plan'), env=runner.engine_env(self.folder('n'), CL_ROOT=self.cfg['library_root']), capture_output=True, text=True)
+        self.assertEqual(json.loads(x.stdout), [L._norm(n) for n in names])
+
     def test_twins_have_one_shape_or_none(self):
         """two parts of one name, thickness and size: the plan cannot tell them apart, so one is never cut by the other's shape"""
         m = '14002E13M13'; two = [r for r in rows(self.home) if r['part_id'] in (f'{m}-TC-002', f'{m}-TN-012')]; a, b, t = (float(two[0][k]) for k in ('L_mm', 'W_mm', 'thk_mm')); at = lambda x, r: part(1, a, b, t, inside=[[['C', x, b / 2, 3]]], row=r['part_id'], answered=['row'])
@@ -187,6 +192,7 @@ class Outlines(Case):
             return [o[x['geom_id']]['circles'][0][2] for x in self.got(folder)]
         self.upload(m, hole(15, 25, 6)); f = self.folder('one'); L.write(self.cfg, f); self.assertEqual(circles(f), [3])
         self.upload(m, hole(15, 25, 8), version=2); g = self.folder('two'); L.write(self.cfg, g, like=f); self.assertEqual(circles(g), [4])
+        self.upload(m, hole(15, 25, 8), version=3); n = self.folder('three'); L.write(self.cfg, n, like=g); ids = [[x['geom_id'] for x in self.got(x)] for x in (f, g, n)]; self.assertEqual((ids[1] == ids[2], ids[0] == ids[1]), (True, False))          # one shape keeps its name, and the nest a hand made of it
         projects._use(m, 0); h = self.folder('out'); L.write(self.cfg, h, like=f); self.assertEqual((self.got(h), rows(L.of_plan(h), L.INDEX)[0].keys()), ([], rows(self.home, L.INDEX)[0].keys()))
         k = lambda x: x['part_id']; self.assertEqual(sorted(rows(L.of_plan(h), L.INDEX), key=k), sorted(rows(self.home, L.INDEX), key=k))          # the library's own rows are back
 

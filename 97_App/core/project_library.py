@@ -7,7 +7,7 @@ stay today's data's. 10_TX_Library itself is only read. With no project in use n
 
 A drawing that was uploaded and is not confirmed gives one thing (Beda 31-12: a cutting file goes straight into the machine): the shape of
 the parts of today's data that have no sure one (outlines), its own model's first, then those of other models that draw the part alike. No count, thickness, size or name changes by it."""
-import csv, functools, importlib.util, json, math, os, re, shutil
+import csv, functools, hashlib, importlib.util, json, math, os, re, shutil
 from collections import defaultdict
 import pandas as pd
 from . import projects
@@ -176,13 +176,13 @@ def _outlined(cfg, folder):
     if again:                                       # what an earlier version or another model gave goes out first: a corrected drawing is read anew
         lent = {r['part_id'] for r in index if r['match_method'] in LENT}
         index = [r for r in index if r['part_id'] not in lent] + [r for r in read_csv(_home(cfg, INDEX))[1] if r['part_id'] in lent]
-    got = outlines(read_csv(at(PARTS))[1], index, {m: _drawn(cfg, m, v) for m, v in every.items()}, leave=set(own) | {m for m in _out_of_use()})
+    got = outlines(read_csv(at(PARTS))[1], index, {m: _drawn(cfg, m, v) for m, v in every.items()}, leave=set(own) | _out_of_use())
     if not got and not again: return d
     with open(at(SHAPES), encoding='utf-8') as f: shapes = {k: o for k, o in json.load(f).items() if not o.get('read')}
     taken, add = {row['part_id'] for row, *_ in got}, []
     for row, p, of in got:
-        m = row['model_id']; id = f"{row['part_id']}-O{every[of[0]]}" + (f'-{of[0]}' if of[0] != m else '')
-        shapes[id] = o = shape(p) | dict(drawn=False, read=True) | (dict(of=of) if of[0] != m else {})
+        m = row['model_id']; o = shape(p); id = f"{row['part_id']}-O{hashlib.sha256(json.dumps([o[k] for k in ('outer', 'holes', 'letters', 'marks', 'circles')]).encode()).hexdigest()[:8]}"          # by what it is: the same shape in a later drawing keeps its name, and with it a nest that a hand made
+        shapes[id] = o = o | dict(drawn=False, read=True) | (dict(of=of) if of[0] != m else {})
         add.append(dict(part_id=row['part_id'], model_id=m, plan_group=row['plan_group'], design_code=row['design_code'], part_name=row['part_name'], thk_mm=row['thk_mm'], material=row['material'], lib_L_mm=row['L_mm'], lib_W_mm=row['W_mm'], lib_confidence=row.get('confidence', ''),
                         geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1], net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method=LENT[of[0] != m], geometry_confidence='High'))
     out = os.path.join(folder, NAME); os.makedirs(os.path.join(out, 'geometry'), exist_ok=True)
@@ -253,10 +253,12 @@ def outlines(parts, index, drawn, leave=()):
     return _of_twins(out, parts)
 
 
+def _norm(name): return re.sub('[^a-z0-9]', '', re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', name).lower())          # nesting.norm, held to it by a test
+
+
 def _of_twins(got, parts):
     """without the shapes of parts that the plan cannot tell apart, one name, thickness and size in a model (nesting.Library._serves), unless all of them have one shape"""
-    name = lambda r: re.sub('[^a-z0-9]', '', re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', r['part_name']).lower())          # as nesting.norm
-    k = lambda r: (r['model_id'], name(r), projects._number(r['thk_mm']), *sorted(projects._number(r[c]) or 0 for c in ('L_mm', 'W_mm'))); have, all_ = defaultdict(list), defaultdict(int)
+    k = lambda r: (r['model_id'], _norm(r['part_name']), projects._number(r['thk_mm']), *sorted(projects._number(r[c]) or 0 for c in ('L_mm', 'W_mm'))); have, all_ = defaultdict(list), defaultdict(int)
     for r, p, _ in got: have[k(r)].append(p)
     for r in parts:
         if projects._of_laser(r) and r['in_cut_set'].strip().startswith('Yes') and k(r) in have: all_[k(r)] += 1
