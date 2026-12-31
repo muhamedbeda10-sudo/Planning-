@@ -32,19 +32,20 @@ Words: a **project** is a model with its combined drawing. **Today's data** is `
 
 | No. | Task | Release | State | After | Ask, rules | Built on |
 |---|---|---|---|---|---|---|
-| T013 | The image opens DWG | 1 | ready | | A016, R1 | Opus |
-| T014 | A combined drawing is read: parts by thickness, what is left out, what is open | 1 | ready | | A016, R2 to R5 | Opus |
-| T015 | The store of projects: the file, its list, the answers, the versions | 1 | ready | T014 | A016, R6, R7 | Opus |
-| T016 | What the drawing does not say is proposed from today's data | 1 | ready | T015 | A016, R8, R9 | Opus |
-| T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | ready | T015, T016 | A016, A018 | Sonnet |
-| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | waiting (release 1; pull request 142) | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
-| T019 | The cutting files of a trial | 2 | waiting (release 1; pull request 142) | T018 | A016, R10 | Opus |
+| T013 | The image opens DWG | 1 | done | | A016, R1 | Opus |
+| T014 | A combined drawing is read: parts by thickness, what is left out, what is open | 1 | done | | A016, R2 to R5 | Opus |
+| T015 | The store of projects: the file, its list, the answers, the versions | 1 | done | T014 | A016, R6, R7 | Opus |
+| T016 | What the drawing does not say is proposed from today's data | 1 | done | T015 | A016, R8, R9 | Opus |
+| T017 | The page Projects: the list, a project beside it, Needs an answer, Confirm | 1 | done | T015, T016 | A016, A018 | Sonnet |
+| T018 | The page Nest: projects, units and loose parts laid without a plan, stop, again, delete | 2 | building: projects are laid and the trials compared on Free nesting; two side by side, R23 and the page's name are left | T017 | A017, A018, R10 | Opus (server), Sonnet (page) |
+| T019 | The cutting files of a trial | 2 | building | T018 | A016, R10 | Opus |
 | T020 | The ways of a block, and the choice between them | 3 | ready | | A017, R11 to R14 | Opus |
 | T021 | The choice is told: the way taken and the figures of the others, on a plan and on a trial | 3 | waiting | T018, T020 | A017 | Sonnet |
-| T022 | The plan reads a confirmed project | 4 | waiting (releases 1, 2) | T015, T016, T017, T018 | A016, R15 to R17 | Opus |
-| T023 | A model known only by its drawing can be planned | 4 | waiting | T022 | A016, R18 | Opus |
+| T022 | The plan reads a confirmed project | 4 | building | T015, T016, T017 | A016, R15 to R17 | Opus |
+| T023 | A model known only by its drawing can be planned | 4 | building | T022 | A016, R18 | Opus |
 | T024 | The menu and the weekly round follow the way from the drawing to the machine; a build goes on into its nesting | 5 | waiting (releases 1 to 4) | T019, T022 | A018 | Sonnet |
 | T025 | Free nesting and Nesting lab leave the menu; every function of theirs has its place or its reason | 5 | waiting | T024 | A018, R19 | Sonnet |
+| T026 | Several drawings at once, and the counts of their parts by an Excel file | 4 | building | T015 | A035 | Opus |
 
 ## Rules of this plan
 Each becomes a row of `01_Decisions_Log.csv` in the release that brings it. Real figures and names are on the owner's card, not here (this repository is public).
@@ -52,25 +53,25 @@ Each becomes a row of `01_Decisions_Log.csv` in the release that brings it. Real
 | | Rule | Example (made up) |
 |---|---|---|
 | R1 | A DWG is opened by LibreDWG `dwg2dxf`, a program of its own in the image, at a pinned version, with its licence (GPL 3 or later) and the address of its source beside it. No new cost. A file it cannot open is refused with the reason and "save it as DXF and upload that"; nothing is kept | A DWG of an unknown version: refused, nothing stored |
-| R2 | A part stands under a thickness when the heading above it in its column and the nearest heading agree. Where they differ it is open, with both. No heading that names a material: MS. A material with no thickness: asked once | A body under "8 mm" by column and "3 mm" by nearness: open |
-| R3 | A heap of joined lines with very many loose ends is a picture, and an outline larger than every sheet is a frame: both are shown as "left out", never dropped unseen, and a person can take one back in | An isometric view of 600 lines: one "left out" entry |
+| R2 | A part stands under a thickness when the heading above it in its column and the nearest heading agree. The nearest is read straight to the headings, or from part to part up to a heading; one of the two is enough (assumed 2026-12-30: straight alone left 21 of 34 parts of a real drawing open), and where only the neighbours agree the page says so. Where neither agrees it is open, with both. No heading that names a material: MS. A material with no thickness: asked once. Asked too, though the headings agree, where every row of today's data of that size (the model's own, else the other models') has another thickness, and where a part stands far from every heading and from the parts that one leads to (its own may be missing: seen on 5 of 256 real drawings) | A body under "8 mm" by column and "3 mm" by nearness: open |
+| R3 | A heap of joined lines with very many loose ends is a picture, and an outline larger than every sheet is a frame: both are shown as "left out", never dropped unseen, and a person can take one back in. Three outlines and more that touch are the faces of a view, left out in the same way. An outline larger than every sheet with little but round holes in it and no text is a plate: asked about. Lines on a part that close no outline are asked about once: they are only marks, or the drawing is repaired | An isometric view of 600 lines: one "left out" entry |
 | R4 | An outline that does not close is no part. It is pointed at with its gap. It is closed only by a person's press, and only up to 0.5 mm; a wider one is repaired in the drawing | A gap of 0.3 mm: one press. 0.8 mm: refused |
 | R5 | The combined drawing that was uploaded is what is cut (it replaces D212, by which the drawing per thickness was right). The model and the units in its title are read and shown; they decide nothing | |
 | R6 | A project's file, its list and its answers are kept by version under `97_App/data/projects/<model>/<version>/`, never in git. An upload makes a new version and changes none; an earlier one can be made the one in use again. A plan and a trial name the version they were made from | Version 2 uploaded: a plan built on version 1 still says 1 |
 | R7 | An upload is held to the size limit of every upload (30 MB), to a time limit, and is read in a process of its own, one at a time. The model's number is checked against its pattern and never becomes a path by itself (H002). Two screens answering one project: the later save of the same answer is refused and shows the other (H001, H009) | |
 | R8 | Pieces for a unit, and the assembly, are never taken from a drawing. They are proposed from today's data by size, thickness and material, the model's own rows first, then the same part in other models, each with where it came from. A proposal counts only once a person confirmed the list. What has no proposal is typed once | 29 of 31 proposed, 2 typed |
-| R9 | A sheet part that today's data holds for the model and the drawing does not show is never dropped by itself: it stands under Needs an answer with "Keep" and "Leave out", one by one or all together. A kept one is cut from today's data as before | 9 kinds: Keep all |
-| R10 | A trial is laid as a block of a plan is, and its cutting files come from the one export (`nest_dxf.write_all`, pull request 142): no second export. A trial of a confirmed project lays the parts kept under R9 too, from today's data. A trial writes to no plan, backlog or machine | |
+| R9 | The drawing is the whole of the project (owner, 2026-12-30): a part that today's data holds and the drawing does not show is not planned, and nothing is filled in from today's data. An assembly (tank, cover, core frame; cable box where the data has one) of which nothing is drawn is said on the page and stops nothing. A model without a drawing works on today's data and is marked "needs a drawing". A part whose pieces nothing proposes is counted at the top of the page, and no list is confirmed while one has none | Nothing of the core drawn: one line, Confirm goes on |
+| R10 | A trial is laid as a block of a plan is, and its cutting files come from the one export (`nest_dxf.write_all`, pull request 142): no second export. A trial writes to no plan, backlog or machine | |
 | R11 | The fixed rules do not change with the way: the gap, the edge, turning, the validator's checks, and the sheet allowance as it is in the main version. The limit of 3 units a program and the changed allowance (A2, A3 of the efficiency plan) were stopped by the owner on 2026-12-30, as the coordinating conversation reports: no kit limit is assumed beyond the 1 to 3 units of this plan's own kits, and the repeated sheet has none. A way that would need one to give is not laid | |
 | R12 | Every block is laid in each way that fits it, today's own way among them, the projects of the block together. (Trying the programs made earlier in the week too was taken out on 2026-12-30: 205 programs in place of 207 on a week, not worth its code.) One is taken: the fewest sheets; among those the fewest programs; among those the shortest cut; then the smaller kit. One sheet more than the fewest is taken, inside the sheet allowance in force, only where it saves five programs or more (the owner's yes on the card, 2026-12-30). This replaces how a repeated and a free layout are weighed today (D180 and D209 as the code names them in `nest_modes.py`: Production-Control's numbers, not this log's rows) and ADR 0073's one way of nesting: where the free layout needs fewer sheets by more than that one, it now wins, with more programs. A block on a day that gave pieces to an earlier day takes no sheet more than today (#479) | 26 sheets in 21 programs against 26 in 4: the second |
 | R12a | New with the repeated sheet: a program that is cut several times takes pieces of a later day into its free room only when every run of it takes the same ones. One exception, assumed and decided after the yes: the last run may take more and be a program of its own, where the later days save a sheet for fewer than five programs more, the price of a sheet in R12 | A sheet cut 12 times and a later day that needs 5 of a part: none of that part is taken |
 | R13 | The search of a block is held to a fixed amount of work for each way (tries, not seconds), so the same inputs give the same layout on any server (D035, D168; the release check nests again and compares). A safety time that ends a block marks it, and it is laid as today | |
 | R14 | Release 3 goes out only when a whole real week, nested before and after on the same plan with its pieces of later days, has fewer different programs and no more sheets than before, or one more for each five programs saved (the owner's answer on a card, 2026-12-30: 548 sheets for 547, 245 programs for 394), counted on the sheets as they are cut in the end, measured with the owner's answers in force. The figures stand in its pull request | |
-| R15 | For a model with a confirmed project the plan's sheet parts are the project's (shape, thickness, material, pieces for a unit, assembly), with the kept parts of R9; its profiles, saw and fin rows stay from today's data. A model without one is planned as today. Nothing of today's data is deleted | |
+| R15 | For a model with a confirmed project the plan's sheet parts are the project's (shape, thickness, material, pieces for a unit, assembly), and nothing beside them (R9); its profiles and fin rows stay from today's data. A model without one is planned as today. Nothing of today's data is deleted | |
 | R16 | The shapes the plan nests for such a model are the drawing's own, made into points finely enough (0.01 mm) for the export to find the arcs again | |
 | R17 | The release check compares the plan with the source in force for each model, and names it | |
 | R18 | A model that only a drawing knows is planned for the sheet laser alone; the plan and the page say that its profiles and fins are not in it | |
-| R20 | A row of today's data that was matched to a drawn part, or taken as the answer for one, is not listed under R9 as well. A part of the same name with another thickness in the data is one question ("16 or 10?"), not two parts. Outlines of one size that share one row of the data share its count: it is proposed once and split by a person | A lug of 16 mm drawn, 10 mm in the data: one question, never both cut |
+| R20 | A part drawn at another thickness than the one row of today's data of its size takes the drawing's thickness and the row's name and count, and stands under Different from today's data; with several such rows it is asked which one it is. Outlines of one size that share one row of the data share its count: it is proposed once and split by a person | A lug of 16 mm drawn, 10 mm in the data: 16 mm is cut, once |
 | R21 | A confirmed project's parts keep the thickness and the material of the confirmed list and the shape of the drawing: the plan does not move them to the thicknesses of the ERP rows or force a material or a sheet on them (`plan.py`, `map_thk`). Their sheet size: of the sizes the operator has cut in that material and thickness, the one that gives the smaller total sheet area for the trial or the block; none known: 1220 x 2440 | A 16 mm part stays 16 mm |
 | R22 | The model of an upload is picked by the person, proposed from the title; where the title names another model it stands under Needs an answer. "Use today's data again" takes a project out of use for the plan without deleting it. A new version starts with the answers of the one before for the parts that are the same; until it is confirmed the plan reads the confirmed one. The same file uploaded again is the same version. A plan built from a version that is no longer the one in use says so on its page and beside its cutting files | |
 | R23 | A project that is not confirmed can be laid as a trial, marked so, with its open counts shown as taken for 1; it gives no cutting files | |
@@ -106,8 +107,8 @@ Done when:
 How: R8 and R9 as one function over today's data (`core/library.py` reads it; nothing is written there).
 Done when:
 - a part of the size, thickness and material of one row of its model gets that row's pieces and assembly, marked "from this model"; two rows that fit leave it open with both. Tests: `proposed from the model`, `two rows fit`.
-- a row of today's data with no part in the drawing is listed under R9. Test: `in the data, not drawn`.
-- R20. Tests: `answer leaves the list`, `same name, other thickness`, `two outlines share a count`.
+- R9. Tests: `the drawing is the whole`, `nothing without a count`.
+- R20. Tests: `other thickness in the data`, `two outlines share a count`, `one count for outlines near one size`.
 
 ## T017 · The page Projects
 How: `web/app/projects/`, with the library's pieces only (D230). The list (project, drawing and version, parts read, what waits, what the plan reads); a project opens beside the list: the drawing with its parts coloured by thickness and what was left out in grey; beside it only what needs an answer, each with its answers as buttons; what is settled is one counted line that opens the whole table; Different from today's data; Confirm; Earlier versions. Empty, reading, failed and refused each say what to do. The menu gets Projects after Plans.
@@ -166,6 +167,12 @@ How: R19. Every function of the two pages (the tour's `functions.json`) is set a
 Done when:
 - `/free-nest/` and `/nesting-lab/` lead to Nest, and no link of the bell, Plans, the news or a story leads nowhere. In the browser: `old addresses`.
 - `screens.mjs diff` shows no function gone without its line.
+
+## T026 · Several drawings at once, and their counts by a file
+How: the page sends the files one after the other through the same upload and `keep`; the server reads one at a time, as before. The counts: `core/project_counts.py`, the same answers and rules as the page (`projects.answer`), in the manner of the actual cuts by a file (`cut_import.py`).
+Done when:
+- Tests: `test_project_counts.py`. In the browser: `several drawings and their counts by a file`.
+- The list of forty waiting projects is answered in under a second.
 
 ## Going back
 A release goes back by the version before it (`docs/deploy.md`), which takes the later ones with it: each later release is then put out again from the main version without the one that went back. The data of projects and trials stays where it is.

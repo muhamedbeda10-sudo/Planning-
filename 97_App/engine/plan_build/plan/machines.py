@@ -118,6 +118,7 @@ def share(weights, can):
 # readers make of the lines, so a plan with no such line (its profile pieces all cut already, ADR 0071) is an empty
 # frame with the lines' columns
 PROFILE_LINE = ['day', 'machine', 'model', 'so', 'mo', 'assy', 'part', 'size', 'units', 'qty', 'conf', 'note']
+FIN_LINE = ['day', 'model', 'so', 'mo', 'assy', 'part', 'size', 'units', 'qty', 'uom']           # a plan of drawn models alone has no fins
 SPLIT_OVER = 0.6           # a day is split by units only while one laser holds more than this share of its work
 LINE_UNITS = 'line_units'  # #550: the column of a split plan's rows with the units the row's order line cuts that day
 

@@ -8,7 +8,7 @@ MADE=list(json.load(open('sched.json')))      # the days this build makes
 # sched_week.json = the schedule of the plan they are days of. The Bodor rows (L.pkl) are made for ALL its days, so the pieces
 # cut ahead (D076) and the pull-ahead of the nesting are those of the week plan; profiles, fins and flags only for the days made
 S=json.load(open('sched_week.json' if os.path.exists('sched_week.json') else 'sched.json'))
-GRP=parts_source.GRP
+GRP=parts_source.GRP; DRAWN=set(parts_source.own('projects.json')); UNDRAWN=parts_source.own('undrawn.json')
 A['grp']=A.set_group.map(GRP)      # P carries its plan group (grp) from the library
 def canon_name(p):
     # D073: a drawing label that starts with a rating tag '(1KV_4500A) Non magnetic plate' -> 'Non magnetic plate (1KV_4500A)'
@@ -71,6 +71,23 @@ def nm(r):
     p=str(r.part).strip()
     if r.L_mm==r.L_mm and r.W_mm==r.W_mm and r.L_mm: p+=f' ({int(round(r.L_mm))}×{int(round(r.W_mm))})'
     return p
+
+# T022 (R15, R21): the parts of a confirmed project are cut as its list says them: the drawing's thickness and material, never those of
+# the ERP rows. Their sheet: of the sizes the operator has cut in that material and thickness the one that takes the least sheet area for the
+# model's parts of it (at his own use of that size, and no less than a sheet for each part that fits only once); none known = 1220x2440
+_USE=pd.read_csv(parts_source.file('nesting/tx_nest_util.csv')); _USE=_USE[(_USE.layout_type=='all')&_USE.sheet.isin(SH)]
+def holds(size,r): return max(r.L_mm,r.W_mm)<=SH[size][1] and min(r.L_mm,r.W_mm)<=SH[size][0]
+_SIZE={}
+def drawn_size(r):
+    k=(r.model,r.thk_mm,r.material)
+    if k not in _SIZE:
+        u=_USE[(_USE.material==str(r.material).replace(' HR',''))&((_USE.thk_mm-r.thk_mm).abs()<0.01)]; use=dict(zip(u.sheet,u.util_wavg_pct/100)) or {'1220x2440':UTIL}
+        G=P[(P.model==k[0])&(P.thk_mm==k[1])&(P.material==k[2])&(P.kind==parts_source.DRAWN)&P.machine.astype(str).str.startswith(parts_source.LASER)]
+        def need(s):
+            w,h=SH[s]; once=lambda p: max((w//a)*(h//b) for a,b in ((p.L_mm,p.W_mm),(p.W_mm,p.L_mm)))<2
+            return max(sum(p.L_mm*p.W_mm*p.qty_per_unit for p in G.itertuples())/use[s],w*h*sum(p.qty_per_unit for p in G.itertuples() if once(p)))
+        _SIZE[k]=sorted(use,key=lambda s: (sum(not holds(s,p) for p in G.itertuples()),need(s),s))
+    return next((s for s in dict.fromkeys(_SIZE[k]+['1220x2440','1500x3000']) if holds(s,r)),_SIZE[k][0])
 
 def area_net(r): return (ar(r) or 0)*r.qty_per_unit
 def map_thk(m,g,bod,e):
@@ -165,8 +182,9 @@ for day,rows in S.items():
     lines=[]; plines=[]; flines=[]
     for u in rows:
         m,g,n=u['model'],u['assy'],u['units']
-        e=ERP[(ERP.model==m)&(ERP.grp==g)]
-        parts=P[(P.model==m)&(P.grp==g)]
+        parts=P[(P.model==m)&(P.grp==g)]; drawn=m in DRAWN
+        if g in UNDRAWN.get(m,()): flags.append((day,m,g,'',f'its sheet parts are not in the drawing of the project: not planned ({n} units)',0,0))
+        e=ERP[(ERP.model==m)&(ERP.grp==g)&(not drawn)]
         bod=parts[parts.machine.str.startswith('Bodor laser')]
         bod,notes=map_thk(m,g,bod,e)
         for x in notes: flags.append((day,m,g)+x)
@@ -234,6 +252,10 @@ for day,rows in S.items():
         et=set(e.thk_mm.round(2))
         for _,r in bod.iterrows():
             if round(r.thk_mm,2) not in et:
+                if drawn:
+                    size=drawn_size(r); x=r.L_mm*r.W_mm*r.qty_per_unit*n/(SH[size][0]*SH[size][1])
+                    if not holds(size,r): flags.append((day,m,g,r.thk_mm,f'part does not fit a sheet of {size}: {r.part}',0,0))
+                    lines.append(dict(day=day,model=m,so=u['so'],mo=u['mo'],assy=g,thk=r.thk_mm,size=size,mat=r.material,part=nm(r),units=n,qty=int(round(r.qty_per_unit))*n,sheets=CT.row_sheets(x/UTIL,x/UTIL),floor=x/UTIL,conf=r.confidence,kind='part',note='',L=r.L_mm,W=r.W_mm,net=x)); continue
                 if not (r.L_mm==r.L_mm and r.W_mm==r.W_mm): flags.append((day,m,g,r.thk_mm,'no size, thk not in ERP: '+str(r.part),0,0)); continue
                 x=r.L_mm*r.W_mm*r.qty_per_unit*n/(1220*2440*UTIL)
                 lines.append(dict(day=day,model=m,so=u['so'],mo=u['mo'],assy=g,thk=r.thk_mm,size='1220x2440',mat='MS HR',part=nm(r),units=n,qty=int(round(r.qty_per_unit))*n,sheets=round(x,2),conf=r.confidence,kind='part'))
@@ -243,7 +265,7 @@ for day,rows in S.items():
         pr=parts[parts.machine.isin(['Hegstar / saw','Saw / Hegstar','Saw / manual'])]
         hasrod=(pr.set_group!='FF').any() and (pr[pr.set_group!='FF'].kind=='Rod').any()
         for _,r in pr.iterrows():
-            if r.set_group=='FF' and (hasrod or r.kind!='Rod/Pipe'): continue
+            if r.set_group=='FF' and r.kind!=parts_source.DRAWN and (hasrod or r.kind!='Rod/Pipe'): continue
             mach='Saw' if (r.machine=='Saw / manual' or r.kind in('Rod','Rod/Pipe','Pipe')) else 'Hegstar'
             if r.machine!='Saw / manual': mach=MC.pick(mach,MS)   # #256: the other one when it is off
             q=r.qty_per_unit; qi=int(math.ceil(q-1e-9)) if r.set_group=='FF' else int(round(q))
@@ -301,8 +323,20 @@ def _mine(x):
         first=int(x.get('first') or 0); q=u[0]/u[1] if u and u[1] else 0
         n=min(n,round(first*q))+max(0,n-round((first+held)*q)) if q else 0
     return max(n,int(x.get('sure') or 0))
+_of={**{(k[0],k[2],k[3]):1 for k in _rows},**{(pl['model'],pl['assy'],_pname(pl['part'])):1 for v in prof.values() for pl in v}} if CA_IN else {}
+_now=parts_source.renamed(canon_name) if CA_IN else {}       # T022: cut under the name the part had in another version of its project
 for x in CA_IN:
-    left=_mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
+    if not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part']))):
+        _was=x['part']; x['assy'],x['part']=next((_now[k] for k in ((x['model'],x['assy'],canon_name(x['part'])),(x['model'],x['assy'],_pname(x['part']))) if k in _now),(x['assy'],x['part']))
+        if x['part']!=_was: flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {x['pieces']} pcs cut already as {_was} are {x['part']} in this plan",0,0))
+# the pieces of a line this plan cuts, under a name it has no part of: cut again, unless the day a re-plan keeps is theirs. Counted per model for the plan's page
+_lines={_line(*k) for k in zip(L.model,L.so,L.mo,L.assy)}|{_line(pl['model'],pl['so'],pl['mo'],pl['assy']) for v in prof.values() for pl in v} if CA_IN else set()
+_loose=lambda x: _line(x['model'],x['so'],x['mo'],x['assy']) in _lines and not any((x['model'],x['assy'],n) in _of for n in (canon_name(x['part']),_pname(x['part'])))
+LOOSE=collections.Counter(); _drawn=parts_source.own('projects.json')
+for x in CA_IN:
+    if _loose(x): LOOSE[x['model']]+=int(x['pieces'])
+for x in CA_IN:
+    left=int(x['pieces']) if x['model'] in _drawn and _loose(x) else _mine(x); src=dict(cut_day=x.get('cut_day',''),source_plan=x.get('source_plan',''))
     if left<int(x['pieces']): flags.append(('',x['model'],x['assy'],'',f"MO {x['mo'] or '-'}: {int(x['pieces'])-left} pcs of {x['part']} cut already stay with the day the accepted plan keeps (ADR 0072)",0,0))
     for i in sorted(_rows.get((x['model'],x['mo'],x['assy'],canon_name(x['part'])),()),key=lambda i: L.at[i,'so']!=x['so']):
         if left<=0: break
@@ -381,6 +415,7 @@ for c in CA:
     k=(c['day'],c['model'],c['thk'])
     c['machine']=_own.get(k+(c['so'],c['mo'],c['assy'],c['part'])) or _grp.get(k) or next((b for b in BOD if MC.cuts(b,c['thk'],MS)),BOD[0])
 json.dump(CA,open('cut_ahead_applied.json','w',newline='\n'),indent=1,default=str)
+json.dump(LOOSE,open('cut_loose.json','w',newline='\n'))
 if len(MADE)<len(S):      # D184: the other days of the week plan are not written by this build
     prof,fins,load=({d:x[d] for d in MADE if d in x} for x in (prof,fins,load))
     flags=[f for f in flags if f[0] not in S or f[0] in MADE]

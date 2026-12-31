@@ -62,6 +62,11 @@ class Exact(unittest.TestCase):
         self.assertEqual(c, [(43.0, 223.0), (63.0, 43.0)])
         self.assertAlmostEqual(pcs[0][1]['poly'].area, Polygon(PLATE['outer']).area, places=3)     # turned, never mirrored or stretched
 
+    def test_an_outline_laid_without_its_slots_is_the_drawing(self):
+        """a way of nesting lays the outline alone: the slots of the drawing are cut all the same, and it is no difference"""
+        o = dict(PLATE, holes=[[[100, 60], [280, 60], [280, 100], [100, 100]]]); bk = block([P(1, 3.0, 3.0, 320.0, 120.0, plate_at(0, 3, 3))], [{}])
+        pcs = X.layout(bk, bk['lay'][0][0], {'geo:GPLATE': o}); self.assertTrue(pcs[0][1]['exact'], pcs[0][1]['reason']); self.assertEqual(len(pcs[0][1]['poly'].interiors), 1)
+
     def test_true_shape_is_registered_rigidly(self):
         for th in (0.0, 37.0, 90.0, 180.0, 271.5):
             g = plate_at(th, 600.0, 900.0)
@@ -229,6 +234,7 @@ class FromOutputs(unittest.TestCase):
     def test_day_label_is_the_builds(self):
         self.assertEqual(X.day_label('03-Dec Thu'), 'Thu 03-Dec-2026')
         self.assertEqual(X.day_label('Tue 01-Dec'), 'Tue 01-Dec-2026')         # build_xlsx3.py's own DL (W48 build)
+        self.assertEqual([X.day_label(d) for d in ('31-Dec Thu', '02-Jan Sat', 'Sat 02-Jan', '29-Feb Tue')], ['Thu 31-Dec-2026', 'Sat 02-Jan-2027', 'Sat 02-Jan-2027', 'Tue 29-Feb-2028'])      # the year turns inside a plan
         self.assertEqual(X.day_label('D1'), 'D1')
 
     def test_an_older_nesting_is_refused_plainly(self):

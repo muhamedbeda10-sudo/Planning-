@@ -56,12 +56,47 @@ def _norm(p):
     return affinity.translate(p, -x0, -y0)
 
 
-def make_part(key, outer, holes=(), bbox=None):
+def around(points, tol=0.2):
+    """A simpler outline that holds the whole of `points`: nothing of the part is cut off, nothing stands out by more than tol
+    and the bounding box stays. A round corner outwards gets fewer, longer sides that touch it from outside; one inwards loses
+    points. `simplify` cuts into the round corners, and two real drawings laid by it entered each other by up to 0.1 mm."""
+    P0 = shapely.geometry.polygon.orient(Polygon(points).buffer(0) if not isinstance(points, Polygon) else points, 1.0)
+    x0, y0, x1, y1 = P0.bounds; ring = P0.exterior; P = [tuple(p) for p in ring.coords[:-1]]
+    def cross(a, b, c): return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    def without(i):
+        """(area added, the points in place of point i and the next one) with the side i -> i + 1 taken out, or point i alone"""
+        n = len(P); a, b, c, d = P[i - 1], P[i], P[(i + 1) % n], P[(i + 2) % n]; t = cross(a, b, c)
+        if t <= 1e-12:                                     # a corner inwards (or none): the straight line past it adds, never cuts
+            if shapely.Point(b).distance(shapely.LineString([a, c])) > tol: return None
+            return -t / 2, None
+        if n < 5 or cross(b, c, d) <= 1e-12: return None
+        u, v = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1]); w = u[0] * v[1] - u[1] * v[0]
+        if w <= 1e-12: return None                         # the two sides beside it do not meet on the outside
+        k = ((c[0] - a[0]) * v[1] - (c[1] - a[1]) * v[0]) / w; q = (a[0] + k * u[0], a[1] + k * u[1])
+        if not (x0 - 1e-9 <= q[0] <= x1 + 1e-9 and y0 - 1e-9 <= q[1] <= y1 + 1e-9) or ring.distance(shapely.Point(q)) > tol: return None
+        return abs(cross(b, q, c)) / 2, q
+    can = [without(i) for i in range(len(P))]
+    while len(P) > 4:
+        best = min(((r[0], i) for i, r in enumerate(can) if r is not None), default=None)
+        if best is None: break
+        i = best[1]; q = can[i][1]
+        if q is None: gone = i
+        else: P[i] = q; gone = (i + 1) % len(P)
+        del P[gone], can[gone]
+        if gone < i: i -= 1
+        for k in range(i - 3, i + 3): can[k % len(P)] = without(k % len(P))     # only the corners beside it changed
+    out = Polygon(P)
+    return out if out.is_valid and P0.difference(out).area <= PLACE_TOL else P0
+
+
+def make_part(key, outer, holes=(), bbox=None, whole=False):
+    """whole: the outline given to the solver holds the whole drawing (`around`): the parts of a project's own drawing, whose
+    round corners are drawn as fine arcs and whose cutting file is the drawing itself"""
     if outer and len(outer) >= 3:
         p = Polygon(outer).buffer(0)
         if p.geom_type != 'Polygon':
             p = max(p.geoms, key=lambda g: g.area)
-        p = shapely.geometry.polygon.orient(p.simplify(0.2), 1.0)
+        p = shapely.geometry.polygon.orient(around(p) if whole else p.simplify(0.2), 1.0)
         x0, y0, *_ = p.bounds
         hs = []
         for h in holes or ():

@@ -21,6 +21,25 @@ RUN (cargo build --release --locked --bin nestbolt || cargo build --release --lo
     && cp target/release/nestbolt /nestbolt && (/nestbolt --version || /nestbolt --help) >/dev/null \
     && cd / && rm -rf /src/target "${CARGO_HOME:-/usr/local/cargo}/registry" "${CARGO_HOME:-/usr/local/cargo}/git"
 
+# dwg2dxf of GNU LibreDWG opens the project drawings that come as DWG (T013). A program of its own, called as one: its licence
+# (GPL 3 or later) and the address of its source go into the image beside it. The release's own source archive, held to its
+# checksum: another content stops the build. A new version changes both lines.
+FROM debian:bookworm-slim AS libredwg-built
+ARG LIBREDWG_VERSION=0.13.3
+ARG LIBREDWG_SHA256=83f1f6e78a744777a481ff4520e4cef3f8ac4b2c1c25671077ca12fe81e8816e
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl python3 xz-utils && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN url=https://github.com/LibreDWG/libredwg/releases/download/${LIBREDWG_VERSION}/libredwg-${LIBREDWG_VERSION}.tar.xz \
+    && curl -sSfL --retry 3 -o a.tar.xz "$url" && echo "${LIBREDWG_SHA256}  a.tar.xz" | sha256sum -c - \
+    && tar xf a.tar.xz --strip-components 1 && ./configure --disable-bindings --disable-shared --quiet \
+    && make -s -C src -j"$(nproc)" && make -s -C programs -j"$(nproc)" dwg2dxf \
+    && mkdir -p /out/libredwg && cp programs/dwg2dxf /out/ && strip /out/dwg2dxf && cp COPYING /out/libredwg/ \
+    && printf 'GNU LibreDWG %s, GPL 3 or later (COPYING). Source, unchanged: %s\n' "${LIBREDWG_VERSION}" "$url" > /out/libredwg/SOURCE \
+    && /out/dwg2dxf --version && cd / && rm -rf /src
+
+FROM scratch AS libredwg
+COPY --from=libredwg-built /out /out
+
 # the binary alone: the image takes it from here, so a build that finds it in the cache fetches these few MB
 # and not the layers it was built in
 FROM scratch AS nestbolt-bin
@@ -40,6 +59,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 COPY --from=nestbolt-bin /nestbolt 97_App/engine/nestbolt/nestbolt
+COPY --from=libredwg /out/dwg2dxf /usr/local/bin/dwg2dxf
+COPY --from=libredwg /out/libredwg /usr/share/doc/libredwg
 RUN chmod +x docker-entrypoint.sh
 EXPOSE 8765
 # Coolify's health check command: python /app/healthcheck.py

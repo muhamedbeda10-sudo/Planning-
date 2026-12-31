@@ -145,11 +145,27 @@ def nest(job):
                fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
     res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
                          placed=sum(b['placed'] for b in res['blocks']), layouts=sum(len(b['layouts']) for b in res['blocks']),
-                         filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['mo']))
+                         filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['mo']), **figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
     return res
+
+
+def figures(blocks, O):
+    """what trials of the same parts are compared by, beside their sheets and programs: plate used (% of all the sheets), metres to cut
+    (an edge that two parts share once) and pierces, as they are drawn. None where a shape cannot be measured: the nesting stands without"""
+    if not blocks: return {}
+    import nesting, nest_modes
+    area = sum(len(b['bins']) * b['W'] * b['H'] for b in blocks); mm = holes = 0
+    try:
+        for bk in blocks:
+            of = dict(zip(bk['rows'].no, bk['rows'].outline))
+            for b, n in bk['lay']:
+                m = nest_modes.cut_metrics([[nesting._placed_shape(p, O.get(of[p.key]) if isinstance(of.get(p.key), str) else None)[0] for p in b.placed]]); mm += n * m['net_mm']; holes += n * m['pierces']
+        cut = dict(cut_m=round(mm / 1000, 1), pierces=holes)
+    except Exception as e: nesting.progress(f'cut length not measured: {type(e).__name__}'); cut = {}
+    return dict(use_pct=round(100 * sum(b['util'] * len(b['bins']) * b['W'] * b['H'] for b in blocks) / max(area, 1), 1), **cut)
 
 
 def _read(p):

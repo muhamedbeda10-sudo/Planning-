@@ -22,6 +22,12 @@ class Lines(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'At most'): F.lines_value([dict(LINE, part=str(i)) for i in range(F.MAX_LINES + 1)])
 
 
+    def test_the_same_parts_are_one_trial_in_any_order(self):
+        a, b = dict(LINE), dict(LINE, part='Lug', units=0, qty=9)
+        self.assertEqual(F._same([a, b]), F._same([dict(b), dict(a, units=0)])); self.assertNotEqual(F._same([a]), F._same([dict(a, qty=3)]))
+        self.assertEqual(F._said([a, b, dict(LINE, model='M0', units=2, qty=4)]), 'M0 · 2 units; M1 · 1 unit, 1 loose line')
+
+
 class Jobs(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()

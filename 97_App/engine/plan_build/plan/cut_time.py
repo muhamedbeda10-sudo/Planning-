@@ -122,7 +122,7 @@ def piece(shape, outline):
         return 2 * (L + W), 1
     bw, bh = outline['bbox']
     k = (max(L, W) / max(bw, bh) + min(L, W) / max(min(bw, bh), 1e-6)) / 2
-    holes, circles = outline.get('holes') or [], outline.get('circles') or []
+    holes, circles = [*(outline.get('holes') or []), *(outline.get('letters') or [])], outline.get('circles') or []
     return ((_contour(outline['outer']) + sum(_contour(h) for h in holes) + sum(2 * math.pi * c[2] for c in circles)) * k,
             1 + len(holes) + len(circles))
 

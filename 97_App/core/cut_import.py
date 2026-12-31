@@ -72,30 +72,30 @@ def _units(v):
     return None
 
 
-def read_file(file):
+def read_file(file, cols=COLS, sheet=SHEET, what='the actual cuts', most=MAX_OPEN):
     """the filled .xlsx (a path, its bytes or an open file) -> [(the row's number in the sheet, {column: value})]. ValueError:
-    not such a file. A row with every cell empty is no row."""
+    not such a file. A row with every cell empty is no row. cols, sheet, what, most: another file of the kind (project_counts.py)."""
     import openpyxl
     src = io.BytesIO(file) if isinstance(file, (bytes, bytearray)) else file
     try:
         with zipfile.ZipFile(src) as z: size = sum(i.file_size for i in z.infolist())
         if hasattr(src, 'seek'): src.seek(0)
     except Exception as e:
-        raise ValueError('This is not an Excel file (.xlsx) of the actual cuts') from e
-    if size > MAX_OPEN: raise ValueError('This Excel file is far larger than the one that was downloaded: fill the file as it was downloaded')
+        raise ValueError(f'This is not an Excel file (.xlsx) of {what}') from e
+    if size > most: raise ValueError('This Excel file is far larger than the one that was downloaded: fill the file as it was downloaded')
     try:
         wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
     except Exception as e:
-        raise ValueError('This is not an Excel file (.xlsx) of the actual cuts') from e
+        raise ValueError(f'This is not an Excel file (.xlsx) of {what}') from e
     try:
-        ws = wb[SHEET] if SHEET in wb.sheetnames else wb.worksheets[0]
+        ws = wb[sheet] if sheet in wb.sheetnames else wb.worksheets[0]
         it = ws.iter_rows(values_only=True)
         head = [_text(c).lower() for c in next(it, ())]
-        miss = [c for c in COLS if c not in head]
+        miss = [c for c in cols if c not in head]
         if miss: raise ValueError('The file has no column ' + ', '.join(miss) + ': fill the file as it was downloaded')
-        twice = [c for c in COLS if head.count(c) > 1]
+        twice = [c for c in cols if head.count(c) > 1]
         if twice: raise ValueError('The file has the column ' + ', '.join(twice) + ' twice: fill the file as it was downloaded')
-        at = {c: head.index(c) for c in COLS}; out = []
+        at = {c: head.index(c) for c in cols}; out = []
         for i, r in enumerate(it, 2):
             if i > MAX_ROWS: raise ValueError(f'The sheet has more than {MAX_ROWS} rows: fill the file as it was downloaded')
             x = {c: (r[j] if j < len(r) else None) for c, j in at.items()}

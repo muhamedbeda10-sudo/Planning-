@@ -52,7 +52,7 @@ Found on the way: under the rules in use the 28 programs break one rule only, th
 
 ## Remaining limitations
 
-- Loose pieces inside a hole (the inside of a letter) are not part of the part and are not kept clear of.
+- Loose pieces inside a hole (the inside of a letter) are not kept clear of. The inside of a letter of a project's drawing is cut before the letter; where another piece lies in that hole it is left out.
 - A shape given as points only (`Shape.of_polygon`) counts the chords of an arc as straight edges; a shape from a drawing does not.
 - Two parts that lie closer than the width of the cut without sharing a line are judged by the gap only. Whether such a sliver is
   allowed is for the shop to say.

@@ -1,4 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
+import type { Answer, Drawing, List, Reading, View } from "./projects";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -66,6 +67,8 @@ export interface Plan {
   day_excel: boolean;
   /** the plan's other files that are there, each by /api/download; none on a plan read by an older server */
   files?: PlanFile[];
+  /** empty where no drawing plays a part */
+  drawings?: Drawing[];
 }
 
 // ---------------------------------------------------------------- nesting
@@ -186,8 +189,10 @@ export interface FreeLine { model: string; assy: string; part: string; thk: numb
 export interface FreeJob {
   id: string; created: string; method: string; lines: number; pieces: number; models: string[]; state: "running" | "done" | "stopped" | "failed";
   progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
+  /** what it nests, in words; the project versions its parts come from; the same parts and numbers have one key */
+  what: string; versions: Record<string, number>; same: string;
 }
-export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number }
+export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number; /** plate used, metres to cut, pierces: from 12-30 on */ use_pct?: number; cut_m?: number; pierces?: number }
 /** #398 where the free space of the job's sheets is filled from: this week's plan (nearest due date first) or nowhere */
 export type FreeFill = "week" | "none";
 export interface FreeBlock {
@@ -409,6 +414,12 @@ export interface CutsReport {
   rows: { model: string; so: string; mo: string; assy: string; planned_units: number; cut_before: number | null; cut: number; open_before: number; open_after: number }[];
   units: { cut_before: number; cut: number; open_before: number; open_after: number } | null;
 }
+/** what a file of counts does to the projects, or which rows stop it (core/project_counts.py) */
+export interface CountsReport {
+  ok: boolean; dry_run: boolean; applied: boolean; same: number;
+  errors: { row: number | null; model: string; error: string }[];
+  projects: { model: string; version: number; parts: number; open_before: number; open_after: number }[];
+}
 export interface ActualCut { model: string; so: string; mo: string; assy: string; cut: number }
 
 // ---------------------------------------------------------------- capacity of a plan (library machines vs the plan's load)
@@ -572,10 +583,30 @@ export const api = {
   saveNestSettings: (values: NestValues) => post<NestSettings>("/api/nest_settings", { values }),
 };
 
+// Projects (core/projects.py): a model's combined drawing. An answer gives the whole new view back.
+export const projects = {
+  list: () => call<List>("/api/projects/list"),
+  one: (model: string, version: number | null) => call<View>(`/api/projects/one?model=${q(model)}${version ? `&version=${version}` : ""}`),
+  reading: (id: string) => call<Reading>(`/api/projects/reading?id=${q(id)}`),
+  upload: (f: File) => upload<{ id: string }>("/api/projects/upload", f),
+  keep: (id: string, model: string) => post<{ model: string; version: number; same: boolean }>("/api/projects/keep", { id, model }),
+  drop: (id: string) => post<{ ok: boolean }>("/api/projects/drop", { id }),
+  answer: (model: string, version: number, answers: Answer[]) => post<View>("/api/projects/answer", { model, version, answers }),
+  confirm: (model: string, version: number, sign: string) => post<View>("/api/projects/confirm", { model, version, sign }),
+  /** the filled file of counts: a trial says what it would do, only `dryRun` false writes */
+  countsByFile: (f: File, dryRun: boolean) => upload<CountsReport>(`/api/projects/counts?dry_run=${dryRun}`, f),
+  /** version 0 = today's data again; seen: the one the page showed as in use */
+  use: (model: string, version: number, seen: number | null) => post<View>("/api/projects/use", { model, version, seen }),
+  /** a confirmed or an earlier version as a new one; `newest`: the newest version the page knows */
+  change: (model: string, version: number, newest: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version, newest }),
+  file: (model: string, version: number) => `${BASE}/api/projects/file?model=${q(model)}&version=${version}`,
+};
+
 /** URLs the browser opens itself (downloads, images). */
 export const urls = {
   download: (path: string) => `${BASE}/api/download?path=${q(path)}`,
   cutsTemplate: (planId: string) => `${BASE}/api/plan/cuts/template?plan=${q(planId)}`,
+  projectCounts: () => `${BASE}/api/projects/counts`,
   dayExcel: (path: string, day: string) => `${BASE}/api/day_excel?path=${q(path)}&day=${q(day)}`,
   image: (path: string) => `${BASE}/api/image?path=${q(path)}`,
 };

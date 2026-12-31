@@ -1,6 +1,7 @@
 # Release checklist (Beda 01-12-2026, README 2b) for the W48 TX plan v2.4 (Excel only, BOM drop-down filter).
 # A plan is sent ONLY if every item passes. "Marked"/estimated rows do NOT pass item 1.
 import clroot as _CLR  # D059 portable paths
+import parts_source
 import glob, openpyxl, json, math, re, collections, subprocess, shutil, os, sys, time
 import stage_clock
 _CK = stage_clock.Clock(stage_clock.PARTS)        # B4: the seconds of each part of this check, beside it (not in the report: that has no clock in it)
@@ -12,8 +13,8 @@ RAW = os.path.join(os.getcwd(), 'raw_plan.xlsx')
 L = pd.read_pickle('L_sorted.pkl'); S = json.load(open('sched.json')); UNITS = pd.read_pickle('UNITS.pkl'); SETS = pd.read_pickle('SETS.pkl')
 EXPECTED_UNITS = sum(u['units'] for v in S.values() for u in v)      # the schedule's units (the demand file's, make_demand.py)
 NEST = os.environ.get('NEST', '0') == '1'      # the build nests (Generate nesting): items 9 and 11 check the nesting, else N/A
-O = json.load(open('other.json')); PR = pd.DataFrame(_pr := [x for v in O['prof'].values() for x in v], columns=None if _pr else MC.PROFILE_LINE); FN = pd.DataFrame([x for v in O['fins'].values() for x in v])
-M = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_models.csv'); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
+O = json.load(open('other.json')); PR = pd.DataFrame(_pr := [x for v in O['prof'].values() for x in v], columns=None if _pr else MC.PROFILE_LINE); FN = pd.DataFrame(_fn := [x for v in O['fins'].values() for x in v], columns=None if _fn else MC.FIN_LINE)
+M = pd.read_csv(parts_source.file('tx_models.csv')); GP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_gaps.csv')
 DAYS = list(S); SH = {'1220 x 2440': (1220, 2440), '1500 x 3000': (1500, 3000)}
 # D184 (Beda 04-12: a day of a build is that day of the week plan): WEEK_DAYS = the days of the plan that DAYS are days of (sched_week.json,
 # only for a build of some of them). L_base.pkl holds the rows of all of them. The pull ledger then also has rows that leave DAYS:
@@ -217,8 +218,11 @@ tot = 0
 # D073 fix: a scheduled unit of an assembly that has NO part in the library cut list (part list missing, e.g. dry-type 64024 / 64025:
 # no TN / TC / CB part list) can have no plan row. It counts as flagged when its model is not shown complete (item 7 checks the flag
 # and gap count) AND the day sheet shows it in 'Units without a part list in the library (not planned)'; else it stays a failure.
-_CP6 = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_cut_parts.csv')
-_HAS6 = set(map(tuple, _CP6[['model_id', 'plan_group']].astype(str).values))
+_CP6 = pd.read_csv(parts_source.path())
+_HAS6 = parts_source.listed(_CP6)
+# T022: an assembly of a confirmed project whose drawn parts all go to the saw has no Bodor row: its units count on the saw rows that the plan has for it
+_DR6 = set(parts_source.own('projects.json')); _LA6 = set(map(tuple, _CP6[_CP6.machine.astype(str).str.startswith(parts_source.LASER)][['model_id', 'plan_group']].astype(str).values))
+_SAW6 = set(zip(PR.day, PR.model, PR.mo, PR.assy)) | {(k_[0], k_[1], k_[3], k_[4]) for k_ in CAP}
 _ST6 = dict(zip(M.model_id, M.status)); _NOP6 = collections.Counter()
 def _np_rows(d):
     # flagged rows (model, assy) -> units of the 'not planned' section of day sheet d (All view)
@@ -238,6 +242,8 @@ for k, d in enumerate(DAYS):
     _shown = _np_rows(d); _want = collections.Counter()
     for u in S[d]:
         if (u['model'], u['assy']) not in _HAS6 and str(_ST6.get(u['model'], '')) != 'COMPLETE': _want[(u['model'], u['assy'])] += u['units']
+    for u in S[d]:
+        if u['model'] in _DR6 and (u['model'], u['assy']) not in _LA6 and (d, u['model'], u['mo'], u['assy']) in _SAW6: tab[u['assy']] = int(tab.get(u['assy'], 0)) + u['units']
     for (m_, a_), n_ in _want.items():
         if _shown.get((m_, a_), 0) == n_: tab[a_] = int(tab.get(a_, 0)) + n_; _NOP6[(m_, a_)] += n_
         else: res[6].append((d, m_, a_, 'units without part list', n_, 'flagged on day sheet', _shown.get((m_, a_), 0)))
@@ -493,7 +499,7 @@ elif NEST: res[11].append(('nest csv missing', NP, NB))
 else: info.append(('Item 11 nest drawing / remnants: N/A (no nesting in this plan, Beda 02-12)', ''))
 # ---- 12 plan = FULL BOM cut-part list of the library (tx_cut_parts.csv), not the plan's own demand:
 #      every Bodor part (in_cut_set Yes / Yes (size TBD)) and every profile part of every scheduled unit, qty = qty/unit x units
-CP = pd.read_csv(_CLR.CL + '/10_TX_Library/tx_cut_parts.csv')
+CP = pd.read_csv(parts_source.path())
 def bname(p):   # D073: names compared through the plan's rule for a leading rating tag ('(1KV_4500A) X' = 'X (1KV_4500A)')
     p = re.sub(r'\s*\(\d+×\d+\)$', '', str(p).split(PULLTAG)[0]).strip()
     return re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', p).strip().lower()
@@ -609,6 +615,11 @@ else:
     except Exception as e_: npg = f'? ({e_})'
     info.append((f'Print preview: LibreOffice PDF export OK, {npg} pages ({os.path.basename(pdfs[0])})', ''))
 NAMES = {1: 'Every row = named BOM part (no Rest/Other/unlisted/"not shown"; no duplicate or raw names)', 2: 'Every row has sheets / qty > 0 (a pull-ahead row may carry 0 sheets: it rides on sheets already issued, ADR 0047)', 3: 'Every row has thk, material, size, machine (active in Plant setup, cutting that thickness); the sheet fits the part', 4: 'Qty = units x qty per unit per part per day after pulls (pull rows: units 0, qty = pulled pcs; source rows: qty - pulled pcs); same qty/unit every day', 5: 'Subtotal = sum of rows; issue = ceil(subtotal) per block (All view); totals = sum; rows and blocks >= net part area (pull-ahead rows: block only, ADR 0047)', 6: 'Unit cards = day tables = schedule; total = schedule units; day sets = schedule; units per assembly <= day limit (D074); Bodor hours = information (Capacity tab); tank + top cover of a unit on the same day (D074)', 7: 'Every model complete in master, or flagged with its gap count', 8: 'Excel views = plan data for All and for every BOM in the drop-down', 9: 'Piece by piece: per part per day cut - pulled in + pulled out = demand (units x qty/unit), week total = demand, nested pieces = planned pieces; pulls only from later days of the week (NR18, D049) into drawn sheets of the same material + thk (D045, any sheet size #432), sheets to issue not raised by pulls', 10: 'Same inputs = same plan (re-run fingerprint identical)', 11: ('' if NEST else 'N/A in this plan (no nesting, Beda 02-12) - ') + 'Nest drawing: every piece inside the sheet, no overlap (gap kept), placed size = part size; issued sheets >= drawn sheets per block; a raised block = its drawn sheets; remnants: whole sheets = issued - drawn, offcuts inside the sheet and clear of parts (D040)', 12: 'Plan = full BOM cut-part list of the library (every Bodor + profile part of every scheduled unit, qty/unit x units)', 13: 'Print-ready (D050): A4 + fit to width on every visible sheet; day sheets landscape, title rows on every page, a page per machine, nothing right of column K; technical sheets hidden; PDF export works'}
+_drawn, _undrawn = parts_source.own('projects.json'), parts_source.own('undrawn.json')
+if _drawn:                                          # T022: a plan with confirmed projects says where each model's sheet parts come from
+    _ms = sorted(set(L.model) | set(PR.model) | set(FN.model))
+    info.append(('Sheet parts from the project drawing: ' + (', '.join(f'{m} (version {_drawn[m]})' for m in _ms if m in _drawn) or 'none') + ' | from the old data: ' + (', '.join(m for m in _ms if m not in _drawn) or 'none'), ''))
+    info += [(f'{m} {g}: its sheet parts are not in the drawing, so they are not in this plan', '') for m in _ms for g in _undrawn.get(m, ())]
 ok = True
 for k, v in res.items():
     print(f'{k}. {"PASS" if not v else "FAIL"}  {NAMES[k]}' + (f'  ({len(v)})' if v else ''))

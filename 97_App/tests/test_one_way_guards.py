@@ -145,10 +145,11 @@ def _lab_imports(path):
 class NestingLabApart(unittest.TestCase):
     def test_a_plan_reads_the_lab_through_one_door(self):
         """a plan calls one part of the lab, its ways of laying a block and the choice between them, through one script
-        (nest_ways.py, R12 of the sheet laser's plan); its other users are the lab's own service in the app and the bench's lane that
+        (nest_ways.py, R12 of the sheet laser's plan); its other users are the lab's own service in the app, the
+         projects, which have a drawing read by it (T015), and the bench's lane that
         measures it (D243), which nothing but the bench itself reaches"""
         users = {_rel(f) for f in _files(APP, ('.py',)) if not _in_lab(f) and re.search(r'\bnestlab\b', _read(f))}
-        self.assertEqual(users, {'core/nest_lab.py', 'engine/plan_build/plan/nest_ways.py', 'engine/runner/run_thu.py', 'tools/nest_bench/lab_lane.py',
+        self.assertEqual(users, {'core/nest_lab.py', 'core/projects.py', 'engine/plan_build/plan/nest_ways.py', 'engine/runner/run_thu.py', 'tools/nest_bench/lab_lane.py',
                                  'engine/plan_build/plan/nest_modes.py'})        # run_thu.py: the build record's list of files; nest_modes.py: in its words alone
         self.assertNotRegex(_read(os.path.join(ENG, 'plan_build', 'plan', 'nest_modes.py')), r'(?m)^[^#"]*(from|import|-m)\s+nestlab')
         door = set(re.findall(r'^\s*(?:from|import) (nestlab[.\w]*)', _read(os.path.join(ENG, 'plan_build', 'plan', 'nest_ways.py')), re.M))

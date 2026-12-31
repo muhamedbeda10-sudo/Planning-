@@ -9,6 +9,7 @@
 import collections, json, os, re
 import pandas as pd
 from test_active_machines import CT, MC, PLAN, _block, _lasers, _release
+import parts_source as PS
 
 LINE = dict(model='M1', so='S1', mo='MO1', assy='TN')
 SHEET = dict(thk=3.0, mat='MS HR', size='1220x2440')
@@ -23,7 +24,7 @@ def _plan(tmp_path, monkeypatch, pieces, rows=WALLS, prof=None):
     bar = lambda day, part, qty: dict(LINE, day=day, machine='Saw', part=part, size='40 x 40 x 4', units=2, qty=qty)
     if prof is None: prof = dict(Sun=[bar('Sun', 'Angle PCs', 6), bar('Sun', 'Rod', 2)], Mon=[bar('Mon', 'Angle PCs', 6)])
     json.dump(pieces, open('cut_ahead.json', 'w'))
-    g = dict(pd=pd, json=json, re=re, collections=collections, CT=CT, L=pd.DataFrame(rows), prof=collections.OrderedDict(prof), flags=[],
+    g = dict(pd=pd, json=json, re=re, collections=collections, CT=CT, L=pd.DataFrame(rows), prof=collections.OrderedDict(prof), flags=[], parts_source=PS,
              canon_name=lambda p: p)
     exec(_block(os.path.join(PLAN, 'plan.py'), 'import os as _os', '# ---- Bodor assignment'), g)
     g['ledger'] = g['CA']                                    # written as cut_ahead_applied.json once the lasers are shared
@@ -155,3 +156,24 @@ def test_the_older_rows_pieces_come_off_the_line_of_the_same_mo(tmp_path, monkey
     # without an MO the sales order says which line it is
     g = _plan(tmp_path, monkeypatch, [_piece('Wall', 10, held=1, mo='-')], rows=dict(rows, mo='-'), prof={})
     assert list(g['L'].qty) == [8, 8, 4]
+
+
+def test_pieces_cut_under_an_earlier_name_come_off_the_same_part(tmp_path, monkeypatch):
+    """T022: cut ahead by a plan of today's data, or of another version of the project; a name that would mean two parts means none, and
+    a part whose name stands in the plan keeps it"""
+    side = lambda name, laser=True, group='TN': dict(name=name, group=group, L=400.0, W=299.6, laser=laser)
+    (tmp_path / 'names.json').write_text(json.dumps([['M1', side('Wall'), side('5mm MS 1')], ['M1', side('Old', False, 'CF'), side('5mm MS 2 (9×9)', False)],
+        ['M1', side('Two'), side('5mm MS 1')], ['M1', side('Two'), side('5mm MS 3')], ['M1', side('5mm MS 1'), side('5mm MS 3')]])); monkeypatch.setenv('PLAN_LIBRARY', str(tmp_path))
+    row = dict(LINE, **SHEET, day='Sun', part='5mm MS 1 (400×300)', units=2, qty=8, sheets=2.0, net=1.6, floor=1.8)
+    g = _plan(tmp_path, monkeypatch, [_piece('Wall (400×300)', 3), _piece('Old', 1, assy='CF'), _piece('Two (400×300)', 1), _piece('5mm MS 1 (400×300)', 1)], rows=[row],
+              prof=dict(Sun=[dict(LINE, day='Sun', machine='Saw', part='5mm MS 2 (9×9)', size='x', units=2, qty=4)]))
+    assert list(g['L'].qty) == [4] and [pl['qty'] for pl in g['prof']['Sun']] == [3] and [f[4] for f in g['flags'] if 'no row' in f[4]] == ['MO MO1: 1 pcs of Two (400×300) cut already, no row of this plan takes them (D076)']
+
+
+def test_pieces_under_a_name_the_plan_does_not_have_are_said_and_counted(tmp_path, monkeypatch):
+    """the line is in the plan, its part has another name in it: cut again. A re-plan says so too, and never that all of them stay with
+    the day it keeps. Pieces beyond the need, and those of a line that is not in the plan, are not among them"""
+    held = dict(held=1, first=1); json.dump(dict(M1=1), open(tmp_path / 'projects.json', 'w')); monkeypatch.setenv('PLAN_LIBRARY', str(tmp_path))
+    g = _plan(tmp_path, monkeypatch, [_piece('Old wall', 10, **held), _piece('Old bar', 3), _piece('Wall', 99), _piece('Lug', 2, model='M9', mo='MO9')])
+    assert dict(g['LOOSE']) == {'M1': 13}
+    assert [f[4] for f in g['flags'] if 'Old wall' in f[4]] == ['MO MO1: 10 pcs of Old wall cut already, no row of this plan takes them (D076)']

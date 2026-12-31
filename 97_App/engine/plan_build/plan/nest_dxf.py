@@ -14,7 +14,7 @@
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
-import csv, io, math, os, re, zipfile
+import csv, datetime, io, math, os, re, zipfile
 from collections import Counter
 import shapely
 from shapely import affinity
@@ -68,6 +68,7 @@ def _register(P0, G):
     """rigid transform (rotation about (0,0), then move) putting drawing polygon P0 over the placed shape G (no mirror,
     no scale) -> (deg, dx, dy, hausdorff mm). Tries the turns that bring P0's long side onto G's (4 x 90 deg); the move
     centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's)."""
+    if P0.interiors and not G.interiors: P0 = Polygon(P0.exterior)      # a way of nesting that lays the outline alone: its holes are no difference
     base = _angle(G) - _angle(P0); best = None
     for k in range(4):
         th = round((base + 90 * k) % 360, 9)
@@ -129,7 +130,7 @@ def piece(p, row, O):
     else:
         f = _xf_rigid(o, p)
     poly, circ = _shape(o, f)
-    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested)
+    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []])          # the insides of letters: lines within its holes
 
 
 def layout(bk, b, O, RW=None, left=None):
@@ -161,7 +162,7 @@ def _outside(x):
 
 def _as_nested(x, reason):
     """piece x goes to CHECK, drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
-    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1])
+    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[])
 
 
 def overlaps(pieces, hairline=0.0):
@@ -190,6 +191,7 @@ def to_dxf(bk, pieces):
     ezdxf.options.write_fixed_meta_data_for_testing = True        # no clock / random GUID in the file (deterministic)
     try:
         doc = ezdxf.new('R2004'); doc.header['$INSUNITS'] = 4; doc.header['$MEASUREMENT'] = 1
+        size = (0, 0, 0), (bk['W'], bk['H'], 0); doc.modelspace().reset_extents(*size); doc.header['$EXTMIN'], doc.header['$EXTMAX'] = size; doc.set_modelspace_vport(1.05 * bk['H'], (bk['W'] / 2, bk['H'] / 2))          # it opens on its sheet
         doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
         msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))
@@ -260,11 +262,16 @@ GEO_INDEX = 'tx_part_geometry_index.csv'
 
 def day_label(d):
     """the build's day label of a nest day, as it names the files: build_xlsx3.py's DL ('03-Dec Thu' -> 'Thu 03-Dec-2026') and
-    build_xlsx3.py's own ('Tue 01-Dec' -> 'Tue 01-Dec-2026', the W48 build); other forms as they are."""
+    build_xlsx3.py's own ('Tue 01-Dec' -> 'Tue 01-Dec-2026', the W48 build); other forms as they are. The year is the first one from
+    2026 on in which that date is that week day ('02-Jan Sat' -> 2027): the next such year is five or more later."""
     p = str(d).split()
-    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[0]): return f'{p[1]} {p[0]}-2026'
-    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[1]): return f'{d}-2026'
-    return str(d)
+    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[0]): p = p[::-1]
+    if len(p) != 2 or not re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[1]): return str(d)
+    for y in range(2026, 2054):                     # every date falls on every week day within 28 years
+        try:
+            if datetime.datetime.strptime(f'{p[1]}-{y}', '%d-%b-%Y').strftime('%a') == p[0]: return f'{p[0]} {p[1]}-{y}'
+        except ValueError: pass                     # 29-Feb of a common year
+    return f'{p[0]} {p[1]}-2026'
 
 
 def geo_confidence(path):
@@ -347,9 +354,9 @@ def write_from_outputs(out_dir, O, geo_index):
 
 if __name__ == '__main__':          # python nest_dxf.py <PLAN_OUT of a nested build>   (the app's "Make DXF files", #376)
     import sys, traceback
-    import nesting
+    import nesting, parts_source
     try:
-        rs = write_from_outputs(os.path.abspath(sys.argv[1]), nesting.outlines(), os.path.join(nesting.GEO, GEO_INDEX))
+        rs = write_from_outputs(os.path.abspath(sys.argv[1]), nesting.outlines(), parts_source.file('geometry/' + GEO_INDEX))
     except Exception as e:
         traceback.print_exc()
         sys.exit(failed(e))

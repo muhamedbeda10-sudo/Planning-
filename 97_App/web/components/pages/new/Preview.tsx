@@ -8,6 +8,7 @@ import { dayStats, machinesOver, planKpis, splitDay } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Drawer, LinkButton, RELEASE, useTable, Table } from "../bits";
 import { Finished } from "../plan/Days";
+import { Drawings } from "../plan/Drawings";
 
 interface Row { key: string; material: string; thk: number; days: Record<string, number>; all: number }
 
@@ -66,6 +67,7 @@ export function Preview({ run, path, cap }: { run: RunRow; path: string; cap: Lo
         <Figure value={num(k.days)} label="Cutting days" />
         <Figure value={check.total ? `${check.passed} of ${check.total}` : "—"} label="Checks passed" tone={state === "ok" ? "success" : state === "blocked" ? "danger" : undefined} note={RELEASE[state]} />
       </Figures>
+      <Drawings all={p.drawings} />
       <Section title="Sheets a day" note={<>Press a day to see its models. Before nesting.{near && <> Nearest its limit: {near.name} on {near.day}, {near.util === null ? "—" : `${Math.round(near.util * 100)}%`}.</>}</>}>
         <ol className="pg-cards" dir="ltr" aria-label="The days of the plan">
           {stats.map((s) => {

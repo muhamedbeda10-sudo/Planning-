@@ -2,17 +2,17 @@
 
 import { memo, useMemo, useRef, useState } from "react";
 import { FileDown, PackagePlus, Plus, RotateCcw, Shapes, Square, Trash2, X } from "lucide-react";
-import { Beside, Button, Combobox, DataTable, Dialog, Empty, Failed, Field, Figure, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
+import { Beside, Button, Combobox, DataTable, Dialog, Empty, Failed, Field, Figure as Total, Figures, IconButton, Loading, Notice, NumberInput, PageHead, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
 import { progressText } from "@/lib/buildRun";
-import { DeletePlan } from "@/components/pages/DeletePlan";
+import { useDelete } from "@/components/pages/DeletePlan";
 import { useToast } from "@/components/Toast";
-import { Code, exportAs, LinkButton, Stale, useTable } from "@/components/pages/bits";
+import { Code, exportAs, LinkButton, RowMenu, Stale, Table, useTable } from "@/components/pages/bits";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "@/components/pages/nest/Drawings";
 import { nestTitle } from "@/lib/planInputs";
 import { api, urls, type FreeBlock, type FreeJob, type FreeLine, type FreeResult } from "@/lib/api";
 import { durationText, num, pct, stamp } from "@/lib/format";
-import { addLines, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, unitLines } from "@/lib/freeNest";
+import { addLines, countValue, isBest, lineKey, MAX_QTY, MAX_UNITS, partLine, trialGroups, unitLines, type Figure } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Free nesting (#378, ADR 0039): Bodor parts and quantities nested without a weekly plan, with the plan's own rows of each
@@ -48,7 +48,7 @@ export default function FreeNesting() {
     <Room>
       <PageHead named title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
       <div ref={top} />
-      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
+      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's: the ERP's, or the drawing's for a confirmed project. Nothing is written to a plan or to the machines."
         end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
           Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
         </Button>}>
@@ -59,7 +59,7 @@ export default function FreeNesting() {
         </div>
       </Section>
       <div ref={runs} />
-      <Section title="Free nestings" note="The last 20, newest first. One runs at a time, in the background, and not while a plan is built.">
+      <Section title="Trials" note="The last 20, those of the same parts together. One runs at a time, in the background, and not while a plan is built.">
         {jobs.error && jobs.data && <Stale what="The free nestings" of={jobs} />}
         <Jobs jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={shown} onOpen={setOpen}
           onStop={stop} onAgain={(j) => (lines.length ? setAgain(j) : void take(j))} onDeleted={(id) => { if (open === id) setOpen(null); jobs.reload(); }} />
@@ -141,35 +141,49 @@ const STATE = { running: { tone: "info", word: "Running" }, done: { tone: "succe
 function Jobs({ jobs, loading, error, onRetry, shown, onOpen, onStop, onAgain, onDeleted }: {
   jobs: FreeJob[]; loading: boolean; error: string | null; onRetry: () => void; shown: string | null; onOpen: (id: string) => void; onStop: (j: FreeJob) => void; onAgain: (j: FreeJob) => void; onDeleted: (id: string) => void;
 }) {
+  const groups = trialGroups(jobs), marked = jobs.some((j) => FIGURES.some((k) => isBest(j, jobs, k)));
+  const figure = (id: Figure, header: string, digits = 0): Column<FreeJob> => ({ id, header, kind: "number", width: 106, value: (j) => j.totals?.[id] ?? null,
+    cell: (j) => { const v = j.totals?.[id]; return v == null ? "—" : isBest(j, jobs, id) ? <span className="pg-best" title="The best of its group">{num(v, digits)}</span> : num(v, digits); } });
   const columns: Column<FreeJob>[] = [
-    { id: "created", header: "Started", pinned: true, width: 130, value: (j) => j.created, cell: (j) => stamp(j.created) },
-    { id: "models", header: "Models", width: 220, value: (j) => j.models.join(", ") },
-    { id: "lines", header: "Lines", kind: "number", width: 70, value: (j) => j.lines },
-    { id: "pieces", header: "Pieces", kind: "number", width: 80, value: (j) => j.pieces },
-    { id: "state", header: "State", width: 260, value: (j) => j.state, cell: (j) => (
+    { id: "created", header: "Made", pinned: true, width: 150, value: (j) => j.created, cell: (j) => <b className="pg-nowrap">{stamp(j.created)}</b> },
+    { id: "state", header: "State", width: 176, value: (j) => j.state, cell: (j) => (
       <span className="hd-row">
         <Status tone={STATE[j.state].tone}>{STATE[j.state].word}</Status>
         {j.state === "running" && <span className="hd-muted">{progressText(j)}</span>}
-        {j.error && <span>{j.error}</span>}
+        {j.error && <span className="pg-wrap">{j.error}</span>}
         {!!j.missing && <Status tone="warning">{j.missing} line{j.missing > 1 ? "s" : ""} not nested</Status>}
+        {j.totals && j.totals.placed < j.totals.pieces && <Status tone="warning">{num(j.totals.pieces - j.totals.placed)} pieces not placed</Status>}
       </span>
     ) },
-    { id: "sheets", header: "Sheets", kind: "number", width: 80, value: (j) => j.totals?.sheets ?? null },
-    { id: "layouts", header: "Layouts", kind: "number", width: 85, value: (j) => j.totals?.layouts ?? null },
-    { id: "seconds", header: "Time", kind: "number", width: 95, value: (j) => j.seconds ?? null, cell: (j) => (j.seconds != null ? durationText(j.seconds * 1000) : "—") },
-    { id: "open", header: "Show, again, delete", width: 270, sortable: false, filterable: false, value: () => "", cell: (j) => (
-      <span className="hd-row">
-        {j.state === "done" && <Button aria-pressed={j.id === shown} onClick={() => onOpen(j.id)}>{j.id === shown ? "Shown" : "Show"}</Button>}
-        {j.state === "running" ? <Button icon={<Square />} onClick={() => onStop(j)}>Stop</Button> : <>
-          <Button icon={<RotateCcw />} title="Put its parts in the list above, to nest them again" onClick={() => onAgain(j)}>Again</Button>
-          <DeletePlan thing="free nesting" what={`${stamp(j.created)} · ${j.models.join(", ")}`} detail="Its result, its drawings and its DXF files. No plan stands on it." onDelete={() => api.freeDelete(j.id)} onDone={() => onDeleted(j.id)} />
-        </>}
-      </span>
-    ) },
+    figure("sheets", "Sheets"), figure("layouts", "Programs"), figure("use_pct", "Plate used %", 1), figure("cut_m", "Cut (m)", 1), figure("pierces", "Pierces"),
+    { id: "pieces", header: "Pieces", kind: "number", width: 82, value: (j) => j.pieces },
+    { id: "from", header: "Parts from", width: 170, value: (j) => partsFrom(j) },
+    { id: "seconds", header: "Took", kind: "number", width: 82, value: (j) => j.seconds ?? null, cell: (j) => (j.seconds != null ? durationText(j.seconds * 1000) : "—") },
+    { id: "open", header: "", width: 150, sortable: false, filterable: false, value: () => "", cell: (j) => <TrialActions j={j} shown={j.id === shown} {...{ onOpen, onStop, onAgain, onDeleted }} /> },
   ];
-  return <DataTable label="Free nestings" noun={{ one: "nesting", other: "nestings" }} rows={jobs} columns={columns} rowKey={(j) => j.id} phone="cards" loading={loading} onExport={exportAs("free_nestings", columns)}
-    error={error && !jobs.length ? { title: "The free nestings could not be read", body: error, onRetry } : undefined}
-    empty={<Empty title="No free nesting yet">Add parts above and nest them.</Empty>} />;
+  return (
+    <div className="hd-stack">
+      {marked && <p className="hd-muted"><span className="pg-best">Green</span> is the best of the trials of the same parts.</p>}
+      <Table label="Trials" noun={{ one: "trial", other: "trials" }} rows={jobs} columns={columns} keep={["created", "state", ...FIGURES, "open"]} rowKey={(j) => j.id} phone="cards" loading={loading} onExport={exportAs("free_nestings", columns)}
+        groupBy={{ key: (j) => groups[j.id] }}
+        error={error && !jobs.length ? { title: "The trials could not be read", body: error, onRetry } : undefined}
+        empty={<Empty title="No trial yet">Add parts above and nest them.</Empty>} />
+    </div>
+  );
+}
+
+const FIGURES: Figure[] = ["sheets", "layouts", "use_pct", "cut_m", "pierces"];
+const partsFrom = (j: FreeJob) => j.models.map((m) => (j.versions?.[m] ? `${j.models.length > 1 ? `${m}: ` : ""}drawing, version ${j.versions[m]}` : j.models.length > 1 ? `${m}: old data` : "the old data")).join("; ");
+function TrialActions({ j, shown, onOpen, onStop, onAgain, onDeleted }: { j: FreeJob; shown: boolean; onOpen: (id: string) => void; onStop: (j: FreeJob) => void; onAgain: (j: FreeJob) => void; onDeleted: (id: string) => void }) {
+  const del = useDelete({ thing: "trial", what: `${stamp(j.created)} · ${j.what}`, detail: "Its result, its drawings and its DXF files. No plan stands on it.", onDelete: () => api.freeDelete(j.id), onDone: () => onDeleted(j.id) });
+  return (
+    <span className="hd-row pg-acts">
+      {j.state === "done" && <Button aria-pressed={shown} onClick={() => onOpen(j.id)}>{shown ? "Shown" : "Show"}</Button>}
+      {j.state === "running" ? <Button icon={<Square />} onClick={() => onStop(j)}>Stop</Button> : <RowMenu of={`the trial of ${stamp(j.created)}`} items={[
+        { label: "Again: put its parts in the list", icon: <RotateCcw />, onSelect: () => onAgain(j) }, { label: "Delete", icon: <Trash2 />, danger: true, onSelect: del.start }]} />}
+      {del.dialog}
+    </span>
+  );
 }
 
 // ---------------------------------------------------------------- a result
@@ -223,11 +237,11 @@ function Shown({ R }: { R: FreeResult }) {
       end={R.all_dxf ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="Every layout as a cut-ready DXF + index.csv">All DXF (ZIP)</LinkButton> : undefined}>
       <div className="hd-stack">
         <Figures label="Free nesting totals">
-          <Figure value={num(t.sheets)} label="Sheets" />
-          <Figure value={num(t.layouts)} label="Layouts" note="Cutting programs" />
-          <Figure value={num(R.blocks.length)} label="Blocks" note="Material, thickness, sheet" />
-          <Figure value={`${num(t.placed)} of ${num(t.pieces)}`} label="Pieces placed" tone={t.placed < t.pieces ? "warning" : undefined} />
-          {R.fill && R.fill.horizon !== "none" && <Figure value={num(t.filler ?? 0)} label="Filler pieces" note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
+          <Total value={num(t.sheets)} label="Sheets" />
+          <Total value={num(t.layouts)} label="Layouts" note="Cutting programs" />
+          <Total value={num(R.blocks.length)} label="Blocks" note="Material, thickness, sheet" />
+          <Total value={`${num(t.placed)} of ${num(t.pieces)}`} label="Pieces placed" tone={t.placed < t.pieces ? "warning" : undefined} />
+          {R.fill && R.fill.horizon !== "none" && <Total value={num(t.filler ?? 0)} label="Filler pieces" note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
         </Figures>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}

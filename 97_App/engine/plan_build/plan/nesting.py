@@ -11,6 +11,7 @@ import clroot as _CLR  # D059 portable paths
 import os, re, math, json, hashlib, collections, copy, pickle
 import pandas as pd
 import nest_engine as ne
+import parts_source        # the library's files as this build reads them (T022)
 import machines as MC      # #550: the units of a row's order line (line_units)
 import shapely
 from shapely.ops import polylabel
@@ -122,13 +123,10 @@ def group_of(r):
 def is_filler(g, thk): return g in FILLER or (g == 'CB' and abs(thk - 5) < 1e-6)
 
 
-GEO = os.path.join(LIB, 'geometry')
-
-
 def outlines():
     """Real outlines: CypNest-learned (tx_part_outlines.json) + drawing geometry (geometry/tx_geometry.json, D042) under 'geo:<geom_id>'."""
     O = json.load(open(os.path.join(NEST, 'tx_part_outlines.json')))
-    p = os.path.join(GEO, 'tx_geometry.json')
+    p = parts_source.file('geometry/tx_geometry.json')
     if os.path.exists(p):
         for k, o in json.load(open(p)).items():
             if len(o.get('outer') or []) > 2: O[f'geo:{k}'] = dict(o, true_area_mm2=o.get('net_area_mm2'))
@@ -141,13 +139,13 @@ class Library:
         self.U = pd.read_csv(os.path.join(NEST, 'tx_nest_util.csv'))
         self.AF = pd.read_csv(os.path.join(NEST, 'tx_group_area_factor.csv')).set_index('plan_group').area_factor.to_dict()
         self.O = outlines()
-        gi = os.path.join(GEO, 'tx_part_geometry_index.csv')        # D042: drawing geometry first (High / Medium only)
+        gi = parts_source.file('geometry/tx_part_geometry_index.csv')        # D042: drawing geometry first (High / Medium only)
         G = pd.read_csv(gi) if os.path.exists(gi) else pd.DataFrame(columns=['model_id', 'part_name', 'geom_id', 'geom_L_mm', 'geom_W_mm', 'geometry_confidence', 'thk_mm'])
         G = G[G.geometry_confidence.astype(str).str.split(' ').str[0].isin(['High', 'Medium']) & G.geom_id.notna()].copy()
         G = G[G.geom_id.map(lambda k: f'geo:{k}' in self.O)]
         G['n'] = G.part_name.map(norm); G['a'] = G[['geom_L_mm', 'geom_W_mm']].max(axis=1); G['b'] = G[['geom_L_mm', 'geom_W_mm']].min(axis=1)
-        self.G = G
-        P = pd.read_csv(os.path.join(LIB, 'tx_cut_parts.csv'))
+        self.G = G; self.drawn = {m for m, k in zip(G.model_id, G.geom_id) if self.O[f'geo:{k}'].get('drawn')}
+        P = pd.read_csv(parts_source.path())
         self.P = P[P.machine.astype(str).str.startswith('Bodor')].copy(); self.P['n'] = self.P.part_name.map(norm)
         S = self.S.copy(); S['fam'] = S.model.astype(str).str[:5]; S['n'] = S.part_name.map(norm)
         S['a'] = S[['bbox_L_mm', 'bbox_W_mm']].max(axis=1); S['b'] = S[['bbox_L_mm', 'bbox_W_mm']].min(axis=1)
@@ -205,10 +203,12 @@ class Library:
             if len(g_):
                 x = g_.iloc[0]; k = f'geo:{x.geom_id}'; o = self.O[k]; L_, W_ = cut_size(o, r.L, r.W)
                 area = float(o['true_area_mm2'] or L_ * W_) * (L_ * W_) / max(o['bbox'][0] * o['bbox'][1], 1)
+                if o.get('drawn'): area = min(area, L_ * W_)               # T022: a confirmed drawing is the part, whatever a rounding says
                 if 0 < area <= L_ * W_ + 1e-6:
                     return dict(L=L_, W=W_, area=area, outline=k, conf='High', src=f'drawing geometry {x.geom_id} (D042)',
                                 geo_conf=str(x.geometry_confidence).split(' ')[0])     # D196: Medium -> DXF CHECK layer
         cands.append((S[(S.model == r.model) & (S.n == nm)], 'Medium', 'real outline (same model + part name)'))
+        if r.model in self.drawn: cands = []                            # a model with a confirmed project takes no outline of an old part
         for c, conf, src in cands:
             # audit 03-12: a size match could take the outline of another part of the same size; an outline of the same
             # part name is taken first, and one of another name is kept only as Medium with the name in the source note
@@ -769,7 +769,7 @@ def _solve_ahead(lib, d, jobs, blocks, poll=0.2):
 def _std_parts():
     """D036 priority 1 = a part whose OWN design code is a standard/shared drawing (no model id in the code, e.g. 024-000xx,
     027-, 045-, 049-, 118-). (model, plan group, part name) keys from tx_cut_parts.csv."""
-    P = pd.read_csv(os.path.join(LIB, 'tx_cut_parts.csv'))
+    P = pd.read_csv(parts_source.path())
     c = P[~P.design_code.astype(str).str.contains(r'\d{5}E\d\dM\d\d|\d{5}E\d\dD\d\d', regex=True) & P.design_code.notna()]
     return {(r.model_id, r.plan_group, norm(r.part_name)) for r in c.itertuples()}
 

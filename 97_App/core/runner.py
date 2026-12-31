@@ -7,6 +7,7 @@ the engine's, unchanged (ADR 0073: every rule of the build is the scripts' own t
 import datetime as dt, functools, json, os, re, shutil, subprocess, threading, time
 from .common import DATA_DIR, append_row, update_row, read_csv, inside, background, end_tree
 from .library import model_ids
+from . import project_library
 from .plans import parse_check, release_ok
 
 RUNS_CSV = os.path.join(DATA_DIR, 'app_runs.csv')
@@ -75,11 +76,14 @@ def warm_excel(cfg):
     return end_excel_helper(cfg)
 
 
-def engine_env(**extra):
+def engine_env(folder=None, **extra):
     """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
-    were broken by the string hash), and no Plant setup of an earlier build leaking in (only a build sets PLAN_MACHINES)"""
+    were broken by the string hash), and no Plant setup of an earlier build leaking in (only a build sets PLAN_MACHINES).
+    folder = the plan's (or trial's) own: its engine reads the confirmed projects it was made from (project_library, T022)"""
     env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', OFFICE_PIDFILE=EXCEL_PIDS, **extra)
-    env.pop('PLAN_MACHINES', None)
+    env.pop('PLAN_MACHINES', None); env.pop('PLAN_LIBRARY', None)
+    own = folder and project_library.of_plan(folder)
+    if own: env['PLAN_LIBRARY'] = os.path.abspath(own)
     return env
 
 
@@ -386,17 +390,26 @@ def _order_lines(orders):
     return list(out.values())
 
 
-def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
+def _gaps(rows):
+    """what the plan does not know of the demand's models"""
+    has = {r['model']: r['status'] for r in rows if r['status']}; of = lambda t: [m for m, s in has.items() if s == t]; missing, alone = of(project_library.MISSING), of(project_library.ONLY_DRAWN)
+    partial = [m for m, s in has.items() if not s.startswith('COMPLETE') and m not in missing + alone]
+    return ([f'{len(partial)} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)'] if partial else []) + (
+        [f"No part list for some assemblies; units of these are listed in the plan as not planned: {', '.join(missing)}"] if missing else []) + (
+        [f"Known from the drawing alone, so their profiles and fins are not planned: {', '.join(alone)}"] if alone else [])
+
+
+def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None, own=None):
     """Beda's weekly plan workbook (WEEK-nn sheet, D068): one row per model + SO with the units this plan will cut
     (day quantities + carried balances); rows with no day, models not in the library -> warnings (left out)."""
     W = _wp_module(cfg)
-    lib = model_ids(cfg)
+    lib, drawn = model_ids(cfg, own), project_library.statuses(cfg, own)
     wp = W.read_weekly_plan(path or _demand_path(did), set(lib), lead_value(lead_days), sheet or None)
     rows = []
     for r in W.as_demand_rows(wp):
         row = dict(model=r['Bom'], so=r['SO'], **{a: r[a] for a in ASSY})
         row['sets'] = max([row[a] or 0 for a in ASSY]); row['in_library'] = True
-        row['status'] = lib.get(row['model'], {}).get('status', '')
+        row['status'] = drawn.get(row['model']) or lib.get(row['model'], {}).get('status', '')
         rows.append(row)
     warns = list(wp['warnings'])
     if wp['not_in_library']:
@@ -406,9 +419,7 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None):
         warns.append(f"{len(wp['undated'])} rows left out, no oven day and no balance remark: " +
                      ', '.join(f"{x['model']} ({x['mo']})" for x in wp['undated']))
     bal = [o for o in wp['orders'] if o['kind'] != 'day']
-    partial = [r['model'] for r in rows if r['status'] and not r['status'].startswith('COMPLETE')]
-    if partial:
-        warns.append(f'{len(set(partial))} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
+    warns += _gaps(rows)
     return dict(ok=bool(rows), errors=[] if rows else ['No plannable rows in the weekly plan'], warnings=warns, rows=rows,
                 total_sets=sum(r['sets'] for r in rows), totals={a: sum(r[a] or 0 for r in rows) for a in ASSY}, lines=_order_lines(wp['orders']),
                 default_first=[], kind='weekly_plan', weekly=dict(sheet=wp['sheet'], sheets=wp['sheets'], week=wp['week'], oven_days=wp['oven_days'],
@@ -419,13 +430,13 @@ def is_weekly(cfg, did, path=None):
     return _wp_module(cfg).is_weekly_plan(path or _demand_path(did))
 
 
-def preview(cfg, did, sheet=None, path=None):
+def preview(cfg, did, sheet=None, path=None, own=None):
     """Profile the demand file before it is used (columns, empty/odd values, models not in the library). path = the file
-    itself, a plan folder's own copy of the upload `did` (_own_demand)."""
+    itself, a plan folder's own copy of the upload `did` (_own_demand). own = that folder: the models are those its library knows"""
     import pandas as pd
     p = path or _demand_path(did)
     if is_weekly(cfg, did, path):
-        return preview_weekly(cfg, did, sheet=sheet, path=path)
+        return preview_weekly(cfg, did, sheet=sheet, path=path, own=own)
     D = pd.read_excel(p)
     D.columns = [str(c).strip() for c in D.columns]
     miss = [c for c in ['Bom', 'SO'] + ASSY if c not in D.columns]
@@ -434,7 +445,7 @@ def preview(cfg, did, sheet=None, path=None):
                     columns=list(D.columns))
     D = D[D.Bom.notna()].copy()
     D['Bom'] = D.Bom.astype(str).str.strip(); D['SO'] = D.SO.astype(str).str.strip()
-    lib = model_ids(cfg)
+    lib, drawn = model_ids(cfg, own), project_library.statuses(cfg, own)
     errors, warns, rows = [], [], []
     for i, r in D.iterrows():
         row = dict(model=r.Bom, so=r.SO)
@@ -448,7 +459,7 @@ def preview(cfg, did, sheet=None, path=None):
                 row[a] = int(v)
         row['sets'] = max([row[a] or 0 for a in ASSY])
         row['in_library'] = r.Bom in lib
-        row['status'] = lib.get(r.Bom, {}).get('status', '')
+        row['status'] = drawn.get(r.Bom) or lib.get(r.Bom, {}).get('status', '')
         if not row['in_library']:
             errors.append(f'{r.Bom} is not in the library (tx_models.csv)')
         rows.append(row)
@@ -458,9 +469,7 @@ def preview(cfg, did, sheet=None, path=None):
     empty = [r['model'] for r in rows if r['sets'] == 0]
     if empty:
         warns.append('Models with every cell blank (finished), left out of the plan: ' + ', '.join(empty))
-    partial = [r['model'] for r in rows if r['in_library'] and r['status'] and not r['status'].startswith('COMPLETE')]
-    if partial:
-        warns.append(f'{len(partial)} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
+    warns += _gaps(rows)
     total = sum(r['sets'] for r in rows)
     return dict(ok=not errors, errors=errors, warnings=warns, rows=rows, total_sets=total,
                 totals={a: sum(r[a] or 0 for r in rows) for a in ASSY},
@@ -540,6 +549,7 @@ def _sim_folder(cfg, did, pv, folder, start_date, first, tracker_id, scenario, l
     if nest_preview: P['nest_preview'] = True                  # D081 the rough nesting preview of the plan (the methods compared)
     P['machines'] = machines                  # ADR 0056: Plant setup's lasers and ranges, as a build gets them (None = not known)
     if nest_whatif: P['nest_whatif'] = True   # ADR 0056: nest base and what-if (Repeat + fill, rough), asked on the What-if
+    project_library.write(cfg, folder)
     _write_backlog(cfg, folder)                # audit 03-12: the what-if takes the same open backlog as a build
     json.dump(P, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
     return P
@@ -632,7 +642,7 @@ def _sim_proc(cfg, folder, script='simulate.py', args=(), log='sim.log'):
     """an engine script of the scheduler folder run in `folder` in the background, its output in `log`"""
     lf = open(os.path.join(folder, log), 'w', encoding='utf-8')
     cmd, kw = background([cfg['python'], '-u', os.path.join(cfg['scheduler_dir'], script), *args, folder])
-    proc = subprocess.Popen(cmd, cwd=folder, env=engine_env(), stdout=lf, stderr=subprocess.STDOUT, **kw)
+    proc = subprocess.Popen(cmd, cwd=folder, env=engine_env(folder), stdout=lf, stderr=subprocess.STDOUT, **kw)
     threading.Thread(target=lambda: (proc.wait(), lf.close()), daemon=True).start()
     return proc
 
@@ -761,10 +771,10 @@ def _alive(p):
 
 def busy():
     """what runs now (the stop / update scripts check this before they end the app): build, simulation, compare, redraw,
-    one-day sheet, free nesting, a trial of the Nesting lab"""
+    one-day sheet, free nesting, a trial of the Nesting lab, the reading of a project's drawing"""
     out = dict(run=_alive(_STATE['proc']), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
                redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0, manual=_manual_running(), dxf=_dxf_running(),
-               free_nest=_free_running(), nest_lab=_lab_running())
+               free_nest=_free_running(), nest_lab=_lab_running(), project=_project_running())
     out['busy'] = any(out.values())
     return out
 
@@ -777,6 +787,11 @@ def _dxf_running():
 def _free_running():
     from . import free_nest
     return free_nest.running()
+
+
+def _project_running():
+    from . import projects
+    return projects.running()
 
 
 def _lab_running():
@@ -834,7 +849,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         prev = (_folder_json(snapshot_from, 'app_run_params.json') or {}) if snapshot_from else None
         src = (_own_demand(snapshot_from, prev) if snapshot_from else None) or _demand_path(did)
         tracker = tracker_id and ((_plan_input(snapshot_from, 'tracker.xlsx') if snapshot_from else None) or _tracker_path(cfg, tracker_id))
-        pv = preview(cfg, did, sheet, path=src)
+        pv = preview(cfg, did, sheet, path=src, own=snapshot_from)
         if not pv['ok']:
             raise ValueError('The demand file has errors: ' + ' | '.join(pv['errors']))
         sd = dt.date.fromisoformat(start_date)
@@ -891,7 +906,8 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         json.dump(SP, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
         name = (f"{stem}_{plan_method}-{NEST_METHOD}{build_days_tag(build_days)}" +
                 ('_replan' if replan else '') + ('_nest' if nesting else ''))
-        env = engine_env(PLAN_NAME=name, PLAN_ISSUE=f'{now:%d-%b-%Y}', NEST='1' if nesting else '0')   # the day text: run_thu.py, from the schedule
+        project_library.write(cfg, folder, like=snapshot_from)         # T022: the nesting of a preview reads what the preview read
+        env = engine_env(folder, PLAN_NAME=name, PLAN_ISSUE=f'{now:%d-%b-%Y}', NEST='1' if nesting else '0')   # the day text: run_thu.py, from the schedule
         if nesting and not os.environ.get('NEST_CACHE'):
             os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
         env.update(_batch_setup(folder, snapshot_from, batch_picks))    # D211 batch per model
@@ -1501,7 +1517,7 @@ def day_excel(cfg, rel, day):
     with _LOCK: _DAY_RUNS += 1
     try:
         r = subprocess.run([cfg['python'], md, src, day, out], cwd=folder, capture_output=True, text=True, timeout=600,
-                           env=engine_env(), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                           env=engine_env(folder), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     finally:
         with _LOCK: _DAY_RUNS -= 1
         threading.Thread(target=end_excel_helper, args=(cfg,), daemon=True).start()     # the sheet does not wait for it
@@ -1544,7 +1560,7 @@ def redraw_nest_preview(cfg, rel):
         try:
             cmd, kw = background([cfg['python'], script, os.path.join(pl, 'L_rates.pkl'), os.path.join(pl, 'sched.json'), tmp])
             r = subprocess.run(cmd, cwd=pl, capture_output=True, text=True, timeout=900,
-                               env=engine_env(CL_ROOT=cfg['library_root'], **_batch_env(folder)), **kw)
+                               env=engine_env(folder, CL_ROOT=cfg['library_root'], **_batch_env(folder)), **kw)
         except subprocess.TimeoutExpired:
             raise RuntimeError('Drawing the sheets took more than 15 minutes and was stopped')
         if r.returncode or not os.path.exists(tmp):

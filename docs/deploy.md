@@ -72,6 +72,6 @@ A program (a Claude session) reads the plans, uploads a week's workbook, starts 
 
 Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing them takes `all`.
 
-**With `all`** a session accepts, deletes or records the actual cuts of a plan only on the owner's word for that very plan: the token opens the door, it is no yes. A deleted plan goes to `98_Backup`; an accept has no undo. The token can be kept for cloud sessions as a network secret of their environment (the session uses it and is not shown it); every session of that environment can then do all this.
+**With `all`** a session accepts, deletes or records the actual cuts of a plan, confirms a project or drops an upload only on the owner's word for that very plan or project: the token opens the door, it is no yes. A deleted plan goes to `98_Backup`; an accept has no undo. The token can be kept for cloud sessions as a network secret of their environment (the session uses it and is not shown it); every session of that environment can then do all this.
 
 Closed again: remove the file of step 1, or `close` every token; either is enough. The file of the tokens (`97_App/data/api_tokens.json`, in the data volume) holds their sha256 only.

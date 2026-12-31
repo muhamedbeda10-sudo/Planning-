@@ -13,22 +13,26 @@ import { useToast } from "@/components/Toast";
 import { Drawer, useTable, Table } from "../bits";
 import { DeletePlan } from "../DeletePlan";
 
-/** A button that takes an Excel file and sends it at once; `icon`: the sign alone, its words as its name. */
-export function UploadButton({ label, main, icon, onFile }: { label: string; main?: boolean; icon?: boolean; onFile: (f: File) => Promise<unknown> }) {
+/** A button that takes a file (Excel, unless `accept` says other ones) and sends it at once; `icon`: the sign alone, its words as its
+ *  name. `say`: a note when it went through or failed; false where the page says both itself. */
+export function UploadButton({ label, main, icon, onFile, onFiles, accept = ".xlsx,.xlsm", say = true, disabled }: {
+  label: string; main?: boolean; icon?: boolean; onFile: (f: File) => Promise<unknown>; accept?: string; say?: boolean; disabled?: boolean;
+  /** several files may be picked: two or more go here together */ onFiles?: (f: File[]) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const send = async (f: File) => {
     setBusy(true);
-    try { await onFile(f); toast(`${f.name} uploaded`); } catch (e) { toast((e as Error).message, true); }
+    try { await onFile(f); if (say) toast(`${f.name} uploaded`); } catch (e) { if (say) toast((e as Error).message, true); }
     setBusy(false);
   };
   const open = () => input.current?.click();
   return (
     <>
-      {icon ? <IconButton label={label} icon={<Upload />} busy={busy} onClick={open} />
-        : <Button variant={main ? "main" : undefined} icon={main ? <Upload /> : <FileSpreadsheet />} busy={busy} onClick={open}>{label}</Button>}
-      <input ref={input} type="file" accept=".xlsx,.xlsm" hidden aria-label={label} onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); e.target.value = ""; }} />
+      {icon ? <IconButton label={label} icon={<Upload />} busy={busy} disabled={disabled} onClick={open} />
+        : <Button variant={main ? "main" : undefined} icon={main ? <Upload /> : <FileSpreadsheet />} busy={busy} disabled={disabled} onClick={open}>{label}</Button>}
+      <input ref={input} type="file" accept={accept} hidden multiple={!!onFiles} aria-label={label} onChange={(e) => { const all = [...(e.target.files ?? [])]; if (all.length > 1) onFiles?.(all); else if (all[0]) void send(all[0]); e.target.value = ""; }} />
     </>
   );
 }

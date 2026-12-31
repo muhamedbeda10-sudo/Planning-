@@ -126,10 +126,11 @@ class Door(unittest.TestCase):
         with open(app.__file__, encoding='utf-8') as f: src = f.read()
         get, post = src[src.index('def do_GET'):src.index('def do_HEAD')], src[src.index('def do_POST'):src.index('def _err')]
         there = {(m, r) for m, part in (('GET', get), ('POST', post)) for r in re.findall(r"'/api/([a-z_/]+)'", part)}
-        self.assertIn("startswith('/api/nest_lab/')", get); self.assertIn("startswith('/api/nest_lab/')", post)       # the lab names its own routes
-        with open(app.nest_lab.__file__, encoding='utf-8') as f: lab = f.read()
-        lab = lab[lab.index('def get(cfg, what, q)'):]; cut = lab.index('def post(cfg, what, b)')
-        there |= {(m, 'nest_lab/' + r) for m, part in (('GET', lab[:cut]), ('POST', lab[cut:])) for r in re.findall(r"'([a-z_]+)': lambda", part)}; there -= {('GET', 'nest_lab/'), ('POST', 'nest_lab/')}
+        for of, module in (('nest_lab', app.nest_lab), ('projects', app.projects)):                                                 # these name their own routes
+            self.assertIn(f"startswith('/api/{of}/')", get); self.assertIn(f"startswith('/api/{of}/')", post)
+            with open(module.__file__, encoding='utf-8') as f: own = f.read()
+            own = own[own.index('def get(cfg, what, q)'):]; cut = own.index('def post(cfg, what, b)')
+            there |= {(m, f'{of}/' + r) for m, part in (('GET', own[:cut]), ('POST', own[cut:])) for r in re.findall(r"'([a-z_]+)': lambda", part)}; there -= {('GET', of + '/'), ('POST', of + '/')}
         self.assertEqual(api_token.ALL & api_token.CLOSED, set()); self.assertEqual(api_token.ALL | api_token.CLOSED, there)      # a new route: into one of the two, by a decision
         self.assertLess(api_token.READ, api_token.RUN); self.assertLess(api_token.RUN, api_token.ALL)
         for _, r in api_token.ALL: self.assertRegex(r, r'^[a-z_/]+$')                                           # what the proxy lets through (docs/deploy.md)
@@ -176,6 +177,7 @@ class Door(unittest.TestCase):
                 code, a, _ = self.ask('POST', 'v1/' + p, self.all, {}); self.assertNotIn(code, (401, 403, 404), (p, a))
         for m, p in api_token.CLOSED: self.assertEqual(self.ask(m, 'v1/' + p, self.all, {} if m == 'POST' else None)[0], 403, p)
         self.assertEqual(self.ask('GET', 'v1/nest_settings', self.all)[0], 200)
+        self.assertEqual([self.ask('POST', 'v1/projects/confirm', t, dict(model='x', version=1, sign='s'))[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True]); self.assertEqual([self.ask('GET', 'v1/projects/list', t)[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True])
         self.assertEqual(self.ask('GET', 'v1/download?path=free/y.txt', self.all)[:2], (200, 'free'))
         for p in ('atc.db', 'api_tokens.json', 'free/../api_tokens.json'): self.assertEqual(self.ask('GET', f'v1/download?path={p}', self.all)[0], 404, p)
 
