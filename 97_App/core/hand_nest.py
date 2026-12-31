@@ -137,9 +137,9 @@ def overview(cfg, nest, conn):
 
 
 def waiting(N, conn):
-    """the blocks of the plan whose last change no nesting of the plan was made with yet"""
+    """the blocks of the plan whose last change, on it or on the plan it changes, no nesting of the plan was made with yet"""
     seen = max([(runner._folder_json(f, INPUT) or {}).get('seen', 0) for _, f, _ in runner.nests_of(N.cfg, N.plan)], default=0)
-    return dict(wait=[r[0] for r in conn.execute('SELECT spot, MAX(id) FROM hand_nests WHERE plan=? GROUP BY spot', (N.plan,)) if r[1] > seen])
+    return dict(wait=[spot for spot, i in _newest(conn, N.plan, older(N.cfg, N.plan)).items() if i > seen])
 
 
 def opened(cfg, nest, tab, conn):
@@ -318,7 +318,13 @@ def older(cfg, plan):
         if not of or of in seen: break
         seen.add(of); start = max(start, str(p.get('start_date') or '')); folder = runner._folder_of_run(cfg, of)
         out.append((of, {l for l, iso in runner.built_days(folder) if iso >= start} if folder else set(here)))          # its folder is gone: the days both have
+        if not folder: out += [(x, set(here)) for x in (p.get('change_of') or {}).get('before') or [] if x not in seen]            # and the plans before it, as they were written down
     return out[::-1]
+
+
+def _newest(conn, plan, before=()):
+    """{block: the id of its last row}, one given back to the planner too; plan and before as in lasts()"""
+    return {spot: i for pid, days in ([*before, (plan, None)] if plan else ()) for spot, i in conn.execute('SELECT spot, MAX(id) FROM hand_nests WHERE plan=? GROUP BY spot', (pid,)) if days is None or spot.split('|')[0] in days}
 
 
 def lasts(conn, plan, before=()):
@@ -337,7 +343,7 @@ def inputs_of(conn, plan, there=lambda nest: True, before=()):
         if not there(nest): continue
         x = dict(json.loads(e), id=i); key = json.dumps([x['material'], x['thk'], x['size'], x['sheets']])
         if key not in seen and len(kept) < 200: seen.add(key); kept.append(x)
-    seen = conn.execute('SELECT COALESCE(MAX(id), 0) FROM hand_nests WHERE plan=?', (plan,)).fetchone()[0] if plan else 0
+    seen = max(_newest(conn, plan, before).values(), default=0)
     return dict(blocks=lasts(conn, plan, before), keep=kept, seen=seen)
 
 

@@ -32,12 +32,12 @@ export function ByHand({ nest, block }: { nest: string; block: string }) {
 
 /** On a plan that changes another one: what became of the nests a hand changed there. */
 export function HandCarried({ nest }: { nest: string }) {
-  const all = useHandState(nest).data?.carried ?? [], lost = all.filter((c) => c.kept < c.sheets);
+  const all = useHandState(nest).data?.carried ?? [], lost = all.filter((c) => c.kept < c.sheets || c.why);
   if (!all.length) return null;
   return (
     <Notice tone={lost.length ? "warning" : "info"}>
-      <b>{all.length} {all.length === 1 ? "nest" : "nests"} changed by hand on the plan before.</b> {lost.length ? "Not kept whole:" : "All of them are in this nesting, as they were."}
-      {lost.length > 0 && <ul>{lost.map((c) => <li key={handText(c)}><b>{handText(c)}</b>: {c.kept ? `${c.kept} of ${c.sheets} sheets kept, the rest nested again` : "not kept, nested again"}{c.why && ` (${c.why})`}</li>)}</ul>}
+      <b>{all.length} {all.length === 1 ? "nest" : "nests"} changed by hand on the plan before.</b> {lost.length ? "Not kept as they were:" : "All of them are in this nesting, as they were."}
+      {lost.length > 0 && <ul>{lost.map((c) => <li key={handText(c)}><b>{handText(c)}</b>: {c.kept === c.sheets ? "all its sheets kept" : c.kept ? `${c.kept} of ${c.sheets} sheets kept, the rest nested again` : "not kept, nested again"}{c.why && ` (${c.why})`}</li>)}</ul>}
     </Notice>
   );
 }

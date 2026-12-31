@@ -336,4 +336,4 @@ def build(cfg, conn, cid, way, by=None, then_nest=False):
         raise RuntimeError('Something was cut, or the day changed, after this was worked out: work it out again')
     p = x['p']
     return runner._rebuild(cfg, x['folder'], p, False, snapshot_from=None, demand_id=a['demand_id'], start_date=x['first_day'] if x['accepted'] else p['start_date'], db_conn=conn, sheet=a['sheet'], build_days=p.get('build_days') if (p.get('build_days') or {}).get('mode') == 'all' else None,
-                           plan_method='manual', manual_days=w['layout'], scenario=a['scenario'], fit=None, replan=a['replan'], by=by, then_nest=then_nest, change_of=dict(plan=a['plan'], path=a['path'], change=a['change'], way=way))
+                           plan_method='manual', manual_days=w['layout'], scenario=a['scenario'], fit=None, replan=a['replan'], by=by, then_nest=then_nest, change_of=dict(plan=a['plan'], path=a['path'], change=a['change'], way=way, before=[pid for pid, _ in hand_nest.older(cfg, a['plan'])][::-1]))

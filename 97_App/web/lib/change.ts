@@ -33,7 +33,7 @@ export const WAY: Record<WayId, { name: string; says: string }> = {
 export const LASER: Record<string, string> = { BOD1: "Bodor 1", BOD2: "Bodor 2" };
 
 /** A nest changed by hand, by its place. */
-export const handText = (h: HandOn) => `${/^\d/.test(h.day) ? isoDay(h.day) : h.day}, ${h.machine}, ${h.material} ${h.thk} mm ${h.size}`;
+export const handText = (h: HandOn) => `${/^\d{4}-/.test(h.day) ? isoDay(h.day) : h.day}, ${h.machine}, ${h.material} ${h.thk} mm ${h.size}`;
 export const lineKey = (r: LineRef) => `${r.model}|${r.so}|${r.mo}`;
 export const nothing = (): Asked => ({ laser_down: [], urgent: [], first: [] });
 export const askedSize = (a: Asked) => a.laser_down.length + a.urgent.length + a.first.length;
