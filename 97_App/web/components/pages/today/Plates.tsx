@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { History, PackagePlus, Save } from "lucide-react";
-import { Button, Dialog, Loading, Section, Status, type Column } from "hadi-ui";
+import { Button, Dialog, Loading, Status, type Column } from "hadi-ui";
+import { Part } from "@/components/pages/PartSign";
 import { useToast } from "@/components/Toast";
 import { ApiError, today } from "@/lib/api";
 import { isoDay, num, stamp } from "@/lib/format";
@@ -58,7 +59,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
       <RowMenu of={`${plateName(r)} ${sizeText(r.sheet)}`} items={[{ label: "Sheets came in", icon: <PackagePlus />, disabled: r.have === null, onSelect: () => setComing(plateKey(r)) }]} />) },
   ];
   return (
-    <Section title={day ? `Sheets for ${isoDay(day)}` : "Sheets"}
+    <Part sign="sheet" title={day ? `Sheets for ${isoDay(day)}` : "Sheets"}
       note={<>{[short && `${short} short`, blank && `${blank} not typed yet`].filter(Boolean).join(" · ") || "All there"}{others.length > 0 && ` · the sheets of ${others.length === 1 ? "another accepted plan" : `${others.length} other accepted plans`} are kept first`}</>}
       end={<Button variant="quiet" icon={<History />} onClick={() => setHistory(true)}>Changes</Button>}>
       <div className="hd-stack">
@@ -75,7 +76,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
       </div>
       {incoming && <Incoming key={coming} row={incoming} onClose={() => setComing(null)} onRefused={onChanged} onDone={(n) => { setComing(null); toast(`${sheets(n)} added to ${plateName(incoming)}`, "settles"); onChanged(); }} />}
       <Drawer open={history} onClose={() => setHistory(false)} title="Changes of the stock">{history && <Moves />}</Drawer>
-    </Section>
+    </Part>
   );
 }
 

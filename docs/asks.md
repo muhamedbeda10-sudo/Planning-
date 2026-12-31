@@ -37,3 +37,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A038 | One page to nest, one menu and one weekly round from the drawing to the actual cuts; a plan that is built is nested by itself | 2026-12-30 | #156 |
 | A039 | The sheets in stock against what a day needs, and a paper for each cutting program of the shift; what was cut is recorded and comes off the stock. No store of left-over pieces | 2026-12-31 | #158 |
 | A040 | Nest the way the operator does, for every model: like parts facing in straight rows, small parts in the windows of big ones, one sheet repeated, the last sheet pressed to one end, no two cuts a hair apart | 2026-12-30 | #157 |
+| A041 | Every page in the look of Production Control: Hadi's colours, light and dark, the width of the screen used, easy to read and to use | 2026-12-31 | #159 |

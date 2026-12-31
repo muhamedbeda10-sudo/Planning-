@@ -45,3 +45,6 @@ export const splitDay = (d: string) => {
 /** The machines and assemblies that are over their capacity, the one that is worst first (work and no capacity at all, then the most days). */
 export const machinesOver = (c: Pick<PlanCapacity, "resources"> | null) => [...(c?.resources ?? [])].filter((r) => r.over_days > 0)
   .sort((a, b) => Number(!!b.no_capacity) - Number(!!a.no_capacity) || b.over_days - a.over_days || (b.peak_util ?? 0) - (a.peak_util ?? 0));
+
+/** With so few days the two tables of Overview fit side by side. */
+export const FEW = 2;

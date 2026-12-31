@@ -2,13 +2,14 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FileSpreadsheet } from "lucide-react";
-import { Beside, Button, Combobox, Empty, Facts, Figure, Figures, SearchInput, Section, Segmented, SidePanel, Status, type Column, useMedia } from "hadi-ui";
+import { Beside, Button, Combobox, Empty, Facts, SearchInput, Section, Segmented, SidePanel, Status, type Column, useMedia } from "hadi-ui";
 import { ASSY, downloadFile, urls, type BodorRow, type FinishedRow, type FinRow, type IssueRow, type Plan, type ProfileRow } from "@/lib/api";
 import { fileDay, num, planLabel, shortMo } from "@/lib/format";
 import { ASSY_NAME, dayStats, type DayStat } from "@/lib/plan";
 import { useToast } from "@/components/Toast";
 import { exportAs, useTable, Table } from "../bits";
 import { DayPicker } from "../DayPicker";
+import { Assembly, BigFigure, Part as PagePart, signOf } from "../PartSign";
 
 // One day of the plan: its figures, then one list at a time (what the lasers cut, what is finished, the sheets to issue, the
 // profiles, the fins). A laser part opens beside its list with everything on its row and its other days in this plan.
@@ -42,9 +43,9 @@ export function Days({ plan, day, onDay }: { plan: Plan; day: string; onDay: (d:
   };
 
   return (
-    <Section title={`Cut on ${day}`}>
+    <PagePart sign="laser" title={`Cut on ${day}`}>
       <div className="hd-stack">
-        <DayPicker days={plan.days} value={day} onChange={onDay} sub={(d) => { const s = stats.find((x) => x.day === d); return s ? `${s.sets} sets · ${num(s.issue)} sheets` : ""; }} />
+        {plan.days.length > 1 && <DayPicker days={plan.days} value={day} onChange={onDay} sub={(d) => { const s = stats.find((x) => x.day === d); return s ? `${s.sets} sets · ${num(s.issue)} sheets` : ""; }} />}
         {st && <DayFigures st={st} day={day} model={model} />}
         <div className="hd-row pg-lists">
           <Segmented label="What to list" value={list} onChange={(v) => setList(v as List)} options={[
@@ -63,16 +64,16 @@ export function Days({ plan, day, onDay }: { plan: Plan; day: string; onDay: (d:
         {list === "profiles" && <Profiles rows={today.profiles} day={day} table={tables.profiles} query={query} onQuery={setQuery} />}
         {list === "fins" && <Fins rows={today.fins} day={day} table={tables.fins} />}
       </div>
-    </Section>
+    </PagePart>
   );
 }
 
 const DayFigures = ({ st, day, model }: { st: DayStat; day: string; model: string | null }) => (
-  <Figures label={`Figures for ${day}`}>
-    <Figure value={st.sets} label="Complete sets" note={model ? "of this model" : undefined} />
-    {ASSY.map((a) => <Figure key={a} value={st[a]} label={`${ASSY_NAME[a]} (${a})`} />)}
-    <Figure value={num(st.issue)} label="Sheets to issue" note={`Net ${num(st.net, 1)}${model ? ", all models" : ""}`} />
-  </Figures>
+  <ul className="pg-bigs" aria-label={`Figures for ${day}`}>
+    <BigFigure value={st.sets} label="Complete sets" note={model ? "of this model" : undefined} />
+    {ASSY.map((a) => <BigFigure key={a} hue={1} sign={signOf(a)} value={st[a]} label={`${ASSY_NAME[a]} (${a})`} />)}
+    <BigFigure hue={3} sign="sheet" value={num(st.issue)} label="Sheets to issue" note={`Net ${num(st.net, 1)}${model ? ", all models" : ""}`} />
+  </ul>
 );
 
 // ---------------------------------------------------------------- laser parts
@@ -90,7 +91,7 @@ const noteOf = (r: { Note: string | null; "Cut already (pcs)"?: number }) =>
 const PARTS: Column<Part>[] = [
   { id: "model", header: "Model (BOM)", pinned: true, width: 150, value: (r) => r["Model (BOM)"], cell: (r) => <b>{r["Model (BOM)"]}</b> },
   { id: "mo", header: "MO", width: 130, value: (r) => shortMo(r.MO) },
-  { id: "assy", header: "Assembly", width: 115, value: (r) => r.Assy },
+  { id: "assy", header: "Assembly", width: 115, value: (r) => r.Assy, cell: (r) => <Assembly of={r.Assy} /> },
   { id: "part", header: "Part", width: 290, value: (r) => r.Part },
   { id: "size", header: "Size (mm)", width: 130, value: (r) => r["Part size (mm)"] },
   { id: "units", header: "Units", kind: "number", width: 85, value: (r) => r.Units },
@@ -182,7 +183,7 @@ const PROFILES: Column<ProfileRow & { n: number }>[] = [
   { id: "Machine", header: "Machine", pinned: true, width: 130, value: (r) => r.Machine },
   { id: "Model (BOM)", header: "Model (BOM)", width: 150, value: (r) => r["Model (BOM)"], cell: (r) => <b>{r["Model (BOM)"]}</b> },
   { id: "MO", header: "MO", width: 130, value: (r) => shortMo(r.MO) },
-  { id: "Assy", header: "Assembly", width: 115, value: (r) => r.Assy },
+  { id: "Assy", header: "Assembly", width: 115, value: (r) => r.Assy, cell: (r) => <Assembly of={r.Assy} /> },
   { id: "Part", header: "Part", width: 260, value: (r) => r.Part },
   { id: "Size", header: "Size", width: 150, value: (r) => r.Size },
   { id: "Units", header: "Units", kind: "number", width: 85, value: (r) => r.Units },
@@ -192,7 +193,7 @@ const PROFILES: Column<ProfileRow & { n: number }>[] = [
 const FINS: Column<FinRow & { n: number }>[] = [
   { id: "Model (BOM)", header: "Model (BOM)", pinned: true, width: 160, value: (r) => r["Model (BOM)"], cell: (r) => <b>{r["Model (BOM)"]}</b> },
   { id: "MO", header: "MO", width: 140, value: (r) => shortMo(r.MO) },
-  { id: "Assy", header: "Assembly", width: 115, value: (r) => r.Assy },
+  { id: "Assy", header: "Assembly", width: 115, value: (r) => r.Assy, cell: (r) => <Assembly of={r.Assy} /> },
   { id: "Part", header: "Part", width: 300, value: (r) => r.Part },
   { id: "Size", header: "Size", width: 170, value: (r) => r.Size },
   { id: "Units", header: "Units", kind: "number", width: 100, value: (r) => r.Units },

@@ -30,10 +30,10 @@ export function Decide({ plans, runs }: { plans: PlanListItem[]; runs: Loaded<Ru
     <>
       {failed && <Notice tone="warning">What wants a decision could not be read in full: {failed}</Notice>}
       {(pending.length > 0 || next) && (
-        <Tiles label="Decide first">
+        <div className="pg-decide"><Tiles label="Decide first">
           {pending.map((w, i) => <CutsDue key={w.plan_id} w={w} first={i === 0} />)}
           {next && <NextPlan key={next.path} p={next} first={pending.length === 0} preview={isPreview(next, rows)} />}
-        </Tiles>
+        </Tiles></div>
       )}
     </>
   );

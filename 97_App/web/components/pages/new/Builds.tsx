@@ -32,7 +32,7 @@ function Actions({ r, live, onRetry }: { r: RunRow; live: boolean; onRetry: () =
 
 /** Every plan the app built, and the log of the last build, folded. `seeLog` counts the asks for the log: a preview that
  *  failed and the frame's "Open the build" lead to it. */
-export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus | null; error: string | null; onRetry: () => void; seeLog: number }) {
+export function Builds({ status, error, onRetry, seeLog, unfolded }: { status: RunStatus | null; error: string | null; onRetry: () => void; seeLog: number; /** stands open: there is nothing else on the page yet */ unfolded?: boolean }) {
   const table = useTable(), log = useRef<HTMLDivElement>(null);
   const read = !!status;      // asked for from another page, before the builds are read: the page goes there once they are
   useEffect(() => { if (seeLog && read) log.current?.scrollIntoView({ block: "center" }); }, [seeLog, read]);
@@ -56,7 +56,7 @@ export function Builds({ status, error, onRetry, seeLog }: { status: RunStatus |
   if (error && !status) return <Failed title="The builds could not be read" onRetry={onRetry}>{error}</Failed>;
   if (!status) return <Loading rows={1} label="Reading the builds" />;
   return (
-    <Fold key={seeLog} title="Earlier builds" count={status.runs.length} open={seeLog > 0}>
+    <Fold key={`${seeLog} ${!!unfolded}`} title="Earlier builds" count={status.runs.length} open={seeLog > 0 || !!unfolded}>
       <div className="hd-stack">
         {error && <Notice tone="warning" action={<Button onClick={onRetry}>Try again</Button>}>The builds could not be read again, so this may be out of date: {error}</Notice>}
         <Table name="builds" {...table} label="Builds" noun={{ one: "build", other: "builds" }} rows={find.rows} all={status.runs} keep={["status", "release"]} columns={columns} rowKey={(r) => r.run_id} pageSize={15} phone="cards" toolbar={find.box}

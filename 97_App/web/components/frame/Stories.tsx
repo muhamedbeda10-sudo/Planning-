@@ -90,8 +90,8 @@ async function plan(): Promise<Parts> {
   const against = [failed > 0 && `${failed} of its checks failed`, units > 0 && `${num(units)} units do not fit in the week (${unitsText(left)})`, over.length > 0 && (over[0].no_capacity ? `${over[0].name} has work and no capacity on ${over[0].over_days} days` : `${over[0].name} is over its capacity on ${over[0].over_days} days, by the estimate`)].filter((x) => !!x);
   return {
     question: { title: "Is this week good enough to cut?", lit: [".hd-pagebar"] },
-    now: { title: `${name}: ${num(k.sets)} complete sets in ${k.days} days, on ${num(k.issue)} sheets`, text: "Sheets by the estimate, each day:", body: <StoryColumns label="Sheets to issue each day" columns={dayStats(p).map((d) => ({ id: d.day, label: d.day, value: d.issue }))} />, lit: [".hd-figures"] },
-    meaning: { title: against.length ? `${against[0]}.` : "Nothing speaks against it", text: against.length > 1 ? `${against.slice(1).join(". ")}.` : undefined, body: over.length ? <StoryRows rows={over.map((r) => ({ id: r.id, label: r.name, value: r.over_days, figure: r.no_capacity ? `${r.over_days} days, no capacity` : `${r.over_days} days over`, tone: "warning" as const }))} /> : undefined, lit: ["#capacity", ".hd-figures"] },
+    now: { title: `${name}: ${num(k.sets)} complete sets in ${k.days} days, on ${num(k.issue)} sheets`, text: "Sheets by the estimate, each day:", body: <StoryColumns label="Sheets to issue each day" columns={dayStats(p).map((d) => ({ id: d.day, label: d.day, value: d.issue }))} />, lit: [".pg-bigs"] },
+    meaning: { title: against.length ? `${against[0]}.` : "Nothing speaks against it", text: against.length > 1 ? `${against.slice(1).join(". ")}.` : undefined, body: over.length ? <StoryRows rows={over.map((r) => ({ id: r.id, label: r.name, value: r.over_days, figure: r.no_capacity ? `${r.over_days} days, no capacity` : `${r.over_days} days over`, tone: "warning" as const }))} /> : undefined, lit: ["#capacity", ".pg-bigs"] },
     decide: { title: "What to do", lit: [".hd-pagebar"], ...(waits
       ? decide([{ id: "cuts", figure: num(ASSY.reduce((n, a) => n + (cuts.totals[a]?.planned ?? 0), 0)), says: "Enter its actual cuts", why: "It is accepted, and the next plan waits for them", tone: "warning", href: planHref(path, "&tab=actuals") }], "")
       : { text: cuts?.accepted ? "It is accepted and its actual cuts are in." : can.ok ? "It can be accepted: the button stands at the end of the first line." : `It cannot be accepted: ${can.reason}` }) },
@@ -102,9 +102,9 @@ async function nest(): Promise<Parts> {
   const { jobs } = await api.freeJobs();
   const done = jobs.filter((j) => j.state === "done"), last = done[0], t = last?.totals, open = t ? t.pieces - t.placed : 0;
   return {
-    question: { title: "Which sheets do these parts need?", text: "Any parts and quantities, without a plan. Nothing goes to the machines.", lit: [".hd-section"] },
-    now: { title: last ? `The last trial laid ${num(t?.pieces ?? last.pieces)} pieces on ${num(t?.sheets ?? 0)} sheets` : "Nothing was nested here yet", text: last ? `${stamp(last.created)}, ${last.models.join(", ")}${last.settings ? `, ${last.settings}` : ""}.` : undefined, lit: [".hd-table", ".hd-section"] },
-    meaning: { title: !last ? "Add units of a model, or single parts" : open > 0 ? `${num(open)} of its pieces found no place` : last.missing ? `${last.missing} of its lines could not be nested` : "Every piece has its place", lit: [".hd-table", ".hd-section"] },
-    decide: { title: "What to do", text: done.length > 1 ? "Tick two trials of the same parts and compare them, or take the DXF files of one." : last ? "Take the DXF files of the result under the list, or nest the same parts on another sheet to compare." : "Put the parts together, then nest them.", lit: [".hd-section"] },
+    question: { title: "Which sheets do these parts need?", text: "Any parts and quantities, without a plan. Nothing goes to the machines.", lit: [".pg-nest-in"] },
+    now: { title: last ? `The last trial laid ${num(t?.pieces ?? last.pieces)} pieces on ${num(t?.sheets ?? 0)} sheets` : "Nothing was nested here yet", text: last ? `${stamp(last.created)}, ${last.models.join(", ")}${last.settings ? `, ${last.settings}` : ""}.` : undefined, lit: [".pg-nest-out"] },
+    meaning: { title: !last ? "Add units of a model, or single parts" : open > 0 ? `${num(open)} of its pieces found no place` : last.missing ? `${last.missing} of its lines could not be nested` : "Every piece has its place", lit: [".pg-nest-out"] },
+    decide: { title: "What to do", text: done.length > 1 ? "Tick two trials of the same parts and compare them, or take the DXF files of one." : last ? "Take the DXF files of the result beside the list, or nest the same parts on another sheet to compare." : "Put the parts together, then nest them.", lit: [".pg-nest-in", ".pg-nest-out"] },
   };
 }

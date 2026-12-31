@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ClipboardList, Download, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
-import { Failed, Figure, Figures, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
+import { Failed, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
 import { api, BASE, urls, type Plan } from "@/lib/api";
 import { num, pct, planHref, releaseState, weekOf } from "@/lib/format";
 import { nestFigures } from "@/lib/nestFigures";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
-import { planKpis } from "@/lib/plan";
+import { FEW, planKpis } from "@/lib/plan";
 import { useApi } from "@/lib/useApi";
 import { LinkButton, Release } from "../bits";
+import { BigFigure } from "../PartSign";
 import { DeletePlan } from "../DeletePlan";
 import { Accept } from "./Accept";
 import { Actuals } from "./Actuals";
@@ -111,19 +112,16 @@ function Body({ p, path, at, day, files }: Place & { p: Plan }) {
         <ReplanMoves rp={replan.data} />
         {tab === "overview" && (
           <>
-            <Figures label="Plan figures">
-              <Figure value={k.days} label="Working days" />
-              <Figure value={num(k.sets)} label="Complete sets" />
-              <Figure value={num(nested ? nested.sheets : k.issue)} label="Sheets to issue" note={nested ? `From the nesting. The estimate was ${num(k.issue)}` : `An estimate. ${rough ?? `Rough nesting: ${num(nf!.sheets)}`}`} />
-              <Figure value={pct(nested ? nested.use : k.use)} label="Plate use" note={nested ? `From the nesting. The estimate was ${pct(k.use)}` : `An estimate. ${rough ?? `Rough nesting: ${pct(nf!.use)}`}`} />
-              <Figure value={k.models} label="Models" />
-              <Figure value={num(k.lines)} label="Laser lines" />
-            </Figures>
-            <CapacityFirst cap={cap} />
-            <LeftOver plan={p} cap={cap} />
+            <ul className="pg-bigs" aria-label="Plan figures">
+              <BigFigure value={num(k.sets)} label="Complete sets" note={`${k.models} model${k.models === 1 ? "" : "s"}`} />
+              <BigFigure hue={1} value={num(nested ? nested.sheets : k.issue)} label="Sheets to issue" note={nested ? `From the nesting. The estimate was ${num(k.issue)}` : `An estimate. ${rough ?? `Rough nesting: ${num(nf!.sheets)}`}`} />
+              <BigFigure hue={2} share={(nested ? nested.use : k.use) == null ? null : (nested ? nested.use : k.use)! / 100} value={pct(nested ? nested.use : k.use)} label="Plate use" note={nested ? `From the nesting. The estimate was ${pct(k.use)}` : `An estimate. ${rough ?? `Rough nesting: ${pct(nf!.use)}`}`} />
+              <BigFigure hue={3} value={k.days} label={k.days === 1 ? "Working day" : "Working days"} note={p.days.length > 1 ? `${p.days[0]} to ${p.days.at(-1)}` : p.days[0]} />
+              <BigFigure hue={4} value={num(k.lines)} label="Laser lines" note="Parts to cut, by order" />
+            </ul>
+            <div className="pg-says"><CapacityFirst cap={cap} /><LeftOver plan={p} cap={cap} /></div>
             <FitDays path={p.path} />
-            <Overview plan={p} onDay={openDay} />
-            <Capacity cap={cap} onDay={openDay} />
+            <div className="pg-plan-day" data-few={p.days.length <= FEW || undefined}><Overview plan={p} onDay={openDay} /><Capacity cap={cap} onDay={openDay} /></div>
           </>
         )}
         {tab === "days" && <Days plan={p} day={day && p.days.includes(day) ? day : p.days[0]} onDay={openDay} />}

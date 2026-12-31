@@ -167,7 +167,7 @@ export default function NewPlan() {
 
   return (
     <Room>
-      <PageHead named title="New plan" />
+      <PageHead title="New plan" />
       <PageBar label="New plan: the week, its first day, the order of work, and the way on"
         views={
           <div className="pg-ask">
@@ -218,7 +218,7 @@ export default function NewPlan() {
           </>
         ) : <AtFirst id={demandId} preview={preview} onPick={pickDemand} />}
       </div>
-      <Builds status={status} error={statusErr} onRetry={loadStatus} seeLog={seeLog} />
+      <Builds status={status} error={statusErr} onRetry={loadStatus} seeLog={seeLog} unfolded={!demandId} />
       <More open={more} onClose={() => setMore(false)} fit={fit} onFit={setFit} lines={lines} lead={leadDays} onLead={setLeadDays} days={buildDays} onDays={setBuildDays}
         units={dayUnits} onUnits={setDayUnits} models={preview.data ? (preview.data.rows ?? []).filter((r) => r.sets > 0 && r.in_library).map((r) => r.model) : null} first={first} onFirst={setFirst}
         tracker={trackerId} onTracker={setTrackerId} demandId={demandId} preview={preview} onDeleted={() => pickDemand("")} backlog={backlog}
