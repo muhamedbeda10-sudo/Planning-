@@ -113,6 +113,11 @@ def nesting_order(mat):
 GROUP = ['machine', 'o', 'mat', 'thk', 'size']
 
 
+def _said(nesting, bk, e):
+    why = f"the free room of these sheets was not offered to the smaller ones ({type(e).__name__}: {str(e)[:80]})"
+    nesting.progress(why); bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), why]))
+
+
 def _larger_first(W, blocks):
     """A material and thickness on sheets of more than one size: the free room of the larger sheets takes pieces of the smaller ones, where
     that opens fewer sheets and not one more of the larger. The pieces taken are rows of their own. A piece whose sheet a person chose
@@ -133,7 +138,7 @@ def _larger_first(W, blocks):
             SW, SH = map(int, size.split('x'))
             shaped = pd.DataFrame([nesting._row(lib, r, stock[1]) for r in small.itertuples()])
             try: got = nest_ways.beside(big['rows'], big['bins'], shaped, SW, SH, lib.O, big.get('edge') or nesting.ne.MARGIN)
-            except Exception as e: nesting.progress(f'not filled: {type(e).__name__}: {str(e)[:80]}'); continue       # as without it
+            except Exception as e: _said(nesting, big, e); continue
             if not got: continue
             T = W.copy(); moved = T[T.rid.isin(got)].copy(); take = moved.rid.map(got)
             for F, q in ((T, T.qty - T.rid.map(got).fillna(0).astype(int)), (moved, take)):
@@ -142,7 +147,9 @@ def _larger_first(W, blocks):
             moved['size'] = size; moved['rid'] = range(int(W.rid.max()) + 1, int(W.rid.max()) + 1 + len(moved))
             T = pd.concat([T[T.qty > 0], moved], ignore_index=True); touched = {size, *small['size'][small.rid.isin(got)]}
             groups = [g for g in T.groupby(GROUP, sort=True) if (g[0][2], float(g[0][3])) == stock and g[0][4] in touched]
-            new = nesting.nest_groups(lib, DAY, groups); count = lambda B, z=None: sum(len(b['bins']) for b in B if z in (None, b['size']))
+            try: new = nesting.nest_groups(lib, DAY, groups)
+            except Exception as e: _said(nesting, big, e); continue
+            count = lambda B, z=None: sum(len(b['bins']) for b in B if z in (None, b['size']))
             old = [now[z] for z in touched]
             if any(b.get('bad') for b in new) or count(new, size) > count(old, size) or count(new) >= count(old): continue
             W, blocks = T, [b for b in blocks if not any(b is x for x in old)] + new
@@ -176,7 +183,7 @@ def nest(job):
         W, blocks = _larger_first(W, nesting.nest_groups(nesting.library(), DAY, groups))
         if len(F):
             nesting.progress('filling the free space')
-            F['rid'] = range(len(W), len(W) + len(F))
+            first = int(W.rid.max()) + 1; F['rid'] = range(first, first + len(F))
             got = nesting.fill_free(nesting.library(), blocks, F)
             F = F[F.rid.isin(got.rid)].assign(qty=F.rid.map(dict(zip(got.rid, got.qty))), size=F.rid.map(dict(zip(got.rid, got['size'])))) if len(got) else F.iloc[0:0]
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests

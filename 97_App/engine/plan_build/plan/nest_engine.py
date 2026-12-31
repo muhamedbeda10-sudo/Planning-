@@ -41,6 +41,8 @@ class Bin:
     def __deepcopy__(self, memo):
         """the sheet and its pieces are new, the shapes are the same: a shape never changes, a piece that moves gets another"""
         new = copy.copy(self); new.free, new.placed = list(self.free), [copy.copy(p) for p in self.placed]; memo[id(self)] = new
+        for p in new.placed:                     # the two pieces of a pair share one mark, and no other sheet has it (unplace)
+            if getattr(p, 'pair', None) is not None: p.pair = memo.setdefault(id(p.pair), list(p.pair))
         return new
 
     def find(self, w, h, mode='bssf'):

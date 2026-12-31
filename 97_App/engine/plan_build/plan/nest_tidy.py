@@ -172,16 +172,17 @@ def _moved(g, m):
 NARROWER = 2.0, 1.0, 0.5          # mm: the sheet edges tried after the sheet's own, down to NR23
 
 
-def press(b, cut, least=None):
+def press(b, cut, least=None, circles=lambda p: []):
     """b = one final sheet. No two cuts a hair apart (P9 of the sheet laser's plan): the pieces of such a place are moved until they touch, or
     apart, or one is turned half round -> the number of pieces moved. The pieces of an operator program stay. cut(p) = the shape as cut.
+    circles(p) = the round holes that a learned outline keeps beside its shape, (x, y, r): they go with the piece.
     least = the smallest sheet edge (NR23): a full sheet that keeps such a place with its own edge gives up what it takes of it."""
     if ne.GAP > 0: return 0
     S = [cut(p) for p in b.placed]
     fixed = range(int(getattr(b, 'program_n', 0) or 0)) if getattr(b, 'program', None) else ()
     if any(g.geom_type != 'Polygon' for g in S): return 0
     raw = tuple(shapely.to_wkb(g) for g in S); best = None
-    for m in dict.fromkeys(max(e, min(b.m, least or b.m)) for e in (b.m, *(e for e in NARROWER if e < b.m))):
+    for m in dict.fromkeys(max(e, min(b.m, least or b.m)) for e in (b.m, *(e for e in NARROWER if e < b.m and not len(fixed)))):
         moves, left = _close(raw, b.W, b.H, m, len(fixed))
         if best is None or left < best[0] - 1: best = left, moves, m
         if left == 0: break
@@ -191,7 +192,8 @@ def press(b, cut, least=None):
     for p, g, m in zip(b.placed, S, moves):
         dx, dy, half = m or (0.0, 0.0, False); x0, y0, x1, y1 = g.bounds; n += m is not None
         if half or not g.equals(shapely.box(x0, y0, x1, y1)) or getattr(p, 'geom', None) is not None:      # moved by its true shape, a piece keeps it from here on: by its box it may lie in a neighbour's
-            p.geom = _moved(g, m)
+            at, cx, cy = circles(p), x0 + x1, y0 + y1; p.geom = _moved(g, m)
+            if at: p.circles = p.geom, [((cx - x if half else x) + dx, (cy - y if half else y) + dy, r) for x, y, r in at]
         p.x += dx; p.y += dy
     _refree(b)
     return n

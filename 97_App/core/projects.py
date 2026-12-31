@@ -332,15 +332,15 @@ def _stock_choice(t, m): return dict(thickness=t, material=m, value=dict(thickne
 def _whole(n): return n is not None and n >= 1 and n == int(n)
 
 
-LARGEST = 3000.0, 1500.0                       # mm, the largest sheet (nestlab.geometry.project.LARGEST_SHEET)
+LARGEST = 2999.0, 1499.0                       # mm that the largest sheet holds, 3000 x 1500 less its least edge on both sides (NR23)
 
 
 def _too_large(p): return max(p['length'], p['width']) > LARGEST[0] or min(p['length'], p['width']) > LARGEST[1]
 
 
 def _machine(p, said):
-    """a part larger than every sheet stays in the project and is not cut: it would stop every nesting it stands in"""
-    return 'none' if _too_large(p) else said
+    """a part larger than every sheet stays in the project and is not cut by the laser: it would stop every nesting it stands in. The saw takes any size"""
+    return 'none' if said == 'laser' and _too_large(p) else said
 
 
 def _part(p, a, model, data, taken=(), alone=True, held=()):
@@ -553,7 +553,7 @@ def _checked(key, v, found, data, model):
         if 'assembly' in v and not (isinstance(v['assembly'], str) and len(v['assembly']) <= 60): raise ValueError('The name of an assembly is a text')
         if 'name' in v and not (isinstance(v['name'], str) and len(v['name']) <= 60 and v['name'].isprintable()): raise ValueError('The name of a part is a text of up to 60 letters')
         if 'machine' in v and v['machine'] not in MACHINES: raise ValueError('The machine is one of ' + ', '.join(MACHINES))
-        if v.get('machine', 'none') != 'none' and _too_large(next(p for p in _all(found) if p['key'] == what)): raise ValueError('It is larger than every sheet: divide it in the drawing and upload that')
+        if v.get('machine') == 'laser' and _too_large(next(p for p in _all(found) if p['key'] == what)): raise ValueError('It is larger than every sheet: divide it in the drawing and upload that')
         if 'also' in v and not ('row' in v and 'pieces' in v and isinstance(v['also'], list) and all(isinstance(i, str) and any(r['id'] == i and r['model'] == model for r in data) for i in v['also'])): raise ValueError('also: other rows of this model, with the row and the pieces')
         if 'row' in v and not any(r['id'] == v['row'] and r['model'] == model for r in data): raise ValueError(f"{model} has no part {str(v['row'])[:40]} in today's data")
         if 'out' in v and not isinstance(v['out'], bool): raise ValueError('out is yes or no')

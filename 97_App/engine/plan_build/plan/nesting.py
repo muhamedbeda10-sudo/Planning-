@@ -1045,9 +1045,10 @@ def tidy_blocks(blocks):
     for bk in blocks:
         new, n = [], 0; rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
-        cut = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)[0]
+        whole = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)
+        cut, circles = (lambda p: whole(p)[0]), (lambda p: whole(p)[1])
         for b_ in bk['bins']:
-            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut, EDGE_MIN); new.append(c if m else b_); n += m
+            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut, EDGE_MIN, circles); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
         if len(bk['bad']) > bad0: bk['bins'] = old; _finish(bk)
@@ -1326,6 +1327,7 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
             ax.add_patch(Polygon(sw(g.exterior.coords), closed=True, fc=c, ec='#1F1F1F', lw=0.6, ls='-' if o else '--'))
             for hh in g.interiors:
                 ax.add_patch(Polygon(sw(hh.coords), closed=True, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
+            for cx, cy, rr in _placed_shape(p, o)[1]: ax.add_patch(Circle((cy, cx), rr, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
         elif o and len(o.get('outer', [])) > 2:
             f, _ = _xf(o, p.x, p.y, p.w, p.h)
             sw = lambda pts: [(yy, xx) for xx, yy in f(pts)]          # sheet (x, y) -> drawing (X=y, Y=x)

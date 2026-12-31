@@ -100,7 +100,9 @@ def _xf_rigid(o, p):
 def _placed_shape(p, o):
     """the shape the nest placed (sheet frame): true shape, else the outline stretched into its rectangle, else the rectangle."""
     g = getattr(p, 'geom', None)
-    if g is not None: return g, []
+    if g is not None:
+        kept = getattr(p, 'circles', None)        # (the shape they are of, its round holes): nest_tidy.press
+        return g, kept[1] if kept and kept[0] is g else []
     if o and len(o.get('outer') or []) > 2:
         import nesting as N
         g, circ = _shape(o, *N._xf(o, p.x, p.y, p.w, p.h))
