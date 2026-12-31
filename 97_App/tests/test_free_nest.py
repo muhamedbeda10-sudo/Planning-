@@ -86,6 +86,7 @@ class Jobs(unittest.TestCase):
             F.stop(ids[1]); ended[0].set(); until(2)                    # the one stopped while it waited is passed over
             self.assertEqual(runs, [ids[0], ids[2]]); ended[1].set()
             self.assertEqual(next(j['state'] for j in F.jobs()['jobs'] if j['id'] == ids[1]), 'stopped')
+
     def test_a_trial_keeps_its_settings_and_the_operators_programs_stand_beside_it(self):
         f = os.path.join(self.d, 'F20260101-000000'); os.makedirs(f)
         with open(os.path.join(f, 'job.json'), 'w', encoding='utf-8') as h: json.dump(dict(method='repeat_fill', lines=[dict(LINE, thk=3.0, sheet='1250x2500')]), h)
@@ -165,7 +166,7 @@ PARTS = {'M1': [dict(model='M1', assy='CB', part='Front cover', thk=3.0, mat='MS
 @mock.patch.object(F, 'model_ids', lambda cfg: PARTS)
 @mock.patch.object(F, 'parts_of', lambda cfg, ms: {m: PARTS[m] for m in ms})
 class Requests(unittest.TestCase):
-    """D252: what a person asks, one request for the screen and for /api/v1/"""
+    """D254: what a person asks, one request for the screen and for /api/v1/"""
     ORDERS = [dict(model='M1', units=5, mo='A', of=25), dict(model='M2', units=3, role='fill', due='2026-12-05')]
 
     def test_orders_become_lines(self):
@@ -184,12 +185,26 @@ class Requests(unittest.TestCase):
         self.assertEqual([(x['name'], x['mix']) for x in (a, b, c)], [('Variant 1', 'never'), ('Mixed', 'always'), ('Variant 3', 'never')]); self.assertEqual(c['first'][0], 'programs'); self.assertEqual(len(c['first']), 4)
         self.assertEqual([x['lines'][0].get('sheet') for x in (a, b, c)], [None, None, '1500x3000']); self.assertEqual(F._same(a['lines']), F._same(c['lines']))
 
+    def test_a_lines_own_sheet_stands_beside_the_orders(self):
+        asked = dict(lines=[dict(LINE, sheet='1250x2500')], orders=self.ORDERS, sheets=[dict(mat='MS HR', thk=3, sheet='1500x3000')])
+        a, b = F.request_value(None, dict(asked, variants=[{}, dict(sheets=[dict(mat='MS HR', thk=3, sheet='1220x2440')])]))
+        self.assertEqual([[x.get('sheet') for x in J['lines'][:2]] for J in (a, b)], [['1250x2500', '1500x3000'], ['1220x2440', '1220x2440']])
+
+    def test_a_start_that_fails_leaves_nothing_behind(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(F, 'ROOT', d), mock.patch.object(F, '_refuse_if_busy'), mock.patch.object(F.project_library, 'write') as w, mock.patch.object(F.subprocess, 'Popen', side_effect=OSError('no')), \
+                mock.patch.object(F, '_script', return_value='x'), mock.patch.object(F, '_env', return_value={}):
+            for fault in (None, [None, OSError('disk')]):
+                w.side_effect = fault
+                with self.assertRaises(OSError): F.start(dict(python='python3'), dict(lines=[LINE], variants=[{}, dict(mix='never')]))
+                self.assertEqual((F._QUEUE, os.listdir(d)), ([], []))
+
     def test_refused_plainly(self):
         o = self.ORDERS[0]; ask = lambda **k: F.request_value(None, dict(dict(orders=[o]), **k))
         for k, msg in ((dict(orders=[dict(o, model='X')]), 'not a model of the library'), (dict(orders=[dict(o, units=0)]), 'units'), (dict(orders=[dict(o, units=dict(TN=0))]), 'no units'), (dict(orders=[dict(o, units=dict(ZZ=1))]), 'assemblies'),
                        (dict(orders=[o, dict(o)]), 'in the list already'), (dict(orders=[dict(o, role='fill')]), 'One order at least'), (dict(orders=[dict(o, due='5/12')]), 'not a day'), (dict(orders=[dict(o, role='x')]), 'role'), (dict(mix='x'), 'mix'), (dict(first=['x']), 'first'),
                        (dict(first=['due', 'due']), 'each once'), (dict(sheets=[dict(mat='MS HR', thk=3, sheet='A4')]), 'sheet'), (dict(wishes=[dict(want='x')]), 'Wish 1'), (dict(wishes=[dict(want='alone', parts=[])]), 'name its parts'),
-                       (dict(wishes=[dict(want='per_sheet', model='M1', mat='MS HR', thk=3, n=0)]), 'units a sheet'), (dict(variants=[dict(orders=[])]), 'may differ'), (dict(variants=[{}] * 99), 'at most')):
+                       (dict(wishes=[dict(want='per_sheet', model='M1', mat='MS HR', thk=3, n=0)]), 'units a sheet'), (dict(variants=[dict(orders=[])]), 'may differ'), (dict(variants=[{}] * 99), 'at most'), (dict(sheets=[dict(mat='MS', thk=3, sheet='1500x3000')]), 'nothing of 3 mm MS is nested'),
+                       (dict(orders=[dict(o, units=1000, mo=f'{i}') for i in range(1, 60)]), '100,000 pieces')):
             with self.subTest(msg=msg), self.assertRaisesRegex(ValueError, msg): ask(**k)
 
 

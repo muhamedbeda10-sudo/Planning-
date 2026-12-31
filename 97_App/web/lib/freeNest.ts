@@ -129,7 +129,7 @@ export function bestOf(values: (number | null | undefined)[], better: "less" | "
   return values.map((v) => new Set(known).size > 1 && v === best);
 }
 
-// ---------------------------------------------------------------- orders, what matters first, wishes (D252)
+// ---------------------------------------------------------------- orders, what matters first, wishes (D254)
 
 /** what is asked beside the loose lines; `sheets` = the sheet chosen for a thickness and material of the orders */
 export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean }
@@ -143,11 +143,12 @@ export const stockOf = (key: string) => { const [t, mat] = key.split("|"); retur
 function askedBody(a: Asked) {
   const usual = a.first.join() === FIRSTS.join();
   return { orders: a.orders, mix: a.mix, ...(usual ? {} : { first: a.first }), wishes: a.wishes, sheets: Object.entries(a.sheets).map(([key, sheet]) => ({ ...stockOf(key), sheet })),
-    ...(a.ways && a.orders.length > 1 ? { variants: [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)].map((mix) => ({ mix, name: MIX_NAME[mix] })) } : {}) };
+    ...(a.ways ? { variants: [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)].map((mix) => ({ mix, name: MIX_NAME[mix] })) } : {}) };
 }
 const MIX_NAME: Record<FreeMix, string> = { saves: "Mixed when it saves a sheet", always: "Always mixed", never: "Never mixed" };
 
-export const orderKey = (o: Pick<FreeOrder, "model" | "mo">) => `${o.model}|${o.mo ?? ""}`;
+/** an order is known by its MO; one without, by its SO */
+export const orderKey = (o: Pick<FreeOrder, "model" | "mo" | "so">) => `${o.model}|${o.mo || (o.so ? `SO ${o.so}` : "")}`;
 /** the units of an order as they are read: "5", or "TN 5, CF 3" where the assemblies differ */
 export const unitsOf = (o: Pick<FreeOrder, "units">) => (typeof o.units === "number" ? String(o.units) : Object.entries(o.units).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(", "));
 const GROUPS = ["CB", "CF", "TC", "TN"];

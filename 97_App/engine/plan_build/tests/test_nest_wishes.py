@@ -1,4 +1,4 @@
-"""D252, the request «say what you want»: orders mixed only where that saves a sheet, orders that only fill free room, wishes on parts and
+"""D254, the request «say what you want»: orders mixed only where that saves a sheet, orders that only fill free room, wishes on parts and
 what each costs in sheets. The parts are rectangles of the plan size (no drawing), so a sheet's count can be worked out by hand."""
 import collections, contextlib, os, sys, unittest
 from unittest import mock
@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import pandas as pd
 import free_nest as FN, nesting as N, nest_wishes as W
 
-DAY = 'Free'
+DAY = 'Free'; W_MIX = 'saves', 'always', 'never'
 
 
 def rows(*xs):
@@ -62,6 +62,40 @@ class Asked(unittest.TestCase):
         bl, told = W.nest(S, [w], DAY); self.assertEqual(pieces(bl), {('M1', 'plate'): 7}); self.assertEqual((told[0]['without'], told[0]['said']), (2, ''))
         self.assertGreaterEqual(max(W._end(b) for bk in bl for b in bk['bins']), 1000); self.assertTrue(all(b.H == 2440 for bk in bl for b in bk['bins']))
         bl, told = W.nest(rows(('M1', 'A', 'plate', 1200, 2400, 2, 2)), [w], DAY); self.assertIn('longer than the rest', told[0]['said']); self.assertEqual((sheets(bl), told[0]['cost']), (2, 0))
+
+    def test_a_clean_end_of_a_sheet_that_two_orders_share(self):
+        """the shared sheet's rows were named anew by an earlier step: no piece of them may be lost for it (found by the reader of pull request 160)"""
+        w = dict(want='clean_end', mat='MS HR', thk=5.0, n=1000)
+        for wishes in ([w], [w, dict(w, n=900)]):
+            for S in (rows(('M1', 'A', 'plate', 1200, 700, 1, 1), ('M2', 'B', 'plate', 1200, 700, 1, 1)), rows(('M1', 'A', 'plate', 1200, 600, 5, 5), ('M2', 'B', 'plate', 1200, 600, 6, 6))):
+                bl, told = W.nest(S, wishes, DAY, 'saves'); self.assertEqual(pieces(bl), {(r.model, 'plate'): r.qty for r in S.itertuples()}); W.check(bl, S, [], {})
+                self.assertGreaterEqual(max(W._end(b) for bk in bl for b in bk['bins']), 1000)
+
+    def test_loose_parts_are_one_group_and_need_no_mixing(self):
+        S = rows(('M1', 'FREE', 'plate', 1200, 1200, 1, 0), ('M2', 'FREE', 'plate', 1200, 1200, 1, 0))
+        for mix in W_MIX: self.assertEqual((mix, sheets(W.nest(S, [], DAY, mix)[0])), (mix, 1))
+
+    def test_orders_never_mixed_are_not_mixed_by_a_wish(self):
+        rib = dict(model='M1', assy='TC', part='rib (600x400)', thk=5, mat='MS HR'); S = rows(('M1', 'A', 'rib', 600, 400, 2, 1), ('M1', 'B', 'rib', 600, 400, 2, 1))
+        for want in ('alone', 'together'):
+            bl, told = W.nest(S, [dict(want=want, parts=[rib])], DAY, 'never'); self.assertEqual((want, sheets(bl), told[0]['cost']), (want, 2, 0)); self.assertTrue(all(b['rows'].mo.nunique() == 1 for b in bl))
+            self.assertEqual(sheets(W.nest(S, [dict(want=want, parts=[rib])], DAY, 'saves')[0]), 1)
+
+    def test_units_on_a_sheet_are_counted_for_each_order(self):
+        S = rows(('M1', 'A', 'plate', 1200, 1200, 1, 1), ('M1', 'B', 'plate', 1200, 1200, 1, 1)); w = dict(want='per_sheet', model='M1', mat='MS HR', thk=5.0, n=1)
+        bl, told = W.nest(S, [w], DAY, 'saves'); self.assertEqual((sheets(bl), told[0]['cost'], told[0]['said']), (2, 1, ''))
+
+    def test_an_order_without_a_day_fills_after_those_that_have_one(self):
+        S = rows(('M1', 'A', 'plate', 1200, 1200, 1, 1)); F = rows(('M2', 'B', 'rib', 600, 400, 6, 6), ('M3', 'C', 'rib', 600, 400, 6, 6)).assign(rid=[50, 51], due=['', '2026-12-05'])
+        bl, _ = W.nest(S, [], DAY); W.rows_now(bl, S)
+        with mock.patch.dict(os.environ, NEST_FIRST='due,sheets'), self.fillable({50: 6, 51: 6}): bl, got = W.fill(bl, F, DAY)
+        self.assertEqual((got[51] > 0, got[50]), (True, 0))
+
+    def test_a_piece_that_went_astray_stops_the_trial(self):
+        S = rows(*self.FULL); bl, _ = W.nest(S, [], DAY, 'saves'); W.check(bl, S, [], {})
+        for wrong in (lambda r: r.assign(qty=r.qty - 1), lambda r: r.assign(mo='Z')):
+            bad = [dict(bl[0], rows=wrong(bl[0]['rows'])), *bl[1:]]
+            with self.assertRaisesRegex(AssertionError, 'do not add up'): W.check(bad, S, [], {})
 
     def test_a_wish_of_nothing_is_said(self):
         _, told = W.nest(rows(*self.HALF), [dict(want='per_sheet', model='M9', mat='MS HR', thk=5.0, n=1)], DAY); self.assertEqual(told[0]['said'], 'none of its parts is laid here')

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Download, FileText, Printer, Undo2 } from "lucide-react";
 import { Button, Fold, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
+import { Part } from "@/components/pages/PartSign";
 import { useToast } from "@/components/Toast";
 import { ApiError, today, urls } from "@/lib/api";
 import { num, shortMo, stamp } from "@/lib/format";
@@ -71,7 +72,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
   const toCheck = picked.filter((p) => p.check).length;
   const shownOpen = all.find((p) => p.id === open);
   return (
-    <Section title={`${laser.title} · next ${num(laser.shift_h)} hours`} note={picked.length ? pickedText(picked) : left.length ? "No program is ticked" : "All its programs of this day are cut"}
+    <Part sign="laser" hue={1} title={`${laser.title} · next ${num(laser.shift_h)} hours`} note={picked.length ? pickedText(picked) : left.length ? "No program is ticked" : "All its programs of this day are cut"}
       end={picked.length > 0 && <a className="hd-btn hd-btn-main" href={today.papers(plan, picked.map((p) => p.id))} target="_blank" rel="noopener"><Printer /><span>Print {num(picked.length)} paper{picked.length === 1 ? "" : "s"}</span></a>}>
       <div className="hd-stack">
         <Segmented label={`Programs of ${laser.title}`} value={view} onChange={(v) => setView(v as View)} options={[
@@ -82,7 +83,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
       </div>
       <Drawer open={!!shownOpen} onClose={() => setOpen(null)} title={shownOpen ? `Program ${shownOpen.name}` : ""}>{shownOpen && <Details key={shownOpen.id} plan={plan} p={shownOpen} busy={busy !== null} onBack={(c) => back(shownOpen, c)}
         onTime={(c, m) => one(shownOpen.id, async () => { await today.time(c.id, m); return "The time is saved"; })} />}</Drawer>
-    </Section>
+    </Part>
   );
 }
 

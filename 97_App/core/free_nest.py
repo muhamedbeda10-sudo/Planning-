@@ -147,12 +147,12 @@ def _add(out, ln):
     return o
 
 
-# ---------------------------------------------------------------- a request (D252): orders, mixing, what matters first, wishes, variants
+# ---------------------------------------------------------------- a request (D254): orders, mixing, what matters first, wishes, variants
 ROLES = ('whole', 'fill')               # comes out complete / only into the free room of the others
 MIX = ('saves', 'always', 'never')      # orders on common sheets: only where that needs fewer sheets, always, never
 FIRST = ('sheets', 'programs', 'clean', 'due')
 WANTS = ('alone', 'together', 'per_sheet', 'clean_end')
-MAX_ORDERS, MAX_VARIANTS = 60, 8
+MAX_ORDERS, MAX_VARIANTS, MAX_PIECES = 60, 8, 100000
 
 
 def _one_of(v, name, allowed):
@@ -191,6 +191,7 @@ def orders_value(cfg, orders):
     for i, o in enumerate(out):
         for p in parts[o['model']]:
             u = o['units'] if isinstance(o['units'], int) else o['units'].get(p['assy'], 0)
+            if p['per_unit'] * u > MAX_QTY: raise ValueError(f"Order {i + 1}: {p['part']}: more than {MAX_QTY:,} pieces")
             if u: (lines if o['role'] == 'whole' else fill).append(dict({f: p[f] for f in ('model', 'assy', 'part', 'thk', 'mat', 'size')}, qty=p['per_unit'] * u, units=u, so=o['so'], mo=o['mo'], due=o['due'], order=i))
     return out, lines, fill
 
@@ -238,13 +239,18 @@ def request_value(cfg, b):
     orders, mine, fill = orders_value(cfg, b.get('orders') or [])
     loose = lines_value(b['lines']) if b.get('lines') or not orders else []
     if len(loose) + len(mine) + len(fill) > 20 * MAX_LINES: raise ValueError('Too many parts in one nesting')
+    if sum(x['qty'] for x in [*loose, *mine, *fill]) > MAX_PIECES: raise ValueError(f'At most {MAX_PIECES:,} pieces in one nesting')
+    here = {(x['mat'], x['thk']) for x in [*loose, *mine, *fill]}
     vs = b.get('variants') or [{}]
     if not isinstance(vs, list) or len(vs) > MAX_VARIANTS or not all(isinstance(v, dict) for v in vs): raise ValueError(f'variants: a list of at most {MAX_VARIANTS}')
     out = []
     for i, v in enumerate(vs, 1):
         if set(v) - {'name', 'mix', 'first', 'sheets', 'wishes'}: raise ValueError(f'Variant {i}: only name, mix, first, sheets and wishes may differ')
-        c = choices_value({**b, **v}); on = {(x['mat'], x['thk']): x['sheet'] for x in c['sheets']}
-        put = lambda ls: [{**ln, **({'sheet': s} if (s := on.get((ln['mat'], ln['thk']), ln.get('sheet'))) else {})} for ln in ls]
+        c = choices_value({**b, **v}); on = {(x['mat'], x['thk']): x['sheet'] for x in c['sheets']}; own = 'sheets' in v
+        if gone := sorted(set(on) - here): raise ValueError(f'sheets: nothing of {gone[0][1]:g} mm {gone[0][0]} is nested here')
+        def put(ls):                     # a line's own sheet stands, except where a variant is about the sheets
+            s = lambda ln: (on.get((ln['mat'], ln['thk'])) or ln.get('sheet')) if own else (ln.get('sheet') or on.get((ln['mat'], ln['thk'])))
+            return [{**ln, **({'sheet': z} if (z := s(ln)) else {})} for ln in ls]
         out.append(dict(name=_text(v.get('name') or (f'Variant {i}' if len(vs) > 1 else ''), f'Variant {i} name'), lines=put([*loose, *mine]), orders=orders, fill=dict(lines=put(fill)), **c))
     return out
 
@@ -275,8 +281,14 @@ def start(cfg, b, draft=None):
     _refuse_if_busy()
     with runner._LOCK:                           # runner.start checks a running free nesting under the same lock
         _refuse_if_busy()
-        ids = [_folder_for(cfg, J, drafts) for J in wanted]
-        _QUEUE.extend(ids[1:]); _launch(cfg, ids[0])
+        ids = []
+        try:
+            for J in wanted: ids.append(_folder_for(cfg, J, drafts))
+            _launch(cfg, ids[0])
+        except BaseException:                   # nothing started: no folder stays behind as a trial that failed, and none waits for its turn
+            for jid in ids: shutil.rmtree(os.path.join(ROOT, jid), ignore_errors=True)
+            raise
+        _QUEUE.extend(ids[1:])
         _prune()
         return dict(id=ids[0], ids=ids)
 
@@ -286,9 +298,11 @@ def _folder_for(cfg, J, drafts=None):
     while os.path.exists(os.path.join(ROOT, jid)): jid = f'{base}-{n}'; n += 1
     folder = os.path.join(ROOT, jid)
     os.makedirs(folder)
-    project_library.write(cfg, folder, drafts=drafts)          # takes seconds: before job.json, without which the list does not show the folder as a job that failed
-    with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(dict(method=runner.NEST_METHOD, created=dt.datetime.now().isoformat(timespec='seconds'), **J), f, indent=1)
+    try:
+        project_library.write(cfg, folder, drafts=drafts)          # takes seconds: before job.json, without which the list does not show the folder as a job that failed
+        with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(dict(method=runner.NEST_METHOD, created=dt.datetime.now().isoformat(timespec='seconds'), **J), f, indent=1)
+    except BaseException: shutil.rmtree(folder, ignore_errors=True); raise
     return jid
 
 

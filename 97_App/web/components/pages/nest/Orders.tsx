@@ -11,6 +11,7 @@ import { cameText, fileLabel } from "@/lib/newPlan";
 import { useApi } from "@/lib/useApi";
 
 const ROLES = [{ value: "whole", label: "Must be complete" }, { value: "fill", label: "Fills free room" }];
+const SHORT = [{ value: "whole", label: "Complete" }, { value: "fill", label: "Fill" }];       // the column is narrow
 
 /** The orders to nest: how many units of each now, and whether it must come out complete or only takes free room. */
 export function Orders({ orders, onChange }: { orders: FreeOrder[]; onChange: (o: FreeOrder[]) => void }) {
@@ -21,15 +22,15 @@ export function Orders({ orders, onChange }: { orders: FreeOrder[]; onChange: (o
     if (n === null) box.value = unitsOf(o); else if (unitsOf({ units: n }) !== unitsOf(o)) put(o, { units: n });
   };
   const columns: Column<FreeOrder>[] = [
-    { id: "model", header: "Model", pinned: true, width: 160, value: (o) => o.model, cell: (o) => <b>{o.model}</b> },
-    { id: "mo", header: "MO", width: 160, value: (o) => o.mo ?? "", cell: (o) => o.mo || "—" },
-    { id: "units", header: "Units to cut", width: 210, value: (o) => unitsOf(o), about: { counts: "Whole units, such as 5, or some assemblies alone, such as TN 3, CB 2" }, cell: (o) => (
+    { id: "model", header: "Order", pinned: true, width: 172, value: (o) => o.model, cell: (o) => <><b>{o.model}</b><br /><span className="hd-muted">{[o.mo || o.so, o.due && isoDay(o.due)].filter(Boolean).join(" · ") || "No MO"}</span></> },
+    { id: "units", header: "Units to cut", width: 150, value: (o) => unitsOf(o), about: { counts: "Whole units, such as 5, or some assemblies alone, such as TN 3, CB 2" }, cell: (o) => (
       <input key={`${orderKey(o)}:${unitsOf(o)}`} type="text" dir="ltr" className="hd-input pg-units" defaultValue={unitsOf(o)} aria-label={`Units of ${o.model} ${o.mo ?? ""}`}
         onBlur={(e) => units(o, e.target)} onKeyDown={(e) => { if (e.key === "Enter") units(o, e.currentTarget); }} />) },
-    { id: "due", header: "Due", width: 120, value: (o) => o.due ?? "", cell: (o) => (o.due ? isoDay(o.due) : "—") },
-    { id: "role", header: "Role", width: 290, filterable: false, value: (o) => ROLES.find((r) => r.value === o.role)!.label,
-      cell: (o) => <Segmented label={`Role of ${o.model} ${o.mo ?? ""}`} value={o.role} options={ROLES} onChange={(v) => put(o, { role: v as FreeOrder["role"] })} /> },
-    { id: "x", header: "Remove", width: 105, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
+    { id: "role", header: "Role", width: 168, filterable: false, value: (o) => ROLES.find((r) => r.value === o.role)!.label,
+      cell: (o) => <Segmented label={`Role of ${o.model} ${o.mo ?? ""}`} value={o.role} options={SHORT} onChange={(v) => put(o, { role: v as FreeOrder["role"] })} /> },
+    { id: "x", header: "", width: 60, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
+    { id: "mo", header: "MO", width: 160, hidden: true, value: (o) => o.mo ?? "" },
+    { id: "due", header: "Due", width: 120, hidden: true, value: (o) => o.due ?? "", cell: (o) => (o.due ? isoDay(o.due) : "—") },
   ];
   if (!orders.length) return null;
   return (

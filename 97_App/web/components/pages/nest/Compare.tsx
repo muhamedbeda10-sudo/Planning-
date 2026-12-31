@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { DataTable, Facing, Failed, IconButton, Loading, Notice, Section, type Column } from "hadi-ui";
 import { Code, exportAs, useTable } from "@/components/pages/bits";
+import { Part } from "@/components/pages/PartSign";
 import { api, type FreeJob, type FreeResult } from "@/lib/api";
 import { num, stamp } from "@/lib/format";
 import { bestOf, COMPARED, plateOf, stocksOf, stockKey, stockName } from "@/lib/freeNest";
@@ -36,7 +37,7 @@ export function Compare({ jobs, onClose }: { jobs: FreeJob[]; onClose: () => voi
     }),
   ];
   return (
-    <Section title={`${rows.length} trials side by side`} end={<IconButton label="Close the comparison" icon={<X />} onClick={onClose} />}>
+    <Part sign="laser" title={`${rows.length} trials side by side`} end={<IconButton label="Close the comparison" icon={<X />} onClick={onClose} />}>
       <div className="hd-stack">
         {differ && <Notice tone="warning">These trials do not have the same parts in the same numbers, so their figures cannot be held against each other.</Notice>}
         {short.map((r) => <Notice key={r.id} tone="warning">{r.name}: not every piece was nested, so fewer sheets mean nothing.</Notice>)}
@@ -51,7 +52,7 @@ export function Compare({ jobs, onClose }: { jobs: FreeJob[]; onClose: () => voi
         {results.data && <BySheet rows={rows} results={results.data} />}
         <Operators ids={jobs.map((j) => j.id)} />
       </div>
-    </Section>
+    </Part>
   );
 }
 

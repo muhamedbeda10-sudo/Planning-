@@ -9,7 +9,7 @@
 # A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
 # whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
 # sheet in a line = the sheet a person chose for it in place of the plan's own size.
-# D252: job.json may carry orders [{model, so, mo, due, role: whole | fill, ...}] (a line's `order` = its place in that list), mix, first and
+# D254: job.json may carry orders [{model, so, mo, due, role: whole | fill, ...}] (a line's `order` = its place in that list), mix, first and
 # wishes (nest_wishes.py). fill.lines = the lines of the orders that only fill: beside what lies on the sheets, never a new sheet. The result
 # names the order of every part and says what of each order is still to cut.
 import json, os, runpy, shutil, sys, time
@@ -111,6 +111,7 @@ def nesting_order(mat):
     return nesting.ORDER_M.get(mat, 9)                             # the build's material order (build_xlsx3, nest_preview)
 
 
+NO_DAY = '9999-12-31'                                             # stands for no day while the orders are sorted by theirs
 GROUP = ['machine', 'o', 'mat', 'thk', 'size']
 
 
@@ -183,14 +184,17 @@ def nest(job):
     if len(W):
         nesting.progress(f'{len(W.groupby(GROUP))} blocks')
         blocks, wishes = nest_wishes.nest(W, J.get('wishes') or [], DAY, J.get('mix') or 'always')
-        W = nest_wishes.rows_now(blocks, W)
+        asked = W; W = nest_wishes.rows_now(blocks, W)
         if len(F):
             nesting.progress('other orders into the free room')
             first = int(W.rid.max()) + 100000; F['rid'] = range(first, first + len(F))
             blocks, got = nest_wishes.fill(blocks, F, DAY)
-            rest = F.assign(qty=[int(r.qty) - got[int(r.rid)] for r in F.itertuples()]); rest['rid'] += len(F); rest = rest[rest.qty > 0]       # what is left, into the free rectangles
+            rest = F.assign(qty=[int(r.qty) - got[int(r.rid)] for r in F.itertuples()]); rest['rid'] += len(F); rest = rest[rest.qty > 0].assign(due=lambda x: x.due.replace('', NO_DAY))       # what is left, into the free rectangles, the earliest day first
             more = nesting.fill_free(nesting.library(), [b for b in blocks if not b.get('closed')], rest) if len(rest) else rest
             if len(more): got.update({int(r.rid) - len(F): int(r.qty) for r in more.itertuples()})
+            for b in blocks:
+                if 'due' in b['rows']: b['rows']['due'] = b['rows']['due'].replace(NO_DAY, '')
+        nest_wishes.check(blocks, asked, F, got)
         if nest_wishes.NW.before('due', 'programs'): nest_wishes.by_due(blocks, {(x['model'], order_mo(i, x)): x.get('due') or '' for i, x in enumerate(orders)})
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
         Lf = pd.concat([b['rows'].assign(day=DAY, machine=MACHINE, o=nesting_order(b['mat']), mat=b['mat'], size=b['size']) for b in blocks], ignore_index=True)
@@ -216,7 +220,6 @@ def nest(job):
                fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
     res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
                          placed=sum(b['placed'] for b in res['blocks']), layouts=sum(b['programs'] for b in res['blocks']),        # cutting programs: a sheet of the same geometry for another order is the same one
-                        
                          filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['order'] is not None and orders[p['order']]['role'] == 'fill'), **figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)

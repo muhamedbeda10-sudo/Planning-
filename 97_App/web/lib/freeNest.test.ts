@@ -78,6 +78,7 @@ test("orders: units add up, a week's line becomes one, and they stand for their 
   assert.deepEqual(addOrder([o], { ...o, units: 2 }).map((x) => x.units), [7]);
   assert.deepEqual(addOrder([o], { ...o, units: { TN: 2 } }).map(unitsOf), ["CB 5, CF 5, TC 5, TN 7"]);
   assert.equal(addOrder([o], { ...o, mo: "B" }).length, 2);
+  assert.equal(addOrder([{ ...o, mo: "", so: "S1" }], { ...o, mo: "", so: "S2" }).length, 2);      // no MO: another SO is another order
   assert.deepEqual(["5", "tn 3, CB2", "TN 3, TN 4", "XX 3", "TN 0", ""].map(unitsTyped), [5, { TN: 3, CB: 2 }, null, null, null, null]);
   const line = (CB: number, CF: number, TC: number, TN: number) => ({ model: "M1", so: "S", mo: "A", units: { CB, CF, TC, TN }, oven_days: ["2026-12-05"], balance: false });
   assert.deepEqual([weekOrder(line(3, 3, 3, 3), "fill")?.units, weekOrder(line(0, 3, 0, 3), "fill")?.units, weekOrder(line(0, 0, 0, 0), "fill")], [3, { CF: 3, TN: 3 }, null]);

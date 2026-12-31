@@ -26,7 +26,7 @@ Single-context. New decisions are rows in `01_Decisions_Log.csv`. `docs/adr/` ho
 ## Branch
 One branch: `main` (D197, Beda 08-12). Open every PR against `main`; there is no `dev`. Take the next decision number from `main`'s `01_Decisions_Log.csv` just before you merge.
 
-The web screens (`97_App/web`) are built with the Hadi library (`hadi-ui`, `97_App/web/vendor/`) and nothing beside it (D230): its pieces and its styles, ATC's logo and colours (`lib/look.ts`), and the few styles of the planner's own pages (`app/pages.css`). How each page is divided is in `docs/design.md`; a change of a screen changes its lines there. The library itself is changed only in the Hadi project.
+The web screens (`97_App/web`) are built with the Hadi library (`hadi-ui`, `97_App/web/vendor/`) and nothing beside it (D230): its pieces, its styles and its colours (the app sets none over them, `lib/colours.test.ts`; only the logo is ATC's), and the few styles of the planner's own pages (`app/pages.css`). How each page is divided is in `docs/design.md`; a change of a screen changes its lines there. The library itself is changed only in the Hadi project.
 
 ## How the planner plans (moved from the root CLAUDE.md, 15-12)
 Written while the planner ran inside Production Control: where a line says Plant setup, the app's answer, the Machine plan or Production Control, read since ADR 0110 the planner's own `02_Machines/machines.csv`, its typed actual cuts and its own screens (the connected mode, `core/main_app.py`, was removed 16-12, #1105; `PLANNING_SHARED_KEY` is only a lock now, `core/access_key.py`).

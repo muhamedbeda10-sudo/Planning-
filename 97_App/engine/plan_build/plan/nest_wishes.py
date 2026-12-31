@@ -1,4 +1,4 @@
-# What a person asks of a free nesting beside its parts (D252): orders of which some must come out whole and some only fill free room,
+# What a person asks of a free nesting beside its parts (D254): orders of which some must come out whole and some only fill free room,
 # what matters first, and wishes on parts. free_nest.py hands over its rows; every sheet is laid and judged as any other
 # (nesting.nest_groups, nest_ways). A wish changes only which rows are laid together:
 #   alone      each of its parts on sheets of its own
@@ -46,7 +46,13 @@ def _whole(S, day, rids):
     return free_nest._larger_first(S, _nest(S, day), rids)[1] if len(S) else []
 
 
-def _apart(S): return [G for _, G in S.groupby([S.model, S.mo], sort=True)]
+def _whose(S):
+    """the order of each row; the loose parts are one group, whatever their models"""
+    return [('', '') if r.mo == 'FREE' else (r.model, r.mo) for r in S.itertuples()]
+
+
+def _apart(S):
+    who = _whose(S); return [S[[w == k for w in who]] for k in sorted(set(who))]
 
 
 def laid(S, day, mix, rids):
@@ -103,8 +109,8 @@ def _part(S, pcs):
 def _per_sheet(S, k, day, said):
     """k whole units on every sheet -> (blocks, the rows that go the usual way)"""
     out, keep = [], []
-    for _, B in S.groupby(GROUP + ['units'], sort=True):
-        u = int(B.units.iloc[0]); what = f'{k} unit{"s"[:k != 1]} of {B.model.iloc[0]} on a sheet of {B["size"].iloc[0]}, {B.thk.iloc[0]:g} mm'
+    for _, B in S.groupby(GROUP + ['mo', 'units'], sort=True):          # each order by itself
+        u = int(B.units.iloc[0]); what = f'{k} unit{"s"[:k != 1]} of {B.model.iloc[0]}{"" if B.mo.iloc[0].startswith("FREE") else " " + B.mo.iloc[0]} on a sheet of {B["size"].iloc[0]}, {B.thk.iloc[0]:g} mm'
         if u < k or (B.qty % max(u, 1)).any(): said.append(f'{what}: ' + ('fewer units are asked for' if 0 < u < k else 'these are loose pieces, not whole units')); keep.append(B); continue
         got = _nest(_part(B, [q // u * k for q in B.qty]), day)
         if len(got) != 1 or len(got[0]['bins']) != 1: said.append(f'{what}: they do not fit on one sheet'); keep.append(B); continue
@@ -131,7 +137,7 @@ def _clean_end(S, blocks, w, day, said, rids):
     if _end(bk['bins'][i]) < n:
         bk, i = min(((bk, i) for bk in mine for i in range(len(bk['bins']))), key=lambda x: x[0]['bins'][x[1]].used())
         if bk['H'] - n < 300: said.append(f"{n:g} mm whole of a sheet of {bk['H']}: too little is left of it"); return blocks
-    take = collections.Counter(int(p.key) for p in bk['bins'][i].placed); R = S[S.rid.isin(list(take))]
+    take = collections.Counter(int(p.key) for p in bk['bins'][i].placed); R = rows_now([dict(bk)], S); R = R[R.rid.isin(list(take))]          # as the block holds them now: an earlier step may have named them anew
     own = _part(R, [take[int(r)] for r in R.rid]).copy(); of = {int(r): next(rids) for r in own.rid}; own['rid'] = [of[int(r)] for r in own.rid]
     sheet = bk['bins'][i]
     if _end(sheet) >= n:
@@ -173,11 +179,17 @@ def nesting_holds(size, r):
 def _lay(S, wishes, day, said, rids, mix):
     """the rows of one stock laid with the wishes that touch it -> blocks"""
     out, rest = [], S
+    split = lambda G: _apart(G) if mix == 'never' and len(G) else [G]            # orders that are never to share a sheet do not share one for a wish either
     for w in (w for w in wishes if w['want'] == 'alone'):
         mine = _of(w, rest); rest = rest[~rest.rid.isin(mine.rid)]
-        for _, one in mine.groupby(['model', 'assy', 'part'], sort=True): out += _nest(one, day, True)
+        for G in split(mine):
+            for _, one in G.groupby(['model', 'assy', 'part'], sort=True): out += _nest(one, day, True)
     for w in (w for w in wishes if w['want'] == 'together'):
-        mine = _of(w, rest); rest = rest[~rest.rid.isin(mine.rid)]; got, rest = _with(_nest(mine, day), mine, rest, day, mix, rids); out += got
+        mine = _of(w, rest); rest = rest[~rest.rid.isin(mine.rid)]
+        for G in split(mine):
+            if not len(G): continue
+            near = [mix != 'never' or x in set(_whose(G)) for x in _whose(rest)]; other = rest[[not x for x in near]]
+            got, left = _with(_nest(G, day), G, rest[near], day, mix, rids); out += got; rest = pd.concat([left, other])
     for w in (w for w in wishes if w['want'] == 'per_sheet'):
         mine = _of(w, rest); got, keep = _per_sheet(mine, int(w['n']), day, said); rest = pd.concat([rest[~rest.rid.isin(mine.rid)], *keep]) if keep else rest[~rest.rid.isin(mine.rid)]; out += got
     out += laid(rest, day, mix, rids)
@@ -215,6 +227,21 @@ def nest(W, wishes, day, mix='always'):
     return blocks, told
 
 
+def check(blocks, asked, fill, got):
+    """no piece is lost, doubled or put under another order, thickness or material: what the blocks hold is what was asked, and of the orders
+    that fill what was taken. A difference is a fault of the program: the trial fails and says which part"""
+    key = lambda r, st: (r.model, r.mo, r.assy, r.part, *st); want, has, laid = (collections.Counter() for _ in range(3))
+    for r in asked.itertuples(): want[key(r, stock(r))] += int(r.qty)
+    for r in fill.itertuples() if len(fill) else (): want[key(r, stock(r))] += int(got.get(int(r.rid), 0))
+    for bk in blocks:
+        st = bk['mat'], round(float(bk['thk']), 3); of = {int(r.rid): key(r, st) for r in bk['rows'].itertuples()}
+        for r in bk['rows'].itertuples(): has[key(r, st)] += int(r.qty)
+        for b in bk['bins']:
+            for p in b.placed: laid[of.get(int(p.key), ('?', '', '', str(p.key)))] += 1
+    wrong = [f'{k[0]} {k[1]} {k[3]}: {want[k]} asked, {has[k]} kept, {laid[k]} laid' for k in {*want, *has, *laid} if has[k] != want[k] or laid[k] > want[k]]
+    if wrong: raise AssertionError('Pieces do not add up, so nothing of this trial is given out: ' + '; '.join(sorted(wrong)[:5]))
+
+
 # ---------------------------------------------------------------- the orders that only fill
 def fill(blocks, F, day):
     """F = the rows of the orders that fill: their pieces go beside what lies there, never on a sheet more -> (blocks, {rid: pieces taken})"""
@@ -223,7 +250,7 @@ def fill(blocks, F, day):
     for bk in blocks:
         if bk.get('closed') or bk.get('laid') or not bk['bins'] or not NW.rows_on() or nesting.ne.GAP or not nesting.TRUE_SHAPES: out.append(bk); continue
         S = F[[stock(r) == (bk['mat'], round(float(bk['thk']), 3)) and left[int(r.rid)] > 0 and nesting_holds(bk['size'], r._asdict()) for r in F.itertuples()]]
-        for d in (sorted(set(S.due)) if due else [None]):
+        for d in (sorted(set(S.due), key=lambda d: d or '9') if due else [None]):          # no day: after those that have one
             T = S if d is None else S[S.due == d]
             if len(T): bk = _beside(lib, bk, T, left, got, day)
         out.append(bk)

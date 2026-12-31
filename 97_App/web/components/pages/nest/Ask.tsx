@@ -7,10 +7,10 @@ import type { FreeLine, FreeWish } from "@/lib/api";
 import { countValue, FIRST_NAME, MIXES, putFirst, stockKey, stockName, stockOf, stocksOf, wishText, type Asked } from "@/lib/freeNest";
 
 /** Whether orders share a sheet, and what matters first. */
-export function Ask({ asked, onChange }: { asked: Asked; onChange: (a: Asked) => void }) {
+export function Ask({ asked, several, onChange }: { asked: Asked; /** more than one order, or an order and loose parts */ several: boolean; onChange: (a: Asked) => void }) {
   return (
     <div className="pg-form">
-      {asked.orders.length > 1 && (
+      {several && (
         <div className="pg-asked" role="group" aria-label="Orders on one sheet">
           <span className="hd-label" aria-hidden>Orders on one sheet</span>
           <Segmented label="Orders on one sheet" value={asked.mix} options={MIXES} onChange={(v) => onChange({ ...asked, mix: v as Asked["mix"] })} />
@@ -20,7 +20,7 @@ export function Ask({ asked, onChange }: { asked: Asked; onChange: (a: Asked) =>
         <span className="hd-label" aria-hidden>What matters first (press one to put it first)</span>
         <div>{asked.first.map((f, i) => <button key={f} type="button" aria-pressed={i === 0} aria-label={`${FIRST_NAME[f]}, number ${i + 1}`} onClick={() => onChange({ ...asked, first: putFirst(asked.first, f) })}><b>{i + 1}</b> {FIRST_NAME[f]}</button>)}</div>
       </div>
-      {asked.orders.length > 1 && <Checkbox label="Try the other two ways of mixing too, each a trial of its own" checked={!!asked.ways} onChange={(e) => onChange({ ...asked, ways: e.target.checked })} />}
+      {several && <Checkbox label="Try the other two ways of mixing too, each a trial of its own" checked={!!asked.ways} onChange={(e) => onChange({ ...asked, ways: e.target.checked })} />}
     </div>
   );
 }
