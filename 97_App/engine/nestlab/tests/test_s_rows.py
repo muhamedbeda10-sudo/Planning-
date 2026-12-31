@@ -61,6 +61,12 @@ class Strips(unittest.TestCase):
     def test_a_side_drawn_in_short_steps_is_one_side(self):
         steps = shapely.Polygon([(100, y) for y in range(0, 61, 10)] + [(0, 60), (0, 0)]); self.assertEqual(len(strips([steps, box(100.5, 0, 200, 60)])), 1)
 
+    def test_gussets_in_pairs_slide_along_their_row(self):
+        # pairs face to face, back to back with the next, under a plate that lies on them: only a slide along the row closes the slanted gaps
+        row = [q for k in range(6) for x in [3 + 52.5 * k] for q in (shapely.Polygon([(x, 3), (x + 50, 3), (x, 53)]), shapely.Polygon([(x + 52.5, 53), (x + 2.5, 53), (x + 52.5, 3)]))]
+        P = [*row, box(3, 53, 1500, 1217)]; self.assertEqual(len(strips(P)), 6)
+        Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertAlmostEqual(shapely.union_all(Q).area, sum(p.area for p in P), 1)
+
     def test_a_round_part_keeps_its_distance(self):
         P = [box(3, 3, 203, 203), shapely.Polygon([(203, 3), (400, 3), (400, 203), (204.5, 203)]), shapely.Point(455, 103).buffer(50)]
         Q = moved(P, close(P, SHEET, 3)); self.assertEqual(strips(Q), []); self.assertGreaterEqual(Q[1].distance(Q[2]), 1.99)

@@ -303,6 +303,8 @@ def _finish(bk):
     for k, u in low.items(): rev.append(f'layout {k} uses {u:.0%} of the sheet: cut from a remnant (NR42)')
     if net <= 0.10 and not low: rev.append(f'small block ({net:.2f} sheet): cut from a remnant if one is in stock')
     if bk.get('engine_note'): rev.append(bk['engine_note'])
+    if narrow := {k: b_.m for k, (b_, _) in enumerate(lay.values(), 1) if (b_.m or 0) < (bk.get('edge') or ne.MARGIN) - 1e-6 and not getattr(b_, 'program', None)}:
+        rev.append('sheet edge ' + ', '.join(f'{m:g} mm on layout {k}' for k, m in narrow.items()) + ': else two cuts would lie less than 2 mm apart (NR23)')
     bk.update(lay=list(lay.values()), low_use=list(low), net=net, patterns=NP.programs_in(bins), issue=issue, expected=exp, by_area=by_area, one_per_sheet=one, review=rev,
               bad=(nsa.check if any(getattr(p_, 'geom', None) is not None for b_ in bins for p_ in b_.placed) else ne.check)(bins, {int(x.rid): int(x.qty) for x in R.itertuples()}),
               util=(sum(b_.used() for b_ in bins) / (len(bins) * SW * SH)) if bins else 0.0, true_area=float((R.area * R.qty).sum()))
@@ -1045,7 +1047,7 @@ def tidy_blocks(blocks):
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
         cut = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)[0]
         for b_ in bk['bins']:
-            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut); new.append(c if m else b_); n += m
+            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut, EDGE_MIN); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
         if len(bk['bad']) > bad0: bk['bins'] = old; _finish(bk)
@@ -1228,7 +1230,7 @@ def summary(blocks):
                               own_drawn_before_pull=b.get('drawn_own', len(b['bins'])), drawing_need_filled_by_pull=('yes' if b.get('drawing_need') else ''), sheet_cap_exceeded=(f"{b['cap_exceeded'][1]}>{b['cap_exceeded'][0]}" if b.get('cap_exceeded') else ''), expected_sheets=b['expected'], expected_by_area=b['by_area'],
                               one_per_sheet_floor=b['one_per_sheet'], util_used_pct=round(b['U'] * 100, 1), util_source=b['usrc'],
                               drawing_sheets=len(b['bins']), layouts=len(b['lay']), drawing_util_pct=round(b['util'] * 100),
-                              edge_mm=b.get('edge', ne.MARGIN), fallback=b.get('fallback', ''),      # why the block is nested on rectangles ('' = it is not)
+                              edge_mm=b.get('edge', ne.MARGIN), edge_low_mm=min([b.get('edge', ne.MARGIN), *(x.m for x in b['bins'] if x.m and not getattr(x, 'program', None))]), fallback=b.get('fallback', ''),      # why the block is nested on rectangles ('' = it is not)
                               pieces=int(b['rows'].qty.sum()), pct_pieces_real_outline=round(100 * b['rows'][b['rows'].outline.notna()].qty.sum() / max(1, b['rows'].qty.sum())),
                               nest_mode=NM.MODE, nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),

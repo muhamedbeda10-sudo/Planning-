@@ -423,6 +423,8 @@ NB = os.environ.get('PLAN_OUT', _CLR.CL + '/90_Plans/TX_out') + '/nest_blocks.cs
 if NEST and os.path.exists(NP) and os.path.exists(NB):
     P_ = pd.read_csv(NP); NBk = pd.read_csv(NB); nov = 0
     BE_ = NBk.set_index('block').edge_mm.to_dict() if 'edge_mm' in NBk.columns else {}
+    EL_ = NBk.set_index('block').edge_low_mm.to_dict() if 'edge_low_mm' in NBk.columns else BE_        # a full sheet may give up some of its edge down to NR23 (nest_tidy.press)
+    res[11] += [(b, 'sheet edge', e, '< NR23', EDGE_MIN_) for b, e in EL_.items() if float(e) < EDGE_MIN_ - 1e-6]
     for b_ in NBk.itertuples():                                            # a block below NR02 must need it (edge_needed)
         e_ = float(BE_.get(b_.block, EDGE_))
         if e_ < EDGE_MIN_ - 1e-6: res[11].append((b_.block, 'sheet edge', e_, '< NR23', EDGE_MIN_))
@@ -431,7 +433,7 @@ if NEST and os.path.exists(NP) and os.path.exists(NB):
             if not edge_needed(gb_.L_mm, gb_.W_mm, SW_, SH_, EDGE_, EDGE_MIN_):
                 res[11].append((b_.block, 'sheet edge', e_, 'below NR02 but every part fits both ways with', EDGE_))
     for (blk, lay), g in P_.groupby(['block', 'layout']):
-        SWH = [int(x) for x in g.sheet.iloc[0].split('x')]; Wd, Hd = SWH; E_ = float(BE_.get(blk, EDGE_))
+        SWH = [int(x) for x in g.sheet.iloc[0].split('x')]; Wd, Hd = SWH; E_ = float(EL_.get(blk, EDGE_))
         A = g[['x_mm', 'y_mm', 'w_mm', 'h_mm', 'L_mm', 'W_mm', 'plan_row']].to_numpy()
         G_ = None
         if 'geom_wkt' in g.columns and g.geom_wkt.fillna('').astype(str).str.len().gt(0).any():   # true-shape engine: test shapes
@@ -478,7 +480,7 @@ if NEST and os.path.exists(NP) and os.path.exists(NB):
         PG = {k: g[['x_mm', 'y_mm', 'w_mm', 'h_mm']].to_numpy() for k, g in P_.groupby(['block', 'layout'])}
         for r in RM_[(RM_.kind == 'offcut') & (RM_['copy'] == 1)].itertuples():
             Wd, Hd = [int(x) for x in r.sheet.split('x')]
-            E_ = float(BE_.get(r.block, EDGE_))
+            E_ = float(EL_.get(r.block, EDGE_))
             if min(r.w_mm, r.h_mm) < ms_ - 0.6 or r.x_mm < E_ - 0.06 or r.y_mm < E_ - 0.06 or r.x_mm + r.w_mm > Wd - E_ + 0.6 or r.y_mm + r.h_mm > Hd - E_ + 0.6:
                 res[11].append((r.remnant_id, 'offcut outside the sheet or below NR13'))
             for x, y, w, h in PG.get((r.block, r.layout), []):
