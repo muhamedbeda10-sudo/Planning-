@@ -75,6 +75,8 @@ class Library(Case):
         self.project(whole, *parts); self.project(no_cb, *parts[:3]); self.project(NEW, *parts); p = self.folder('p'); L.write(self.cfg, p)
         self.assertEqual(L.statuses(self.cfg), {whole: 'COMPLETE', no_cb: L.MISSING, NEW: L.ONLY_DRAWN}); self.assertEqual(L.statuses(self.cfg, p), L.statuses(self.cfg)); self.assertEqual(L.statuses(self.cfg, self.folder('q')), {})
 
+    def test_nothing_of_it_is_cut(self): self.project(NEW, part(1, 400, 300, machine='none')); self.assertEqual(L.statuses(self.cfg), {NEW: L.ONLY_DRAWN})
+
     def test_unknown_model(self): self.project(NEW, part(1, 400, 300)); projects._use(NEW, 0); self.assertNotIn(NEW, library.model_ids(self.cfg))
 
     def test_a_missing_assembly_is_said(self):

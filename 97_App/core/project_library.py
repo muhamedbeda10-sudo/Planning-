@@ -47,13 +47,13 @@ def statuses(cfg, folder=None):
         d = of_plan(folder); return {r['model_id']: r['status'] for r in read_csv(os.path.join(d, MODELS))[1] if r['model_id'] in sources(folder)} if d else {}
     use = in_use()
     if not use: return {}
-    _, rows, lists = _rows(cfg, use); return _statuses(rows, read_csv(_home(cfg, MODELS))[1], lists)
+    cols, rows, lists = _rows(cfg, use); return _statuses(cols, rows, read_csv(_home(cfg, MODELS))[1], lists)
 
 
-def _statuses(rows, models, lists):
+def _statuses(cols, rows, models, lists):
     """the sizes that the library estimates are its sheet parts', which come from the drawing now. An assembly without a part list, by the
     build's own rule (parts_source.listed: its units are said as not planned, and the release check looks for that), is a list missing"""
-    have, was = _parts_source().listed(pd.DataFrame([r for r in rows if r['model_id'] in lists]), set(lists)), {r['model_id']: r['status'] for r in models}
+    have, was = _parts_source().listed(pd.DataFrame([r for r in rows if r['model_id'] in lists], columns=cols), set(lists)), {r['model_id']: r['status'] for r in models}
     lacks = lambda m, x: _undrawn(x) or any((m, g) not in have for g in projects.GROUPS)
     return {m: ONLY_DRAWN if m not in was else MISSING if lacks(m, x) else 'COMPLETE' if ESTIMATED.fullmatch(was[m]) else was[m] for m, x in lists.items()}
 
@@ -130,7 +130,7 @@ def write(cfg, folder, like=None):
     icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
     with open(home(SHAPES), encoding='utf-8') as f: shapes = json.load(f)
     index = [r for r in index if r['model_id'] not in use]
-    status = _statuses(rows, models, lists); known = {r['model_id'] for r in models}
+    status = _statuses(cols, rows, models, lists); known = {r['model_id'] for r in models}
     models = [r | dict(status=status.get(r['model_id'], r['status'])) for r in models] + [dict(model_id=m, status=s) for m, s in status.items() if m not in known]
     for m, x in lists.items():
         for p in x['parts']:
