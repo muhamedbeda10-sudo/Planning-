@@ -261,10 +261,10 @@ function Day({ path, d, only, list, onList, tables }: { path: string; d: NestDay
             openKey={open} onOpen={(b) => setOpen(b.tab)} onShown={setShown} onExport={exportAs(`nest_blocks_${fileDay(d.day)}`, BLOCKS)} note="A block is a machine, a material, a thickness and a sheet size. It opens with its drawings and DXF files." />
         </Beside>
       )}
-      {list === "drawings" && (drawn.length ? <AllDrawings shots={drawn} onOpen={setLarge} /> : <Empty title="No drawings for this day" />)}
+      {list === "drawings" && (drawn.length ? <AllDrawings shots={drawn} nest={path} onOpen={setLarge} /> : <Empty title="No drawings for this day" />)}
       {list === "pulls" && <Table name="nest-pulls" {...tables.pulls} label="Parts pulled ahead into this day" noun={{ one: "part", other: "parts" }} rows={pulled} columns={PULLS} rowKey={(p) => String(p.n)} phone="cards" pageSize={100}
         none={pulled.length ? undefined : "No part was pulled ahead into this day."} onExport={exportAs(`pull_ahead_${fileDay(d.day)}`, PULLS)} />}
-      <DrawingWindow shots={shots} at={large} onAt={setLarge} />
+      <DrawingWindow shots={shots} nest={path} at={large} onAt={setLarge} />
     </>
   );
 }
@@ -293,7 +293,7 @@ function OneBlock({ nest, b, shots, onOpen }: { nest: string; b: NestBlock; shot
         </Section>
       )}
       <Section level={3} title={`Drawings and DXF files (${shots.length})`}>
-        {shots.length ? <Drawings shots={shots} large onOpen={onOpen} /> : <p className="hd-muted">No drawings for this block.</p>}
+        {shots.length ? <Drawings shots={shots} nest={nest} large onOpen={onOpen} /> : <p className="hd-muted">No drawings for this block.</p>}
       </Section>
     </div>
   );

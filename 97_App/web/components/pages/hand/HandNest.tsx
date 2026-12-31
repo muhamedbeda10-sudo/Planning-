@@ -9,7 +9,7 @@ import { useToast } from "@/components/Toast";
 import { api, type HandOp } from "@/lib/api";
 import { num, planHref, stamp } from "@/lib/format";
 import { Geometry, type Point } from "@/lib/handGeo";
-import { colours, handHref, pathOf, placed, unready, VECTOR, type Way } from "@/lib/handNest";
+import { colours, handHref, pathOf, placed, programOf, unready, VECTOR, type Drawn, type Way } from "@/lib/handNest";
 import { useApi, useStored } from "@/lib/useApi";
 import { useHand } from "@/lib/useHand";
 import { LinkButton } from "../bits";
@@ -29,17 +29,18 @@ const HINT: Record<Tool, string> = {
 const KEYS = [["Arrows", "Push the piece until it touches, or by the step"], ["R, Shift+R", "A quarter turn to the right, to the left"], ["Delete", "Take it off the sheet"], ["Ctrl+Z, Ctrl+Y", "Back, and forward again"], [", and .", "Pick the piece before, the piece after"], ["L", "Lock or unlock"], ["Esc", "Pick nothing"], ["Ctrl+wheel, 0", "Zoom, the whole sheet"], ["Alt+drag", "Leave the pieces inside it where they are"], ["Ctrl+drag", "No snapping"], ["Shift+press", "Pick one more"]];
 const STEPS = [{ value: "0", label: "Until it touches" }, ...["0.5", "1", "5", "10", "50"].map((v) => ({ value: v, label: `${v} mm` }))];
 
-export function HandNest({ nest, block }: { nest: string; block: string }) {
+export function HandNest({ nest, block, drawn }: { nest: string; block: string; /** the drawing it opens on */ drawn?: Drawn }) {
   const toast = useToast(), router = useRouter(), [line, setLine] = useState<{ text: string; bad: boolean } | null>(null);
   const say = useCallback((text: string, bad = false) => { const t = text.replace(/ \((?:near|off|new): [^)]*\)/g, ""); setLine({ text: t.charAt(0).toUpperCase() + t.slice(1), bad }); }, []);
   const hand = useHand(nest, block, say), { open, now, before, act } = hand;
   const list = useApi(`hand-list:${nest}`, () => api.handList(nest));
-  const [n, setN] = useState(0), [ids, setIds] = useState<ReadonlySet<number>>(new Set()), [tool, setTool] = useState<Tool>("move"), [many, setMany] = useState(false), [step, setStep] = useState("0"), [fresh, setFresh] = useState<Fresh | null>(null);
+  const [n, setN] = useState<number | null>(null), [ids, setIds] = useState<ReadonlySet<number>>(new Set()), [tool, setTool] = useState<Tool>("move"), [many, setMany] = useState(false), [step, setStep] = useState("0"), [fresh, setFresh] = useState<Fresh | null>(null);
   const [magnet, setMagnet] = useStored("hand-magnet", true), [saving, setSaving] = useState<number | null>(null), [keys, setKeys] = useState(false), [saved, setSaved] = useState<number | null>(null), [building, setBuilding] = useState(false);
   const [cutAsk, question] = useCutAsk("Nest days that are being cut?", "Nest again anyway"), top = useRef<HTMLDivElement>(null);
   const geo = useMemo(() => open && new Geometry(open.block.parts, { W: open.block.W, H: open.block.H }), [open]);
   const looks = useMemo(() => open && { paths: open.block.parts.map((p) => pathOf(p)), outlines: open.block.parts.map((p) => pathOf(p, false)), fills: colours(open.block) }, [open]);
-  const cur = now ? Math.min(n, now.sheets.length - 1) : 0, sheet = now?.sheets[cur], pieces = placed(sheet, hand.moves);
+  if (n === null && open && now) setN(programOf(open, now.sheets, drawn));
+  const cur = now ? Math.min(n ?? 0, now.sheets.length - 1) : 0, sheet = now?.sheets[cur], pieces = placed(sheet, hand.moves);
   const picked = pieces.filter((p) => ids.has(p[4].id)), on = new Set(picked.map((p) => p[4].id)), wrong = new Set(now?.programs[cur]?.wrong);
   useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, []);
 
@@ -54,7 +55,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
     const op = ops[0].op;
     if (op === "split") setN(now.sheets.length);
     else if (op === "new" || (op === "program" && !r.sheets[cur])) setN(r.sheets.length - 1);
-    else if (op === "drop" || op === "program") setN((x) => Math.min(x, r.sheets.length - 1));
+    else if (op === "drop" || op === "program") setN((x) => Math.min(x ?? 0, r.sheets.length - 1));
     if (op === "put" || op === "fill") setIds(new Set(r.sheets[cur]?.pieces.map((p) => p[4].id).filter((x) => !was.has(x))));
     return true;
   };
