@@ -323,3 +323,8 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 
 /* the best figure of the trials of the same parts */
 .pg-best { color: var(--hd-success); font-weight: 700; background: var(--hd-success-tint); padding: 2px 8px; border-radius: var(--hd-radius-control); }
+
+/* Today: a program's tick, and what was cut of it */
+.pg-check { inline-size: 20px; block-size: 20px; accent-color: var(--hd-brand); cursor: pointer; }
+@media (pointer: coarse) { .pg-check { inline-size: 28px; block-size: 28px; } }
+.pg-checks > .pg-cutline { grid-template-columns: 110px minmax(0, 1fr); }

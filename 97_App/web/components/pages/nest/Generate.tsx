@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Shapes } from "lucide-react";
-import { Button } from "hadi-ui";
-import { api, type NestValues } from "@/lib/api";
+import { Button, useConfirm } from "hadi-ui";
+import { api, cutAlready, type NestValues } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { useToast } from "@/components/Toast";
 import { RunJob } from "../RunJob";
@@ -25,13 +25,19 @@ export function Generate({ path, children, days, values = null, bad, run, onRun 
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [confirm, question] = useConfirm();
   const [picked, setPicked] = useState<string[]>([]);          // [] = every day of the plan
   if (run) return <RunJob runId={run} words={NEST_RUN} onAgain={() => onRun(null)} />;
   const some = picked.length > 0 && picked.length < days.length;
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.nestPlan(path, values, some ? picked : null);
+      const start = (cutOk = false) => api.nestPlan(path, values, some ? picked : null, cutOk);
+      const r = await start().catch(async (e: unknown) => {      // sheets of these days are cut: said, and asked
+        if (!cutAlready(e)) throw e;
+        return await confirm({ title: "Nest days that are being cut?", body: (e as Error).message, confirm: "Nest again anyway", cancel: "Leave them", danger: true }) ? start(true) : null;
+      });
+      if (!r) { setBusy(false); return; }
       onRun(r.run_id);
       toast(`Nesting started (${r.run_id})${some ? ` for ${picked.length} day${picked.length > 1 ? "s" : ""}` : ""}. Its progress shows here.`);
     } catch (e) { toast((e as Error).message, true); }
@@ -50,6 +56,7 @@ export function Generate({ path, children, days, values = null, bad, run, onRun 
       <div><Button variant="main" icon={<Shapes />} busy={busy} disabled={bad} onClick={go} title="Build this plan again from the same inputs and the same backlog, with nesting (sheet drawings)">
         Generate nesting{some ? ` (${picked.length} day${picked.length > 1 ? "s" : ""})` : ""}
       </Button></div>
+      {question}
     </div>
   );
 }

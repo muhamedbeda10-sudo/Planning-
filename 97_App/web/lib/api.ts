@@ -1,5 +1,6 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
+import type { PlateMove, TodayView } from "./today";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -456,7 +457,8 @@ export interface DeleteCheck { ok: boolean; reason: string | null; actuals: stri
 
 // ---------------------------------------------------------------- the calls
 export class ApiError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  /** `body`: the whole answer, where it says more than its words */
+  constructor(message: string, public status: number, public body: unknown = null) { super(message); }
 }
 
 /** D084: the pages and the API live under this prefix (/planning); "" = served at the root */
@@ -475,7 +477,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   try { j = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!r.ok) {
     const msg = j && typeof j === "object" && "error" in j ? String((j as { error: unknown }).error) : r.statusText || `HTTP ${r.status}`;
-    throw new ApiError(msg, r.status);
+    throw new ApiError(msg, r.status, j);
   }
   if (j === null && text) throw new ApiError("Unreadable response from the app server", r.status);
   return j as T;
@@ -536,8 +538,9 @@ export const api = {
   deleteRun: (run_id: string) => post<{ runs: string[] }>("/api/run/delete", { run_id }),
   deleteUpload: (kind: "demand" | "tracker", id: string) => post<{ moved_to: string[] }>("/api/upload/delete", { kind, id }),
   /** Beda 03-12 two-step flow: the plan first (scheduler only), then nesting on it. 400 + message when not possible. */
-  nestPlan: (path: string, nest_settings?: NestValues | null, days?: string[] | null) =>
-    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, days: days ?? null }),
+  /** `cutOk`: also where sheets of those days are recorded as cut (refused otherwise, `cutAlready`) */
+  nestPlan: (path: string, nest_settings?: NestValues | null, days?: string[] | null, cutOk = false) =>
+    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, days: days ?? null, ...(cutOk ? { cut_ok: true } : {}) }),
   /** #376 the DXF files of a plan nested before the DXF export (or whose export failed), from its own nesting files */
   makeDxf: (path: string) => post<{ started: boolean }>("/api/plan/dxf", { path }),
   planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
@@ -602,6 +605,23 @@ export const projects = {
   change: (model: string, version: number, newest: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version, newest }),
   file: (model: string, version: number) => `${BASE}/api/projects/file?model=${q(model)}&version=${version}`,
 };
+
+type PlateId = { material: string; thk: number; sheet: string };
+/** Today: the plate, and the programs of a plan's day (core/today.py) */
+export const today = {
+  view: (plan: string | null, day: string | null) => call<TodayView>(`/api/today?${plan ? `plan=${q(plan)}` : ""}${day ? `&day=${q(day)}` : ""}`),
+  moves: () => call<{ moves: PlateMove[] }>("/api/today/stock"),
+  /** count null = not followed any more; `seen` = the mark of the figure it was typed over */
+  count: (r: PlateId, count: number | null, seen: number | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, count, seen }),
+  received: (r: PlateId, received: number, seen: number | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, received, seen }),
+  done: (plan: string, program: string, sheets: number | null, minutes: number | null, cut_before: number) =>
+    post<{ id: number; sheets: number; left: number; have: number | null }>("/api/today/done", { plan, program, sheets, minutes, cut_before }),
+  time: (id: number, minutes: number | null) => post<unknown>("/api/today/time", { id, minutes }),
+  undo: (id: number) => post<{ program: string; sheets: number }>("/api/today/undo", { id }),
+  papers: (plan: string, programs: string[]) => `${BASE}/api/today/papers?plan=${q(plan)}&names=${programs.map(q).join(",")}`,
+};
+/** The server asks first: sheets of that day are cut already. */
+export const cutAlready = (e: unknown) => e instanceof ApiError && !!(e.body as { cut_already?: boolean } | null)?.cut_already;
 
 /** URLs the browser opens itself (downloads, images). */
 export const urls = {
