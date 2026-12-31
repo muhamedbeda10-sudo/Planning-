@@ -63,9 +63,9 @@ class Held(unittest.TestCase):
 
 @mock.patch.object(N, 'TRUE_SHAPES', False)
 class Whole(unittest.TestCase):
-    """through free_nest.nest: what is left out never goes beside the others against what the person asked"""
+    """through free_nest.nest: what is left out never goes beside the others against what the person asked. nest() sets PROGRESS and KEEP_WAYS: they are put back for the tests after it"""
     def nest(self, S, **job):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(FN, 'unit_rows', return_value=None), mock.patch.object(FN, 'rows_of', return_value=(S.assign(chosen=S.get('chosen', False)), [])), mock.patch.dict(os.environ, NEST_CACHE=d):
+        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(N, PROGRESS=False, KEEP_WAYS=0), mock.patch.object(FN, 'unit_rows', return_value=None), mock.patch.object(FN, 'rows_of', return_value=(S.assign(chosen=S.get('chosen', False)), [])), mock.patch.dict(os.environ, NEST_CACHE=d):
             with open(os.path.join(d, 'job.json'), 'w') as f: json.dump(dict(dict(method='x', draft={'M1': 1}, lines=[dict(model='M1', qty=1, order=None)], there=there(**{A: 1})), **job), f)
             R = FN.nest(d)
         return {(p['model'], p['part'].split(' ')[0]): p['placed'] for b in R['blocks'] for p in b['parts']}, {(p['model'], p['part'].split(' ')[0]): p['qty'] for x in R['left'] for p in x['parts']}, sum(x['sheets'] for x in R['left']), R['totals']
