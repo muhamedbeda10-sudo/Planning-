@@ -122,5 +122,13 @@ One page in place of Free nesting and the Nesting lab. Over everything the first
 | The lab's own trials | Kept on the server, shown by no page |
 | The lab's drawing export | The cutting files of a trial come from the plan's one export |
 
+## Change a nest (`/nest-sheet/?nest=...&block=...`, D255)
+One block of a finished nesting, opened with "Change by hand" from a block's panel on Nest and on a plan's Nesting tab. It is in no menu.
+- **The first line:** the block (another one of the same nesting is picked there), whether it is a draft, a version, or not ready to save and why; Versions, Back, Save.
+- **The sheet** takes the width and the height of the window, long side to the right (on a phone it stands on its end), a small drawing of each program under it. Over it: move, fill, measure; undo and redo; snapping; the four pushes; press together. Under it one line says what was just done or why it was refused.
+- **Beside it** (under it on a narrow screen): the whole block's sheets, programs, use and metres, as made and now; the program; the picked piece with what can be done to it; the pieces off the sheets; the rules of the cut, folded.
+- **Drags are only shown by the page.** Every change is a call to `hand_nest/do`; the server judges it and keeps the draft, so leaving loses nothing and Claude can work on the same draft. The page asks every five seconds whether somebody else changed it.
+- **Saving** shows the figures before and after, and asks for more sheets, more programs and near cuts by name. On a plan it then offers to make the nesting again; until then the Nesting tab says how many blocks wait.
+
 ## Settings (`/settings/`)
 Light, dark or as the computer; the size of the text and the room between the rows; whether the planner runs and its version, with What is new. Gone (D237): the addresses of the page and the API, the versions of the parts, the sentences on how the planner is made. All of it is kept in this browser.

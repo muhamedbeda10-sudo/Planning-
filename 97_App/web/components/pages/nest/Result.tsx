@@ -5,6 +5,7 @@ import { FileDown } from "lucide-react";
 import { Beside, Button, DataTable, Empty, Failed, Loading, Notice, Section, Segmented, SidePanel, type Column } from "hadi-ui";
 import { Code, exportAs, LinkButton, useTable } from "@/components/pages/bits";
 import { Assembly, BigFigure, Part } from "@/components/pages/PartSign";
+import { ByHand } from "@/components/pages/hand/Entry";
 import { api, urls, type FreeBlock, type FreeResult } from "@/lib/api";
 import { durationText, num, pct } from "@/lib/format";
 import { nestTitle } from "@/lib/planInputs";
@@ -86,7 +87,7 @@ function Shown({ R }: { R: FreeResult }) {
         {list === "blocks" && (
           <Beside name="nest-block" width={460} panel={row && (
             <SidePanel panelKey={row.block} title={`${blockNo(row)} · ${row.material} ${row.thk} mm`} sub={row.size} onClose={() => setOpen(null)} steps={{ keys, now: row.block, onGo: setOpen }}>
-              <OneBlock key={row.block} b={row} shots={shots.filter((s) => s.block === row.block)} />
+              <OneBlock key={row.block} nest={R.id} b={row} shots={shots.filter((s) => s.block === row.block)} />
             </SidePanel>
           )}>
             <DataTable name="free-blocks" {...blockTable} label="Trial blocks" noun={{ one: "block", other: "blocks" }} rows={R.blocks} columns={columns} rowKey={(b) => b.block} phone="cards"
@@ -106,7 +107,7 @@ function Shown({ R }: { R: FreeResult }) {
 
 /** A block beside the list: its figures, the ways that were tried and its drawings. A way that was not taken and has drawings
  *  shows them in place of the taken one's, without cutting files. */
-function OneBlock({ b, shots }: { b: FreeBlock; shots: Shot[] }) {
+function OneBlock({ nest, b, shots }: { nest: string; b: FreeBlock; shots: Shot[] }) {
   const [other, setOther] = useState<number | null>(null);
   const [large, setLarge] = useState<string | null>(null);
   const ways = shownWays(parseWays(b.ways ?? ""), b.way ?? "", b.way_programs);
@@ -117,6 +118,7 @@ function OneBlock({ b, shots }: { b: FreeBlock; shots: Shot[] }) {
     <div className="hd-stack">
       {b.note && <Notice tone="warning">{b.note}</Notice>}
       <p>{num(b.sheets)} sheets · {pct(b.util_pct, 0)} used · {num(b.placed)} of {num(b.pieces)} pieces placed</p>
+      <ByHand nest={nest} block={b.block} />
       {b.choice && ways.length > 0 && <p className="hd-muted"><Code>{reasonWords(b.choice)}</Code></p>}
       {ways.length > 0 && (
         <Section level={3} title="The ways that were tried">

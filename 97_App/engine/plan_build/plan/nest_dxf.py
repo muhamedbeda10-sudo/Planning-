@@ -72,7 +72,9 @@ def _angle(g):
 def _register(P0, G):
     """rigid transform (rotation about (0,0), then move) putting drawing polygon P0 over the placed shape G (no mirror,
     no scale) -> (deg, dx, dy, hausdorff mm). Tries the turns that bring P0's long side onto G's (4 x 90 deg); the move
-    centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's)."""
+    centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's). Of turns that
+    fit alike (a rectangle whose holes the nest left out) the smallest is taken, not the one that rounding makes nearer by a hair: the
+    file made again from the nesting's own tables is the same file."""
     if P0.interiors and not G.interiors: P0 = Polygon(P0.exterior)      # a way of nesting that lays the outline alone: its holes are no difference
     base = _angle(G) - _angle(P0); best = None
     for k in range(4):
@@ -81,16 +83,8 @@ def _register(P0, G):
         (a0, b0, a1, b1), (g0, h0, g1, h1) = R.bounds, G.bounds
         dx, dy = (g0 + g1 - a0 - a1) / 2, (h0 + h1 - b0 - b1) / 2
         d = affinity.translate(R, dx, dy).hausdorff_distance(G)
-        if best is None or d < best[3] - 1e-9: best = (th, dx, dy, d)
+        if best is None or d < best[3] - 1e-4 or d < best[3] + 1e-4 and round(th, 3) % 360 < round(best[0], 3) % 360: best = (th, dx, dy, d)
     return best
-
-
-def placed_circles(o, g):
-    """the round holes of drawing o where it lies as the shape g, for the picture of a piece that was laid by its outline alone"""
-    P0 = _poly(o) if o and o.get('circles') else None
-    if P0 is None: return []
-    th, dx, dy, d = _register(P0, g)
-    return _shape(o, _tf(th, dx, dy))[1] if d <= MATCH_MM else []
 
 
 def _tf(th, dx, dy):
@@ -108,12 +102,32 @@ def _xf_rigid(o, p):
     return _tf(0.0, cx, cy)
 
 
+def _beside(o, g):
+    """the round holes of outline o on the shape g that the nest placed: a true shape goes to the nest without them (they are beside the outline)
+    -> [(x, y, r)], none when g is another shape. Turn and stretch (D073: nested at the plan size) are found from the shapes: of the turns whose outer
+    lines fit, those where the whole shape differs least (a plate lies alike half round, its windows do not); of these the one that is stretched
+    least, which is how the plan size is laid on an outline (longer side on longer side: a plate that is nearly square is turned, not pulled)."""
+    if not o or not o.get('circles') or g.geom_type != 'Polygon': return []
+    P0 = _poly(o)
+    if P0 is None: return []
+    if not g.interiors: P0 = Polygon(P0.exterior)
+    (a0, b0, a1, b1), base, fit = P0.bounds, _angle(g) - _angle(P0), []
+    for th in dict.fromkeys(round(t % 360, 6) % 360 for t in (0, 90, 180, 270, *(base + 90 * k for k in range(4)))):
+        U = affinity.rotate(g, -th, origin=(0, 0)); u0, v0, u1, v1 = U.bounds; sx, sy = (u1 - u0) / (a1 - a0), (v1 - v0) / (b1 - b0)
+        if not (0.85 <= sx <= 1.15 and 0.85 <= sy <= 1.15): continue          # nest_sparrow_adapter._part: beyond it the outline is not used
+        m = sx, 0, 0, sy, u0 - a0 * sx, v0 - b0 * sy; P = affinity.affine_transform(P0, m)
+        if Polygon(P.exterior).hausdorff_distance(Polygon(U.exterior)) <= MATCH_MM: fit.append((P.symmetric_difference(U).area, round(abs(math.log(sx)) + abs(math.log(sy)), 5), th, m))
+    if not fit: return []
+    least = min(f[0] for f in fit); _, _, th, (sx, _, _, sy, dx, dy) = min((f for f in fit if f[0] <= least + 1), key=lambda f: f[1:3]); f = _tf(th, 0, 0)
+    return [(*f([(x * sx + dx, y * sy + dy)])[0], float(r) * (sx + sy) / 2) for x, y, r in o['circles']]
+
+
 def _placed_shape(p, o):
     """the shape the nest placed (sheet frame): true shape, else the outline stretched into its rectangle, else the rectangle."""
     g = getattr(p, 'geom', None)
     if g is not None:
         kept = getattr(p, 'circles', None)        # (the shape they are of, its round holes): nest_tidy.press
-        return g, kept[1] if kept and kept[0] is g else []
+        return g, kept[1] if kept and kept[0] is g else _beside(o, g)
     if o and len(o.get('outer') or []) > 2:
         import nesting as N
         g, circ = _shape(o, *N._xf(o, p.x, p.y, p.w, p.h))
@@ -128,8 +142,10 @@ def piece(p, row, O):
     o = O.get(key) if key else None
     P0 = _poly(o)
     nested = _placed_shape(p, o)                     # the shape the nest placed (what a piece without a sure drawing is drawn as)
+    n = len([h for h in o.get('holes') or [] if len(h) > 2]) + len(o.get('circles') or []) - len(nested[0].interiors) - len(nested[1]) if P0 is not None else 0
+    short = f'; {n} of its holes not in this file' if n > 0 else ''          # said wherever the piece is drawn as the nest placed it
     def check(reason):
-        return dict(exact=False, reason=reason, poly=nested[0], circles=nested[1], nested=nested)
+        return dict(exact=False, reason=reason + short, poly=nested[0], circles=nested[1], nested=nested)
     if P0 is None: return check('no drawing of it')
     if not key.startswith('geo:'): return check('its shape is known from an old cutting program only')
     gc = getattr(row, 'geo_conf', None)
@@ -145,7 +161,7 @@ def piece(p, row, O):
     else:
         f = _xf_rigid(o, p)
     poly, circ = _shape(o, f)
-    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []], marks=[f(c) for c in o.get('marks') or []])          # the insides of letters: lines within its holes
+    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, short=short, letters=[f(c) for c in o.get('letters') or []], marks=[f(c) for c in o.get('marks') or []])          # the insides of letters: lines within its holes
 
 
 def _order(p): return int(p.key), round(p.x, 3), round(p.y, 3)          # the pieces of a sheet as layout() gives them
@@ -180,7 +196,7 @@ def _outside(x):
 
 def _as_nested(x, reason):
     """piece x has no sure drawing here: drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
-    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[], marks=[])
+    x.update(exact=False, reason=reason + x.get('short', ''), poly=x['nested'][0], circles=x['nested'][1], letters=[], marks=[])
 
 
 def near_cuts(pcs, theirs=()):

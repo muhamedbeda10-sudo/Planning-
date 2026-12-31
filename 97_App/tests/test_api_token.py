@@ -131,6 +131,7 @@ class Door(unittest.TestCase):
             with open(module.__file__, encoding='utf-8') as f: own = f.read()
             own = own[own.index('def get(cfg, what, q)'):]; cut = own.index('def post(cfg, what, b)')
             there |= {(m, f'{of}/' + r) for m, part in (('GET', own[:cut]), ('POST', own[cut:])) for r in re.findall(r"'([a-z_]+)': lambda", part)}; there -= {('GET', of + '/'), ('POST', of + '/')}
+        there -= {('POST', 'hand_nest/')}; there |= {('POST', 'hand_nest/' + r) for r in re.findall(r"what == '([a-z]+)': return self._send\(200, hand_nest\.", post)}
         self.assertEqual(api_token.ALL & api_token.CLOSED, set()); self.assertEqual(api_token.ALL | api_token.CLOSED, there)      # a new route: into one of the two, by a decision
         self.assertLess(api_token.READ, api_token.RUN); self.assertLess(api_token.RUN, api_token.ALL)
         for _, r in api_token.ALL: self.assertRegex(r, r'^[a-z_/]+$')                                           # what the proxy lets through (docs/deploy.md)

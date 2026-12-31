@@ -2,6 +2,7 @@ import { startBody } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
 import type { PlateMove, TodayView } from "./today";
+import type { Part as HandPart, Piece } from "./handGeo";
 import type { Asked, ChangeStatus, ChangeView, WayId } from "./change";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
@@ -121,6 +122,30 @@ export type Nesting =
       /** #376 Make DXF files is making this nesting's DXF now (a failure is nest_dxf/ERROR.txt, in warnings) */
       dxf_running?: boolean;
     };
+
+// ---------------------------------------------------------------- a nest changed by hand (D255, core/hand_nest.py)
+/** One cutting program of the block being changed: what is on it, and the rules a person set for it. */
+export interface HandSheet { runs: number; gap: number; sep: number; edge: number; least: number; most: number; pieces: Piece[]; program?: string }
+/** What the server found of a program: `wrong` = the pieces that cannot stay where they are, `fault` = why. */
+export interface HandProgram { program: number; runs: number; count: number; clean_end_mm?: number; use_pct?: number; cut_m: number; fault?: string | null; wrong?: number[] }
+export interface HandFigures { sheets: number; programs: number; use_pct: number; cut_m: number; pierces: number; before?: HandFigures }
+export interface HandBlock {
+  tab: string; day: string; machine: string; material: string; thk: number; size: string; W: number; H: number; edge: number;
+  rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[];
+}
+export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }
+export interface HandOpen {
+  /** of a drawing that nobody confirmed: no cutting files, and not offered to other nestings */
+  trial: boolean; nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; draft: { rev: number; by: string; at: string } | null }
+export interface HandNow {
+  ok: boolean; said: { op: string; ok: boolean; said: string }[]; sheets: HandSheet[]; programs: HandProgram[]; off: { no: number; part: string; pieces: number }[];
+  figures: Partial<HandFigures>; rev: number; version: number; draft: boolean; undo: number; redo: number;
+}
+export type HandOp = { op: string } & Record<string, unknown>;
+export interface HandDo { ops?: HandOp[]; whole?: boolean; go?: "undo" | "redo" | "drop" | "version"; to?: number }
+export type HandSaved = { saved: true; version: number } | { saved: false; faults: { text: string; sheet: number | null }[]; asks?: undefined } | { saved: false; asks: { code: string; text: string }[]; faults?: undefined };
+export interface HandState { plan: string | null; saved: Record<string, { version: number; changed: boolean; by: string; at: string }>; drafts: Record<string, { rev: number; by: string; at: string }>; wait?: string[] }
+export interface HandListed { block: string; day: string; machine: string; material: string; thk: number; size: string; programs: number; sheets: number; version: number; changed: boolean; draft: string | null }
 
 // ---------------------------------------------------------------- demand / trackers / runs
 export interface DemandFile { id: string; name: string; received: string; size: number; copies?: number }
@@ -542,6 +567,13 @@ export const api = {
   freeOperator: (id: string) => call<{ programs: OperatorProgram[] }>(`/api/free_nest/operator?id=${q(id)}`),
   freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
   freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
+  /** a nest changed by hand; `nest` = a free nesting's id or a nested plan's path */
+  handList: (nest: string) => call<{ blocks: HandListed[] }>(`/api/hand_nest/list?nest=${q(nest)}`),
+  handState: (nest: string) => call<HandState>(`/api/hand_nest/state?nest=${q(nest)}`),
+  handOpen: (nest: string, block: string) => call<HandOpen>(`/api/hand_nest/open?nest=${q(nest)}&block=${q(block)}`),
+  handDo: (b: HandDo & { nest: string; block: string; rev?: number; version?: number; only?: number[]; before?: boolean }) => post<HandNow>("/api/hand_nest/do", b),
+  handSave: (b: { nest: string; block: string; rev?: number; yes?: string[]; keep?: boolean; note?: string; again?: boolean }) => post<HandSaved>("/api/hand_nest/save", b),
+  handNest: (nest: string, cutOk = false) => post<{ run_id: string; folder: string }>("/api/hand_nest/nest", { nest, ...(cutOk ? { cut_ok: true } : {}) }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),

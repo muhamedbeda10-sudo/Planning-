@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { BigFigure, Part } from "../PartSign";
 import { DayPicker } from "../DayPicker";
+import { ByHand, HandWaiting } from "../hand/Entry";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, OLD_FILES, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
@@ -90,6 +91,7 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
         <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} old={n.dxf_old} onStarted={onStarted} />
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
+      <HandWaiting nest={path} />
       <NotReady layouts={layouts} />
       <div ref={head} className="pg-at"><Part sign="sheet" title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
@@ -111,7 +113,7 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
         <Part sign="laser" hue={1} title={`Nested on ${cur.day}`} end={cur.dxf_zip && dxfFiles(cur.blocks.flatMap((b) => b.layout_list)) > 0 ? <LinkButton download icon={<FileDown />} href={urls.download(cur.dxf_zip)} title="The cutting files of this day that are ready for the machine, and the list of all">Ready DXF of the day (ZIP)</LinkButton> : undefined}>
           <div className="hd-stack">
             {n.days.length > 1 && <DayPicker days={n.days.map((d) => d.day)} value={cur.day} onChange={setDay} sub={(d) => { const x = n.days.find((y) => y.day === d)!.summary; return `${x.issue_sheets} sheets · ${pct(x.util_drawn_pct, 0)}`; }} />}
-            <Day key={cur.day} d={cur} only={n.days.length === 1} list={list} onList={setList} tables={tables} />
+            <Day key={cur.day} path={path} d={cur} only={n.days.length === 1} list={list} onList={setList} tables={tables} />
           </div>
         </Part>
       )}
@@ -220,7 +222,7 @@ const PULLS: Column<Pull>[] = [
 ];
 
 /** `only`: the nesting has no other day, and its totals above are this day's figures. */
-function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; list: string; onList: (v: string) => void; tables: Record<"blocks" | "pulls", ReturnType<typeof useTable>> }) {
+function Day({ path, d, only, list, onList, tables }: { path: string; d: NestDay; only: boolean; list: string; onList: (v: string) => void; tables: Record<"blocks" | "pulls", ReturnType<typeof useTable>> }) {
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState<string[]>([]);
   const [large, setLarge] = useState<string | null>(null);
@@ -252,7 +254,7 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
       {list === "blocks" && (
         <Beside name="nest-block" width={460} panel={row && (
           <SidePanel panelKey={row.tab} title={`${row.machine} · ${row.material} ${row.thk_mm} mm`} sub={row.sheet} onClose={() => setOpen(null)} steps={{ keys: shown, now: row.tab, onGo: setOpen }}>
-            <OneBlock b={row} shots={shots.filter((x) => x.block === row.tab)} onOpen={setLarge} />
+            <OneBlock nest={path} b={row} shots={shots.filter((x) => x.block === row.tab)} onOpen={setLarge} />
           </SidePanel>
         )}>
           <Table name="nest-blocks" {...tables.blocks} label="Nesting blocks" noun={{ one: "block", other: "blocks" }} rows={d.blocks} columns={SEEN} keep={["issue_sheets", "remnant_sheets", "dxf", "review"]} rowKey={(b) => b.tab} rowTone={(b) => (b.review ? "warning" : undefined)} phone="cards" full
@@ -267,10 +269,11 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
   );
 }
 
-function OneBlock({ b, shots, onOpen }: { b: NestBlock; shots: Shot[]; onOpen: (id: string) => void }) {
+function OneBlock({ nest, b, shots, onOpen }: { nest: string; b: NestBlock; shots: Shot[]; onOpen: (id: string) => void }) {
   const ways = shownWays(parseWays(b.ways ?? ""), b.way ?? "", b.way_programs);
   return (
     <div className="hd-stack">
+      <ByHand nest={nest} block={b.tab} />
       {b.review && <Notice tone="warning"><b>Review.</b> <Code>{b.review_text}</Code></Notice>}
       <Facts items={[
         { label: "Sheets", value: `${b.issue_sheets} issued, net ${num(b.net_sheets)}` },

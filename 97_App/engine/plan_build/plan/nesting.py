@@ -15,7 +15,7 @@ import parts_source        # the library's files as this build reads them (T022)
 import machines as MC      # #550: the units of a row's order line (line_units)
 import shapely
 from shapely.ops import polylabel
-from nest_dxf import size_ok, placed_circles, _placed_shape, _shape as X_shape   # #430: a drawing cut as drawn is nested at its own size
+from nest_dxf import size_ok, _placed_shape, _shape as X_shape   # #430: a drawing cut as drawn is nested at its own size
 
 LIB = _CLR.CL + '/10_TX_Library'
 NEST = os.path.join(LIB, 'nesting')
@@ -93,6 +93,7 @@ LOW_USE = float(_NRP.get('low_use', 0.40))
 # NR41 pair_gain (#431, Beda 12-12): an angled / cut-corner part is cut in pairs (one piece turned 180 deg) wherever rectangles
 # are nested, when the pair's box is at most this share of two single boxes; 0 = never
 import nest_pairs as NPR
+import hand_nest as HN          # D255 a nest changed by hand
 import nest_tidy as NT          # #450 split-off groups of a part moved next to their main group
 PAIR_GAIN = float(_NRP.get('pair_gain', NPR.GAIN))
 def _horizon(days, di):
@@ -342,7 +343,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     SW, SH = [int(x) for x in sz.split('x')]
     R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
     U, usrc = lib.util(mt, t, sz)
-    lays = [_lay(lib, d, R, SW, SH, e, fast) for e in _edges(R, SW, SH)]
+    lays = [_lay(lib, d, R, SW, SH, e, fast, mt) for e in _edges(R, SW, SH)]
     x, bins, choice = min(lays, key=lambda y: len(y['base']['bins'])), None, None      # NR23: a tie keeps the usual edge (the first)
     if fast or not NM_KS: bins = x['base']['bins']
     else:
@@ -360,7 +361,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice))
 
 
-def _lay(lib, d, R, SW, SH, edge, fast=False):
+def _lay(lib, d, R, SW, SH, edge, fast=False, mat=''):
     """the ways of the block rows R with one sheet edge -> dict(edge, base = the hybrid layout, cands = the others (_measure
     dicts), note, fallback, merged, flag, err)"""
     note = globals().get('_NS_ERR', ''); sp = None; fell = 'hybrid engine unavailable' if note else ''     # why there are no true shapes (A7)
@@ -390,7 +391,7 @@ def _lay(lib, d, R, SW, SH, edge, fast=False):
     if not fast:                                 # a repeated layout keeps its programs (D072 / D180): only this one is merged
         n0 = len(bins); bins = consolidate(bins, SW, SH, edge)
         if len(bins) < n0: merged = f'low-use sheets merged: {n0} -> {len(bins)} sheets (NR42)'
-    out = dict(edge=edge, rows=R, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[])
+    out = dict(edge=edge, rows=R, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[], mat=mat)
     if NM_KS and not fast: _other_ways(lib, d, R, SW, SH, edge, out)
     return out
 
@@ -559,6 +560,11 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
             for w in ways: lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
+    if HN.inputs()['keep']:                                    # D255: the nests a hand made and that are offered again
+        try:
+            for w, b in HN.reuse(R, SW, SH, edge, lay['mat'], R.thk.iloc[0], f'{SW}x{SH}', lib.O, lambda left: _engine(lib, d, _sub(R, left, None), SW, SH, edge)): lay['cands'].append(_measure(w, b, R))
+        except NM.NestTimeout: slow.append('nests kept by hand (D255)')
+        except Exception as e: lay['err'].append(f'a nest kept by hand failed ({type(e).__name__}: {str(e)[:60]})')
     lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])
 
 
@@ -1070,6 +1076,7 @@ def tidy_blocks(blocks):
         whole = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)
         cut, circles = (lambda p: whole(p)[0]), (lambda p: whole(p)[1])
         for b_ in bk['bins']:
+            if getattr(b_, 'hand', False): new.append(b_); continue          # D255: a hand laid it
             c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut, EDGE_MIN, circles); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
@@ -1145,6 +1152,10 @@ def build(L, pull=False, days=None):
         if pull:
             progress(f'{d}: pull-ahead')
             nxt, W = _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt)
+        for bk in (dbl if d in made and HN.inputs()['blocks'] else []):      # D255: laid as a hand laid it, after the pulls and before a raise
+            if HN.apply(bk, lib.O, lambda left, bk=bk: _engine(lib, d, _sub(bk['rows'], left, None), bk['W'], bk['H'], bk['edge'])):
+                bk['drawn_own'] = max(bk['drawn_own'], len(bk['bins']))                 # sheets more than before were said yes to when it was saved
+            _finish(bk) if HN.of_block(bk) else None
         for bk in (dbl if d in made else []):   # D039: issued sheets >= drawn sheets (after the pulls); a day not made is not written
             if len(bk['bins']) > bk['issue'] and HARD_CAP:
                 # sheet_limit zero_extra = a real cap on the sheets ISSUED (Beda 03-12, audit): never raised over the plan
@@ -1350,7 +1361,7 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
             ax.add_patch(Polygon(sw(g.exterior.coords), closed=True, fc=c, ec='#1F1F1F', lw=0.6, ls='-' if o else '--'))
             for hh in g.interiors:
                 ax.add_patch(Polygon(sw(hh.coords), closed=True, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
-            for cx, cy, rr in _placed_shape(p, o)[1] or placed_circles(o, g): ax.add_patch(Circle((cy, cx), rr, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
+            for cx, cy, rr in _placed_shape(p, o)[1]: ax.add_patch(Circle((cy, cx), rr, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
         elif o and len(o.get('outer', [])) > 2:
             f, _ = _xf(o, p.x, p.y, p.w, p.h)
             sw = lambda pts: [(yy, xx) for xx, yy in f(pts)]          # sheet (x, y) -> drawing (X=y, Y=x)
