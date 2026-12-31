@@ -682,10 +682,23 @@ def apply(bk, outlines, rest):
     note = f"changed by hand: version {e.get('version', '?')}" if bins and not left else f"changed by hand: {sum(1 for b in bins if getattr(b, 'hand', False))} of {all_} sheets kept, the rest nested again" if bins else 'the hand nest does not fit this block any more: nested by the engine'
     if left or not bins or why: note += f" ({'; '.join(dict.fromkeys(why[:4])) or 'the pieces changed'})"; 
     bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), note]))
+    bk['hand_said'] = dict(kept=sum(1 for b in bins if getattr(b, 'hand', False)), why='; '.join(dict.fromkeys(why[:4])))
     if not bins: return False
     bk['bins'] = bins; bk['hand'] = True
     bk['nest_choice'] = dict(bk.get('nest_choice') or {}, layout='hand', note=note, sheets=len(bins))
     return True
+
+
+def said(blocks, made, week):
+    """what became of each hand nest this build was given: [{day, machine, material, thk, size, of (the plan it was made on, None = this one), sheets, kept, why}].
+    made: the days this build makes, week: every day of the plan. A day of the plan that this build does not make is not spoken of"""
+    out = []
+    for e in inputs()['blocks']:
+        if e['day'] in week and e['day'] not in made: continue
+        bk = next((b for b in blocks if of_block(b) is e), None)
+        x = bk.get('hand_said') or dict(kept=0, why='') if bk else dict(kept=0, why='nothing is cut there any more: no such plate on that day, laser and sheet size')
+        out.append(dict({k: e[k] for k in ('day', 'machine', 'material', 'thk', 'size')}, of=e.get('of'), sheets=sum(s['runs'] for s in e['sheets']), **x))
+    return out
 
 
 def reuse(R, SW, SH, edge, mat, thk, size, outlines, rest):

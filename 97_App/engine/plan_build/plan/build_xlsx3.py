@@ -103,6 +103,8 @@ json.dump(O, open('other.json', 'w', newline='\n'), indent=1, default=str)
 PL = nesting.placements(BL); NS = nesting.summary(BL); RM = nesting.remnants(BL)
 RM.to_csv(os.path.join(OUTDIR, 'remnants.csv'), index=False, lineterminator='\n')
 PL.to_csv(os.path.join(OUTDIR, 'nest_placements.csv'), index=False, lineterminator='\n'); NS.to_csv(os.path.join(OUTDIR, 'nest_blocks.csv'), index=False, lineterminator='\n')
+if NEST and nesting.HN.inputs()['blocks']:                        # A047: what became of the nests a hand changed, also of a plan this one changes
+    json.dump(nesting.HN.said(BL, set(DAYS), set(WEEK_DAYS)), open(os.path.join(OUTDIR, 'hand_said.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
 nesting.kpis(BL).to_csv(os.path.join(OUTDIR, 'nest_kpis.csv'), index=False, lineterminator='\n')     # #465 use per thickness vs the operator
 CUTS.drop(columns=['rid_from', 'rid_to', 'units_src'], errors='ignore').to_csv(os.path.join(OUTDIR, 'pull_ahead.csv'), index=False, lineterminator='\n')
 FP_PLAN = nesting.fingerprint(L[['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets']].astype(str))

@@ -144,7 +144,9 @@ export interface HandNow {
 export type HandOp = { op: string } & Record<string, unknown>;
 export interface HandDo { ops?: HandOp[]; whole?: boolean; go?: "undo" | "redo" | "drop" | "version"; to?: number }
 export type HandSaved = { saved: true; version: number } | { saved: false; faults: { text: string; sheet: number | null }[]; asks?: undefined } | { saved: false; asks: { code: string; text: string }[]; faults?: undefined };
-export interface HandState { plan: string | null; saved: Record<string, { version: number; changed: boolean; by: string; at: string }>; drafts: Record<string, { rev: number; by: string; at: string }>; wait?: string[] }
+/** What became of a nest changed by hand on the plan that this one changes. */
+export interface HandCarried { day: string; machine: string; material: string; thk: number; size: string; /** The plan it was made on. */ of: string; sheets: number; kept: number; why: string }
+export interface HandState { plan: string | null; carried: HandCarried[]; saved: Record<string, { version: number; changed: boolean; by: string; at: string }>; drafts: Record<string, { rev: number; by: string; at: string }>; wait?: string[] }
 export interface HandListed { block: string; day: string; machine: string; material: string; thk: number; size: string; programs: number; sheets: number; version: number; changed: boolean; draft: string | null }
 
 // ---------------------------------------------------------------- demand / trackers / runs

@@ -123,8 +123,8 @@ def _now(b, saved): return (saved or {}).get('sheets') or b['sheets']
 # ---- read
 def state(cfg, nest, conn):
     """what is saved, drafted and waiting, without reading the nesting itself: for a page that asks every few seconds"""
-    N = Nest(cfg, nest)
-    return dict(nest=nest, plan=N.plan or None, saved={t: dict(version=v['version'], changed=bool(v['sheets']), by=v['by'], at=v['at']) for t, v in _saved(conn, N.key).items()},
+    N = Nest(cfg, nest); said = None if N.free else runner._folder_json(N.out, 'hand_said.json')
+    return dict(nest=nest, plan=N.plan or None, carried=[x for x in said or [] if x['of']], saved={t: dict(version=v['version'], changed=bool(v['sheets']), by=v['by'], at=v['at']) for t, v in _saved(conn, N.key).items()},
                 drafts={r[0]: dict(rev=r[1], by=r[2], at=r[3]) for r in conn.execute('SELECT block, rev, by, at FROM hand_drafts WHERE nest=?', (N.key,))}, **({} if N.free else waiting(N, conn)))
 
 
@@ -137,9 +137,9 @@ def overview(cfg, nest, conn):
 
 
 def waiting(N, conn):
-    """the blocks of the plan whose last change no nesting of the plan was made with yet"""
+    """the blocks of the plan whose last change, on it or on the plan it changes, no nesting of the plan was made with yet"""
     seen = max([(runner._folder_json(f, INPUT) or {}).get('seen', 0) for _, f, _ in runner.nests_of(N.cfg, N.plan)], default=0)
-    return dict(wait=[r[0] for r in conn.execute('SELECT spot, MAX(id) FROM hand_nests WHERE plan=? GROUP BY spot', (N.plan,)) if r[1] > seen])
+    return dict(wait=[spot for spot, i in _newest(conn, N.plan, older(N.cfg, N.plan)).items() if i > seen])
 
 
 def opened(cfg, nest, tab, conn):
@@ -153,8 +153,7 @@ def opened(cfg, nest, tab, conn):
 
 def given(N, b, conn):
     """the next nesting of this plan lays this block as a hand did: it can be given back to the planner (save with again: true)"""
-    r = None if N.free else conn.execute('SELECT entry FROM hand_nests WHERE plan=? AND spot=? ORDER BY id DESC LIMIT 1', (N.plan, _spot(b))).fetchone()
-    return bool(r and r[0])
+    return not N.free and any(_spot(e) == _spot(b) for e in lasts(conn, N.plan, older(N.cfg, N.plan)))
 
 
 def locked(N, b, conn):
@@ -309,17 +308,43 @@ def _next_dir(N):
 
 
 # ---- a build
-def inputs_of(conn, plan, there=lambda nest: True):
-    """what a nesting of plan `plan` is given: the last hand nest of each of its blocks, and the kept ones of any nesting that is still there"""
+def older(cfg, plan):
+    """the plans that plan `plan` changes (D253), oldest first: [(plan, the labels of its days that `plan` takes over)]"""
+    out, start, seen, p = [], '', {plan}, None
+    folder = runner._folder_of_run(cfg, plan) if plan else None
+    here = [d for d, _ in runner.built_days(folder)] if folder else []
+    while folder:
+        p = runner._folder_json(folder, 'app_run_params.json') or {}; of = (p.get('change_of') or {}).get('plan') or (p.get('replan') or {}).get('of')
+        if not of or of in seen: break
+        seen.add(of); start = max(start, str(p.get('start_date') or '')); folder = runner._folder_of_run(cfg, of)
+        out.append((of, {l for l, iso in runner.built_days(folder) if iso >= start} if folder else set(here)))          # its folder is gone: the days both have
+        if not folder: out += [(x, set(here)) for x in (p.get('change_of') or {}).get('before') or [] if x not in seen]            # and the plans before it, as they were written down
+    return out[::-1]
+
+
+def _newest(conn, plan, before=()):
+    """{block: the id of its last row}, one given back to the planner too; plan and before as in lasts()"""
+    return {spot: i for pid, days in ([*before, (plan, None)] if plan else ()) for spot, i in conn.execute('SELECT spot, MAX(id) FROM hand_nests WHERE plan=? GROUP BY spot', (pid,)) if days is None or spot.split('|')[0] in days}
+
+
+def lasts(conn, plan, before=()):
+    """the last hand nest of each block of plan `plan`; a block nobody touched on it has the one of the plan it changes (`before` = older()), marked `of`"""
     last = {}
-    for spot, e, i, v in conn.execute('SELECT spot, entry, id, version FROM hand_nests WHERE plan=? ORDER BY id', (plan,)) if plan else (): last[spot] = e and dict(json.loads(e), id=i, version=v)
+    for pid, days in [*before, (plan, None)] if plan else ():
+        for spot, e, i, v in conn.execute('SELECT spot, entry, id, version FROM hand_nests WHERE plan=? ORDER BY id', (pid,)):
+            if days is None or spot.split('|')[0] in days: last[spot] = e and dict(json.loads(e), id=i, version=v, **({} if days is None else {'of': pid}))
+    return [e for _, e in sorted(last.items()) if e]
+
+
+def inputs_of(conn, plan, there=lambda nest: True, before=()):
+    """what a nesting of plan `plan` is given: the last hand nest of each of its blocks, and the kept ones of any nesting that is still there"""
     kept, seen = [], set()
     for i, e, nest, block, k in conn.execute('SELECT h.id, h.entry, h.nest, h.block, h.keep FROM hand_nests h JOIN (SELECT MAX(id) AS id FROM hand_nests GROUP BY nest, block) l ON l.id = h.id WHERE h.keep = 1 AND h.entry IS NOT NULL ORDER BY h.id DESC'):
         if not there(nest): continue
         x = dict(json.loads(e), id=i); key = json.dumps([x['material'], x['thk'], x['size'], x['sheets']])
         if key not in seen and len(kept) < 200: seen.add(key); kept.append(x)
-    seen = conn.execute('SELECT COALESCE(MAX(id), 0) FROM hand_nests WHERE plan=?', (plan,)).fetchone()[0] if plan else 0
-    return dict(blocks=[e for _, e in sorted(last.items()) if e], keep=kept, seen=seen)
+    seen = max(_newest(conn, plan, before).values(), default=0)
+    return dict(blocks=lasts(conn, plan, before), keep=kept, seen=seen)
 
 
 def _there(cfg):
@@ -332,10 +357,10 @@ def write_input(cfg, folder, plan, conn=None):
     c = conn or db.connect()
     try:
         if conn is None: db.migrate(c)
-        x = inputs_of(c, plan, _there(cfg))
+        x = inputs_of(c, plan, _there(cfg), older(cfg, plan))
     finally:
         if conn is None: c.close()
-    if not x['seen'] and not x['keep']: return None
+    if not x['seen'] and not x['keep'] and not x['blocks']: return None
     p = os.path.join(folder, INPUT); db._atomic_write(p, json.dumps(x, separators=(',', ':'), sort_keys=True).encode())
     return p
 
