@@ -1,6 +1,6 @@
 // #378 Nest (ADR 0039): the list of parts to nest, as the page keeps it. The server takes the same lines and adds
 // a part given twice the same way (core/free_nest.lines_value); the engine reads every figure.
-import type { FreeFirst, FreeJob, FreeLine, FreeMix, FreeOrder, FreePart, FreePartRef, FreeTotals, FreeWish, OperatorProgram, OrderLine } from "./api.ts";
+import type { CountedSheet, FreeFirst, FreeJob, FreeLine, FreeMix, FreeOrder, FreePart, FreePartRef, FreeTotals, FreeWish, OperatorProgram, OrderLine } from "./api.ts";
 
 /** A part's identity: model, plan group, part name, thickness, material, sheet size. */
 export const lineKey = (l: Pick<FreeLine, "model" | "assy" | "part" | "thk" | "mat" | "size">) => [l.model, l.assy, l.part, l.thk, l.mat, l.size].join("|");
@@ -129,10 +129,23 @@ export function bestOf(values: (number | null | undefined)[], better: "less" | "
   return values.map((v) => new Set(known).size > 1 && v === best);
 }
 
+// ---------------------------------------------------------------- the sheets that are there (D261)
+
+/** the counted sheets of each thickness and material in the list; none = nobody counted one */
+export const countedOf = (lines: FreeLine[], counted: CountedSheet[]) => stocksOf(lines).map((key) => ({ key, sheets: counted.filter((x) => stockKey(x) === key) }));
+export const countedText = (x: CountedSheet) => `${x.sheet}: ${x.free} there${x.kept ? ` (${x.have} counted, ${x.kept} kept for accepted plans)` : ""}`;
+export const sheetsWord = (n: number) => `${n} sheet${n === 1 ? "" : "s"}`;
+/** whose pieces were left out: "2: 12006E19M15 (14 pcs)" */
+export function leftOrders(x: { parts: { model: string; mo: string; order: number | null; qty: number }[] }): string[] {
+  const n = new Map<string, number>();
+  for (const p of x.parts) { const k = [p.order === null ? "" : `${p.order + 1}:`, p.model, p.mo].filter(Boolean).join(" "); n.set(k, (n.get(k) ?? 0) + p.qty); }
+  return [...n].map(([k, q]) => `${k} (${q} pcs)`);
+}
+
 // ---------------------------------------------------------------- orders, what matters first, wishes (D256)
 
 /** what is asked beside the loose lines; `sheets` = the sheet chosen for a thickness and material of the orders */
-export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean }
+export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean; /** false: as if every sheet were there; otherwise the nest stops at the counted ones (D261) */ stock?: boolean }
 export const FIRSTS: FreeFirst[] = ["sheets", "programs", "clean", "due"];
 export const FIRST_NAME: Record<FreeFirst, string> = { sheets: "Fewest sheets", programs: "Fewest programs", clean: "A clean piece left", due: "The earliest order" };
 export const MIXES: { value: FreeMix; label: string }[] = [{ value: "saves", label: "When it saves a sheet" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }];
@@ -142,7 +155,7 @@ export const NOTHING_ASKED: Asked = { orders: [], mix: "saves", first: FIRSTS, w
 export const stockOf = (key: string) => { const [t, mat] = key.split("|"); return { mat, thk: Number(t) }; };
 function askedBody(a: Asked) {
   const usual = a.first.join() === FIRSTS.join();
-  return { orders: a.orders, mix: a.mix, ...(usual ? {} : { first: a.first }), wishes: a.wishes, sheets: Object.entries(a.sheets).map(([key, sheet]) => ({ ...stockOf(key), sheet })),
+  return { orders: a.orders, mix: a.mix, ...(usual ? {} : { first: a.first }), wishes: a.wishes, ...(a.stock === false ? { stock: false } : {}), sheets: Object.entries(a.sheets).map(([key, sheet]) => ({ ...stockOf(key), sheet })),
     ...(a.ways ? { variants: [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)].map((mix) => ({ mix, name: MIX_NAME[mix] })) } : {}) };
 }
 const MIX_NAME: Record<FreeMix, string> = { saves: "Mixed when it saves a sheet", always: "Always mixed", never: "Never mixed" };

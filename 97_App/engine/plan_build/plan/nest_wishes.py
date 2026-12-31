@@ -232,11 +232,12 @@ def nest(W, wishes, day, mix='always'):
     return blocks, told
 
 
-def check(blocks, asked, fill, got):
+def check(blocks, asked, fill, got, left=None):
     """no piece is lost, doubled or put under another order, thickness or material: what the blocks hold is what was asked, and of the orders
-    that fill what was taken. A difference is a fault of the program: the trial fails and says which part"""
+    that fill what was taken; left = the rows the plate was too little for (nest_stock). A difference is a fault of the program: the trial fails and says which part"""
     key = lambda r, st: (r.model, r.mo, r.assy, r.part, *st); want, has, laid = (collections.Counter() for _ in range(3))
     for r in asked.itertuples(): want[key(r, stock(r))] += int(r.qty)
+    for r in left.itertuples() if left is not None and len(left) else (): want[key(r, stock(r))] -= int(r.qty)
     for r in fill.itertuples() if len(fill) else (): want[key(r, stock(r))] += int(got.get(int(r.rid), 0))
     for bk in blocks:
         st = bk['mat'], round(float(bk['thk']), 3); of = {int(r.rid): key(r, st) for r in bk['rows'].itertuples()}

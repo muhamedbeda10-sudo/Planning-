@@ -41,7 +41,7 @@ class Jobs(unittest.TestCase):
         self.p = [mock.patch.dict(os.environ, ATC_DB_PATH=os.path.join(self.d, 'atc.db')), mock.patch.object(F, 'ROOT', self.d), mock.patch.dict(F._JOB, id=None, proc=None, started=None),
                   mock.patch.object(runner, 'NEST_CACHE_DIR', os.path.join(self.d, 'cache')), mock.patch.dict(F._DONE, clear=True)]
         for x in self.p: x.start()
-        self.cfg = dict(python=sys.executable, engine_dir=self.d, library_root=self.d)
+        self.cfg = dict(python=sys.executable, engine_dir=self.d, library_root=self.d); F.db.open_db(os.environ['ATC_DB_PATH']).close()
 
     def tearDown(self):
         for x in self.p: x.stop()
@@ -103,7 +103,7 @@ class Jobs(unittest.TestCase):
     def test_a_trial_keeps_its_settings_and_the_operators_programs_stand_beside_it(self):
         f = os.path.join(self.d, 'F20260101-000000'); os.makedirs(f)
         with open(os.path.join(f, 'job.json'), 'w', encoding='utf-8') as h: json.dump(dict(method='repeat_fill', lines=[dict(LINE, thk=3.0, sheet='1250x2500')]), h)
-        self.assertEqual({k: v for k, v in F.lines('F20260101-000000').items() if v}, dict(lines=[dict(LINE, thk=3.0, sheet='1250x2500')], mix='always'))
+        self.assertEqual({k: v for k, v in F.lines('F20260101-000000').items() if v}, dict(lines=[dict(LINE, thk=3.0, sheet='1250x2500')], mix='always', stock=True))
         self.assertEqual(F.jobs()['jobs'][0]['settings'], '3 mm MS HR on 1250x2500')
         from core import nest_lab
         cut = lambda t, m: dict(file='x', thickness=t, material=m)
@@ -210,6 +210,15 @@ class Requests(unittest.TestCase):
                 w.side_effect = fault
                 with self.assertRaises(OSError): F.start(dict(python='python3'), dict(lines=[LINE], variants=[{}, dict(mix='never')]))
                 self.assertEqual((F._QUEUE, os.listdir(d)), ([], []))
+
+    def test_the_counted_sheets_go_with_the_request(self):
+        from core import today
+        rows = [dict(mat='MS HR', thk=t, sheet='1220x2440', have=5, kept=2, free=3) for t in (3.0, 99.0)]
+        with mock.patch.object(today, 'free', return_value=(rows, ['W: broken'])), mock.patch.object(F.db, 'connect'):
+            a, b = F._there(None, F.request_value(None, dict(lines=[LINE], variants=[{}, dict(stock=False)])))
+            self.assertEqual(([x['thk'] for x in a['there']], a['there_unread'], 'there' in b), ([3.0], ['W: broken'], False)); self.assertIn('every sheet were there', F._asked(b)); self.assertNotIn('every sheet', F._asked(a))
+        with mock.patch.object(today, 'free', return_value=([], [])), mock.patch.object(F.db, 'connect'): self.assertNotIn('there', F._there(None, F.request_value(None, dict(lines=[LINE])))[0])
+        with self.assertRaisesRegex(ValueError, 'stock'): F.request_value(None, dict(lines=[LINE], stock='no'))
 
     def test_refused_plainly(self):
         o = self.ORDERS[0]; ask = lambda **k: F.request_value(None, dict(dict(orders=[o]), **k))

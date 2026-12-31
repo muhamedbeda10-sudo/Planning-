@@ -171,7 +171,7 @@ def nest(job):
     os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
     if J.get('first'): os.environ['NEST_FIRST'] = ','.join(J['first'])
     import pandas as pd
-    import nesting, nest_dxf, nest_wishes
+    import nesting, nest_dxf, nest_stock, nest_wishes
     nesting.PROGRESS = True; nesting.KEEP_WAYS = OTHER_WAYS
     nesting.progress('reading the parts')
     lines = J['lines']; fill = dict(J.get('fill') or {})
@@ -180,21 +180,21 @@ def nest(job):
     F = _filler(fill, os.path.join(job, 'work_fill')) if len(W) else pd.DataFrame()
     out = os.path.join(job, 'out'); img = os.path.join(out, 'nest_img'); os.makedirs(img, exist_ok=True)
     blocks = []
-    orders, wishes = J.get('orders') or [], []; got = {}
+    orders, wishes = J.get('orders') or [], []; got, held, left, lack = {}, [], W, {}
     if len(W):
         nesting.progress(f'{len(W.groupby(GROUP))} blocks')
         blocks, wishes = nest_wishes.nest(W, J.get('wishes') or [], DAY, J.get('mix') or 'always')
-        asked = W; W = nest_wishes.rows_now(blocks, W)
+        asked = W; left = W.iloc[:0]
+        if J.get('there'): blocks, left, held = nest_stock.hold(W, blocks, J.get('wishes') or [], DAY, J.get('mix') or 'always', J['there'], wishes)
+    if len(W) and blocks:
+        W = nest_wishes.rows_now(blocks, W)
+        if len(left):                                # what the plate is too little for still goes where there is room, before the other orders
+            nesting.progress('what was left out, into the free room')
+            blocks, left, took = _into_room(blocks, left); left = nest_wishes._part(left, [int(r.qty) - took[int(r.rid)] for r in left.itertuples()])
         if len(F):
             nesting.progress('other orders into the free room')
-            first = int(W.rid.max()) + 100000; F['rid'] = range(first, first + len(F))
-            blocks, got = nest_wishes.fill(blocks, F, DAY)
-            rest = F.assign(qty=[int(r.qty) - got[int(r.rid)] for r in F.itertuples()]); rest['rid'] += len(F); rest = rest[rest.qty > 0].assign(due=lambda x: x.due.replace('', NO_DAY))       # what is left, into the free rectangles, the earliest day first
-            more = nesting.fill_free(nesting.library(), [b for b in blocks if not b.get('closed')], rest) if len(rest) else rest
-            if len(more): got.update({int(r.rid) - len(F): int(r.qty) for r in more.itertuples()})
-            for b in blocks:
-                if 'due' in b['rows']: b['rows']['due'] = b['rows']['due'].replace(NO_DAY, '')
-        nest_wishes.check(blocks, asked, F, got)
+            blocks, F, got = _into_room(blocks, F)
+        nest_wishes.check(blocks, asked, F, got, left)
         if nest_wishes.NW.before('due', 'programs'): nest_wishes.by_due(blocks, {(x['model'], order_mo(i, x)): x.get('due') or '' for i, x in enumerate(orders)})
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
         Lf = pd.concat([b['rows'].assign(day=DAY, machine=MACHINE, o=nesting_order(b['mat']), mat=b['mat'], size=b['size']) for b in blocks], ignore_index=True)
@@ -203,6 +203,7 @@ def nest(job):
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
+    if len(left): nesting.progress('the sheets that are missing'); lack = nest_stock.short(left, DAY)
     O = nesting.library().O if blocks else {}
     for bk in blocks:
         nest_wishes.colours(bk, orders, order_mo)
@@ -218,13 +219,36 @@ def nest(job):
     res = dict(method=J['method'], seconds=round(time.time() - t0, 1), missing=missing, blocks=[result_block(bk, dxf, {(x['model'], order_mo(i, x)): i for i, x in enumerate(orders)}) for bk in blocks], wishes=wishes, orders=orders_now(orders, lines + (fill.get('lines') or []), blocks),
                dxf_error=_read(os.path.join(out, 'nest_dxf', 'ERROR.txt')),
                fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
-    res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
+    res['stock'] = held; res['left'] = left_out(left, orders, lack) if len(W) else []
+    res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']) + sum(x['qty'] for x in res['left']),
                          placed=sum(b['placed'] for b in res['blocks']), layouts=sum(b['programs'] for b in res['blocks']),        # cutting programs: a sheet of the same geometry for another order is the same one
                          filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['order'] is not None and orders[p['order']]['role'] == 'fill'), **figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
     return res
+
+
+def _into_room(blocks, F):
+    """rows into the free room of the sheets, never on one more -> (blocks, the rows as they are named now, {rid: pieces taken})"""
+    import nesting, nest_wishes
+    first = max(int(r) for b in blocks for r in b['rows'].rid) + 100000; F = F.assign(rid=range(first, first + len(F)))
+    blocks, got = nest_wishes.fill(blocks, F, DAY)
+    rest = F.assign(qty=[int(r.qty) - got[int(r.rid)] for r in F.itertuples()]); rest['rid'] += len(F); rest = rest[rest.qty > 0].assign(due=lambda x: x.due.replace('', NO_DAY))       # what is left, into the free rectangles, the earliest day first
+    more = nesting.fill_free(nesting.library(), [b for b in blocks if not b.get('closed')], rest) if len(rest) else rest
+    if len(more): got.update({int(r.rid) - len(F): int(r.qty) for r in more.itertuples()})
+    for b in blocks:
+        if 'due' in b['rows']: b['rows']['due'] = b['rows']['due'].replace(NO_DAY, '')
+    return blocks, F, got
+
+
+def left_out(left, orders, lack):
+    """what the plate is too little for, by material, thickness and sheet: the pieces, the sheets it would take, and whose they are"""
+    of = {(x['model'], order_mo(i, x)): i for i, x in enumerate(orders)}; out = {}
+    for r in left.itertuples():
+        x = out.setdefault((r.mat, round(float(r.thk), 3), r.size), dict(mat=r.mat, thk=float(r.thk), sheet=r.size, sheets=lack.get((r.mat, round(float(r.thk), 3), r.size), 0), qty=0, parts=[]))
+        i = of.get((r.model, r.mo)); x['qty'] += int(r.qty); x['parts'].append(dict(model=r.model, mo='' if r.mo.startswith('FREE') else r.mo, order=i, assy=r.assy, part=r.part, qty=int(r.qty)))
+    return [out[k] for k in sorted(out)]
 
 
 def orders_now(orders, lines, blocks):

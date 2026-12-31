@@ -15,6 +15,7 @@ import { useApi } from "@/lib/useApi";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "./Drawings";
 import { DraftNotice } from "./Draft";
 import { Operators } from "./Operators";
+import { StockResult } from "./Stock";
 import { WaysTried } from "./Ways";
 
 // ---------------------------------------------------------------- a result
@@ -75,6 +76,7 @@ function Shown({ R }: { R: FreeResult }) {
           {R.fill && R.fill.horizon !== "none" && <BigFigure hue={5} label="Filler pieces" value={num(t.filler ?? 0)} note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
         </ul>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
+        <StockResult R={R} />
         {!!R.orders?.length && <OrdersCut R={R} />}
         {!!R.wishes?.length && <WishCost R={R} />}
         {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
