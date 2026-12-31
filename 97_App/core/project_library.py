@@ -6,7 +6,9 @@ that the saw cuts there, goes out, and the confirmed parts come in with their ow
 stay today's data's. 10_TX_Library itself is only read. With no project in use nothing is written and every build is as before.
 
 A drawing that was uploaded and is not confirmed gives one thing (Beda 31-12: a cutting file goes straight into the machine): the shape of
-the parts of today's data that have no sure one (outlines), its own model's first, then those of other models that draw the part alike. No count, thickness, size or name changes by it."""
+the parts of today's data that have no sure one (outlines), its own model's first, then those of other models that draw the part alike. The
+same for a part whose own drawing shows another shape than today's data has (a top plate without its bushing bolts' holes): the drawing wins
+(D042), and where it does not say which shape it is, the part has no sure one. No count, thickness, size or name changes by it."""
 import csv, functools, hashlib, importlib.util, json, math, os, re, shutil
 from collections import defaultdict
 import pandas as pd
@@ -24,6 +26,8 @@ ESTIMATED = re.compile(r'PARTIAL - \d+ item\(s\) estimated/to confirm')
 MISSING = 'PARTIAL - part list missing for some assemblies'
 ONLY_DRAWN = 'DRAWING ONLY - its profiles and fins are not planned'
 LENT = ('uploaded drawing', 'drawings of other models')          # match_method of a shape that no confirmed project gave
+UNLIKE = 'not as it is drawn'                        # match_method of a shape of today's data that a drawing does not bear out: it is not sure
+DESIGN = ('cut_size', 'view_size', 'cut_block', 'drawing_view', 'label_cut')          # match_method of a shape read from a model's design drawing, which others share
 SAG = 0.01                                          # mm: R16
 OUTLINES = 'outlines.json'                          # there: {model: the version whose drawing gave shapes to parts of today's data}
 SURE, CLOSE = 0.5, 1.0                              # mm: a library drawing is a part's own up to SURE off its size (nest_dxf.SIZE_TOL_MM), an uploaded one up to CLOSE (nest_dxf.READ_TOL_MM)
@@ -174,12 +178,13 @@ def _outlined(cfg, folder):
     at = lambda name: os.path.join(d, name) if d and os.path.exists(os.path.join(d, name)) else _home(cfg, name)
     icols, index = read_csv(at(INDEX))
     if again:                                       # what an earlier version or another model gave goes out first: a corrected drawing is read anew
-        lent = {r['part_id'] for r in index if r['match_method'] in LENT}
+        lent = {r['part_id'] for r in index if r['match_method'] in (*LENT, UNLIKE)}
         index = [r for r in index if r['part_id'] not in lent] + [r for r in read_csv(_home(cfg, INDEX))[1] if r['part_id'] in lent]
-    got = outlines(read_csv(at(PARTS))[1], index, {m: _drawn(cfg, m, v) for m, v in every.items()}, leave=set(own) | _out_of_use())
-    if not got and not again: return d
     with open(at(SHAPES), encoding='utf-8') as f: shapes = {k: o for k, o in json.load(f).items() if not o.get('read')}
+    got, unlike = outlines(read_csv(at(PARTS))[1], index, {m: _drawn(cfg, m, v) for m, v in every.items()}, leave=set(own) | _out_of_use(), shapes=shapes)
+    if not got and not unlike and not again: return d
     taken, add = {row['part_id'] for row, *_ in got}, []
+    index = [r | dict(geometry_confidence='Medium', match_method=UNLIKE) if r['part_id'] in unlike else r for r in index]
     for row, p, of in got:
         m = row['model_id']; o = shape(p); id = f"{row['part_id']}-O{hashlib.sha256(json.dumps([o[k] for k in ('outer', 'holes', 'letters', 'marks', 'circles')]).encode()).hexdigest()[:8]}"          # by what it is: the same shape in a later drawing keeps its name, and with it a nest that a hand made
         shapes[id] = o = o | dict(drawn=False, read=True) | (dict(of=of) if of[0] != m else {})
@@ -224,21 +229,27 @@ def _asked(x):
     return out
 
 
-def outlines(parts, index, drawn, leave=()):
-    """[(row of today's data, the drawn part that is its shape, [the models whose drawings have it])]: the laser parts that have no sure drawing.
+def outlines(parts, index, drawn, leave=(), shapes=None):
+    """[(row of today's data, the drawn part that is its shape, [the models whose drawings have it])]: the laser parts that have no sure drawing,
+    and those whose shape in today's data (shapes) is not the one that their own drawing has; and the parts of the second kind, which are not sure any more.
     drawn: {model: its settled parts}. Taken where one shape alone of the model's own drawing has the part's thickness and size. Where that
     drawing has nothing of the size, or there is none, the shape of the other models, if two or more have the size in that thickness and
     all draw it alike. Two shapes that fit, the size in another thickness, a question that is
     open on it, or an area that is not the data's: none, it stays open. leave: models that are not looked at"""
-    has = defaultdict(list); own = lambda r, a, b: (projects._number(r[a]), projects._number(r[b])); out, seen = [], {}
+    has = defaultdict(list); unlike, wrong, right, alone = set(), set(), set(), []; own = lambda r, a, b: (projects._number(r[a]), projects._number(r[b])); out, seen = [], {}
     for r in index:
-        if r['geometry_confidence'].startswith('High'): has[r['part_id']].append(own(r, 'geom_L_mm', 'geom_W_mm'))
+        if r['geometry_confidence'].startswith('High'): has[r['part_id']].append((own(r, 'geom_L_mm', 'geom_W_mm'), r))
     for r in parts:
         m, size, t = r['model_id'], own(r, 'L_mm', 'W_mm'), projects._number(r['thk_mm'])
-        if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or drawn.get(m, ()) is None or any(_alike(g, size, SURE) for g in has[r['part_id']]): continue
-        mine = [q for p in drawn.get(m, ()) for q in [_laid(p, size)] if q]
+        if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or drawn.get(m, ()) is None: continue
+        mine = [q for p in drawn.get(m, ()) for q in [_laid(p, size)] if q]; sure = [i for g, i in has[r['part_id']] if _alike(g, size, SURE)]
         area = projects._number(r.get('area_mm2')); filled = lambda q: not area or abs(area - q['area']) <= projects.SAME_AREA * area          # another area says another part, whatever its size (projects._fits)
         thick = lambda p: any(v is None or abs(v - t) < 1e-6 for v in ([p['thickness']] if p['thickness'] else p.get('under') or [None]))          # one whose thickness is asked counts with the headings above and nearest to it, one under none with any
+        if sure:                                        # a shape today's data is sure of stays, unless the model's own drawing has the part in another
+            shown = mine = [q for q in mine if thick(q) and _alike((q['length'], q['width']), size, SURE)]; ids = {i.get('geom_id') for i in sure}
+            if not shapes or not shown: alone.append((r['part_id'], sure)); continue
+            if any(_as_drawn(shapes[g], q) for g in ids for q in shown): right |= ids; continue
+            unlike.add(r['part_id']); wrong |= ids
         fit = [q for q in mine if thick(q) and filled(q)]
         fit = [q for q in fit if q.get('row') == r['part_id'] and 'row' in q.get('answered', ())] or fit                  # a person said which one it is
         if fit:
@@ -250,7 +261,9 @@ def outlines(parts, index, drawn, leave=()):
             others = [(o, q) for o, ps in drawn.items() for p in ps or () if thick(p) for q in [_laid(p, size)] if q]
             seen[k] = (others[0][1], sorted({o for o, _ in others})) if len({o for o, _ in others}) > 1 and not any(q.get('asked') for _, q in others) and _one_shape([q for _, q in others]) else None
         if seen[k] and filled(seen[k][0]): out.append((r, *seen[k]))
-    return _of_twins(out, parts)
+    # a shape of a design drawing that one model's own drawing goes against, and none bears out, is not sure in the models that show none either
+    unlike |= {p for p, sure in alone if any(i.get('geom_id') in wrong - right and i['match_method'] in DESIGN for i in sure)}
+    return _of_twins(out, parts), unlike
 
 
 def _norm(name): return re.sub('[^a-z0-9]', '', re.sub(r'^\s*\((\d[^)]*)\)\s*(\S.*)$', r'\2 (\1)', name).lower())          # nesting.norm, held to it by a test
@@ -269,16 +282,36 @@ def _of_twins(got, parts):
 def _one_shape(ps):
     """the drawn parts are one shape: their lines lie on one another, turned or turned over (a flat part is the same from its back)"""
     if len(ps) == 1: return True
+    n, round_, first = _lines(shape(ps[0]))
+    return all(k == n and all(abs(x - y) <= SAME_HOLE for x, y in zip(r, round_)) and _on(g, first) for k, r, g in (_lines(shape(p)) for p in ps[1:]))
+
+
+def _as_drawn(o, p):
+    """a shape of today's data is what the drawing has: as many holes, and every line where it is drawn. Today's data tells no letters and marks apart"""
+    bare = lambda o: dict(o, letters=[], marks=[]); (a, _, g), (b, _, h) = _lines(bare(o)), _lines(bare(shape(p)))
+    return a[0] == b[0] and _on(h, g)
+
+
+def _lines(o):
+    """how many contours of each kind a shape has, the radii of its round holes, and its lines about its middle"""
     from shapely import MultiLineString, affinity
-    def lines(p):
-        o = shape(p); a, b = o['bbox']; rings = [o['outer'], *o['holes'], *([(x + r * math.cos(k * math.pi / 32), y + r * math.sin(k * math.pi / 32)) for k in range(64)] for x, y, r in o['circles'])]
-        cut = [*rings, *o['letters'], *o['marks']]
-        return (len(rings), len(o['letters']), len(o['marks']), len(o['circles'])), sorted(r for *_, r in o['circles']), affinity.translate(MultiLineString([[*q, q[0]] for q in cut]).segmentize(max(a, b) / 100), -a / 2, -b / 2)          # measured along the lines, not at their corners alone
-    n, round_, first = lines(ps[0])
-    for p in ps[1:]:
-        k, r, g = lines(p)
-        if k != n or any(abs(x - y) > SAME_HOLE for x, y in zip(r, round_)) or not any(affinity.rotate(h, turn, origin=(0, 0)).hausdorff_distance(first) <= ALIKE for h in (g, affinity.scale(g, -1, 1, origin=(0, 0))) for turn in (0, 90, 180, 270)): return False
-    return True
+    a, b = o['bbox']; rings = [o['outer'], *o['holes'], *([(x + r * math.cos(k * math.pi / 32), y + r * math.sin(k * math.pi / 32)) for k in range(64)] for x, y, r in o['circles'])]
+    cut = [*rings, *o['letters'], *o['marks']]
+    return (len(rings), len(o['letters']), len(o['marks']), len(o['circles'])), sorted(r for *_, r in o['circles']), affinity.translate(MultiLineString([[*q, q[0]] for q in cut]).segmentize(max(a, b) / 100), -a / 2, -b / 2)          # measured along the lines, not at their corners alone
+
+
+def _on(g, first):
+    """the lines lie on those of the first and the other way round, turned or turned over: no corner further than ALIKE from the other's lines"""
+    import shapely
+    from shapely import affinity
+    near = lambda a, b: bool(shapely.dwithin(a, shapely.points(shapely.get_coordinates(b)), ALIKE).all()); shapely.prepare(first)          # as shapely's hausdorff_distance <= ALIKE, a hundred times quicker
+    for h in (g, affinity.scale(g, -1, 1, origin=(0, 0))):
+        for turn in (0, 90, 180, 270):
+            t = affinity.rotate(h, turn, origin=(0, 0))
+            if near(first, t):
+                shapely.prepare(t)
+                if near(t, first): return True
+    return False
 
 
 def _laid(p, size):

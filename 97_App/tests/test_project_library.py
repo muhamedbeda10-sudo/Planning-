@@ -186,8 +186,8 @@ class Outlines(Case):
     def test_twins_have_one_shape_or_none(self):
         """two parts of one name, thickness and size: the plan cannot tell them apart, so one is never cut by the other's shape"""
         m = '14002E13M13'; two = [r for r in rows(self.home) if r['part_id'] in (f'{m}-TC-002', f'{m}-TN-012')]; a, b, t = (float(two[0][k]) for k in ('L_mm', 'W_mm', 'thk_mm')); at = lambda x, r: part(1, a, b, t, inside=[[['C', x, b / 2, 3]]], row=r['part_id'], answered=['row'])
-        ask = lambda *ps: len(L.outlines(two, [], {m: list(ps)})); self.assertEqual((ask(at(10, two[0]), at(40, two[1])), ask(at(10, two[0]), at(10, two[1]))), (0, 2))
-        self.assertEqual(len(L.outlines(two, [dict(part_id=two[1]['part_id'], geometry_confidence='High', geom_L_mm=str(a), geom_W_mm=str(b))], {m: [at(10, two[0])]})), 0)
+        ask = lambda *ps: len(L.outlines(two, [], {m: list(ps)})[0]); self.assertEqual((ask(at(10, two[0]), at(40, two[1])), ask(at(10, two[0]), at(10, two[1]))), (0, 2))
+        self.assertEqual(len(L.outlines(two, [dict(part_id=two[1]['part_id'], geometry_confidence='High', geom_L_mm=str(a), geom_W_mm=str(b))], {m: [at(10, two[0])]})[0]), 0)
 
     def test_a_corrected_drawing_is_read_anew(self):
         r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y, d: part(1, a, b, t, inside=[[['C', x, y, d / 2]]])
@@ -200,8 +200,24 @@ class Outlines(Case):
         projects._use(m, 0); h = self.folder('out'); L.write(self.cfg, h, like=f); self.assertEqual((self.got(h), rows(L.of_plan(h), L.INDEX)[0].keys()), ([], rows(self.home, L.INDEX)[0].keys()))
         k = lambda x: x['part_id']; self.assertEqual(sorted(rows(L.of_plan(h), L.INDEX), key=k), sorted(rows(self.home, L.INDEX), key=k))          # the library's own rows are back
 
+    def test_a_drawing_that_shows_more_than_the_data(self):
+        """a top plate of today's data without its bushing bolts' holes: it is cut as drawn; where the drawing has two shapes, or a question open, the part is not sure"""
+        index = rows(self.home, L.INDEX); lib = {r['part_id']: r for r in rows(self.home)}
+        with open(os.path.join(self.home, L.SHAPES), encoding='utf-8') as h: shapes = json.load(h)
+        i = next(i for i in index if i['geometry_confidence'] == 'High' and i['match_method'] == 'cut_size' and not shapes[i['geom_id']]['holes'] and shapes[i['geom_id']]['circles'] and not lib[i['part_id']]['area_mm2'] and lib[i['part_id']]['in_cut_set'].startswith('Yes')
+                 and L._alike([float(i[k]) for k in ('geom_L_mm', 'geom_W_mm')], [float(lib[i['part_id']][k]) for k in ('L_mm', 'W_mm')], .01) and sum(x['part_id'] == i['part_id'] for x in index) == 1 and sum(L._norm(x['part_name']) == L._norm(i['part_name']) for x in lib.values() if x['model_id'] == i['model_id']) == 1)
+        o = shapes[i['geom_id']]; m, r = i['model_id'], lib[i['part_id']]; a, b = o['bbox']; ring_ = ring(*(o['outer'][:-1] if o['outer'][0] == o['outer'][-1] else o['outer'])); holes = [[['C', *c]] for c in o['circles']]
+        at = lambda *more: part(1, a, b, float(r['thk_mm']), outline=ring_, inside=[*holes, *more]); same, more, other = at(), at([['C', a / 3, b / 3, 3]]), at([['C', a / 2, b / 3, 3]])
+        ask = lambda *ps: (lambda got, unlike: ([p['inside'] == more['inside'] for _, p, _ in got], i['part_id'] in unlike))(*L.outlines([r], [i], {m: list(ps)}, shapes=shapes))
+        self.assertEqual([ask(same), ask(more), ask(more, same), ask(more, other), ask(more | dict(asked=True)), ask()], [([], False), ([True], True), ([], False), ([], True), ([], True), ([], False)])
+        two = r | dict(model_id='10001E11M11', part_id='other'); got, unlike = L.outlines([r, two], [i, i | dict(model_id='10001E11M11', part_id='other')], {m: [more]}, shapes=shapes); self.assertEqual((len(got), unlike), (1, {i['part_id'], 'other'}))          # the same design drawing in a model that shows nothing
+        def of(folder): return [(x['match_method'], x['geometry_confidence']) for x in rows(L.of_plan(folder), L.INDEX) if x['part_id'] == i['part_id']]
+        self.upload(m, more); f = self.folder('more'); L.write(self.cfg, f); self.assertEqual(of(f), [(L.LENT[0], 'High')])
+        self.upload(m, more, other, version=2); g = self.folder('both'); L.write(self.cfg, g, like=f); self.assertEqual(of(g), [(L.UNLIKE, 'Medium')])
+        self.upload(m, same, version=3); h = self.folder('same'); L.write(self.cfg, h, like=g); self.assertEqual(of(h), [(i['match_method'], 'High')])
+
     def test_another_area_is_another_part(self):
-        r = next(r for r in rows(self.home) if r['part_id'] == '40021E11M11-CF-001'); a, b, t, area = (float(r[k]) for k in ('L_mm', 'W_mm', 'thk_mm', 'area_mm2')); p = part(1, a, b, t); ask = lambda **d: L.outlines([r], [], d)
+        r = next(r for r in rows(self.home) if r['part_id'] == '40021E11M11-CF-001'); a, b, t, area = (float(r[k]) for k in ('L_mm', 'W_mm', 'thk_mm', 'area_mm2')); p = part(1, a, b, t); ask = lambda **d: L.outlines([r], [], d)[0]
         self.assertEqual((ask(**{r['model_id']: [p]}), ask(A=[p], B=[p])), ([], [])); self.assertEqual(len(ask(**{r['model_id']: [p | dict(area=area)]})), 1)
 
 
@@ -210,7 +226,7 @@ class OtherModels(Case):
     """a part that its model does not draw takes the shape of the others, only where two or more have it and all draw it alike"""
     def ask(self, **drawn):
         r = self.r = self.lacking(); self.assertIsNotNone(r); index = rows(self.home, L.INDEX)
-        return [(p, of) for q, p, of in L.outlines([r], index, {k if k != 'own' else r['model_id']: v for k, v in drawn.items()})]
+        return [(p, of) for q, p, of in L.outlines([r], index, {k if k != 'own' else r['model_id']: v for k, v in drawn.items()})[0]]
 
     def test_alike_or_nothing(self):
         r = self.lacking(); t, a, b = (float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y: dict(inside=[[['C', x, y, 2.0]]], holes=1)
