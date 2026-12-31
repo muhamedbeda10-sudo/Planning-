@@ -72,14 +72,14 @@ def _times(cfg):
     return _kept('times', _stamp(*files), make)
 
 
-def _minutes(cfg, machine, material, thk, sheet, shapes):
-    """one sheet of these shapes, by the plan's own rule (cut_time.py); None with no laser parameters"""
+def _minutes(cfg, machine, material, thk, sheet, rows):
+    """one sheet of these placed pieces with their round holes (a column of their own; none in a nesting made before 2026-12-31), by the plan's own rule (cut_time.py); None with no laser parameters"""
     ct, tab, mach = _times(cfg); code = capacity._bodor_id(machine)
     speed, pierce, _ = ct.figure(tab, code, ct.material_class(material), thk)
     if not speed: return None
     setting, handling = mach.get(code, (1, 0))[:2]; a, b = (int(x) for x in sheet.split('x'))
-    polys = [p for s in shapes for p in getattr(s, 'geoms', [s])]
-    return round(ct.minutes(sum(p.length for p in polys), sum(1 + len(p.interiors) for p in polys), speed, pierce, setting or 1, a * b / (1220 * 2440), handling), 1)
+    polys = [p for r in rows for s in [_shape(r)] for p in getattr(s, 'geoms', [s])]; n, mm = (sum(float(r.get(k) or 0) for r in rows) for k in ('round_n', 'round_mm'))
+    return round(ct.minutes(mm + sum(p.length for p in polys), n + sum(1 + len(p.interiors) for p in polys), speed, pierce, setting or 1, a * b / (1220 * 2440), handling), 1)
 
 
 def _programs(cfg, out, dates, mo_of, name):
@@ -108,7 +108,7 @@ def _programs(cfg, out, dates, mo_of, name):
         was = nesting.old_file(f)
         res.append(dict(name=f'{name(iso)}-N{int(n[1]) if n else i + 1:02d}-L{layout:02d}', mark=mark, day=iso, machine=a['machine'], material=a['material'], thk=thk, sheet=_size(a['sheet']),
                         runs=int(a['repeat']), pieces=len(rows), orders=[dict(letter=v, model=k[0], mo=k[1]) for k, v in letter.items()], parts=parts,
-                        minutes=_minutes(cfg, a['machine'], a['material'], thk, _size(a['sheet']), [_shape(r) for r in rows]),
+                        minutes=_minutes(cfg, a['machine'], a['material'], thk, _size(a['sheet']), rows),
                         file=f.get('file') or '', check=0 if was else int(float(f.get('check_pieces') or 0)), missing=nesting.missing(f), borrowed=json.loads(f.get('borrowed') or '[]'), old=was, near=int(float(f.get('near_cuts') or 0)), near_text=f.get('near_text') or '',
                         dxf=os.path.relpath(os.path.join(dxf_dir, f['file']), root).replace(os.sep, '/') if f.get('file') and not was and os.path.exists(os.path.join(dxf_dir, f['file'])) else None,
                         _at=(out, block, layout), _parts={(p['model'], p['mo'], p['assy'], p['part'], p['L'], p['W']): p['label'] for p in parts}, _mo=mo_of))

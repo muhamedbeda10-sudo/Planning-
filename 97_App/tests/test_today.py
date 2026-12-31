@@ -129,6 +129,12 @@ class Today(unittest.TestCase):
         self.assertGreater(m, 10); self.assertLess(m, 10.4); self.assertEqual(a['shift_h'], 11)
         self.assertEqual([p['next'] for p in a['programs']], [True] * int(660 // (20 * m)) + [False] * (4 - int(660 // (20 * m)))); self.assertEqual([p['next'] for p in b['programs']], [True])      # longer than a shift: still the next one
 
+    def test_round_holes_take_their_time(self):
+        """they lie beside the shape of a piece: the placements carry how many and how long; a nesting made before has no such column"""
+        ct, tab, mach = T._times(self.cfg); r = dict(piece(D1, 1, 1), thk_mm=5); at = lambda **kw: T._minutes(self.cfg, 'Bodor 1', 'MS HR', 5, '1220x2440', [dict(r, **kw)] * 2)
+        speed, pierce, _ = ct.figure(tab, T.capacity._bodor_id('Bodor 1'), ct.material_class('MS HR'), 5); more = sum(ct.terms(2 * 4000, 2 * 40, speed, pierce, mach[T.capacity._bodor_id('Bodor 1')][0]))
+        self.assertGreater(more, 1); self.assertAlmostEqual(at(round_n='40', round_mm='4000.0') - at(), more, delta=0.11); self.assertEqual(at(round_n='', round_mm=''), at())
+
     def test_a_free_nesting_is_one_day(self):
         f = os.path.join(self.free, 'F20261231-061500'); os.makedirs(os.path.join(f, 'out')); r = piece(D1, 1, 4, repeat=2)
         put(os.path.join(f, 'out', 'nest_placements.csv'), [r]); put(os.path.join(f, 'out', 'nest_blocks.csv'), [r])

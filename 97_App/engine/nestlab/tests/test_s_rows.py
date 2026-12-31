@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from nestlab.place import Need, Rectangles                                                     # noqa: E402
-from nestlab.place.strips import close, strips                                                 # noqa: E402
+from nestlab.place.strips import close, curved, strips                                                 # noqa: E402
 from nestlab.produce import Block, Offer, pick                                                 # noqa: E402
 from nestlab.produce import arrange                                                            # noqa: E402
 from nestlab.produce.arrange import arranged                                                   # noqa: E402
@@ -125,6 +125,13 @@ class InRows(unittest.TestCase):
         two, windows = r.facing('beam'); self.assertEqual((r.windows('beam'), len(windows)), ([], 1)); self.assertIsNone(r.facing('plate'))
         kids = r._fill('beam', Counter(g=1), 0, True); self.assertEqual([c[0] for c in kids], ['beam', 'beam', 'g'])         # too high for the corner of one
         self.assertEqual(len(r._fill('beam', Counter(g=1), 0)), 1); self.sound(r, [(k, x + 3, y + 3, a) for k, x, y, a in kids], dict(beam=(beam, 2), g=(box(0, 0, 150, 160), 1)))
+
+    def test_a_straight_part_with_rounded_corners_is_no_round_part(self):
+        soft = lambda p, r: p.buffer(-r).buffer(r); beam = box(0, 0, 870, 230)
+        for x in (100, 330, 560): beam = beam.difference(box(x, 140, x + 130, 230))
+        beam = soft(beam, 7.5).buffer(7.5).buffer(-7.5); plate = soft(box(0, 0, 1170, 620), 20)
+        r = self.job(beam=(beam, 2), plate=(plate, 1), ring=(RING, 1), lug=(soft(box(0, 0, 155, 90), 40), 1)); self.assertEqual(set(r.apart), {'ring', 'lug'})
+        self.assertGreater(curved(RING), 0.95); self.assertLess(curved(beam), 0.1)
 
     def test_the_same_seed_gives_the_same_sheet(self):
         r = self.job(a=(box(0, 0, 300, 200), 9), b=(CORNER, 9)); self.assertEqual(r.rows(r.n, random.Random(5)), r.rows(r.n, random.Random(5)))
