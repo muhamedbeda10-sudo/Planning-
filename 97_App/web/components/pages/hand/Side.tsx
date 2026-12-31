@@ -141,7 +141,7 @@ function Cut({ n, s, now, open, still, act }: Of & { s: HandSheet }) {
         <form className="pg-hand-numbers" onSubmit={(e) => { e.preventDefault(); void lay({ ...(s.gap ? { gap: gap ?? 0 } : {}), sep: sep ?? 5, edge: edge ?? open.block.edge, least: least ?? 0, most: most ?? 0 }); }}>
           {s.gap > 0 && <Field label="Between pieces"><NumberInput unit="mm" value={gap} onChange={setGap} /></Field>}
           <Field label="Round one set apart"><NumberInput unit="mm" value={sep} onChange={setSep} /></Field>
-          <Field label="From the sheet's edge" hint={`At least ${open.block.edge}`}><NumberInput unit="mm" value={edge} onChange={setEdge} /></Field>
+          <Field label="From the sheet's edge" hint={`At least ${open.block.low ?? open.block.edge}`}><NumberInput unit="mm" value={edge} onChange={setEdge} /></Field>
           <Field label="Shortest shared cut" hint="Empty: any"><NumberInput unit="mm" value={least} onChange={setLeast} /></Field>
           <Field label="Pieces on one cut" hint="Empty: any"><NumberInput value={most} onChange={setMost} /></Field>
           <Button type="submit" disabled={still}>Set</Button>
