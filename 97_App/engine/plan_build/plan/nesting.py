@@ -1190,10 +1190,11 @@ def placements(blocks):
                                 filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
                                 # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
                                 # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
-                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))
+                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', ''),
+                                circles='; '.join(f'{x:.6f} {y:.6f} {c:.6f}' for x, y, c in _placed_shape(p, None)[1])))       # of a moved piece, beside its shape
     df = pd.DataFrame(out)
     if TRUE_SHAPES or PAIR_GAIN > 0: return df      # #431: rectangles with pairs keep their shapes (by the settings, so every
-    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg'], errors='ignore')   # day of a build has the same columns)
+    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg', 'circles'], errors='ignore')   # day of a build has the same columns)
 
 
 def remnants(blocks, min_side=None):

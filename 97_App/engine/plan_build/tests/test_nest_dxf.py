@@ -229,12 +229,14 @@ class FromOutputs(unittest.TestCase):
         bk = block([P(1, 3, 3, 320, 120), P(2, 3, 130, 320, 120), P(3, 3, 260, 320, 120),
                     P(4, 0, 0, 1, 1, geom=plate_at(90, 900, 600))], [dict(r, grp='TC', filler=False) for r in rows], n=2)
         b2 = ne.Bin(1220, 2440, m=3.0); b2.placed = [P(1, 3, 3, 120, 320)]; bk['lay'].append((b2, 5))
+        moved = bk['lay'][0][0].placed[2]; moved.geom = plate_at(0, 3, 260); moved.circles = moved.geom, [(100.5, 300.25, 9.0)]     # moved by the press: its round holes stand beside its shape
         bk['low_use'] = [2]                                                       # #432: layout 2 is cut from a remnant
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             want = X.write_all([bk], os.path.join(a, 'nest_dxf'), O2, {bk['day']: X.day_label(bk['day'])})
             self.outputs(b, bk)
             got = X.write_from_outputs(b, O2, os.path.join(b, 'geo.csv'))
             self.assertEqual(got, want)
+            self.assertIn((100.5, 300.25, 9.0), [c for x in X.from_outputs(b, {}) for q in x['lay'][0][0].placed if getattr(q, 'circles', None) for c in q.circles[1]])
             self.assertEqual([r['check_pieces'] for r in got], [2, 0])                       # no outline + Medium: CHECK
             self.assertEqual([r['remnant'] for r in got], ['', 'cut from a remnant'])        # the build's flag, read back
             for f in os.listdir(os.path.join(a, 'nest_dxf')):

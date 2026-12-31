@@ -340,6 +340,7 @@ def from_outputs(out_dir, conf):
             if getattr(p, 'operator_program', ''): sheet.hairline = _hairline()
             pc = ne.Placed(no, float(p.x_mm), float(p.y_mm), float(p.w_mm), float(p.h_mm), False)
             if p.geom_wkt: pc.geom = shapely.from_wkt(p.geom_wkt)
+            if p.geom_wkt and getattr(p, 'circles', ''): pc.circles = pc.geom, [tuple(map(float, c.split())) for c in p.circles.split(';')]
             sheet.placed.append(pc)
         out.append(dict(day=b.day, machine=b.machine, mat=b.material, thk=float(b.thk_mm), size=b.sheet, W=W, H=H,
                         i=int(m.group(1)) if m else len(out) + 1, tab=b.block, rows=pd.DataFrame(list(rows.values())),
