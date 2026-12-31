@@ -1,0 +1,288 @@
+"""A nest changed by hand (A038, D248): the drafts, the saved versions, and the way of both to a cutting file. The engine reads the finished nesting
+and judges every change (engine/plan_build/plan/hand_nest.py, hand_ops.py); here is what is kept, who may change what, and what a build is given.
+A nesting is named by `nest`: a free nesting's id (F...), or the path of a nested plan's Excel file.
+  - one draft per block, in the database: the page and a program (/api/v1/hand_nest/do) work on the same one; a change says the draft it saw (rev)
+  - save = a new version, never over an older one. A free nesting gets its new files at once (hand/v0001/ beside out/); a plan's nesting is made
+    again with them (nest_again), and every later nesting of the plan takes them (write_input)."""
+import base64, datetime as dt, json, os, shutil, subprocess, tempfile, threading
+from .common import DATA_DIR, background
+from . import db, free_nest, nesting, project_library, runner
+
+ROOT = os.path.join(DATA_DIR, 'hand_nest')
+STEPS = 60                      # changes of a draft that undo can go back over
+TIMEOUT_S = 600
+INPUT = 'hand_nests.json'       # what a build is given, in its folder
+_LOCKS, _GUARD = {}, threading.Lock()
+
+
+def _lock(nest):
+    with _GUARD: return _LOCKS.setdefault(nest, threading.RLock())
+
+
+# ---- which nesting
+class Nest:
+    """a finished nesting: key (its name in the tables), out (its files), folder (the job's or the plan's own), plan ('' for a free nesting)"""
+    def __init__(self, cfg, nest):
+        nest = str(nest or ''); self.cfg, self.rel = cfg, nest
+        if nest.startswith('F') and '/' not in nest and not nest.endswith('.xlsx'):
+            self.key, self.folder = free_nest._folder(nest); self.out = os.path.join(self.folder, 'out'); self.plan, self.free = '', True
+            if not os.path.exists(os.path.join(self.out, 'result.json')): raise RuntimeError('This free nesting has no result yet')
+            return
+        N = nesting.read_nesting(cfg, nest); self.free = False
+        if not N.get('available'): raise ValueError('This plan has no nesting to change: generate its nesting first')
+        self.out = os.path.join(cfg['library_root'], N['source']); xl = runner.plan_file(cfg, nest); self.folder = os.path.dirname(xl); p = runner._folder_json(self.folder, 'app_run_params.json')
+        if not p or not p.get('nest_of') or not p.get('snapshot_from'): raise ValueError('Only a nesting that the app generated on a plan can be changed by hand')
+        self.key, self.plan, self.params = p['run_id'], p['nest_of'], p
+
+    def doc(self):
+        """the doc of the nesting as it was made (engine), read once; made again when its files or the engine's reader changed"""
+        d = os.path.join(ROOT, self.key); p = os.path.join(d, 'doc.json'); src = os.path.join(self.out, 'nest_placements.csv')
+        stamp = [os.stat(f).st_mtime_ns for f in (src, _script(self.cfg))]
+        with _lock(self.key):
+            have = runner._folder_json(d, 'stamp.json')
+            if have != stamp or not os.path.exists(p):
+                os.makedirs(d, exist_ok=True); _engine(self, 'doc', self.out, p)
+                with open(os.path.join(d, 'stamp.json'), 'w', encoding='utf-8') as f: json.dump(stamp, f)
+        return p
+
+    def blocks(self):
+        with open(self.doc(), encoding='utf-8') as f: return json.load(f)['blocks']
+
+
+def _script(cfg): return os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'hand_nest.py')
+
+
+def _engine(N, *args):
+    cmd, kw = background([N.cfg['python'], _script(N.cfg), *args])
+    env = runner.engine_env(N.folder, CL_ROOT=N.cfg['library_root'])
+    try: r = subprocess.run(cmd, cwd=os.path.dirname(_script(N.cfg)), env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=TIMEOUT_S, **kw)
+    except subprocess.TimeoutExpired: raise RuntimeError(f'The nest was not read in {TIMEOUT_S // 60} minutes')
+    if r.returncode: raise RuntimeError('The nest could not be worked on: ' + (r.stderr or r.stdout or '').strip()[-300:])
+
+
+def _ask(N, cmd, job):
+    """one question to the engine -> its answer"""
+    os.makedirs(ROOT, exist_ok=True); d = tempfile.mkdtemp(prefix='_job', dir=ROOT)
+    try:
+        with open(os.path.join(d, 'job.json'), 'w', encoding='utf-8') as f: json.dump(dict(job, doc=N.doc()), f)
+        _engine(N, cmd, d)
+        with open(os.path.join(d, 'answer.json'), encoding='utf-8') as f: A = json.load(f)
+    finally: shutil.rmtree(d, ignore_errors=True)
+    if A.get('refused'): raise ValueError(A['faults'][0]['text'])
+    return A
+
+
+# ---- what is kept
+def _spot(b): return '|'.join(str(v) for v in (b['day'], b['machine'], b['material'], f"{float(b['thk']):g}", b['size']))
+
+
+def _saved(conn, key, tab=None):
+    """{block: its last saved row}"""
+    q = 'SELECT block, version, sheets, figures, keep, note, by, at FROM hand_nests WHERE nest=?' + (' AND block=?' if tab else '') + ' ORDER BY version'
+    return {r[0]: dict(version=r[1], sheets=json.loads(r[2]) if r[2] else None, figures=json.loads(r[3] or 'null'), keep=bool(r[4]), note=r[5], by=r[6], at=r[7]) for r in conn.execute(q, (key, *([tab] if tab else [])))}
+
+
+def _draft(conn, key, tab):
+    r = conn.execute('SELECT rev, version, at_step, steps, by, at FROM hand_drafts WHERE nest=? AND block=?', (key, tab)).fetchone()
+    return r and dict(rev=r[0], version=r[1], at_step=r[2], steps=json.loads(r[3]), by=r[4], at=r[5])
+
+
+def _who(): return getattr(db._ACTING, 'name', None) or 'Beda'
+
+
+def _put(conn, key, tab, D):
+    now = db.now_utc(); rev = conn.execute('SELECT COALESCE(MAX(rev), 0) FROM hand_drafts WHERE nest=? AND block=?', (key, tab)).fetchone()[0]
+    if rev != D['rev']: raise RuntimeError('This nest was changed on another page or by Claude meanwhile: open it again')
+    conn.execute('INSERT INTO hand_drafts (nest, block, rev, version, at_step, steps, by, at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (nest, block) DO UPDATE SET rev=excluded.rev, '
+                 'version=excluded.version, at_step=excluded.at_step, steps=excluded.steps, by=excluded.by, at=excluded.at', (key, tab, rev + 1, D['version'], D['at_step'], json.dumps(D['steps'], separators=(',', ':')), _who(), now)); conn.commit()
+    return rev + 1
+
+
+def _block(N, tab):
+    b = next((b for b in N.blocks() if b['tab'] == tab), None)
+    if b is None: raise ValueError(f'There is no block {tab!r} in this nesting')
+    return b
+
+
+def _now(b, saved): return (saved or {}).get('sheets') or b['sheets']
+
+
+# ---- read
+def overview(cfg, nest, conn):
+    """the blocks of a nesting and what a hand changed on each: for the page's list, and for a program to begin with"""
+    N = Nest(cfg, nest); S = _saved(conn, N.key); D = {r[0]: r[1] for r in conn.execute('SELECT block, by FROM hand_drafts WHERE nest=?', (N.key,))}
+    out = [dict(block=b['tab'], day=b['day'], machine=b['machine'], material=b['material'], thk=b['thk'], size=b['size'], programs=len(_now(b, S.get(b['tab']))), sheets=sum(s['runs'] for s in _now(b, S.get(b['tab']))),
+                pieces=sum(r['qty'] for r in b['rows']), version=S.get(b['tab'], {}).get('version', 0), changed=bool(S.get(b['tab'], {}).get('sheets')), by=S.get(b['tab'], {}).get('by'), at=S.get(b['tab'], {}).get('at'), draft=D.get(b['tab'])) for b in N.blocks()]
+    return dict(nest=nest, plan=N.plan or None, blocks=out, **({} if N.free else waiting(N, conn)))
+
+
+def waiting(N, conn):
+    """the blocks of the plan whose last change no nesting of the plan was made with yet"""
+    seen = max([(runner._folder_json(f, INPUT) or {}).get('seen', 0) for _, f, _ in runner.nests_of(N.cfg, N.plan)], default=0)
+    return dict(wait=[r[0] for r in conn.execute('SELECT spot, MAX(id) FROM hand_nests WHERE plan=? GROUP BY spot', (N.plan,)) if r[1] > seen])
+
+
+def opened(cfg, nest, tab, conn):
+    """one block to work on: its shapes, its sheets as made, the saved versions, and the draft"""
+    N = Nest(cfg, nest); b = _block(N, tab); s = _saved(conn, N.key, tab).get(tab); d = _draft(conn, N.key, tab)
+    V = [dict(version=r[0], by=r[1], at=r[2], note=r[3], figures=json.loads(r[4] or 'null'), keep=bool(r[5]), original=r[6] is None) for r in
+         conn.execute('SELECT version, by, at, note, figures, keep, sheets FROM hand_nests WHERE nest=? AND block=? ORDER BY version DESC', (N.key, tab))]
+    return dict(nest=nest, block=b, version=s['version'] if s else 0, sheets=_now(b, s), keep=bool(s and s['keep']), versions=V, plan=N.plan or None,
+                draft=d and dict(rev=d['rev'], version=d['version'], sheets=d['steps'][d['at_step']]['sheets'], by=d['by'], at=d['at'], step=d['at_step'], steps=len(d['steps']) - 1), locked=locked(N, b, conn))
+
+
+def locked(N, b, conn):
+    """why this block is not changed any more, None while it may be"""
+    if N.free: return None
+    from . import backlog
+    if not backlog.is_accepted(conn, N.plan): return None
+    if backlog.taken_by_later(conn, N.plan): return 'A later plan took the rest of this plan: its nesting stays as it is'
+    day = runner_day(N, b['day'])
+    if day and day < dt.date.today().isoformat(): return f"{b['day']} is over: what was cut stays as it is"
+    return None
+
+
+def runner_day(N, label): return next((iso for l, iso in runner.built_days(N.folder) if l == label), None)
+
+
+# ---- change
+def do(cfg, b, conn):
+    """{nest, block, rev, ops: [op] | sheets: [...] | go: undo | redo | drop | version (with `to`), said, picture: program, only: [program]} -> the draft after it.
+    A call without rev takes the draft as it is, but not one that somebody else is working on"""
+    N = Nest(cfg, b['nest']); tab = b['block']; B = _block(N, tab)
+    with _lock(N.key):
+        d = _draft(conn, N.key, tab); s = _saved(conn, N.key, tab).get(tab); ver = s['version'] if s else 0; why = locked(N, B, conn); acts = any(b.get(k) for k in ('ops', 'sheets', 'go'))
+        if why and acts: raise ValueError(why)
+        if d and b.get('rev') is None and acts and d['by'] != _who(): raise RuntimeError(f"{d['by']} is changing this nest and has not saved it: open it (hand_nest/open), then say its rev ({d['rev']}) to go on with it")
+        if b.get('rev') is not None and b['rev'] != (d['rev'] if d else 0): raise RuntimeError('This nest was changed on another page or by Claude meanwhile: open it again')
+        go = b.get('go')
+        if go == 'drop':
+            conn.execute('DELETE FROM hand_drafts WHERE nest=? AND block=?', (N.key, tab)); conn.commit(); d = None
+        D = d or dict(rev=0, version=ver, at_step=0, steps=[dict(sheets=_now(B, s), said='', by='', at='')])
+        if go in ('undo', 'redo'):
+            k = D['at_step'] + (1 if go == 'redo' else -1)
+            if not 0 <= k < len(D['steps']): raise ValueError(f'There is nothing to {go}')
+            D['at_step'] = k
+        elif go == 'version':
+            to = b.get('to'); r = conn.execute('SELECT sheets FROM hand_nests WHERE nest=? AND block=? AND version=?', (N.key, tab, to)).fetchone()
+            if to != 0 and r is None: raise ValueError(f'There is no version {to!r}')
+            _step(D, json.loads(r[0]) if r and r[0] else B['sheets'], f'version {to}' if to else 'the nest as it was made')
+        elif go not in (None, 'drop'): raise ValueError(f'go is undo, redo, drop or version, not {go!r}')
+        sheets = b.get('sheets') or D['steps'][D['at_step']]['sheets']; pic = b.get('picture'); tmp = os.path.join(ROOT, f'_pic{threading.get_ident()}.png') if pic else None
+        try:
+            A = _ask(N, 'do', dict(block=tab, sheets=sheets, ops=b.get('ops'), only=b.get('only'), picture=[int(pic), tmp] if pic else None))
+            png = None
+            if pic:
+                with open(tmp, 'rb') as f: png = base64.b64encode(f.read()).decode()
+        finally:
+            if tmp and os.path.exists(tmp): os.remove(tmp)
+        if b.get('sheets') or (b.get('ops') and any(x['ok'] for x in A['said'])): _step(D, A['sheets'], str(b.get('said') or '; '.join(x['said'] for x in A['said'] if x['ok']))[:500])
+        rev = _put(conn, N.key, tab, D) if acts and go != 'drop' else D['rev']
+    return dict(A, rev=rev, version=ver, draft=bool(d) or (acts and go != 'drop'), undo=D['at_step'], redo=len(D['steps']) - 1 - D['at_step'], **({'png': png} if png else {}))
+
+
+def _step(D, sheets, said):
+    D['steps'] = (D['steps'][:D['at_step'] + 1] + [dict(sheets=sheets, said=said, by=_who(), at=db.now_utc())])[-STEPS:]; D['at_step'] = len(D['steps']) - 1
+
+
+def lay(cfg, b):
+    """pieces laid round what stands on one sheet, for the page's helps: nothing is kept"""
+    N = Nest(cfg, b['nest'])
+    return _ask(N, 'lay', dict(block=b['block'], sheet=b['sheet'], want=b['want'], area=b.get('area'), sheets=b.get('sheets') or 0))
+
+
+def save(cfg, b, conn):
+    """{nest, block, rev, yes: [codes of what was asked and is all right], keep, note, again: true = the planner nests this block itself again (a plan)} -> a new version, or
+    {saved: false, faults} / {saved: false, asks}: more sheets or programs than before, two cuts a hair apart. `yes` names them, so none is said yes to unseen"""
+    N = Nest(cfg, b['nest']); tab = b['block']; B = _block(N, tab); yes = set(b.get('yes') or [])
+    with _lock(N.key):
+        d = _draft(conn, N.key, tab); all_ = _saved(conn, N.key); s = all_.get(tab); ver = s['version'] if s else 0
+        if (why := locked(N, B, conn)): raise ValueError(why)
+        if b.get('again'):
+            if N.free: raise ValueError('A free nesting goes back to the nest as it was made: version 0')
+            return _keep(conn, N, B, ver, None, None, None, False, 'the planner nests it again')
+        if d is None: raise ValueError('Nothing was changed since the last save')
+        if b.get('rev') != d['rev']: raise RuntimeError('This nest was changed on another page or by Claude meanwhile: open it again')
+        if d['version'] != ver: raise RuntimeError('Another version was saved since this change began: open the nest again')
+        now = d['steps'][d['at_step']]['sheets']
+        if N.free:
+            blocks = {t: v['sheets'] for t, v in all_.items() if v['sheets']} | {tab: now}; v = _next_dir(N); job = dict(blocks=blocks, src=N.out, out=os.path.join(N.folder, 'hand', v))
+        else: blocks, job = {tab: now}, dict(blocks={tab: now}, src=N.out)
+        A = _ask(N, 'check', dict(blocks={tab: now}, src=N.out))
+        if not A['ok']: return dict(saved=False, faults=A['faults'])
+        f = A['figures'][tab]; o = f['before']; asks = []
+        if f['sheets'] > o['sheets']: asks.append(dict(code='sheets', text=f"{f['sheets']} sheets, {o['sheets']} before"))
+        if f['programs'] > o['programs']: asks.append(dict(code='programs', text=f"{f['programs']} programs, {o['programs']} before"))
+        if A['warnings']: asks.append(dict(code='near', text='Two cuts lie a hair apart: ' + '; '.join(w['text'] for w in A['warnings'][:4]) + (f" and {len(A['warnings']) - 4} more" if len(A['warnings']) > 4 else '')))
+        if (ask := [a for a in asks if a['code'] not in yes]): return dict(saved=False, asks=ask, figures=f)
+        same = _places(A['blocks'][tab]) == _places(B['sheets'])
+        if N.free:
+            W = _ask(N, 'save', job)
+            if not W['ok']: return dict(saved=False, faults=W['faults'])
+        e = A['inputs'][0] if A['inputs'] else None
+        if e: e['shut'] = sorted(yes & {a['code'] for a in asks})
+        out = _keep(conn, N, B, ver, None if same else A['blocks'][tab], None if same else e, f, bool(b.get('keep')) and not same, str(b.get('note') or '')[:200], job.get('out'))
+        return dict(out, figures=f)
+
+
+def _places(S): return [(s['runs'], [[round(v, 4) for v in p[:4]] for p in s['pieces']]) for s in S]
+
+
+def _keep(conn, N, B, ver, sheets, entry, figures, keep, note, out=None):
+    now = db.now_utc(); tab = B['tab']; v = ver + 1; J = lambda x: None if x is None else json.dumps(x, separators=(',', ':')); mark = os.path.join(N.folder, 'hand', 'now.json') if N.free else None
+    old = runner._folder_json(os.path.dirname(mark), 'now.json') if mark else None
+    try:
+        conn.execute('INSERT INTO hand_nests (nest, block, version, plan, spot, sheets, entry, figures, keep, note, by, at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (N.key, tab, v, N.plan, _spot(B), J(sheets), J(entry), J(figures), int(keep), note, _who(), now))
+        conn.execute('DELETE FROM hand_drafts WHERE nest=? AND block=?', (N.key, tab))
+        db._audit(conn, 'Beda', 'hand_nests', f'{N.key} {tab} v{v}', 'insert', None, dict(version=v, original=sheets is None, keep=keep, sheets=(figures or {}).get('sheets'), programs=(figures or {}).get('programs')), 'app', note)
+        if out: db._atomic_write(mark, json.dumps(dict(dir=os.path.basename(out))).encode())
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        if out:
+            if old: db._atomic_write(mark, json.dumps(old).encode())
+            elif os.path.exists(mark): os.remove(mark)
+            shutil.rmtree(out, ignore_errors=True)
+        raise
+    return dict(saved=True, version=v)
+
+
+def _next_dir(N):
+    h = os.path.join(N.folder, 'hand'); n = max([int(d[1:]) for d in (os.listdir(h) if os.path.isdir(h) else []) if d[:1] == 'v' and d[1:].isdigit()], default=0) + 1
+    return f'v{n:04d}'
+
+
+# ---- a build
+def inputs_of(conn, plan):
+    """what a nesting of plan `plan` is given: the last hand nest of each of its blocks, and the kept ones of any nesting"""
+    last = {}
+    for spot, e, i, v in conn.execute('SELECT spot, entry, id, version FROM hand_nests WHERE plan=? ORDER BY id', (plan,)) if plan else (): last[spot] = e and dict(json.loads(e), id=i, version=v)
+    kept, seen = [], set()
+    for i, e, nest, block, k in conn.execute('SELECT h.id, h.entry, h.nest, h.block, h.keep FROM hand_nests h JOIN (SELECT MAX(id) AS id FROM hand_nests GROUP BY nest, block) l ON l.id = h.id WHERE h.keep = 1 AND h.entry IS NOT NULL ORDER BY h.id DESC'):
+        x = dict(json.loads(e), id=i); key = json.dumps([x['material'], x['thk'], x['size'], x['sheets']])
+        if key not in seen and len(kept) < 200: seen.add(key); kept.append(x)
+    seen = conn.execute('SELECT COALESCE(MAX(id), 0) FROM hand_nests WHERE plan=?', (plan,)).fetchone()[0] if plan else 0
+    return dict(blocks=[e for _, e in sorted(last.items()) if e], keep=kept, seen=seen)
+
+
+def write_input(folder, plan, conn=None):
+    """the build's input file, written only when there is something in it -> its path or None"""
+    c = conn or db.connect()
+    try:
+        if conn is None: db.migrate(c)
+        x = inputs_of(c, plan)
+    finally:
+        if conn is None: c.close()
+    if not x['seen'] and not x['keep']: return None
+    p = os.path.join(folder, INPUT); db._atomic_write(p, json.dumps(x, separators=(',', ':'), sort_keys=True).encode())
+    return p
+
+
+def nest_again(cfg, nest, conn, by=None):
+    """a plan's nesting made again with the hand nests: the same plan, the same days"""
+    N = Nest(cfg, nest)
+    if N.free: raise ValueError('A free nesting has its files already')
+    from . import backlog
+    if backlog.taken_by_later(conn, N.plan): raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
+    folder = os.path.join(cfg['library_root'], N.params['snapshot_from']); p = runner._built_params(folder)
+    return runner._rebuild(cfg, folder, p, True, by=by, nest_vals=N.params.get('nest_vals'), db_conn=conn, build_days=N.params.get('build_days'), batch_picks=p.get('batch_picks'), nest_of=N.plan)

@@ -143,12 +143,14 @@ def start(cfg, lines):
         with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds')), f, indent=1)
         project_library.write(cfg, folder)
+        from . import hand_nest
+        hand = hand_nest.write_input(folder, '')              # the kept hand nests are one more way (D248)
         os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])
         if os.name != 'nt': kw['start_new_session'] = True        # its own group: a stop ends its solver workers too
         try:
-            proc = subprocess.Popen(cmd, cwd=folder, env=_env(cfg, folder, NEST_CACHE=runner.NEST_CACHE_DIR), stdout=lf, stderr=subprocess.STDOUT, **kw)
+            proc = subprocess.Popen(cmd, cwd=folder, env=_env(cfg, folder, NEST_CACHE=runner.NEST_CACHE_DIR, **({'HAND_NESTS': hand} if hand else {})), stdout=lf, stderr=subprocess.STDOUT, **kw)
         except OSError:
             lf.close(); shutil.rmtree(folder, ignore_errors=True)
             raise
@@ -188,7 +190,7 @@ def _wait(proc, lf):
 
 def _prune():
     for jid in _ids()[KEEP:]:
-        if jid != _JOB['id']: shutil.rmtree(os.path.join(ROOT, jid), ignore_errors=True)
+        if jid != _JOB['id'] and not os.path.exists(os.path.join(ROOT, jid, 'hand')): shutil.rmtree(os.path.join(ROOT, jid), ignore_errors=True)
 
 
 def _ids():
@@ -208,6 +210,15 @@ def _tail(p, n=15000):
     with open(p, 'rb') as f:
         f.seek(max(0, os.path.getsize(p) - n))
         return f.read().decode('utf-8', errors='replace')
+
+
+def out_of(f):
+    """the folder of a job that holds the result in force: out/, or the last version changed by hand (core/hand_nest)"""
+    h = os.path.join(f, 'hand')
+    try:
+        with open(os.path.join(h, 'now.json'), encoding='utf-8') as x: d = os.path.join(h, os.path.basename(json.load(x)['dir']))
+        return d if os.path.exists(os.path.join(d, 'result.json')) else os.path.join(f, 'out')
+    except (OSError, ValueError, KeyError, TypeError): return os.path.join(f, 'out')
 
 
 def _mtime(p):
@@ -231,9 +242,9 @@ def _same(lines):
 
 def _job(jid, f):
     """one job as the list shows it: state running / done / stopped / failed, its lines, what it gave. A finished job is read once."""
-    res, lg = os.path.join(f, 'out', 'result.json'), os.path.join(f, 'job.log')
+    res, lg = os.path.join(out_of(f), 'result.json'), os.path.join(f, 'job.log')
     live = jid == _JOB['id'] and running()
-    key = (jid, _mtime(res), _mtime(lg))
+    key = (jid, res, _mtime(res), _mtime(lg))
     if not live and key in _DONE: return _DONE[key]
     J = json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))
     log = _tail(lg)
@@ -243,7 +254,7 @@ def _job(jid, f):
         out.update(progress=runner.progress(log), elapsed_s=int(time.time() - _JOB['started']))
     elif out['state'] == 'done':
         R = json.load(open(res, encoding='utf-8'))
-        out.update(totals=R.get('totals'), seconds=R.get('seconds'), missing=len(R.get('missing') or []))
+        out.update(totals=R.get('totals'), seconds=R.get('seconds'), missing=len(R.get('missing') or []), hand=any(b.get('hand') for b in R['blocks']))
     elif os.path.exists(os.path.join(f, _STOPPED)):
         out.update(state='stopped')
     else:
@@ -267,11 +278,11 @@ def result(cfg, jid):
     """a done job's result: its blocks (figures, parts, each layout's drawing and DXF file) and the lines it took; paths of
     the drawings and files are relative to the library root (read by /api/image and /api/download)"""
     jid, f = _folder(jid)
-    p = os.path.join(f, 'out', 'result.json')
+    out = out_of(f); p = os.path.join(out, 'result.json')
     if not os.path.exists(p): raise RuntimeError('This free nesting has no result yet')
     R = json.load(open(p, encoding='utf-8'))
-    base = os.path.relpath(os.path.join(f, 'out'), cfg['library_root']).replace(os.sep, '/')
-    zp = os.path.join(f, 'out', 'nest_dxf', 'ALL_DXF.zip')
+    base = os.path.relpath(out, cfg['library_root']).replace(os.sep, '/')
+    zp = os.path.join(out, 'nest_dxf', 'ALL_DXF.zip')
     for b in R['blocks']:
         for l in b['layouts']:
             l['image'] = f"{base}/{l['image']}"

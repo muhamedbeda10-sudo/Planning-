@@ -69,7 +69,9 @@ def _angle(g):
 def _register(P0, G):
     """rigid transform (rotation about (0,0), then move) putting drawing polygon P0 over the placed shape G (no mirror,
     no scale) -> (deg, dx, dy, hausdorff mm). Tries the turns that bring P0's long side onto G's (4 x 90 deg); the move
-    centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's)."""
+    centres the bounding boxes (a 0.2 mm simplified outline keeps its extreme points, so its box is the drawing's). Of turns that
+    fit alike (a rectangle whose holes the nest left out) the smallest is taken, not the one that rounding makes nearer by a hair: the
+    file made again from the nesting's own tables is the same file."""
     if P0.interiors and not G.interiors: P0 = Polygon(P0.exterior)      # a way of nesting that lays the outline alone: its holes are no difference
     base = _angle(G) - _angle(P0); best = None
     for k in range(4):
@@ -78,7 +80,7 @@ def _register(P0, G):
         (a0, b0, a1, b1), (g0, h0, g1, h1) = R.bounds, G.bounds
         dx, dy = (g0 + g1 - a0 - a1) / 2, (h0 + h1 - b0 - b1) / 2
         d = affinity.translate(R, dx, dy).hausdorff_distance(G)
-        if best is None or d < best[3] - 1e-9: best = (th, dx, dy, d)
+        if best is None or d < best[3] - 1e-4 or d < best[3] + 1e-4 and round(th, 3) % 360 < round(best[0], 3) % 360: best = (th, dx, dy, d)
     return best
 
 

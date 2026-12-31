@@ -2,7 +2,7 @@
   read  the plans, the state of the builds, a plan's files, the backlog
   run   read, and upload a week's workbook, start a build, generate nesting; the actual cuts' file: its template and its dry run
   all   what the planner's own screens do: accept, delete, actual cuts, settings, re-plan, batch sizes, stop, what-if, manual plan,
-        free nesting, Nesting lab, and a project's drawing uploaded and read. Not its answers, its counts and its confirming: a person's. Not its copilot (each answer is paid) and nothing of CLOSED
+        free nesting, a nest changed by hand, Nesting lab, and a project's drawing uploaded and read. Not its answers, its counts and its confirming: a person's. Not its copilot (each answer is paid) and nothing of CLOSED
 A route of tomorrow is closed to every token until it is written here: a test asks for each one. A token has a name (the actor of its calls in the audit), a scope and a last day. Its text is shown once, when it is
 made; the file in the data volume keeps its sha256 only. Made and closed on the server, from 97_App:
   python -m core.api_token make <name> read|run|all [--days 90]
@@ -22,7 +22,8 @@ PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'reading', 'file',
 DECIDED = {('POST', 'projects/' + p) for p in ('answer', 'counts', 'confirm', 'use', 'change', 'drop')}                                         # what it holds, a person says
 LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'experiment', 'proposals', 'picture')} | {
     ('POST', 'nest_lab/' + p) for p in ('start', 'again', 'stop', 'compare', 'decide_part', 'decide_sheet', 'decide_proposal', 'delete')}
-ALL = RUN | LAB | PROJECTS | {('GET', p) for p in (
+HAND = {('GET', 'hand_nest/' + p) for p in ('list', 'open')} | {('POST', 'hand_nest/' + p) for p in ('do', 'lay', 'save', 'nest')}      # a nest changed by hand (A038)
+ALL = RUN | LAB | PROJECTS | HAND | {('GET', p) for p in (
     'nest_settings', 'library/tables', 'library/table', 'trackers', 'sims', 'sim/status', 'compares', 'compare/status', 'manual/status', 'manual/session',
     'free_nest/models', 'free_nest/parts', 'free_nest/jobs', 'free_nest/lines', 'free_nest/result', 'plan/delete_check', 'run/delete_check', 'plan/actuals',
     'plan/replan', 'day_excel')} | {('POST', p) for p in (
