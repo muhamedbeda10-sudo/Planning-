@@ -30,8 +30,8 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
   const one = async (id: string, act: () => Promise<string>) => {
     if (once.current) return;
     once.current = true; setBusy(id);
-    // after a lost answer nothing is read again: the page still says how many were cut before, so a second press is refused and not recorded twice
-    try { toast(await act(), "settles"); onChanged(); } catch (e) { toast((e as Error).message, true); if (e instanceof ApiError && e.status) onChanged(); }
+    // after a lost answer (none, or one of the gateway) nothing is read again: the page still says how many were cut before, so a second press is refused and not recorded twice
+    try { toast(await act(), "settles"); onChanged(); } catch (e) { toast((e as Error).message, true); if (e instanceof ApiError && e.status >= 400 && e.status < 500) onChanged(); }
     once.current = false; setBusy(null);
   };
   const done = (p: Program) => one(p.id, async () => {
