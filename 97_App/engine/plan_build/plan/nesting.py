@@ -60,11 +60,12 @@ if ENGINE == 'hybrid':
     try:
         import nest_sparrow_adapter as nsa
         import nest_hybrid as _nhy
+        import nest_ways as NW                    # the ways of a block that the nesting lab lays (R11, R12)
         _NBPIN = str(_NRP.get('nestbolt_version', '')).strip()
         _NBV = nsa.nestbolt_version()
         if _NBPIN and _NBPIN not in _NBV: raise RuntimeError(f'Nestbolt {_NBV} is not the pinned {_NBPIN} (NR25)')
         _NSCFG = _nhy.Cfg(gap=ne.GAP, edge=ne.MARGIN, seed=int(float(_NRP.get('hybrid_seed', 1))),
-                          seconds=float(_NRP.get('nestbolt_seconds', 30)), rect_fill=0.85,
+                          seconds=min(float(_NRP.get('nestbolt_seconds', 30)), NW.BESIDE_ROWS if NW.rows_on() else math.inf), rect_fill=0.85,
                           s1_min_fill=float(_NRP.get('hybrid_s1_min_fill', 0.85)))
         _NSCFG.engine = 'hybrid'
     except Exception as _e:                      # Nestbolt missing / other version -> rectangles, flagged in Review
@@ -75,7 +76,6 @@ TRUE_SHAPES = ENGINE == 'hybrid'
 # into the hybrid config (and so into its cache key) only when on.
 import nest_modes as NM
 import nest_patterns as NP     # D164 operator pattern library
-if TRUE_SHAPES: import nest_ways as NW     # the ways of a block that the nesting lab lays (R11, R12)
 NSET, NSET_SRC, _ = NM.settings()
 NM_KS = NM.REPEAT_KS                 # units per repeat kit: the kit size searched per block (the bench: a fixed K, or () = no repeat)
 HARD_CAP = str(NSET['sheet_limit']).strip().lower() == 'zero_extra'     # audit 03-12: zero_extra caps the sheets issued

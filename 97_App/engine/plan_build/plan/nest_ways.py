@@ -41,6 +41,8 @@ def rows_on():
     return int(n) if n.isdigit() else 0
 
 
+BESIDE_ROWS = 2.0                        # NR22 where the way in rows is on: the mixed layout and its kits are one way of many then, and more than half of
+                                         # the time went to them. Week 49 came out the same with 30, 6 and 2: 544 sheets, 167 programs
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
 
 
