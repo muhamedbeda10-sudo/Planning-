@@ -3,7 +3,7 @@ plan is built), at a lower CPU priority with the shared nest cache, and the job 
 import json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from core import free_nest as F, runner, trash
+from core import db, free_nest as F, runner, trash
 
 LINE = dict(model='M1', assy='CB', part='Front cover', thk=3, mat='MS HR', size='1500x3000', qty=2, units=1)
 
@@ -31,7 +31,7 @@ class Lines(unittest.TestCase):
 class Jobs(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
-        self.p = [mock.patch.object(F, 'ROOT', self.d), mock.patch.dict(F._JOB, id=None, proc=None, started=None),
+        self.p = [mock.patch.dict(os.environ, ATC_DB_PATH=os.path.join(self.d, 'atc.db')), mock.patch.object(F, 'ROOT', self.d), mock.patch.dict(F._JOB, id=None, proc=None, started=None),
                   mock.patch.object(runner, 'NEST_CACHE_DIR', os.path.join(self.d, 'cache')), mock.patch.dict(F._DONE, clear=True)]
         for x in self.p: x.start()
         self.cfg = dict(python=sys.executable, engine_dir=self.d, library_root=self.d)
@@ -110,6 +110,7 @@ class Jobs(unittest.TestCase):
         with self.assertRaises(FileNotFoundError): F.result(self.cfg, '../etc')
 
     def test_keeps_the_newest(self):
+        db.open_db().close()
         for i in range(F.KEEP + 3): os.makedirs(os.path.join(self.d, f'F20261210-{i:06d}'))
         F._prune()
         self.assertEqual(len(F._ids()), F.KEEP)
