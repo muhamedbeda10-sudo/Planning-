@@ -42,10 +42,10 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
   const back = (p: Program, c: Cut) => one(p.id, async () => { const r = await today.undo(c.id); return `${sheets(r.sheets)} of ${p.name} taken back`; });
 
   const columns: Column<Program>[] = [
-    ...(view === "cut" ? [] : [{ id: "tick", header: "Print", width: 80, sortable: false, filterable: false, value: (p: Program) => (ticked(p) ? "yes" : "no"),
+    ...(view === "cut" ? [] : [{ id: "tick", header: "Print", width: 90, sortable: false, filterable: false, value: (p: Program) => (ticked(p) ? "yes" : "no"),
       cell: (p: Program) => <input type="checkbox" className="pg-check" aria-label={`Take ${p.name}`} checked={ticked(p)} onChange={(e) => setHand((h) => ({ ...h, [p.id]: e.target.checked }))} /> }]),
     { id: "name", header: "Program", width: 138, value: (p) => p.name, cell: (p) => <button type="button" className="pg-state" onClick={() => setOpen(p.id)} title="Its parts, its file and what was cut"><b><Code>{p.name}</Code></b></button> },
-    { id: "plate", header: "Sheet", width: 195, value: (p) => `${plateName(p)}, ${sizeText(p.sheet)}` },
+    { id: "plate", header: "Sheet", width: 188, value: (p) => `${plateName(p)}, ${sizeText(p.sheet)}` },
     { id: "sheets", header: "Sheets", kind: "number", width: 78, value: (p) => p.runs, cell: (p) => (view !== "cut" && p.cut && p.left ? <span title={`${p.cut} of ${p.runs} cut`}>{num(p.left)} <span className="hd-muted">of {num(p.runs)}</span></span> : num(p.runs)) },
     { id: "pieces", header: "Pieces", kind: "number", width: 80, about: { counts: "On one sheet" }, value: (p) => p.pieces },
     { id: "orders", header: "Orders", kind: "number", width: 78, value: (p) => p.orders.length, cell: (p) => <span title={p.orders.map((o) => `${o.letter}: ${o.model} ${shortMo(o.mo)}`).join("\n")}>{p.orders.length}</span> },
