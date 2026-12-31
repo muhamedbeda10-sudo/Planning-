@@ -143,7 +143,10 @@ def solve(path, d):
 def _sheet(pieces, shapes, SW, SH, edge):
     """one sheet of the lab (long side = x) as a sheet of the plan (short side = x, no mirror), as nest_rows turns it; a piece's key =
     its type name until sheets() gives it a row"""
-    return nsa.to_bin([(n, affinity.translate(affinity.rotate(shapely.transform(shapes[n], Placement(x, y, a).motion), 90, origin=(0, 0)), SW, 0)) for n, x, y, a in pieces], SW, SH, edge)
+    b = nsa.to_bin([(n, affinity.translate(affinity.rotate(shapely.transform(shapes[n], Placement(x, y, a).motion), 90, origin=(0, 0)), SW, 0)) for n, x, y, a in pieces], SW, SH, edge)
+    for p, (*_, a) in zip(b.placed, pieces):
+        if abs((a + 45) % 90 - 45) > 1e-6: p.angle = round((a + 90) % 360, 6)          # a slanted part: the release check turns it back and finds the part's size
+    return b
 
 
 def sheets(way, d, rows):

@@ -108,6 +108,16 @@ class PickedBatch(unittest.TestCase):
             got, _ = N._choose([lay(3.0, c('free', 10, 5)), lay(0.5, c('free', 10, 1))]); self.assertEqual(got['lay']['edge'], 3.0)
 
 
+class SlantedPart(unittest.TestCase):
+    def test_a_piece_laid_along_its_slant_says_its_turn(self):
+        """the release check turns a piece back by it and finds the part's own size"""
+        g = NW.shapely.Polygon([(0, 0), (90, 0), (100, 20), (20, 60)]); L, W = 100, 60
+        a, b = NW._sheet([('s0', 100, 100, 26.565), ('s0', 400, 100, 90.0)], {'s0': g}, 1220, 2440, 3.0).placed
+        x0, y0, x1, y1 = NW.affinity.rotate(a.geom, -a.angle, origin='centroid').bounds
+        self.assertGreater(abs(max(a.w, a.h) - L), 1); self.assertAlmostEqual(max(x1 - x0, y1 - y0), L, 3); self.assertAlmostEqual(min(x1 - x0, y1 - y0), W, 3)
+        self.assertFalse(hasattr(b, 'angle'))
+
+
 class LaidAgain(unittest.TestCase):
     """D257: a sheet that got its pieces one by one (pulled ahead, a filler) is laid again whole, in rows"""
     ROWS = [row(0, 1800, 900, 1), row(1, 200, 100, 4), row(2, 200, 100, 8, pull_from='D2')]
