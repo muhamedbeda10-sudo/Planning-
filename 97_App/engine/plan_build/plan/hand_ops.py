@@ -27,7 +27,7 @@ class Board:
     """the sheets of one block being worked on. D = its doc block, sheets = clean sheets (hand_nest.clean)"""
     def __init__(self, D, sheets):
         self.D, self.S = D, copy.deepcopy(sheets); self.P = [Polygon(p['out'], p['holes']) for p in D['parts']]
-        self.L, self.H = float(D['W']), float(D['H']); self.said = []; self.named()
+        self.L, self.H = float(D['W']), float(D['H']); self.said = []; self._laid = {}; self.named()
 
     def named(self):
         """every piece has its own name (id)"""
@@ -40,7 +40,12 @@ class Board:
         self.top = top
 
     # ---- where things are
-    def poly(self, p): return HN.put(self.P[p[0]], p)
+    def poly(self, p):
+        k = (*p[:4],); g = self._laid.get(k)
+        if g is None:
+            if len(self._laid) > 5000: self._laid.clear()
+            g = self._laid[k] = HN.put(self.P[p[0]], p)
+        return g
 
     def find(self, ids):
         """the pieces of these names, all on one program -> (its place, their places on it)"""
@@ -75,7 +80,7 @@ class Board:
     # ---- is it right
     def fault(self, n, I=None):
         """why the pieces I of program n (None: any) cannot stay where they are, None when they can"""
-        s = self.S[n]; G = [self.poly(p) for p in s['pieces']]; I = range(len(G)) if I is None else I; e = s['edge'] - HN.EDGE_TOL / 2; inner = box(e, e, self.L - e, self.H - e); name = lambda i: s['pieces'][i][4]['id']
+        s = self.S[n]; G = [self.poly(p) for p in s['pieces']]; I = range(len(G)) if I is None else I; e = (HN._edge_of(self.D, s) if s['edge'] <= self.D['edge'] else s['edge']) - HN.EDGE_TOL / 2; inner = box(e, e, self.L - e, self.H - e); name = lambda i: s['pieces'][i][4]['id']
         for i in I:
             if not inner.covers(G[i]): return f"piece {name(i)} would be nearer than {s['edge']:g} mm to the edge of the sheet"
         far = max(s['gap'], s['sep'], 2 * max((p['apart'] for p in self.D['parts']), default=0), 0.01); tree = shapely.STRtree(G)
@@ -108,10 +113,14 @@ class Board:
         if abs(c) < 1e-9 or abs(k) < 1e-9: c, k = round(c), round(k)
         turn = lambda g: shapely.transform(g, lambda q: np.column_stack([c * q[:, 0] - k * q[:, 1], k * q[:, 0] + c * q[:, 1]])); best = math.inf; e = s['edge']
         walls = box(e, e, self.L - e, self.H - e); G = [self.poly(p) for p in s['pieces']]; ins = set(I); inner = _segments(turn(walls), False)
+        B = shapely.bounds(np.array(G, object)); X, Y = B[:, [0, 2, 2, 0]], B[:, [1, 1, 3, 3]]; on = X * u[0] + Y * u[1]; off = X * u[1] - Y * u[0]          # each box along the way and across it
+        far = max(s['gap'], s['sep'], 2 * max((p['apart'] for p in self.D['parts']), default=0)) + 1; A = on.min(1), on.max(1), off.min(1), off.max(1)
         for i in I:
             a = turn(G[i]); sa = _segments(a); best = min(best, _fall(sa, inner))
-            for j, g in enumerate(G):
-                if j in ins: continue
+            for j in map(int, np.argsort(A[0], kind='stable')):                    # the nearest first: only what stands in its way, and no farther than it goes
+                if A[0][j] - A[1][i] - far > best: break
+                if j in ins or A[1][j] < A[0][i] - far or A[2][j] > A[3][i] + far or A[3][j] < A[2][i] - far: continue
+                g = G[j]
                 hole = next((h for h in map(Polygon, g.interiors) if h.buffer(HELD).contains(Polygon(G[i].exterior))), None); r = HN.room(s, s['pieces'][i], s['pieces'][j], self.D, hole is not None)
                 if hole is not None: b = _segments(turn(max(shapely.get_parts(hole.buffer(-r, join_style='mitre')), key=lambda x: x.area) if r else hole), False)
                 else: b = _segments(turn(g.buffer(r, quad_segs=16) if r else g))
