@@ -11,8 +11,9 @@ export const MAX_QTY = 10000, MAX_UNITS = 1000;     // core/free_nest.py MAX_QTY
  *  pieces the line is loose. Pieces over MAX_QTY are kept: the server refuses them with the part's name. */
 export function addLines(lines: FreeLine[], more: FreeLine[]): FreeLine[] {
   const out = lines.map((l) => ({ ...l }));
-  const at = new Map(out.map((l, i) => [lineKey(l), i]));
-  for (const m of more) {
+  const at = new Map(out.map((l, i) => [lineKey(l), i])), chosen = new Map(sheetGroups(lines).map((g) => [g.key, g.sheet]));
+  for (const given of more) {
+    const sheet = given.sheet ?? chosen.get(groupKey(given)), m = sheet ? { ...given, sheet } : given;      // what is added goes on the sheet chosen for its thickness
     const i = at.get(lineKey(m));
     if (i === undefined) { at.set(lineKey(m), out.length); out.push({ ...m }); continue; }
     const o = out[i];
@@ -49,3 +50,30 @@ export function isBest(j: FreeJob, all: FreeJob[], k: Figure): boolean {
   const of = all.filter((x) => x.same === j.same).filter(whole).map((x) => x.totals[k]).filter((v): v is number => v != null);
   return new Set(of).size > 1 && j.totals[k] === (k === "use_pct" ? Math.max(...of) : Math.min(...of));
 }
+
+// ---------------------------------------------------------------- the sheet to nest on, one choice for a material and thickness
+
+/** the sheets the operator has cut; another one is typed */
+export const SHEETS = ["1220x2440", "1500x3000", "1220x2600"];
+/** a typed sheet as the server takes it, the short side first ("3000 × 1500" is 1500x3000), else null (core/free_nest._sheet) */
+export function sheetValue(v: string): string | null {
+  const m = /^(\d{3,4})[x×*](\d{3,4})$/i.exec(v.replace(/\s/g, ""));
+  if (!m) return null;
+  const [a, b] = [Number(m[1]), Number(m[2])].sort((x, y) => x - y);
+  return a >= 300 && b <= 6500 ? `${a}x${b}` : null;
+}
+export interface SheetGroup { key: string; mat: string; thk: number; plan: string[]; sheet: string | null }
+const groupKey = (l: Pick<FreeLine, "mat" | "thk">) => `${l.mat}|${l.thk}`;
+/** the materials and thicknesses in the list: the plan's sheets of each, and the sheet chosen for all of it */
+export function sheetGroups(lines: FreeLine[]): SheetGroup[] {
+  const out = new Map<string, SheetGroup>();
+  for (const l of lines) {
+    const g = out.get(groupKey(l)) ?? { key: groupKey(l), mat: l.mat, thk: l.thk, plan: [], sheet: l.sheet ?? null };
+    if (!g.plan.includes(l.size)) g.plan.push(l.size);
+    out.set(g.key, { ...g, sheet: g.sheet === (l.sheet ?? null) ? g.sheet : null });
+  }
+  return [...out.values()].sort((a, b) => a.mat.localeCompare(b.mat) || a.thk - b.thk);
+}
+/** the lines of a material and thickness on another sheet; null = the plan's own again */
+export const onSheet = (lines: FreeLine[], key: string, sheet: string | null): FreeLine[] =>
+  lines.map((l) => (groupKey(l) === key ? { ...l, sheet: sheet ?? undefined } : l));

@@ -12,7 +12,7 @@ import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, ty
 import { nestTitle } from "@/lib/planInputs";
 import { api, urls, type FreeBlock, type FreeJob, type FreeLine, type FreeResult } from "@/lib/api";
 import { durationText, num, pct, stamp } from "@/lib/format";
-import { addLines, countValue, isBest, lineKey, MAX_QTY, MAX_UNITS, partLine, trialGroups, unitLines, type Figure } from "@/lib/freeNest";
+import { addLines, countValue, isBest, lineKey, MAX_QTY, MAX_UNITS, onSheet, partLine, sheetGroups, SHEETS, sheetValue, trialGroups, unitLines, type Figure, type SheetGroup } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Free nesting (#378, ADR 0039): Bodor parts and quantities nested without a weekly plan, with the plan's own rows of each
@@ -48,13 +48,14 @@ export default function FreeNesting() {
     <Room>
       <PageHead named title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
       <div ref={top} />
-      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
+      <Section title="Parts to nest" note="Material and thickness are the plan's, and so is the sheet unless you choose another. Nothing is written to a plan or to the machines."
         end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
           Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
         </Button>}>
         <div className="hd-stack">
           {err && <Notice tone="danger">{err}</Notice>}
           <AddParts onAdd={(more) => setLines(addLines(lines, more))} />
+          {lines.length > 0 && <Sheets lines={lines} onChange={setLines} />}
           <Lines lines={lines} onChange={setLines} />
         </div>
       </Section>
@@ -109,6 +110,34 @@ function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
   );
 }
 
+/** The sheet of each material and thickness in the list: the plan's own, or another one for all its parts. */
+function Sheets({ lines, onChange }: { lines: FreeLine[]; onChange: (l: FreeLine[]) => void }) {
+  return (
+    <div className="pg-form" role="group" aria-label="Sheets to nest on">
+      {sheetGroups(lines).map((g) => <SheetPick key={g.key} g={g} onPick={(s) => onChange(onSheet(lines, g.key, s))} />)}
+    </div>
+  );
+}
+const OTHER = "other";
+function SheetPick({ g, onPick }: { g: SheetGroup; onPick: (sheet: string | null) => void }) {
+  const [typing, setTyping] = useState(false), [text, setText] = useState("");
+  const name = `${g.mat} ${g.thk} mm`, given = [...new Set([...SHEETS, ...(g.sheet ? [g.sheet] : [])])], size = sheetValue(text);
+  const done = () => { if (size) { onPick(size); setTyping(false); } };
+  if (typing) return (
+    <Field label={name} error={text && !size ? "Such as 1250x2500" : undefined}>
+      <input className="hd-input" dir="ltr" autoFocus value={text} placeholder="1250x2500" onChange={(e) => setText(e.target.value)}
+        onBlur={() => (size ? done() : setTyping(false))} onKeyDown={(e) => { if (e.key === "Enter") done(); if (e.key === "Escape") setTyping(false); }} />
+    </Field>
+  );
+  return (
+    <div className="pg-sheet"><Field label={name}>
+      <Combobox label={`Sheet of ${name}`} value={g.sheet} all={`${g.plan.join(", ")} (plan)`} placeholder={`${g.plan.join(", ")} (plan)`}
+        onChange={(v) => (v === OTHER ? (setText(""), setTyping(true)) : onPick(v))}
+        options={[...given.map((s) => ({ value: s, label: s })), { value: OTHER, label: "Another size" }]} />
+    </Field></div>
+  );
+}
+
 function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: FreeLine[]) => void }) {
   const table = useTable();
   // pieces typed by hand: the line becomes loose pieces (no longer whole units); a value that is not 1 to MAX_QTY goes back
@@ -123,7 +152,7 @@ function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: FreeLine[
     { id: "part", header: "Part", width: 320, value: (l) => l.part },
     { id: "mat", header: "Material", width: 110, value: (l) => l.mat },
     { id: "thk", header: "Thickness (mm)", kind: "number", width: 130, value: (l) => l.thk },
-    { id: "size", header: "Sheet", width: 120, value: (l) => l.size },
+    { id: "size", header: "Sheet", width: 120, value: (l) => l.sheet ?? l.size, cell: (l) => (l.sheet && l.sheet !== l.size ? <b title={`The plan's: ${l.size}`}>{l.sheet}</b> : l.size) },
     { id: "units", header: "Units", kind: "number", width: 85, value: (l) => l.units, cell: (l) => l.units || <span className="hd-muted">loose</span> },
     { id: "qty", header: "Pieces", kind: "number", width: 115, filterable: false, value: (l) => l.qty,
       cell: (l) => <input key={`${lineKey(l)}:${l.qty}`} type="text" inputMode="numeric" dir="ltr" className="hd-input hd-input-num pg-cut" defaultValue={l.qty} aria-label={`Pieces of ${l.part}`}

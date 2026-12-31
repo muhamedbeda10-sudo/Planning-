@@ -182,7 +182,7 @@ export interface FitSettings { sheets_per_day: number; change_min: number; order
 /** A model's Bodor part of one unit, as a plan makes it (material, thickness and sheet size per ERP). */
 export interface FreePart { model: string; assy: string; part: string; thk: number; mat: string; size: string; per_unit: number; L: number | null; W: number | null }
 /** A line to nest: a part (its key) and its pieces; units = the whole units it is part of (a quick add), 0 = loose pieces. */
-export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number }
+export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number; /** the sheet chosen in place of the plan's `size` */ sheet?: string }
 /** #392 a TR plan order still to cut (one plan row of an MO, `key` the row's; a pick is by MO): its components at Cutting, whole units planned / cut / left. */
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */

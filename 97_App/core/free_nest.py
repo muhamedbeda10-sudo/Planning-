@@ -106,8 +106,19 @@ def lines_value(lines):
         if not ln['model'] or not ln['part'] or not ln['mat']: raise ValueError(f'Line {i}: model, part and material are needed')
         if ln['assy'] not in ASSYS: raise ValueError(f'Line {i}: assembly {ln["assy"]!r} is not one of {", ".join(ASSYS)}')
         if not re.fullmatch(r'\d{3,4}x\d{3,4}', ln['size']): raise ValueError(f'Line {i}: sheet size {ln["size"]!r} is not like 1220x2440')
+        if sheet := _sheet(x.get('sheet'), f'Line {i}'): ln['sheet'] = sheet
         if _add(out, ln)['qty'] > MAX_QTY: raise ValueError(f'{ln["part"]}: more than {MAX_QTY} pieces')
     return list(out.values())
+
+
+def _sheet(v, name):
+    """the sheet a person chose for a line, the short side first; None: the plan's own"""
+    v = str(v or '').strip().lower().replace('×', 'x').replace(' ', '')
+    if not v: return None
+    if not re.fullmatch(r'\d{3,4}x\d{3,4}', v): raise ValueError(f'{name}: sheet {v!r} is not like 1220x2440')
+    a, b = sorted(map(int, v.split('x')))
+    if a < 300 or b > 6500: raise ValueError(f'{name}: a sheet of {a}x{b} mm is outside 300 to 6500 mm')
+    return f'{a}x{b}'
 
 
 def _line_key(ln):
@@ -118,7 +129,8 @@ def _add(out, ln):
     """ln into {key: line}: two whole-unit lines of one part add their units; with loose pieces the line is loose -> the line"""
     k = _line_key(ln)
     if k not in out: out[k] = dict(ln); return out[k]
-    o = out[k]; o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
+    o = out[k]; o.update({f: ln[f] for f in ('sheet',) if f in ln})
+    o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
     return o
 
 

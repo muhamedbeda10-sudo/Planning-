@@ -22,6 +22,12 @@ class Lines(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'At most'): F.lines_value([dict(LINE, part=str(i)) for i in range(F.MAX_LINES + 1)])
 
 
+    def test_the_sheet_a_person_chose(self):
+        self.assertEqual([F.lines_value([dict(LINE, sheet=v)])[0].get('sheet') for v in ('1220x2440', '2440 × 1220', '', None)], ['1220x2440', '1220x2440', None, None])
+        for v in ('A4', '100x2000', '1220x9000'):
+            with self.assertRaisesRegex(ValueError, 'sheet'): F.lines_value([dict(LINE, sheet=v)])
+        self.assertEqual(F._same([LINE]), F._same([dict(LINE, sheet='1220x2440')]))          # trials of one list on two sheets stand together
+
     def test_the_same_parts_are_one_trial_in_any_order(self):
         a, b = dict(LINE), dict(LINE, part='Lug', units=0, qty=9)
         self.assertEqual(F._same([a, b]), F._same([dict(b), dict(a, units=0)])); self.assertNotEqual(F._same([a]), F._same([dict(a, qty=3)]))

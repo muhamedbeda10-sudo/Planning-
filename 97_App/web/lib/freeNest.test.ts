@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, countValue, isBest, MAX_UNITS, partLine, trialGroups, unitLines } from "./freeNest.ts";
+import { addLines, countValue, isBest, MAX_UNITS, onSheet, partLine, sheetGroups, sheetValue, trialGroups, unitLines } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -33,4 +33,13 @@ test("trials of the same parts stand together, and only whole ones are compared"
   assert.deepEqual(all.map((j) => isBest(j, all, "sheets")), [false, true, false, false]);
   assert.deepEqual(all.map((j) => isBest(j, all, "use_pct")), [true, false, false, false]);
   assert.ok(!all.some((j) => isBest(j, all, "layouts") || isBest(j, all, "cut_m")));      // equal, or not measured: nothing is marked
+});
+
+test("one sheet for a material and thickness: typed either way round, what is added later goes on it, and back to the plan's", () => {
+  assert.deepEqual(["1500x3000", "3000 × 1500", "1250*2500", "A4", "200x900", "1220x9000"].map(sheetValue), ["1500x3000", "1500x3000", "1250x2500", null, null, null]);
+  const a = onSheet(addLines(unitLines(P, 1), [partLine(part("Rib", 1, 5), 2)]), "MS HR|3", "1220x2440");
+  assert.deepEqual(sheetGroups(a).map((g) => [g.thk, g.plan, g.sheet]), [[3, ["1500x3000"], "1220x2440"], [5, ["1500x3000"], null]]);
+  const b = addLines(a, [partLine(part("New", 1), 1), partLine(P[0], 1)]);
+  assert.deepEqual(b.map((l) => [l.part, l.qty, l.sheet]), [["Front cover", 2, "1220x2440"], ["Gland plate", 2, "1220x2440"], ["Rib", 2, undefined], ["New", 1, "1220x2440"]]);
+  assert.deepEqual(sheetGroups(onSheet(b, "MS HR|3", null)).map((g) => g.sheet), [null, null]);
 });

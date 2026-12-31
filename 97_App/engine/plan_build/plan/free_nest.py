@@ -8,6 +8,7 @@
 #   python free_nest.py nest <job folder>                         -> nests <job>/job.json ({method, lines}) into <job>/out/
 # A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
 # whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
+# sheet in a line = the sheet a person chose for it in place of the plan's own size.
 # #398 (ADR 0039 amendment): job.json's fill = {lines, note, week, horizon}: filler lines of the rest of the plan (a line + its
 # so, mo and due date) put into the free space of the job's own sheets by nesting.fill_free (its due date in `due`), nearest due date first; never a
 # new sheet. The result marks each filler part with its MO and due date, so the cutting papers record it on that MO.
@@ -70,12 +71,26 @@ def rows_of(lines, U):
         r = unit.get(_key(ln))
         if r is None:
             missing.append(dict(ln, reason='not a Bodor part of this model in the library today')); continue
-        q = int(ln['qty']); per = float(r['sheets']) / max(int(r['qty']), 1)
-        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q,
+        q = int(ln['qty']); per = float(r['sheets']) / max(int(r['qty']), 1); size = str(ln.get('sheet') or r['size'])
+        if size != r['size']:                      # the sheet a person chose
+            if not _holds(size, r): missing.append(dict(ln, reason=f'it does not fit a sheet of {size}')); continue
+            per *= _area(r['size']) / _area(size)
+        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q, size=size,
                          units=int(ln.get('units') or 0), sheets=max(0.01, round(per * q, 2)), pull_from='', due=ln.get('due') or ''))
     W = pd.DataFrame(rows)
     if len(W): W['rid'] = range(len(W))
     return W, missing
+
+
+def _area(size):
+    a, b = map(int, size.split('x')); return a * b
+
+
+def _holds(size, r):
+    """with the smallest sheet edge there is; a part without a size is left to the nest"""
+    import nesting
+    a, b = sorted(map(int, size.split('x'))); L, W = float(r['L']), float(r['W']); e = 2 * nesting.EDGE_MIN - 1e-6
+    return L != L or W != W or min(L, W) <= a - e and max(L, W) <= b - e
 
 
 def _filler(fill, work):
