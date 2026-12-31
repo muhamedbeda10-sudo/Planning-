@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { Failed, Figure, Figures, Notice, Section, Status, type Column } from "hadi-ui";
+import { Failed, Notice, Section, Status, type Column } from "hadi-ui";
+import { BigFigure, Part } from "@/components/pages/PartSign";
 import { api, type PlanFit, type PlanFitDay, type PlanFitLater, type PlanPicks } from "@/lib/api";
 import { num } from "@/lib/format";
 import { lineKey } from "@/lib/manual";
@@ -53,21 +54,21 @@ function Body({ fit }: { fit: PlanFit }) {
       cell: (d) => (d.flags.length ? <span className="hd-row pg-wrap">{d.flags.map((x) => <Status key={x} tone="warning">{FLAG[x]}</Status>)}</span> : d.expected ? <Status tone="success">OK</Status> : undefined) },
   ], [fit.change_min]);
   return (
-    <Section title={TITLE} note={<>By sheets a day: each day is held to {fit.sheets_per_day} net sheets, and a light day cuts whole later BoMs ahead.</>}>
+    <Part sign="sheet" hue={3} title={TITLE} note={<>By sheets a day: each day is held to {fit.sheets_per_day} net sheets, and a light day cuts whole later BoMs ahead.</>}>
       <div className="hd-stack">
         <BadDays warnings={fit.warnings ?? []} />
         {fit.picks && <Picks picks={fit.picks} />}
         {!nested && <Notice tone="info">The expected sheets, their use and the programs show once the plan&apos;s rough nesting is made.</Notice>}
-        <Figures label="By sheets a day">
-          <Figure value={fit.sheets_per_day ?? "—"} label="Sheets a day" />
-          <Figure value={fit.days_after ?? days.length} label="Plan days" note={fit.days_before !== fit.days_after ? `${fit.days_before} one model at a time` : "as one model at a time"} />
-          <Figure value={unitsTotal(fit.ahead_units)} label="Units cut ahead" note={unitsText(fit.ahead_units) || undefined} />
-          <Figure value={fit.later_sets ?? 0} label="Sets moved later" tone={fit.later_sets ? "warning" : undefined} note="than one model at a time had them" />
-        </Figures>
+        <ul className="pg-bigs" aria-label="By sheets a day">
+          <BigFigure value={fit.sheets_per_day ?? "—"} label="Sheets a day" />
+          <BigFigure value={fit.days_after ?? days.length} label="Plan days" note={fit.days_before !== fit.days_after ? `${fit.days_before} one model at a time` : "as one model at a time"} />
+          <BigFigure value={unitsTotal(fit.ahead_units)} label="Units cut ahead" note={unitsText(fit.ahead_units) || undefined} />
+          <BigFigure value={fit.later_sets ?? 0} label="Sets moved later" tone={fit.later_sets ? "warning" : undefined} note="than one model at a time had them" />
+        </ul>
         <Table label={TITLE} noun={{ one: "day", other: "days" }} rows={days} columns={dayCols} keep={["ahead", "over"]} rowKey={(d) => d.day} phone="cards" onExport={exportAs("fit_days", dayCols)} />
         {later.length > 0 && <Later rows={later} />}
       </div>
-    </Section>
+    </Part>
   );
 }
 

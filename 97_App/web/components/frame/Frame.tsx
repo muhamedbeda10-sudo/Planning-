@@ -8,7 +8,6 @@ import { AppShell, Banner, CommandPalette, DataStamp, HadiProvider, IconButton, 
 import { AskLink } from "@/components/AskLink";
 import { api, type DemandFile, type RunRow } from "@/lib/api";
 import { planHref, planTitle, weekOf } from "@/lib/format";
-import { look } from "@/lib/look";
 import { NEWS, SINCE } from "@/lib/news";
 import { setSizes, USUAL, useSizes } from "@/lib/sizes";
 import { setTheme, useDark } from "@/lib/theme";
@@ -83,7 +82,7 @@ function Search({ open, onOpen, act }: { open: boolean; onOpen: (open: boolean) 
 export function Frame({ children }: { children: ReactNode }) {
   const dark = useDark(), sizes = useSizes();
   return (
-    <HadiProvider fullPage locale="en-GB" density={sizes.density} textSize={sizes.text} look={look} theme={dark ? "dark" : "light"} link={AskLink}>
+    <HadiProvider fullPage locale="en-GB" density={sizes.density} textSize={sizes.text} theme={dark ? "dark" : "light"} link={AskLink}>
       <ToastProvider><Shell dark={dark}>{children}</Shell></ToastProvider>
     </HadiProvider>
   );

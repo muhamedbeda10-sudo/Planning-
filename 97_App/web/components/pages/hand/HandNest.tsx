@@ -107,9 +107,9 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
   return (
     <Page>
       <div ref={top} />
-      <PageHead title="Change a nest" named sub={`${b.day}, ${b.machine}, ${b.material} ${num(b.thk)} mm, ${b.size}`} />
+      <PageHead title="Change a nest" />
       <PageBar label="The block, and saving" views={blocks.length > 1 ? (
-        <Select aria-label="Block" value={block} onChange={(e) => router.push(handHref(nest, e.target.value))} options={blocks.map((x) => ({ value: x.block, label: `${blocks.some((y) => y.day !== x.day) ? `${x.day} · ` : ""}${x.material} ${num(x.thk)} mm · ${x.size} · ${x.programs} program${x.programs === 1 ? "" : "s"}${x.draft ? " · not saved" : x.changed ? " · by hand" : ""}` }))} />) : undefined}
+        <Select aria-label="Block" value={block} onChange={(e) => router.push(handHref(nest, e.target.value))} options={blocks.map((x) => ({ value: x.block, label: `${blocks.some((y) => y.day !== x.day) ? `${x.day} · ` : ""}${x.material} ${num(x.thk)} mm · ${x.size} · ${x.programs} program${x.programs === 1 ? "" : "s"}${x.draft ? " · not saved" : x.changed ? " · by hand" : ""}` }))} />) : <b>{b.material} {num(b.thk)} mm · {b.size}</b>}
         actions={<>
           <Status tone={why ? "danger" : changed ? "info" : "neutral"}>{why ? (why.length < 40 ? why : "Not ready to save") : hand.busy ? "Working" : changed ? "Kept as a draft" : now.version && !open.versions[0]?.original ? `Version ${now.version}` : "As it was made"}</Status>
           <Menu align="end" trigger={<Button icon={<History />}>Versions</Button>} items={versions} />

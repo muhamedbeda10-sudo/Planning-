@@ -1,4 +1,4 @@
-/* the look is the library's (hadi-ui), its colours ATC's (lib/look.ts) */
+/* the look is the library's (hadi-ui), its colours too (lib/colours.test.ts) */
 @import "hadi-ui/fonts.css";
 @import "hadi-ui/styles.css";
 /* the few styles of the planner's own pages */
@@ -31,7 +31,7 @@ html.embedded .hd-main { padding-block-end: 0; }
 /* the logo goes home */
 .home-link { display: inline-flex; border-radius: var(--hd-radius-control); }
 /* the page is sent out light: in the dark it is not shown until it has woken up, or it would flash */
-@media screen { html.dark .hd-root[data-theme="light"] { visibility: hidden; } html.dark { background: #10151d; } }
+@media screen { html.dark .hd-root[data-theme="light"] { visibility: hidden; } html.dark { background: #141414; } }
 .note-lines { display: grid; gap: 4px; }
 .note-bad { display: flex; gap: 8px; font-weight: 600; }
 .note-bad > svg { flex: none; margin-block-start: 2px; }
