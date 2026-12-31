@@ -656,7 +656,7 @@ def _today(mine, circles, now, r, outlines):
         off = hole(g).symmetric_difference(hole(mine)).buffer(-CHANGED_MM, join_style='mitre').area; tol = 0.01; fit = mc is None or _circles_fit(C, mc, th, dx, dy)
         if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g, th, dx, dy
     own = [(cy, cx, q) for cx, cy, q in circles or []]
-    if best is None: return mine, own, True, 0.0                             # _alike said it is
+    if best is None: return mine, own, True, nest_dxf._register(Polygon(now.exterior), B)[0]                             # _alike said it is
     if best[0][:2] == (False, False): return mine, own, True, best[2]
     c, s = math.cos(math.radians(best[2])), math.sin(math.radians(best[2]))
     return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C], False, best[2]
