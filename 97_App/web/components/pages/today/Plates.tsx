@@ -4,14 +4,15 @@ import { useState } from "react";
 import { History, PackagePlus, Save } from "lucide-react";
 import { Button, Dialog, Loading, Section, Status, type Column } from "hadi-ui";
 import { useToast } from "@/components/Toast";
-import { today } from "@/lib/api";
+import { ApiError, today } from "@/lib/api";
 import { isoDay, num, stamp } from "@/lib/format";
 import { plateAnswer, plateKey, plateName, plateOrder, sheets, sizeText, wholeTyped, type Plate, type PlateMove } from "@/lib/today";
 import { useApi } from "@/lib/useApi";
 import { Drawer, NumberField, RowMenu, Table, Unread, useTable } from "../bits";
 
-/** A count typed and not saved, with the mark of the figure it was typed over. */
-export type TypedCounts = Record<string, { text: string; seen: number | null }>;
+/** A count typed and not saved, with the mark of the figure it was typed over. `again`: that figure was changed meanwhile and
+ *  the save was refused; the new one is shown, and the next save writes over it. */
+export type TypedCounts = Record<string, { text: string; seen: number | null; again?: boolean }>;
 const FEW = 6, MOST = 100000;
 
 /** The sheets of a day against what there is. A count is typed once; the sheets cut after it come off by themselves. */
@@ -25,7 +26,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
   const text = (r: Plate) => typed[plateKey(r)]?.text ?? (r.have === null ? "" : String(r.have));
   const put = (r: Plate, v: string) => {
     const next = { ...typed }, k = plateKey(r);
-    if (v.trim() === (r.have === null ? "" : String(r.have))) delete next[k]; else next[k] = { text: v, seen: typed[k] ? typed[k].seen : r.seen };
+    if (v.trim() === (r.have === null ? "" : String(r.have))) delete next[k]; else next[k] = { ...(typed[k] ?? { seen: r.seen }), text: v };
     onTyped(next);
   };
   const waiting = rows.filter((r) => typed[plateKey(r)]), bad = waiting.filter((r) => Number.isNaN(wholeTyped(typed[plateKey(r)].text, 0, MOST))).length;
@@ -34,8 +35,8 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
     const left = { ...typed }, no: string[] = [];
     for (const r of waiting) {
       const k = plateKey(r);
-      try { await today.count(r, wholeTyped(typed[k].text, 0, MOST), typed[k].seen); delete left[k]; }
-      catch (e) { no.push((e as Error).message); left[k] = { ...left[k], seen: r.seen }; }
+      try { await today.count(r, wholeTyped(typed[k].text, 0, MOST), typed[k].again ? r.seen : typed[k].seen); delete left[k]; }
+      catch (e) { no.push((e as Error).message); left[k] = { text: left[k].text, seen: r.seen, again: e instanceof ApiError && e.status === 409 }; }
     }
     onTyped(left); setBusy(false); onChanged();
     if (no.length) toast(no.join(" · "), true); else toast(`${sheets(waiting.length).replace(/sheet/, "count")} saved`, "settles");
@@ -46,13 +47,13 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
     { id: "size", header: "Size", width: 125, value: (r) => sizeText(r.sheet) },
     { id: "need", header: est ? "Needed (estimate)" : "Needed", kind: "number", width: 110, value: (r) => r.need, paleZero: true, about: { counts: "Sheets of this day still to cut" } },
     { id: "plan", header: "Whole plan", kind: "number", width: 110, value: (r) => r.plan_need, paleZero: true, about: { counts: "Sheets of all the plan's days still to cut; a day that is not nested by the plan's own estimate" } },
-    { id: "kept", header: "Other plans", kind: "number", width: 115, value: (r) => r.reserved, paleZero: true, about: { counts: "Sheets the other accepted plans take before this one" } },
+    ...(others.length ? [{ id: "kept", header: "Other plans", kind: "number" as const, width: 115, value: (r: Plate) => r.reserved, paleZero: true, about: { counts: "Sheets the other accepted plans take before this one" } }] : []),
     { id: "have", header: "In stock", kind: "number", width: 110, value: (r) => r.have, cell: (r) => (
       <input type="text" inputMode="numeric" dir="ltr" className="hd-input hd-input-num pg-cut" aria-label={`In stock: ${plateName(r)} ${sizeText(r.sheet)}`} aria-invalid={Number.isNaN(wholeTyped(text(r), 0, MOST)) && !!typed[plateKey(r)] || undefined}
         disabled={busy} value={text(r)} onChange={(e) => put(r, e.target.value)} />) },
-    { id: "answer", header: "Answer", width: 220, value: (r) => plateAnswer(r).text, cell: (r) => { const a = plateAnswer(r); return typed[plateKey(r)] ? <span className="hd-muted">Not saved yet</span> : a.tone === "unknown" ? <span className="hd-muted">{a.text}</span> : <Status tone={a.tone}>{a.text}</Status>; } },
+    { id: "answer", header: "Answer", width: 250, value: (r) => plateAnswer(r).text, cell: (r) => { const a = plateAnswer(r); return typed[plateKey(r)]?.again ? <Status tone="warning">{r.have === null ? "Not counted" : num(r.have)} there now: save again to write over it</Status> : typed[plateKey(r)] ? <span className="hd-muted">Not saved yet</span> : a.tone === "unknown" ? <span className="hd-muted">{a.text}</span> : <Status tone={a.tone}>{a.text}</Status>; } },
     { id: "when", header: "Counted", width: 120, value: (r) => r.counted_at, cell: (r) => (r.counted_at ? <span className="hd-muted" title={r.counted_by ?? undefined}>{stamp(r.counted_at)}</span> : "—") },
-    { id: "more", header: "More", width: 70, sortable: false, filterable: false, value: () => null, cell: (r) => (
+    { id: "more", header: "More", width: 96, sortable: false, filterable: false, value: () => null, cell: (r) => (
       <RowMenu of={`${plateName(r)} ${sizeText(r.sheet)}`} items={[{ label: "Sheets came in", icon: <PackagePlus />, disabled: r.have === null, onSelect: () => setComing(r) }]} />) },
   ];
   return (
@@ -65,7 +66,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
         {few.length < rows.length && <div><Button variant="quiet" onClick={() => setAll(!all)}>{all ? `Show the first ${few.length}` : `Show all ${rows.length} sizes`}</Button></div>}
         {waiting.length > 0 && (
           <div className="hd-savebar" role="region" aria-label="Save the sheets in stock">
-            <span className="hd-grow" role="status">{bad ? <Status tone="warning">{bad} not a whole number from 0</Status> : waiting.some((r) => !typed[plateKey(r)].text.trim()) ? "An empty box is not followed any more" : `${waiting.length} typed, not saved`}</span>
+            <span className="hd-grow" role="status">{bad ? <Status tone="warning">{bad} {bad === 1 ? "box is" : "boxes are"} not a whole number</Status> : waiting.some((r) => !typed[plateKey(r)].text.trim()) ? "An empty box is not followed any more" : `${waiting.length} typed, not saved`}</span>
             <Button disabled={busy} onClick={() => onTyped({})}>Undo</Button>
             <Button variant="main" icon={<Save />} busy={busy} disabled={bad > 0} onClick={save}>Save the stock</Button>
           </div>

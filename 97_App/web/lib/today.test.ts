@@ -9,6 +9,7 @@ test("a sheet nobody typed is not checked; 0 is a count", () => {
   assert.deepEqual(plateAnswer(plate({ have: 0, short: 10 })), { tone: "danger", text: "Short 10", rank: 0 });
   assert.equal(plateAnswer(plate({ have: 12, short: 0 })).text, "Enough");
   assert.equal(plateAnswer(plate({ have: 12, short: 0, first_short: { day: "2026-12-17", short: 4 } })).text, "Short 4 on Thu 17-Dec");
+  assert.equal(plateAnswer(plate({ have: 12, short: 8 })).text, "Short 8: work before it takes them");
   assert.match(plateAnswer(plate({ have: -1, short: 10 })).text, /^1 sheet more cut/);
 });
 

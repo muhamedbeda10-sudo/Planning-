@@ -35,7 +35,7 @@ export const sheets = (n: number) => `${num(n)} sheet${n === 1 ? "" : "s"}`;
 export function plateAnswer(r: Plate): { tone: "danger" | "warning" | "success" | "unknown"; text: string; rank: number } {
   if (r.have === null) return { tone: "unknown", text: "Not typed: not checked", rank: r.need ? 2 : 3 };
   if (r.have < 0) return { tone: "danger", text: `${sheets(-r.have)} more cut than were counted: count again`, rank: 0 };
-  if (r.short) return { tone: "danger", text: `Short ${num(r.short)}`, rank: 0 };
+  if (r.short) return { tone: "danger", text: `Short ${num(r.short)}${r.have >= r.need ? ": work before it takes them" : ""}`, rank: 0 };
   if (r.first_short) return { tone: "warning", text: `Short ${num(r.first_short.short)} on ${isoDay(r.first_short.day)}`, rank: 1 };
   return { tone: "success", text: r.need || r.plan_need ? "Enough" : "Not needed in this plan", rank: r.need ? 2 : 4 };
 }
