@@ -11,7 +11,7 @@ import { Drawer, useTable, Table } from "../bits";
 import { Capacity } from "../plan/Capacity";
 import { OutsideWeek } from "../plan/LeftOver";
 
-// What needs a look before and after a build: up to three short alerts, the worst first, each opening its rows in a window;
+// What needs a look before and after a build: a few short alerts, the worst first, each opening its rows in a window;
 // and the file's other warnings, as quiet lines one press away. Zero of something is not shown.
 
 interface Alert { key: string; tone: "danger" | "warning"; title: string; sub: string; see?: () => void; act?: ReactNode }
@@ -64,7 +64,7 @@ export function Look({ preview, cap, onDay }: {
     <>
       {alerts.length > 0 && (
         <ul className="pg-alerts" aria-label="What needs a look">
-          {alerts.slice(0, 3).map((a) => (
+          {alerts.map((a) => (
             <li key={a.key}>
               <Notice tone={a.tone} action={a.act ?? (a.see && <Button variant="quiet" onClick={a.see} aria-label={`${a.title}. See them`}>See</Button>)}>
                 <b>{a.title}</b><span className="pg-line hd-muted">{a.sub}</span>
