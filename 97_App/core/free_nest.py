@@ -59,7 +59,7 @@ def parts(cfg, model, draft=False):
     return dict(model=model, parts=parts_of(cfg, [model])[model])
 
 
-def _told(x): return {k: x[k] for k in ('version', 'guessed', 'left', 'questions')}
+def _told(x): return {k: x[k] for k in ('version', 'sign', 'guessed', 'no_assembly', 'left', 'missing', 'questions')}
 
 
 def _read(cfg, models, drafts=None):
@@ -141,13 +141,17 @@ def _refuse_if_busy():
     if held: raise RuntimeError(f'The planner is busy ({held[0]}); free nesting waits until it finishes')
 
 
-def start(cfg, lines, draft=()):
+def start(cfg, lines, draft=None):
     """a new free nesting of the lines (the build's one way to nest) -> {id}. One at a time, and not while the planner nests
-    anything else (a plan build, a what-if, ...): the server has 2 cores. draft: the models whose project is laid as it stands, not
-    confirmed (R23): the job is marked so and gives no cutting files"""
+    anything else (a plan build, a what-if, ...): the server has 2 cores. draft: {model: the sign that `parts` gave} whose project is
+    laid as it stands, not confirmed (R23): the job is marked so and gives no cutting files. Refused where the list changed since: the
+    pieces of the lines were counted from it"""
     lines = lines_value(lines)
-    if not isinstance(draft, (list, tuple)) or any(m not in {x['model'] for x in lines} for m in draft): raise ValueError('draft: models of these lines')
+    draft = draft or {}
+    if not isinstance(draft, dict) or any(m not in {x['model'] for x in lines} for m in draft): raise ValueError('draft: {a model of these lines: the sign of its parts}')
     drafts = {m: projects.draft(cfg, m) for m in draft}
+    for m, x in drafts.items():
+        if x['sign'] != draft[m]: raise RuntimeError(f'The parts of {m} changed since they were read: put them in again')
     _refuse_if_busy()
     with runner._LOCK:                           # runner.start checks a running free nesting under the same lock
         _refuse_if_busy()
@@ -190,7 +194,7 @@ def lines(jid):
     """what a job nested, as it was given: to nest it again"""
     _, f = _folder(jid)
     with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
-    return dict(lines=J['lines'], draft=sorted(J.get('draft') or {}))
+    return dict(lines=J['lines'], draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
 
 
 def _wait(proc, lf):

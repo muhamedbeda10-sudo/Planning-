@@ -484,7 +484,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn(), **self._by()))
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
                 b = self._nest_body('method')
-                return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft') or ()))
+                return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft')))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
             if u.path == '/api/free_nest/delete':
