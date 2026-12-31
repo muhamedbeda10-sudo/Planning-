@@ -85,6 +85,10 @@ class Today(unittest.TestCase):
         with open(os.path.join(f, 'out', 'result.json'), 'w') as h: json.dump(dict(totals={}, seconds=1, blocks=[dict(block=r['block'], parts=[dict(no=4, mo='MO/7')])]), h)
         v = self.view(); p = v['lasers'][0]['programs'][0]
         self.assertEqual((v['plan'], v['day'], p['name'], p['orders'][0]['mo']), ('F20261231-061500', '2026-12-31', 'F1231-0615-N01-L01', 'MO/7'))
+        with open(os.path.join(f, 'job.json')) as h: job = json.load(h)
+        for draft, plans_ in ((dict(M1=dict(sign='x')), 0), ({}, 1)):                # of a drawing not confirmed: a trial, nothing is cut by it
+            with open(os.path.join(f, 'job.json'), 'w') as h: json.dump(dict(job, draft=draft), h)
+            free_nest._DONE.clear(); self.assertEqual(len(self.view()['plans']), plans_)
         self.done('f1231-0615 n1 l1'); self.assertEqual(self.view()['days'][0]['left'], 0)
         with self.assertRaisesRegex(RuntimeError, 'recorded as cut'): trash.delete_free_nest(self.cfg, 'F20261231-061500', self.c)
         with mock.patch.object(free_nest, 'KEEP', 0), mock.patch.dict(os.environ, ATC_DB_PATH=os.path.join(self.root, 'atc.db')):
@@ -92,9 +96,6 @@ class Today(unittest.TestCase):
             T.undo(self.c, 1); free_nest._prune(); self.assertFalse(os.path.isdir(f))
 
     # ---- the plate
-        with open(os.path.join(f, 'job.json')) as h: job = json.load(h)
-        with open(os.path.join(f, 'job.json'), 'w') as h: json.dump(dict(job, draft={'M1': dict(sign='x')}), h)
-        self.assertEqual(self.view()['plans'], [])                                  # of a drawing not confirmed: a trial, nothing is cut by it
 
     def test_stock_against_need(self):
         self.plan('R1', [piece(D1, 1, 1, repeat=5)] + [piece(D2, 1, 1, repeat=4)], days=(D1, D2)); r = self.row(self.view())
