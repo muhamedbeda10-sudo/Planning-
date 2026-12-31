@@ -16,9 +16,10 @@ them. It needs only `ezdxf`, `numpy`, `shapely` and `matplotlib`, all already in
 | G7 Material and thickness | `nestlab.geometry` (`propose`, `confirm`, `settle`) | done (`docs/nesting/g7_grouping.md`) |
 | G8 Safe polygons for solvers | `nestlab.geometry` (`outer_bound`) | done (`docs/nesting/g8_tessellation.md`) |
 | R1 to R7 Rules of a layout, and one validator | `nestlab.rules` (`validate`, `Profile`) | done (`docs/nesting/r_rules.md`) |
-| P1 to P8 Laying, numbers, ranking, export | `nestlab.place` (`run`, `settle`, `metrics`, `better`, `write_sheet`) | done (`docs/nesting/p_place.md`) |
+| P1 to P9 Laying, numbers, ranking, export, no two cuts a hair apart | `nestlab.place` (`run`, `settle`, `metrics`, `better`, `write_sheet`, `close`) | done (`docs/nesting/p_place.md`) |
 | D1 to D7 Counts for a unit, differences, library shapes, plan, orders, revisions | `nestlab.demand` (`read_parts`, `link`, `from_library`, `asked`, `count`, `jobs`, `compare`) | done (`docs/nesting/d_demand.md`) |
 | S1 to S5 Programs, complete units, the ways of a block and the choice between them, later pieces | `nestlab.produce` (`Order`, `ways`, `pick`, `produce`, `fill`) | done (`docs/nesting/s_produce.md`) |
+| S7, S8 A sheet in straight rows, and which sheets are made so (the operator's way) | `nestlab.produce` (`arranged`) | done (`docs/nesting/s_produce.md`) |
 | A1 to A4 Trials, tools, conversation, Claude API | `nestlab.copilot` (`Lab`, `TOOLS`, `Copilot`, `Claude`; `python -m nestlab.copilot`) | done, not tried with the real model (`docs/nesting/a_copilot.md`) |
 
 ## Use

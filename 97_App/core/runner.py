@@ -76,6 +76,9 @@ def warm_excel(cfg):
     return end_excel_helper(cfg)
 
 
+PLAN_ROWS = '2'          # D250: a plan's nesting lays its blocks in the operator's rows too, looked at twice at most (nest_ways.rows_on)
+
+
 def engine_env(folder=None, **extra):
     """the env of every engine process: UTF-8, PYTHONHASHSEED=0 (same inputs = same plan: ties between MOs of equal length
     were broken by the string hash), and no Plant setup of an earlier build leaking in (only a build sets PLAN_MACHINES).
@@ -935,6 +938,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 ('_replan' if replan else '') + ('_nest' if nesting else ''))
         project_library.write(cfg, folder, like=snapshot_from)         # T022: the nesting of a preview reads what the preview read
         env = engine_env(folder, PLAN_NAME=name, PLAN_ISSUE=f'{now:%d-%b-%Y}', NEST='1' if nesting else '0')   # the day text: run_thu.py, from the schedule
+        if nesting: env.setdefault('NEST_ROWS', PLAN_ROWS)
         if nesting and not os.environ.get('NEST_CACHE'):
             os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
         env.update(_batch_setup(folder, snapshot_from, batch_picks))    # D211 batch per model

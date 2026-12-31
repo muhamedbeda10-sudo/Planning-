@@ -75,8 +75,8 @@ export interface Plan {
 }
 
 // ---------------------------------------------------------------- nesting
-/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer. */
-export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string }
+/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer; dxf_near = its places where two cuts run less than 2 mm apart. */
+export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string; dxf_near?: number; dxf_near_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;
