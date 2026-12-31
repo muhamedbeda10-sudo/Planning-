@@ -103,7 +103,7 @@ function Details({ plan, p, busy, onBack, onTime }: { plan: string; p: Program; 
         <a className="hd-btn" href={today.papers(plan, [p.id])} target="_blank" rel="noopener"><FileText /><span>Its paper</span></a>
         {p.dxf && !p.check ? <LinkButton download icon={<Download />} href={urls.download(p.dxf)}>Its cutting file (DXF)</LinkButton> : <span className="hd-muted">It has no cutting file that is ready.</span>}
       </div>
-      {p.check > 0 && <Notice tone="danger" action={<ToProjects />}><b>Not ready for the machine: {num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing.</b> {HOW} <Lacking parts={p.missing} /></Notice>}
+      {p.check > 0 && <Notice tone="danger"><b>Not ready for the machine: {num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing.</b> {HOW} <Lacking parts={p.missing} /><ToProjects /></Notice>}
       {p.cuts.length > 0 && (
         <Section title="What was cut" level={3}>
           <ul className="pg-checks">{p.cuts.map((c) => { const t = min[c.id] ?? (c.minutes === null ? "" : String(c.minutes)), n = minutesTyped(t); return (

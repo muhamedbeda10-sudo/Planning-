@@ -46,17 +46,19 @@ export function NotReady({ layouts }: { layouts: NestLayout[] }) {
   const parts = wait.flatMap((l) => (l.dxf_missing ?? []).map((m) => ({ ...m, pieces: m.pieces * (l.sheets ?? 1) })));
   const count = new Set(parts.map((p) => `${p.model}|${p.part}|${p.thk}`)).size;
   return (
-    <Notice tone="warning" action={<ToProjects />}>
+    <Notice tone="warning">
       <b>{all.length - wait.length} of {all.length} cutting files are ready for the machine.</b> The others hold {count ? `${count} part${count === 1 ? "" : "s"} without a sure drawing` : "parts without a sure drawing"}. {HOW}
       {parts.length > 0 && <Fold title="Which part of which model"><Lacking parts={parts} /></Fold>}
+      <ToProjects />
     </Notice>
   );
 }
 /** What must be put right before cutting: the parts whose drawing is missing, and the places where two cuts run side by side. */
 const Check = ({ l }: { l: NestLayout }) => <>
-  {checks(l) > 0 && <Notice tone="danger" action={<ToProjects />}><b>Not ready for the machine: {checks(l)} pieces have no sure drawing.</b> {HOW}
+  {checks(l) > 0 && <Notice tone="danger"><b>Not ready for the machine: {checks(l)} pieces have no sure drawing.</b> {HOW}
     {l.dxf_missing && <Lacking parts={l.dxf_missing} />}
-    {l.dxf && <p><a href={urls.download(l.dxf)} download>Take the draft</a> <span className="hd-muted">to look at, not to cut: these pieces are drawn as they were laid.</span></p>}</Notice>}
+    {l.dxf && <p><a href={urls.download(l.dxf)} download>Take the draft</a> <span className="hd-muted">to look at, not to cut: these pieces are drawn as they were laid.</span></p>}
+    <ToProjects /></Notice>}
   {!!l.dxf_borrowed?.length && <Notice tone="info"><b>{l.dxf_borrowed.length} part{l.dxf_borrowed.length === 1 ? " has" : "s have"} the shape of other models.</b> Their own model has no drawing of them; two or more models draw them alike.
     <ul className="pg-list">{l.dxf_borrowed.map((p) => <li key={p.no}><Code>{p.model}</Code> <Code>{p.part}</Code>: as in <Code>{p.of.slice(0, 3).join(", ")}</Code></li>)}</ul></Notice>}
   {near(l) > 0 && <Notice tone="danger"><b>{places(near(l))} {NEAR}.</b> The machine cuts both: nest again, or put it right in the file before cutting. <Code>{l.dxf_near_text}</Code></Notice>}
