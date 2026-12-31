@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Images, PenLine, Table2 } from "lucide-react";
-import { Beside, Button, Combobox, Failed, Loading, Notice, SearchInput, Section, Segmented, SidePanel, useMedia, type Column } from "hadi-ui";
+import { Beside, Button, Combobox, Failed, Loading, Notice, SearchInput, Segmented, SidePanel, useMedia, type Column } from "hadi-ui";
+import { Part } from "@/components/pages/PartSign";
 import { api, type NestPreview, type PreviewPart, type PreviewSheet } from "@/lib/api";
 import { num } from "@/lib/format";
 import type { Loaded } from "@/lib/useApi";
@@ -76,7 +77,7 @@ function Body({ path, d, onDrawn }: { path: string; d: NestPreview; onDrawn: () 
   ], [pics, colors]);
 
   return (
-    <Section title="Rough nesting (preview)" note={<>
+    <Part sign="sheet" hue={2} title="Rough nesting (preview)" note={<>
       {nestTitle(d.method)}: <b>{t.sheets}</b> sheets (true-area bound {t.lower_bound}), scrap {num(t.scrap_pct, 1)}%, {t.programs} programs{t.pulled_pcs ? `, ${num(t.pulled_pcs)} pieces pulled from later days` : ""}{d.seconds != null ? `, ${num(d.seconds, 0)} s` : ""}. {t.expected_gap.note}.
     </>}>
       <div className="hd-stack">
@@ -114,7 +115,7 @@ function Body({ path, d, onDrawn }: { path: string; d: NestPreview; onDrawn: () 
           )}
         </Beside>
       </div>
-    </Section>
+    </Part>
   );
 }
 

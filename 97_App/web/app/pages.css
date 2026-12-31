@@ -387,3 +387,22 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-check { inline-size: 20px; block-size: 20px; accent-color: var(--hd-brand); cursor: pointer; }
 @media (pointer: coarse) { .pg-check { inline-size: 28px; block-size: 28px; } }
 .pg-checks > .pg-cutline { grid-template-columns: 110px minmax(0, 1fr); }
+
+/* a figure with the picture of what it counts */
+.pg-big-sign { display: flex; align-items: center; justify-content: space-between; gap: var(--hd-space-2); }
+.pg-big-sign > b { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pg-two, .pg-says, .pg-plan-day, .pg-nest-first { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4) var(--hd-space-5); align-items: start; }
+.pg-plan-day > *, .pg-nest-first > * { min-inline-size: 0; }
+/* a plan's name and its title on one line */
+.pg-plan .hd-pagehead .hd-grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--hd-space-3); }
+.pg-after { margin-block-start: var(--hd-space-4); }
+@media (min-width: 1280px) {
+  .pg-two, .pg-says:has(> .hd-notice + .hd-notice:last-child), .pg-plan-day[data-few], .pg-nest-first:has(> .pg-part) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-plan-day[data-few] > :not(.pg-part), .pg-nest-first > .hd-notice { grid-column: 1 / -1; }
+}
+/* what wants a decision: as many cards as there are, over the whole width */
+@media (min-width: 1000px) { .pg-decide > .hd-tiles > div { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); } .pg-decide > .hd-tiles > div:not(:has(> :nth-child(3))) > * { grid-row: auto; } }
+.pg-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--hd-space-2); }
+.pg-models > li { padding: 6px 10px; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); background: var(--hd-surface); font-variant-numeric: tabular-nums; }
+.pg-says:empty { display: none; }
+@media print { .pg-plan-day, .pg-two, .pg-nest-first, .pg-nest, .pg-nest-in, .pg-nest-out, .pg-part, .pg-at { display: block; } .pg-part, .pg-part > * + * { margin-block-start: var(--hd-space-4); } }

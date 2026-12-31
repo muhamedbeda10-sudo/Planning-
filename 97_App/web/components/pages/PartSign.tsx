@@ -12,6 +12,9 @@ export type PartDrawing = keyof typeof AT;
 
 const ASSEMBLY: Record<string, PartDrawing> = { TN: "tank", TC: "cover", CF: "core", CB: "cable", MB: "mono", AB: "arrester", FN: "fins" };
 
+/** The picture of an assembly by its letters (TN, CB, TC, CF…), if it has one. */
+export const signOf = (assy: string): PartDrawing | undefined => ASSEMBLY[assy];
+
 export function PartSign({ of, size = 26 }: { of: PartDrawing; size?: number }) {
   const [column, row] = AT[of];
   return <span aria-hidden className="part-sign" style={{ "--size": `${size}px`, "--column": column, "--row": row } as CSSProperties} />;
@@ -33,10 +36,10 @@ export function Part({ sign, title, note, end, hue, className, children }: { sig
 }
 
 /** A figure to be read from a step away: a card with its colour on top, how much of its whole as a bar under it. */
-export function BigFigure({ label, value, note, share, tone, hue }: { label: string; value: ReactNode; note?: ReactNode; /** 0 to 1: how much of its whole */ share?: number | null; tone?: "warning" | "success" | "danger"; hue?: 1 | 2 | 3 | 4 | 5 }) {
+export function BigFigure({ label, value, note, share, tone, hue, sign }: { label: string; /** What it counts, as a picture beside it */ sign?: PartDrawing; value: ReactNode; note?: ReactNode; /** 0 to 1: how much of its whole */ share?: number | null; tone?: "warning" | "success" | "danger"; hue?: 1 | 2 | 3 | 4 | 5 }) {
   return (
     <li className="pg-big" data-tone={tone} style={hue ? { "--accent": `var(--hd-hue-${hue})` } as CSSProperties : undefined}>
-      <span>{label}</span><b>{value}</b>
+      <span>{label}</span>{sign ? <span className="pg-big-sign"><b>{value}</b><PartSign of={sign} size={40} /></span> : <b>{value}</b>}
       {share != null && <i aria-hidden><u style={{ inlineSize: `${Math.max(0, Math.min(1, share)) * 100}%` }} /></i>}
       {note && <small>{note}</small>}
     </li>
