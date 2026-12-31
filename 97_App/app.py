@@ -337,7 +337,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/free_nest/models':   # #378 free nesting: the models to pick from
                 return self._send(200, free_nest.models(CFG))
             if u.path == '/api/free_nest/parts':    # #378 a model's Bodor parts of one unit, as a plan makes them
-                return self._send(200, free_nest.parts(CFG, q.get('model')))
+                return self._send(200, free_nest.parts(CFG, q.get('model'), q.get('draft') == '1'))
             if u.path == '/api/free_nest/jobs':
                 return self._send(200, free_nest.jobs())
             if u.path == '/api/free_nest/lines':
@@ -484,7 +484,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn(), **self._by()))
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
                 b = self._nest_body('method')
-                return self._send(200, free_nest.start(CFG, b.get('lines')))
+                return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft') or ()))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
             if u.path == '/api/free_nest/delete':

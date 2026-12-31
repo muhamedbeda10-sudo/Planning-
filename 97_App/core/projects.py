@@ -621,6 +621,20 @@ KINDS = dict(title='another model in the title', opened='an outline that a delet
              row='two parts of one size', pieces='pieces for a unit', share='a count that outlines share')
 
 
+def draft(cfg, model):
+    """R23: the newest version as it stands, not confirmed, for a trial alone. A part without a count is taken for 1 (`guessed`), one
+    without an assembly stands under the tank, which changes nothing in how it lies; one without a thickness or with an open outline cannot be laid (`left`). Nothing is written"""
+    model = _model(model); v = max(_versions(model), default=0)
+    if not v: raise FileNotFoundError(f'{model} has no project')
+    if os.path.isfile(_at(model, v, 'confirmed.json')): raise ValueError(f'{model} is confirmed: lay it as it is')
+    x = _look(cfg, model, v); ready = lambda p: p['thickness'] and p['material'] and p.get('open') != 'opened'
+    left = [dict(key=p['key'], length=p['length'], width=p['width'], open=p.get('open')) for p in x['parts'] if not ready(p)]; parts = [p for p in x['parts'] if ready(p)]; _number_parts(model, _load(_at(model, v, 'version.json')), parts)
+    guessed = [p['label'] for p in parts if not p['pieces'] and p['machine'] == 'laser']
+    for p in parts: p.update(pieces=p['pieces'] or 1, group=p['group'] or 'TN')
+    if not any(p['machine'] == 'laser' for p in parts): raise ValueError(f'{model}: no part for the laser has a thickness yet')
+    return dict(model=model, version=v, parts=parts, out=x['out'], missing=x['missing'], guessed=guessed, left=left, questions=len(x['questions']))
+
+
 def _number_parts(model, said, parts):
     """R24: a part is named by its thickness and a number that it keeps in later versions; numbers are never used twice"""
     before = _load(_at(model, said['before'], 'confirmed.json')) if said['before'] else None; most = Counter()

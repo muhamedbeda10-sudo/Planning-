@@ -126,7 +126,7 @@ def nest(job):
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
         Lf = pd.concat([W, F], ignore_index=True) if len(F) else W
         blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'due', 'model', 'assy', 'part']).reset_index(drop=True))
-        nesting.progress('drawings and DXF files')
+        nesting.progress('drawings' if J.get('draft') else 'drawings and DXF files')
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
@@ -136,7 +136,7 @@ def nest(job):
             nesting.draw(bk, k, b, n, os.path.join(out, _png(bk, k)), O, DAY)
     dxf = {}
     try:
-        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks else []:
+        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks and not J.get('draft') else []:      # R23: a project that nobody confirmed gives no cutting files
             dxf[(r['block'], int(r['layout']))] = r
     except Exception as e:                                         # the drawings and figures stand without the DXF files
         nest_dxf.write_error(os.path.join(out, 'nest_dxf'), nest_dxf.failed(e))
