@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Download, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
+import { CalendarClock, CalendarDays, ClipboardList, Download, FolderOpen, LayoutGrid, Shapes } from "lucide-react";
 import { Failed, IconButton, Loading, PageBar, PageHead, Tabs, useConfirm, type Tab } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
@@ -95,6 +95,7 @@ function Body({ p, path, at, day, files }: Place & { p: Plan }) {
           <button type="button" className="pg-state" onClick={() => setChecks(true)} title="Open the release check"><Release check={p.check} /></button>
           {/* a re-plan that was started stands under the bar: a second one would be a plan of its own */}
           {p.app_run && !replanRun && <ReplanAction path={p.path} rp={replan} onStarted={setReplanRun} />}
+          {p.app_run && !replan.data?.replaced_by && <LinkButton icon={<CalendarClock />} href={`/change/?path=${encodeURIComponent(p.path)}`} title="A laser is down, or an order is urgent">Change the plan</LinkButton>}
           <Files plan={p} />
           <LinkButton download icon={<Download />} href={urls.download(p.path)} title="The plan's workshop file">Excel</LinkButton>
           {/* only where the planner runs on this computer: the server has no screen to open a folder on (open_folder_here) */}
@@ -108,8 +109,8 @@ function Body({ p, path, at, day, files }: Place & { p: Plan }) {
         {replanRun && <ReplanBuild runId={replanRun} onAgain={() => setReplanRun(null)} />}
         {p.app_run && <Conflicts path={p.path} />}
         <Trimmed path={p.path} />
-        <CutAlready rows={p.cut_already} />
         <ReplanMoves rp={replan.data} />
+        <CutAlready rows={p.cut_already} />
         {tab === "overview" && (
           <>
             <ul className="pg-bigs" aria-label="Plan figures">

@@ -10,7 +10,8 @@
 # Day capacity (D074, Beda 03-12 07:53): the ONLY limit is 30 units of EACH assembly per day (per_day_units, per assembly;
 # capacity_overrides per date, 0 = holiday). No sheets-per-day or Bodor-hours limit until Beda adds machine parameters
 # (sheet use stays a measure of the score, hours stay information). What-if: urgent orders, units per date, material shortage (block
-# not available before a date), a laser down (laser_down.py, ADR 0056: a plate no laser up cuts waits for another day).
+# not available before a date), a laser down (laser_down.py, ADR 0056: a plate no laser up cuts waits for another day). An urgent
+# order is cut on its day before every other one, the overdue too (D253); keep_plan.py changes a plan that runs as little as it can.
 # Horizon (D075, Beda 03-12 08:05): ONE WEEK. Order = backlog first (oldest plan / week first, D069), then due date; due
 # dates set the ORDER only, never the day. Days are
 # packed full from the first day (30 of each assembly). What does not fit by the week's last working day (week_end) is
@@ -97,15 +98,16 @@ def mo_lookup(old_sched):
     return mo_of
 
 
-def make_sets(orders, need, priority_first=(), lead=LEAD_DAYS, cb_own=True, marks=None):
+def make_sets(orders, need, priority_first=(), lead=LEAD_DAYS, cb_own=True, marks=None, urgent=None):
     """Sets of every order; due per assembly unit from the tracker (or the urgent order's own date). cb_own (D075 b,
     03-12): the cable box (CB) of a unit is its own set, so CB fills free CB capacity (up to 30/day) on any day, in the same
     order (class, due) as its unit; CF / TC / TN stay one set, TN + TC paired (D074). marks (ADR 0069, a fit_nesting
     plan's own inputs, fit_nesting.picks) = (first {order line: place}, due {order line: cutting due}): a set of a line
     in `first` carries its place (pick: its own class before the backlog, Problem.okey), a line in `due` takes that
-    cutting due in place of its own: on every unit, and as its date among the backlog when it is a balance."""
+    cutting due in place of its own: on every unit, and as its date among the backlog when it is a balance.
+    urgent = {order line: the day asked} (D253): its sets go on that day before every other (Problem._latest_days)."""
     sets, used = [], defaultdict(int)
-    pick, typed = marks or ({}, {})
+    pick, typed = marks or ({}, {}); urgent = urgent or {}
     for oi, o in enumerate(orders):
         dues = {}; ln = FN.line_key(o)
         for a, n in o['open'].items():
@@ -122,6 +124,7 @@ def make_sets(orders, need, priority_first=(), lead=LEAD_DAYS, cb_own=True, mark
                              due_min=min([d for d in due.values() if d] or [None], key=lambda x: x or dt.date.max),
                              prio=(list(priority_first).index(o['model']) if o['model'] in priority_first else len(priority_first)),
                              pick=pick.get(ln),                    # ADR 0069: an order first (None = not picked)
+                             urgent=urgent.get(plain_line(ln)),    # D253: the day a person asked an urgent order for
                              # D069 (Beda: balances from earlier weeks first, oldest first): class 0 = weekly-plan balance
                              # or backlog of an older plan (D076, app backlog_in.csv); a week row already past due is
                              # NOT backlog (D170): it stays a late set, in the method's order (D161)
@@ -202,7 +205,8 @@ class Problem:
         if week_priority not in WEEK_PRIORITY: raise SystemExit(f'week_priority must be one of {WEEK_PRIORITY}, got {week_priority!r}')
         flip = (lambda f: f) if week_priority == 'backlog_first' else (lambda f: (1 - f[0], f[1]))
         # ADR 0069: an order first (pick = its place among the orders picked) is a class of its own before both
-        cls = lambda s: (-1, s['pick']) if s.get('pick') is not None else flip(s.get('first', (1, '')))
+        # D253: an urgent order is a class before them all
+        cls = lambda s: (-2, str(s['urgent'])) if s.get('urgent') else (-1, s['pick']) if s.get('pick') is not None else flip(s.get('first', (1, '')))
         self.okey = [(cls(s), s['due_min'] or dt.date.max) for s in sets]
         self.week_priority = week_priority
         self.week_end = week_end
@@ -228,7 +232,8 @@ class Problem:
             self._am = [sum(1 << k for k in ks) for ks in self._ai]; self._all = (1 << len(ASSY)) - 1      # the same as bit masks
             rank = {c: k for k, c in enumerate(sorted({k[0] for k in self.okey}))}
             self._cls = [rank[k[0]] for k in self.okey]                 # the class of a set, as its place in the class order
-            self._tier = [1 if s in self.late_set else 0 if self.is_first(s) else 2 for s in range(len(sets))]   # 0 first class, 1 cannot be on time, 2 the rest
+            # 0 first class, 1 cannot be on time, 2 the rest; an urgent one is in none: its day keeps its room, it is cut on it
+            self._tier = [None if self.S[s].get('urgent') else 1 if s in self.late_set else 0 if self.is_first(s) else 2 for s in range(len(sets))]
             self._bucket = defaultdict(list)             # day -> the sets whose latest feasible day it is, in tier-1 order
             for s in self.latest_order():
                 if s not in self.late_set: self._bucket[self.LF[s]].append(s)
@@ -267,7 +272,11 @@ class Problem:
         units = [self.day_units(d) for d in range(self.max_days)]
         self._units = [[u[a] for a in ASSY] for u in units]        # kept for the fill
         fits = lambda s, d: self.allowed(s, d) and all(use[d][a] < units[d][a] for a in self.SA[s])
-        first = sorted([s for s in range(n) if self.is_first(s)], key=lambda s: (self.okey[s], s))
+        for s in sorted([s for s in range(n) if self.S[s].get('urgent')], key=lambda s: (self.okey[s], s)):
+            top = max(0, self.due_index(self.S[s]['urgent']))      # D253: the latest day not after the day asked with room, else the first after it
+            LF[s] = d = next((d for d in [*range(top, -1, -1), *range(top + 1, self.max_days)] if fits(s, d)), self.max_days - 1)
+            for a in self.SA[s]: use[d][a] += 1
+        first = sorted([s for s in range(n) if self.is_first(s) and s not in LF], key=lambda s: (self.okey[s], s))
         for s in first:            # in order, each on the earliest day with room (first fit): an older set is never later
             d = 0                  # because of a newer one, and no room is left for the week's demand to take before them
             while d < self.max_days - 1 and not fits(s, d): d += 1
@@ -311,7 +320,8 @@ class Problem:
         rem = sorted(order, key=self._cls.__getitem__)          # stable: by class, then the order given
         rank = {s: k for k, s in enumerate(rem)}
         tiers = [], [], []                                      # tiers 2, 3 (in the order given), 4
-        for s in rem: tiers[self._tier[s]].append(s)
+        for s in rem:
+            if self._tier[s] is not None: tiers[self._tier[s]].append(s)
         taken = bytearray(b'\1') * len(self.S)                  # a set that is not in the order counts as taken
         for s in rem: taken[s] = 0
         days, carry, left, d = [], [], len(rem), 0
@@ -524,7 +534,7 @@ def batch_days(P, days, batch):
 
 def solve(orders, need, rate, start, priority_first=(), cap=None, shortage=None, mo_of=lambda m, s: '-', log=print,
           lead_days=LEAD_DAYS, per_day_units=None, week_end=None, week_priority='backlog_first', cb_own=True,
-          plan_method=None, manual_days=None, batch=None, laser=None, fit=None):
+          plan_method=None, manual_days=None, batch=None, laser=None, fit=None, urgent=None):
     """the plan of the open orders -> its report. plan_method: by_model (the default), fit_nesting (ADR 0067) or manual
     (D190); any other name stops the run (ADR 0073: the other methods were removed)."""
     plan_method = plan_method or DEFAULT_METHOD
@@ -535,7 +545,7 @@ def solve(orders, need, rate, start, priority_first=(), cap=None, shortage=None,
         return manual.solve_manual(orders, need, rate, start, priority_first, cap, shortage, mo_of, log, lead_days,
                                    per_day_units, week_end, week_priority, cb_own, manual_days, laser)
     def plan(marks=None, log=log):
-        sets = make_sets(orders, need, priority_first, lead_days, cb_own, marks)
+        sets = make_sets(orders, need, priority_first, lead_days, cb_own, marks, urgent if plan_method != FIT else None)      # its days are its sheets': orders first there (ADR 0069)
         P = Problem(sets, set_vectors(sets, rate), start, cap, shortage, per_day_units=per_day_units, week_end=week_end,
                     week_priority=week_priority, method=DEFAULT_METHOD if plan_method == FIT else plan_method, laser=laser)
         return P, method_plan(P, log)
@@ -607,8 +617,8 @@ def load_inputs(P, here):
         orders = read_demand(os.path.join(here, P['demand_file']), P.get('so_fix'))
     for u in (P.get('scenario') or {}).get('urgent', []):
         op = {a: int(u.get(a) or 0) for a in ASSY if int(u.get(a) or 0) > 0}
-        if op: orders.append(dict(model=u['model'], so=u.get('so') or 'URGENT', open=op,
-                                  due_given=dt.date.fromisoformat(u['due']) if u.get('due') else start, src='what-if'))
+        if op: orders.append(dict(model=u['model'], so=u.get('so') or 'URGENT', open=op, **({'mo': u['mo']} if u.get('mo') else {}),
+                                  due_given=dt.date.fromisoformat(u['due']) if u.get('due') else start, src='what-if', added=bool(u.get('added'))))
     need = {}
     if P.get('tracker_file'):
         need, _, _ = read_tracker(os.path.join(here, P['tracker_file']), start)
@@ -707,9 +717,23 @@ def capacity_of(P):
     return dict(per_day_units=per_day_units_of(P.get('per_day_units')), week_end=week_end_of(P),
                 week_priority=P.get('week_priority') or 'backlog_first', cb_own=bool(P.get('cb_own_days', True)),
                 plan_method=P.get('plan_method') or None,
+                **({'urgent': x} if (x := urgent_of(P)) else {}),            # D253
                 **({'batch': P['batch_k']} if P.get('batch_k') else {}),     # D211 batch_k.json (run_thu.py: none for a manual plan)
                 **({'fit': P.get('fit') or {}} if P.get('plan_method') == FIT else {}),      # ADR 0067: sheets a day, change minutes
                 **({'manual_days': P.get('manual_days') or {}} if P.get('plan_method') == MANUAL else {}))   # D190
+
+
+def plain_line(ln):
+    """an order line with no MO is one line, written '' or '-'"""
+    return ln[:2] + ('' if ln[2] == '-' else ln[2],)
+
+
+def urgent_of(P):
+    """{order line: the day asked} of the scenario's urgent orders: those added to the demand (urgent) and the lines of the demand a
+    person marked (first)"""
+    sc = P.get('scenario') or {}
+    rows = [dict(u, so=u.get('so') or 'URGENT') for u in sc.get('urgent') or []] + list(sc.get('first') or [])
+    return {plain_line(FN.line_key(u)): dt.date.fromisoformat(u.get('due') or P['start_date']) for u in rows}
 
 
 def week_end_of(P):
