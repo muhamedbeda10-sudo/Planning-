@@ -605,10 +605,12 @@ def _rect(R, SW, SH):
 def _rect_solve(R, SW, SH):
     """Rectangle engine (MaxRects): kits by model, part units loose, fillers last; all-mixed kept if fewer sheets."""
     whole = (~R.filler) & (R.units > 0) & (R.qty % R.units.clip(lower=1) == 0)
-    kits = [([(int(x.rid), x.L, x.W, x.qty // x.units, pair_of(x.outline, x.L, x.W)) for x in gm.itertuples()], int(u))
+    room = sorted((SW - 2 * ne.MARGIN + 1e-6, SH - 2 * ne.MARGIN + 1e-6))
+    def two(x): p = pair_of(x.outline, x.L, x.W); return p if p and all(a <= b for a, b in zip(sorted((p.w, p.h)), room)) else None       # two long pieces side by side can need a longer sheet than one
+    kits = [([(int(x.rid), x.L, x.W, x.qty // x.units, two(x)) for x in gm.itertuples()], int(u))
             for (_, u), gm in R[whole].groupby(['model', 'units'], sort=False)]
     bins = ne.nest_block(kits, SW, SH) if kits else []
-    pcs = lambda S: [q for x in S.itertuples() for q in ne.pieces(int(x.rid), x.L, x.W, int(x.qty), pair_of(x.outline, x.L, x.W))]   # #431 pairs
+    pcs = lambda S: [q for x in S.itertuples() for q in ne.pieces(int(x.rid), x.L, x.W, int(x.qty), two(x))]   # #431 pairs
     loose = pcs(R[(~whole) & (~R.filler)])
     bins = ne.add_fillers(bins, loose, SW, SH)                 # part units (after a pull-ahead) are placed loose
     fill = pcs(R[R.filler])
