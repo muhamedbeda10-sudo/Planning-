@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Check, Download, FileText, Printer, Undo2 } from "lucide-react";
 import { Button, Fold, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
 import { useToast } from "@/components/Toast";
-import { today, urls } from "@/lib/api";
+import { ApiError, today, urls } from "@/lib/api";
 import { num, shortMo, stamp } from "@/lib/format";
 import { pickedText, plateName, sheets, sizeText, wholeTyped, type Cut, type Laser, type Program, type ProgramPart } from "@/lib/today";
 import { Code, Drawer, LinkButton, RowMenu, Table, useTable } from "../bits";
@@ -30,8 +30,9 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
   const one = async (id: string, act: () => Promise<string>) => {
     if (once.current) return;
     once.current = true; setBusy(id);
-    try { toast(await act(), "settles"); } catch (e) { toast((e as Error).message, true); }
-    once.current = false; setBusy(null); onChanged();
+    // after a lost answer nothing is read again: the page still says how many were cut before, so a second press is refused and not recorded twice
+    try { toast(await act(), "settles"); onChanged(); } catch (e) { toast((e as Error).message, true); if (e instanceof ApiError && e.status) onChanged(); }
+    once.current = false; setBusy(null);
   };
   const done = (p: Program) => one(p.id, async () => {
     const r = await today.done(plan, p.id, count(p), took(p), p.cut);
@@ -41,27 +42,27 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
   const back = (p: Program, c: Cut) => one(p.id, async () => { const r = await today.undo(c.id); return `${sheets(r.sheets)} of ${p.name} taken back`; });
 
   const columns: Column<Program>[] = [
-    ...(view === "cut" ? [] : [{ id: "tick", header: "Print", width: 88, sortable: false, filterable: false, value: (p: Program) => (ticked(p) ? "yes" : "no"),
+    ...(view === "cut" ? [] : [{ id: "tick", header: "Print", width: 80, sortable: false, filterable: false, value: (p: Program) => (ticked(p) ? "yes" : "no"),
       cell: (p: Program) => <input type="checkbox" className="pg-check" aria-label={`Take ${p.name}`} checked={ticked(p)} onChange={(e) => setHand((h) => ({ ...h, [p.id]: e.target.checked }))} /> }]),
-    { id: "name", header: "Program", width: 150, value: (p) => p.name, cell: (p) => <button type="button" className="pg-state" onClick={() => setOpen(p.id)} title="Its parts, its file and what was cut"><b><Code>{p.name}</Code></b></button> },
-    { id: "plate", header: "Sheet", width: 215, value: (p) => `${plateName(p)}, ${sizeText(p.sheet)}` },
-    { id: "sheets", header: "Sheets", kind: "number", width: 90, value: (p) => p.runs, cell: (p) => (view !== "cut" && p.cut && p.left ? <span title={`${p.cut} of ${p.runs} cut`}>{num(p.left)} <span className="hd-muted">of {num(p.runs)}</span></span> : num(p.runs)) },
-    { id: "pieces", header: "Pieces a sheet", kind: "number", width: 110, value: (p) => p.pieces },
-    { id: "orders", header: "Orders", kind: "number", width: 85, value: (p) => p.orders.length, cell: (p) => <span title={p.orders.map((o) => `${o.letter}: ${o.model} ${shortMo(o.mo)}`).join("\n")}>{p.orders.length}</span> },
-    { id: "min", header: "Estimate, min", kind: "number", width: 110, value: (p) => (p.minutes === null ? null : p.minutes * (view === "cut" ? p.cut : p.left)), cell: (p) => (p.minutes === null ? "—" : num(Math.round(p.minutes * (view === "cut" ? p.cut : p.left)))),
+    { id: "name", header: "Program", width: 138, value: (p) => p.name, cell: (p) => <button type="button" className="pg-state" onClick={() => setOpen(p.id)} title="Its parts, its file and what was cut"><b><Code>{p.name}</Code></b></button> },
+    { id: "plate", header: "Sheet", width: 195, value: (p) => `${plateName(p)}, ${sizeText(p.sheet)}` },
+    { id: "sheets", header: "Sheets", kind: "number", width: 78, value: (p) => p.runs, cell: (p) => (view !== "cut" && p.cut && p.left ? <span title={`${p.cut} of ${p.runs} cut`}>{num(p.left)} <span className="hd-muted">of {num(p.runs)}</span></span> : num(p.runs)) },
+    { id: "pieces", header: "Pieces", kind: "number", width: 80, about: { counts: "On one sheet" }, value: (p) => p.pieces },
+    { id: "orders", header: "Orders", kind: "number", width: 78, value: (p) => p.orders.length, cell: (p) => <span title={p.orders.map((o) => `${o.letter}: ${o.model} ${shortMo(o.mo)}`).join("\n")}>{p.orders.length}</span> },
+    { id: "min", header: "Min (est.)", kind: "number", width: 95, value: (p) => (p.minutes === null ? null : p.minutes * (view === "cut" ? p.cut : p.left)), cell: (p) => (p.minutes === null ? "—" : num(Math.round(p.minutes * (view === "cut" ? p.cut : p.left)))),
       about: { counts: "Of all its sheets that are left, by the cutting speeds of the settings: not measured" } },
     ...(view === "cut" ? [
       { id: "cut", header: "Cut", kind: "number" as const, width: 80, value: (p: Program) => p.cut },
       { id: "took", header: "Took, min", kind: "number" as const, width: 100, value: (p: Program) => (p.cuts.some((c) => c.minutes !== null) ? p.cuts.reduce((s, c) => s + (c.minutes ?? 0), 0) : null) },
       { id: "state", header: "State", width: 130, value: (p: Program) => (p.left ? `${p.left} left` : "Cut"), cell: (p: Program) => (p.left ? <Status tone="warning">{num(p.left)} left</Status> : <Status tone="success">Cut</Status>) },
     ] : [
-      { id: "n", header: "Cut", kind: "number" as const, width: 118, sortable: false, filterable: false, value: () => null, cell: (p: Program) => <input type="text" inputMode="numeric" dir="ltr" className="hd-input hd-input-num pg-cut" aria-label={`Sheets cut of ${p.name}`} placeholder={String(p.left)}
+      { id: "n", header: "Cut", kind: "number" as const, width: 106, sortable: false, filterable: false, value: () => null, cell: (p: Program) => <input type="text" inputMode="numeric" dir="ltr" className="hd-input hd-input-num pg-cut" aria-label={`Sheets cut of ${p.name}`} placeholder={String(p.left)}
         aria-invalid={Number.isNaN(count(p)) || undefined} disabled={busy === p.id} value={typed[p.id]?.n ?? ""} onChange={(e) => put(p, { n: e.target.value })} /> },
-      { id: "took", header: "Took, min", kind: "number" as const, width: 118, sortable: false, filterable: false, value: () => null, about: { counts: "Minutes of all the sheets typed beside it together. It can be left empty and said later" }, cell: (p: Program) => <input type="text" inputMode="decimal" dir="ltr" className="hd-input hd-input-num pg-cut" aria-label={`Minutes ${p.name} took`}
+      { id: "took", header: "Took, min", kind: "number" as const, width: 106, sortable: false, filterable: false, value: () => null, about: { counts: "Minutes of all the sheets typed beside it together. It can be left empty and said later" }, cell: (p: Program) => <input type="text" inputMode="decimal" dir="ltr" className="hd-input hd-input-num pg-cut" aria-label={`Minutes ${p.name} took`}
         aria-invalid={Number.isNaN(took(p)) || undefined} disabled={busy === p.id} value={typed[p.id]?.min ?? ""} onChange={(e) => put(p, { min: e.target.value })} /> },
-      { id: "done", header: "Done", width: 130, sortable: false, filterable: false, value: () => null, cell: (p: Program) => <Button icon={<Check />} busy={busy === p.id} disabled={Number.isNaN(count(p)) || Number.isNaN(took(p))} onClick={() => void done(p)} aria-label={`${p.name} is cut`}>Done</Button> },
+      { id: "done", header: "Done", width: 114, sortable: false, filterable: false, value: () => null, cell: (p: Program) => <Button icon={<Check />} busy={busy === p.id} disabled={Number.isNaN(count(p)) || Number.isNaN(took(p))} onClick={() => void done(p)} aria-label={`${p.name} is cut`}>Done</Button> },
     ]),
-    { id: "more", header: "More", width: 96, sortable: false, filterable: false, value: () => null, cell: (p) => <RowMenu of={p.name} items={[
+    { id: "more", header: "More", width: 80, sortable: false, filterable: false, value: () => null, cell: (p) => <RowMenu of={p.name} items={[
       { label: "Its paper", icon: <FileText />, onSelect: () => window.open(today.papers(plan, [p.id]), "_blank", "noopener") },
       ...(p.dxf ? [{ label: "Its cutting file (DXF)", icon: <Download />, onSelect: () => window.open(urls.download(p.dxf!), "_self") }] : []),
       ...(p.cuts.length ? [{ label: `Take back the last ${sheets(p.cuts[p.cuts.length - 1].sheets)}`, icon: <Undo2 />, onSelect: () => void back(p, p.cuts[p.cuts.length - 1]) }] : []),

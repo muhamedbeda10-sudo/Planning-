@@ -85,7 +85,8 @@ function Incoming({ row, onClose, onRefused, onDone }: { row: Plate; onClose: ()
   const good = Number.isInteger(n) && n > 0 && n <= MOST;
   const save = async () => {
     setBusy(true);
-    try { await today.received(row, n, row.seen); onDone(n); } catch (e) { toast((e as Error).message, true); setBusy(false); onRefused(); }
+    // after a lost answer the old mark stays, so a second press is refused and not added twice
+    try { await today.received(row, n, row.seen); onDone(n); } catch (e) { toast((e as Error).message, true); setBusy(false); if (e instanceof ApiError && e.status === 409) onRefused(); }
   };
   return (
     <Dialog open onClose={() => { if (!busy) onClose(); }} title={`Sheets came in: ${plateName(row)} ${sizeText(row.sheet)}`} actions={<>
