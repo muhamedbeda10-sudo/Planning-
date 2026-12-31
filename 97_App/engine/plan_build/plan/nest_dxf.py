@@ -333,14 +333,15 @@ def day_label(d):
 
 
 def geo_confidence(path):
-    """{(model, geom_id): confidence, geom_id: confidence} of the drawing geometry index (nesting.Library: D196 Medium = no sure drawing)."""
+    """{(model, geom_id): confidence, geom_id: confidence} of the drawing geometry index (nesting.Library: D196 Medium = no sure drawing).
+    Parts of one model can share a drawing and not be equally sure: the least sure one counts, for a nesting that does not say it itself."""
     out = {}
     if not os.path.exists(path): return out
     with open(path, encoding='utf-8-sig', newline='') as f:
         for r in csv.DictReader(f):
             g, c = r.get('geom_id') or '', str(r.get('geometry_confidence') or '').split(' ')[0]
             if g and c:
-                out.setdefault((r.get('model_id') or '', g), c); out.setdefault(g, c)
+                for k in ((r.get('model_id') or '', g), g): out[k] = c if out.get(k, 'High') == 'High' else out[k]
     return out
 
 
@@ -353,7 +354,8 @@ def _hairline():
 
 
 def from_outputs(out_dir, conf):
-    """the blocks of a finished nesting (out_dir = the build's PLAN_OUT), in the shape write_all takes. conf = geo_confidence()."""
+    """the blocks of a finished nesting (out_dir = the build's PLAN_OUT), in the shape write_all takes. conf = geo_confidence(), for a
+    nesting made before its pieces said it themselves (geo_conf)."""
     import pandas as pd
     import nest_engine as ne
     NB = pd.read_csv(os.path.join(out_dir, 'nest_blocks.csv'), dtype=str, keep_default_na=False)
@@ -374,7 +376,8 @@ def from_outputs(out_dir, conf):
             no = int(p.plan_row)
             if no not in rows:
                 ok = p.outline_key or None
-                gc = conf.get((p.model_id, ok[4:]), conf.get(ok[4:])) if ok and ok.startswith('geo:') else None
+                own = getattr(p, 'geo_conf', None)          # the part's own, as the build had it
+                gc = (own or None) if own is not None else conf.get((p.model_id, ok[4:]), conf.get(ok[4:])) if ok and ok.startswith('geo:') else None
                 rows[no] = dict(no=no, model=p.model_id, assy=p.assy, part=p.part, outline=ok, L=float(p.L_mm), W=float(p.W_mm), geo_conf=gc)
             sheet = lay.setdefault(int(p.layout), (ne.Bin(W, H), int(p.repeat)))[0]
             if getattr(p, 'operator_program', ''): sheet.hairline = _hairline()

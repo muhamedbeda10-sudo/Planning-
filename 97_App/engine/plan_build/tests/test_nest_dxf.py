@@ -253,6 +253,22 @@ class FromOutputs(unittest.TestCase):
                 self.assertEqual(open(os.path.join(b, 'nest_dxf', f), 'rb').read(), open(os.path.join(a, 'nest_dxf', f), 'rb').read(), f)
             self.assertEqual(got[0]['file'], 'Thu_10-Dec-2026_Bodor_1_MS_3mm_1220x2440_N02_L01_x2_NOT-READY.dxf')     # the build's day label
 
+    def test_a_part_stays_unsure_beside_a_sure_one_of_the_same_drawing(self):
+        """two parts of a model share one drawing, matched for sure for the first only: files made again and a sheet saved by hand keep that"""
+        import hand_nest, nesting
+        rows = [dict(no=1, part='upper', geo_conf='High', grp='TC', filler=False), dict(no=2, part='lower', geo_conf='Medium', grp='TC', filler=False)]
+        bk = block([P(1, 3, 3, 320, 120), P(2, 3, 130, 320, 120)], rows)
+        for older in (False, True):                                                 # older: made before a piece said it itself
+            with self.subTest(older=older), tempfile.TemporaryDirectory() as d:
+                self.outputs(d, bk); f = os.path.join(d, 'nest_placements.csv')
+                with open(os.path.join(d, 'geo.csv'), 'w') as g: g.write('model_id,geom_id,geometry_confidence\nM,GPLATE,High\nM,GPLATE,Medium\n')
+                if older: pd.read_csv(f, dtype=str, keep_default_na=False).drop(columns='geo_conf').to_csv(f, index=False)
+                want = 2 if older else 1
+                self.assertEqual([r['check_pieces'] for r in X.write_from_outputs(d, O, os.path.join(d, 'geo.csv'))], [want])
+                hand = hand_nest.read_blocks(d, X.geo_confidence(os.path.join(d, 'geo.csv')))
+                nesting.placements(hand).to_csv(f, index=False)                     # what a hand save writes
+                self.assertEqual([r['check_pieces'] for r in X.write_from_outputs(d, O, os.path.join(d, 'geo.csv'))], [want])
+
     def test_a_failure_leaves_the_reason(self):
         with tempfile.TemporaryDirectory() as d:
             pd.DataFrame(columns=['day', 'block', 'machine', 'material', 'thk_mm', 'sheet']).to_csv(os.path.join(d, 'nest_blocks.csv'), index=False)
