@@ -434,7 +434,8 @@ def _look(cfg, model, version, answers=None):
     near = _near(data, model)
     for p in parts:
         k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, near(p), set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
-        done, opened = project_lines.edit(one, a.get('lines'), PLAIN)
+        done, opened = project_lines.edit(one, a.get('lines'))
+        if done is not one and any(x['kind'] == 'mark' and x['on'] == p['key'] for x in found['left_out']): done['solid'] = False                # lines lie on it that close no outline: no saw part either way
         if done['solid'] != one['solid'] and not a.get('machine'): done['machine'] = 'saw' if done['solid'] else 'laser'
         one = done
         if a.get('out'): out.append(one); continue

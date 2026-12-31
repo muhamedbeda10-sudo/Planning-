@@ -4,8 +4,9 @@ mark that is not cut. The drawing as it was read (read.json) never changes: what
 A line is named by its place in the part; in a later drawing of the same part it is found by where it lies (carry). Whatever reads a confirmed list
 reads the part as it is left here."""
 import math
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
+SOLID = 1.0                             # mm
 ENDS = 0.05                             # mm: two ends this close meet
 SAME = 0.05                             # mm: a line of a later drawing that lies this close to the old one is the same line
 
@@ -56,9 +57,15 @@ def _length(c): return math.fsum(2 * math.pi * q[3] if q[0] == 'C' else math.dis
 def _area(c): return math.pi * c[0][3] ** 2 if c[0][0] == 'C' else Polygon(_flat(c)).area
 
 
-def edit(p, lines, plain):
-    """-> (the part without them, what stands open: None, or dict(size of the opening, can: it can be joined straight)). plain: the share of its
-    rectangle that makes a part with nothing in it a rectangle"""
+def _plain(outline):
+    """a rectangle with nothing cut deeper than SOLID into its edges, as the reading of a drawing says it (nestlab geometry/project.py, solid)"""
+    own = Polygon(_flat(outline)); box = own.minimum_rotated_rectangle
+    far = lambda a, b: max(b.exterior.distance(Point(q)) for q in a.exterior.coords)
+    return far(own, box) <= SOLID and far(box, own) <= SOLID
+
+
+def edit(p, lines):
+    """-> (the part without them, what stands open: None, or dict(size of the opening, can: it can be joined straight))."""
     has = of(p); lines = {k: v for k, v in (lines or {}).items() if k == 'join' or k in has}; off = {k for k in lines if k != 'join'}
     if not off: return p, None
     inside = {k: c for k, (w, c) in has.items() if w == 'inside'}; letters = {k: c for k, (w, c) in has.items() if w == 'letters'}
@@ -86,7 +93,7 @@ def edit(p, lines, plain):
             out.update(outline=shape, box=[round(v, 3) for v in whole.bounds], length=round(sides[0], 3), width=round(sides[1], 3), area=round(whole.area - math.fsum(map(_area, out['inside'])), 1),
                        cut=round(out['cut'] + (_length([line]) if gaps else 0), 1))
         else: open_ = said(fine)
-    out['solid'] = p['solid'] and out['outline'] is p['outline'] and not open_ or not (out['inside'] or out['marks'] or p['notes'] or open_) and out['area'] >= plain * out['length'] * out['width']
+    out['solid'] = p['solid'] and out['outline'] is p['outline'] and not open_ or not (out['inside'] or out['marks'] or p['notes'] or open_) and _plain(out['outline'])
     return out, open_
 
 
