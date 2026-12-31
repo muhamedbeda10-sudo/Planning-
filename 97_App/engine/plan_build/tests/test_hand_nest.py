@@ -59,6 +59,33 @@ class RoundHoles(unittest.TestCase):
             self.assertEqual(([self.holes(bins[0], k) for k in range(3)], left), ([want] * 3, {})); self.assertIn('other holes today', why[0])
 
 
+class NarrowEdge(unittest.TestCase):
+    """a full sheet whose edge the nesting made narrower (nest_tidy.press, NR23): it could not be saved, nor any other sheet of its block"""
+    def doc(self):
+        D = block(); D['sheets'] = [dict(runs=1, pieces=D['sheets'][0]['pieces']), dict(runs=1, edge=1.0, pieces=[[k, x - 2, y - 2, a] for k, x, y, a in D['sheets'][0]['pieces']])]; return D
+
+    def test_the_edge_of_a_sheet_is_read_from_its_pieces(self):
+        at = lambda x, e=3.0: HN._own_edge([shapely.box(x, 10, 100, 100)], 1220, 2440, e)
+        self.assertEqual([at(x) for x in (3, 2.97, 2.4, 1.99, 1, 0.5, 0.2, 50)], [3, 3, 2, 2, 1, 0.5, 0.5, 3]); self.assertEqual((at(0.5, 0.5), at(9, 0.5)), (0.5, 0.5))
+
+    def test_a_block_with_such_a_sheet_is_saved_and_kept(self):
+        import pandas as pd
+        D = self.doc(); S = HN.clean(D, D['sheets']); self.assertEqual([s['edge'] for s in S], [3.0, 1.0]); bins = HN.laid(D, S)
+        self.assertEqual(HN.judge(D, S, bins)[0], []); self.assertEqual([lays[0][0].m for lays in bins], [3.0, 1.0])
+        old = HN.clean(D, [dict(s, edge=3.0) for s in S]); base = dict(lay=[(lays[0][0], 1) for lays in HN.laid(D, S)])          # a draft from before the sheets had an edge of their own
+        for b, _ in base['lay']: b.hand = False
+        for k, t in enumerate(D['sheets']): t['lay'] = [k]
+        self.assertEqual(HN.judge(D, old, HN.laid(D, old, base))[0], []); self.assertEqual([s['edge'] for s in HN.entry(D, old)['sheets']], [3.0, 1.0]); self.assertIsNone(HO.Board(D, old).fault(1)); self.assertIn('10 mm', HO.Board(D, HN.clean(D, [dict(s, edge=10.0) for s in S])).fault(1))
+        near = copy.deepcopy(D['sheets']); near[0]['pieces'][0][1] = 1.0; T = HN.clean(D, near)
+        self.assertEqual({(f['code'], f['sheet']) for f in HN.judge(D, T, HN.laid(D, T))[0]} - {('overlap', 0)}, {('edge', 0)})
+        for e in (0.5, 0.9):
+            with self.assertRaises(HN.Fault): HN.clean(D, [dict(S[0], edge=e)])
+        R = pd.DataFrame([dict(rid=r['no'], no=r['no'], qty=r['qty'], outline=r['outline'], L=r['L'], W=r['W'], part=r['part']) for r in D['rows']])
+        with mock.patch('nest_ways._polygon', side_effect=lambda O, r: HN._plan_poly(D['parts'][int(r.no) - 1])), mock.patch.object(HN, '_today', side_effect=lambda mine, c, *a: (mine, [], True, 0.0)):
+            got, left, why = HN.cover(HN.entry(D, S), R, 1220, 2440, 3.0, {})
+        self.assertEqual((sorted(b.m for b in got), left, why), ([1.0, 3.0], {}, []))
+
+
 class Moves(unittest.TestCase):
     def setUp(self): self.D, self.B = board()
 
@@ -220,6 +247,27 @@ class Again(unittest.TestCase):
         bins, _, why = HN.cover(e, R, 1220, 2440, 3.0, O(SQ(320, 320, 90, 90))); self.assertEqual((len(bins), why), (2, []))
         for holes in ((SQ(100, 100, 200, 200),), (), (corners,)):
             bins, left, why = HN.cover(e, R, 1220, 2440, 3.0, O(*holes)); self.assertEqual((bins, left), ([], {1: 2, 2: 2}), holes); self.assertIn('other holes today', why[0]); self.assertIn('overlaps', why[1])
+
+    def test_a_corner_that_the_nest_rounds_off_is_no_other_part(self):
+        """the long side of what is left lies a little aslant: the part was said to be another one, and its file got _CHECK (geo:G612853507F)"""
+        import nest_dxf
+        P = Polygon([(154.5, 50), (154.5, 10), (144.5, 0), (15, 0), (0, 15), (0, 45), (149.5, 50)]); g = P.simplify(0.2); self.assertLess(len(g.exterior.coords), len(P.exterior.coords))
+        self.assertTrue(HN._alike(P, g)); self.assertTrue(HN._alike(shapely.affinity.rotate(P, 90), g)); self.assertLess(nest_dxf._register(P, shapely.affinity.rotate(g, 270))[3], 0.3)
+
+    def test_a_size_that_is_rounded_the_other_way_is_the_same_part(self):
+        first = {('x', 132.3, 40.0): 1, ('x', 102.0, 50.0): 2, ('', 132.4, 40.0): 3}
+        self.assertEqual([HN._here(t, first) for t in (('x', 132.4, 40.0), ('x', 132.3, 40.0), ('x', 132.6, 40.0), ('', 132.4, 40.0))], [('x', 132.3, 40.0), ('x', 132.3, 40.0), ('x', 132.6, 40.0), ('', 132.4, 40.0)])
+
+    def test_the_angle_counts_from_the_drawing(self):
+        """a part that the nesting laid along its slanted side: the doc's shape is aslant already, and turned back by its angle the piece is the drawing again"""
+        import pandas as pd
+        P = Polygon([(0, 0), (165, 60), (165, 160), (40, 160), (0, 90)]); aslant = shapely.affinity.rotate(P, 33.3, origin=(0, 0)); x0, y0 = aslant.bounds[:2]
+        Q = shapely.affinity.translate(aslant, -x0, -y0); D = dict(block(), rows=[row(1, 'slant', 165, 160, 3, 'x')], parts=[part(1, HN.swap(Q.exterior.coords[:-1]))], sheets=[dict(runs=1, pieces=[[0, 50, 50, 0], [0, 600, 50, 90], [0, 1500, 500, 20]])])
+        R = pd.DataFrame([dict(rid=1, no=1, qty=3, outline='x', L=165.0, W=160.0, part='slant')])
+        with mock.patch('nest_ways._polygon', return_value=P): bins, left, why = HN.cover(HN.entry(D, HN.clean(D, D['sheets'])), R, 1220, 2440, 3.0, {})
+        self.assertEqual((len(bins), left, why), (1, {}, []))
+        for p in bins[0].placed:
+            b = shapely.affinity.rotate(p.geom, -float(p.angle or 0)).bounds; self.assertEqual(sorted((round(b[2] - b[0], 1), round(b[3] - b[1], 1))), [160.0, 165.0])
 
     def test_a_part_that_is_another_today_falls(self):
         bins, left, why = HN.cover(self.e, self.rows(4, L=620.0), 1220, 2440, 3.0, {}); self.assertEqual((bins, left), ([], {1: 4})); self.assertIn('not in this block', why[0])

@@ -4,15 +4,16 @@ import { useMemo, useState } from "react";
 import { PackagePlus, Plus } from "lucide-react";
 import { Button, Checkbox, Combobox, Field, Fold, Notice, NumberInput } from "hadi-ui";
 import { Code } from "@/components/pages/bits";
-import { api, projects, type FreeLine } from "@/lib/api";
+import { api, projects, type FreeLine, type FreeOrder } from "@/lib/api";
 import { num } from "@/lib/format";
 import { assembliesOf, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, pickedParts, stockName, stocksOf, unitLines, withDraft } from "@/lib/freeNest";
 import { useApi } from "@/lib/useApi";
 import { DraftNotice } from "./Draft";
 import { Picks } from "./Picks";
 
-/** Whole units of a model (every Bodor part of one unit x N), or one part of it with its pieces. */
-export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void; /** another number: the parts are read again */ again: number }) {
+/** Whole units of a model, which go in as an order, or one part of it with its pieces. Units of which a thickness was left out, or of
+ *  a drawing that nobody confirmed, are no order: their parts go in as lines. */
+export function AddParts({ onAdd, onOrder, again }: { onAdd: (lines: FreeLine[]) => void; onOrder: (o: FreeOrder) => void; /** another number: the parts are read again */ again: number }) {
   const models = useApi("free-models", api.freeModels);
   const [model, setModel] = useState<string | null>(null);
   // a drawing that waits for its yes can be laid as it stands (R23): asked for a model that has other data, the only way for one that has none
@@ -32,6 +33,10 @@ export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void;
   const part = list.find((p) => lineKey(p) === pick);      // none picked: whole units
   const n = countValue(String(units ?? ""), MAX_UNITS), q = countValue(String(pcs ?? ""));
   const taken = pickedParts(list, off.stocks, off.assy), stocks = stocksOf(list), assy = assembliesOf(list);
+  const addUnits = () => {
+    if (parts.data?.draft || off.stocks.length) return give(unitLines(taken, n!));
+    onOrder({ model: model!, units: off.assy.length ? Object.fromEntries(assy.filter((a) => !off.assy.includes(a)).map((a) => [a, n!])) : n!, role: "whole" });
+  };
   const whole = !list.length ? "Whole units" : taken.length === list.length ? `Whole units, ${list.length} part${list.length === 1 ? "" : "s"} each` : `Whole units, ${taken.length} of ${list.length} parts`;
   return (
     <div className="hd-stack">
@@ -50,7 +55,7 @@ export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void;
           : <Field label="Units" error={n === null ? `1 to ${num(MAX_UNITS)}` : undefined}><NumberInput value={units} onChange={setUnits} /></Field>}
         {part
           ? <Button icon={<Plus />} disabled={q === null} onClick={() => give([partLine(part, q!)])}>Add part</Button>
-          : <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => give(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>}
+          : <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={addUnits}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>}
       </div>
       {waits && known && <Checkbox label={`From its new drawing, version ${waits.latest.version}, not confirmed`} checked={asDrawn} onChange={(e) => { setAsDrawn(e.target.checked); setPick(null); }} />}
       {parts.data?.draft && <DraftNotice model={model!} d={parts.data.draft} />}

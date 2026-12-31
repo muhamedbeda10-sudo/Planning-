@@ -293,7 +293,7 @@ def _json(W, name):
 
 
 def by_hand(cfg, conn, a, r, now):
-    """A045 on each way `hand`: the nests a hand changed on the days that can change: [{day (ISO), machine, material, thk, size, same}]. same: that day keeps
+    """A047 on each way `hand`: the nests a hand changed on the days that can change: [{day (ISO), machine, material, thk, size, same}]. same: that day keeps
     its orders and its lasers, so the pieces should be the same ones; else what still fits is kept when the new plan is nested (hand_said.json says it)"""
     folder = runner._folder_of_run(cfg, a['plan']); iso = dict(runner.built_days(folder)) if folder else {}
     es = [e for e in hand_nest.lasts(conn, a['plan'], hand_nest.older(cfg, a['plan'])) if iso.get(e['day'], '') >= r['first_day']]
