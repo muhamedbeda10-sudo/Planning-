@@ -58,7 +58,7 @@ def end_excel_helper(cfg):
     Never raises."""
     try:
         now = busy()
-        if os.name != 'nt' or now['run'] or now['day_sheet']: return 0
+        if os.name != 'nt' or _alive(_STATE['proc']) or now['day_sheet']: return 0          # not now['run']: this is called from the thread it counts
         return _engine_module(cfg['engine_dir'], 'office').end_helpers(EXCEL_PIDS)
     except Exception as e:
         print('Could not close the helper Excel:', e); return 0

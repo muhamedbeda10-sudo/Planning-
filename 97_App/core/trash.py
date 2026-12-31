@@ -51,10 +51,9 @@ def _refusal(cfg, conn, rel=None, run_id=None):
             ids.append(p.get('run_id')); nest_of = p.get('nest_of')
         except (OSError, ValueError, AttributeError):       # not a plan of the app, or not readable
             pass
-    from .common import read_csv
-    if any(r.get('nest_of') in ids and r.get('status') == 'running' for r in read_csv(runner.RUNS_CSV)[1]) and any(ids):
-        return dict(reason='The nesting of this plan is running: stop it first, or wait until it finishes', actuals=None)
     rid = next((i for i in ids if i and backlog.is_accepted(conn, i)), None)
+    if rid is None and any(r.get('nest_of') in ids and r.get('status') == 'running' for r in read_csv(runner.RUNS_CSV)[1]) and any(ids):
+        return dict(reason='The nesting of this plan is running: stop it first, or wait until it finishes', actuals=None)
     if rid is None:
         # its nesting is what the workshop cuts from, and the pieces it cuts ahead are counted on the plan while its build is there
         # (runner.link_nests): without it a later plan could cut them again. One that failed is not linked, and one whose every
