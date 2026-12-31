@@ -92,6 +92,14 @@ test("what is asked goes along with the lines, and only what is not usual", () =
   const c = startBody([], { ...a, mix: "never", ways: true, first: putFirst(FIRSTS, "programs") }) as { first: string[]; variants: { mix: string }[] };
   assert.deepEqual(c.first, ["programs", "sheets", "clean", "due"]); assert.deepEqual(c.variants.map((v) => v.mix), ["never", "saves", "always"]);
 });
+test("another sheet edge goes along only when it is asked, alone or beside the usual one", () => {
+  type B = { edge?: number; variants?: { name: string; edge?: number; mix?: string }[] };
+  const body = (more: object) => startBody([], { ...NOTHING_ASKED, ...more }, { usual: 3, least: 0.5 }) as B;
+  assert.deepEqual([body({}).edge, body({}).variants], [undefined, undefined]);
+  assert.deepEqual([body({ edge: "least" }).edge, body({ edge: "least" }).variants], [0.5, undefined]);
+  assert.deepEqual(body({ edge: "both" }).variants, [{ edge: 3, name: "3 mm at the edge" }, { edge: 0.5, name: "0.5 mm at the edge" }]); assert.equal(body({ edge: "both" }).edge, undefined);
+  const all = body({ edge: "both", ways: true }).variants!; assert.equal(all.length, 6); assert.equal(new Set(all.map((v) => v.name)).size, 6); assert.equal(all[1].name, "Mixed when it saves a sheet, 0.5 mm at the edge");
+});
 test("a wish goes when its part or its thickness is nested no more", () => {
   const l = { model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR", size: "1220x2440", qty: 1, units: 1 };
   const alone = { want: "alone" as const, parts: [{ model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR" }] }, end = { want: "clean_end" as const, mat: "MS HR", thk: 5, n: 1000 };

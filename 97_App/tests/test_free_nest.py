@@ -220,6 +220,17 @@ class Requests(unittest.TestCase):
         with mock.patch.object(today, 'free', return_value=([], [])), mock.patch.object(F.db, 'connect'): self.assertNotIn('there', F._there(None, F.request_value(None, dict(lines=[LINE])))[0])
         with self.assertRaisesRegex(ValueError, 'stock'): F.request_value(None, dict(lines=[LINE], stock='no'))
 
+    def test_another_sheet_edge_is_asked_for_one_nesting(self):
+        """the library's 3 mm stays; another one goes with the request that says it, and never under the library's least edge"""
+        cfg = dict(library_root=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))); ask = lambda **k: F.request_value(cfg, dict(lines=[LINE], **k))
+        for k in ({}, dict(edge=None), dict(edge=3)): self.assertNotIn('edge', ask(**k)[0])
+        self.assertEqual((ask(edge=0.5)[0]['edge'], ask(edge='1.5')[0]['edge']), (0.5, 1.5)); self.assertEqual(F._asked(ask(edge=0.5)[0]), '0.5 mm at the edge')
+        a, b, c = ask(variants=[dict(name='3 mm at the edge', edge=3), dict(name='0.5 mm at the edge', edge=0.5), dict(name='Mixed', edge=0.5)])
+        self.assertEqual([x.get('edge') for x in (a, b, c)], [None, 0.5, 0.5]); self.assertEqual([F._asked(x) for x in (a, b, c)], ['3 mm at the edge', '0.5 mm at the edge', 'Mixed; 0.5 mm at the edge'])
+        self.assertEqual([x.get('edge') for x in ask(edge=0.5, variants=[{}, dict(edge=None)])], [0.5, None])
+        for bad in (0.2, 31, 'x', -1):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'edge'): ask(edge=bad)
+
     def test_refused_plainly(self):
         o = self.ORDERS[0]; ask = lambda **k: F.request_value(None, dict(dict(orders=[o]), **k))
         for k, msg in ((dict(orders=[dict(o, model='X')]), 'not a model of the library'), (dict(orders=[dict(o, units=0)]), 'units'), (dict(orders=[dict(o, units=dict(TN=0))]), 'no units'), (dict(orders=[dict(o, units=dict(ZZ=1))]), 'assemblies'),

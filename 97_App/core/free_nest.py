@@ -4,7 +4,7 @@ nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log,
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
 import datetime as dt, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
 from .common import DATA_DIR, background, end_tree
-from . import db, project_library, projects, runner
+from . import db, nest_settings, project_library, projects, runner
 from .library import model_ids
 
 ROOT = os.path.join(DATA_DIR, 'free_nest')
@@ -234,8 +234,15 @@ def choices_value(b):
     return dict(stock=b.get('stock', True), mix=_one_of(b.get('mix') or 'saves', 'mix', MIX), first=first, sheets=[dict(mat=m, thk=t, sheet=s) for (m, t), s in sheets_value(b.get('sheets')).items()], wishes=wishes_value(b.get('wishes')))
 
 
+def edge_value(cfg, v):
+    """mm kept free at the sheet's edge, for this nesting alone; None: the library's usual edge (NR02). Never under its least one (NR23)"""
+    if v in (None, ''): return None
+    lib = nest_settings.library(cfg); e = _num(v, 'edge', lib['edge_min'], nest_settings.KNOWN['edge']['max'], whole=False)
+    return None if e == lib['edge'] else e
+
+
 def request_value(cfg, b):
-    """{lines?, orders?, mix, first, sheets, wishes, stock, variants?} -> [job]: one for each variant (its name and what it chooses otherwise)"""
+    """{lines?, orders?, mix, first, sheets, wishes, stock, edge, variants?} -> [job]: one for each variant (its name and what it chooses otherwise)"""
     if not isinstance(b, dict): raise ValueError('Not a nesting request')
     orders, mine, fill = orders_value(cfg, b.get('orders') or [])
     loose = lines_value(b['lines']) if b.get('lines') or not orders else []
@@ -246,13 +253,13 @@ def request_value(cfg, b):
     if not isinstance(vs, list) or len(vs) > MAX_VARIANTS or not all(isinstance(v, dict) for v in vs): raise ValueError(f'variants: a list of at most {MAX_VARIANTS}')
     out = []
     for i, v in enumerate(vs, 1):
-        if set(v) - {'name', 'mix', 'first', 'sheets', 'wishes', 'stock'}: raise ValueError(f'Variant {i}: only name, mix, first, sheets, wishes and stock may differ')
-        c = choices_value({**b, **v}); on = {(x['mat'], x['thk']): x['sheet'] for x in c['sheets']}; own = 'sheets' in v
+        if set(v) - {'name', 'mix', 'first', 'sheets', 'wishes', 'stock', 'edge'}: raise ValueError(f'Variant {i}: only name, mix, first, sheets, wishes, stock and edge may differ')
+        c = choices_value({**b, **v}); edge = edge_value(cfg, {**b, **v}.get('edge')); on = {(x['mat'], x['thk']): x['sheet'] for x in c['sheets']}; own = 'sheets' in v
         if gone := sorted(set(on) - here): raise ValueError(f'sheets: nothing of {gone[0][1]:g} mm {gone[0][0]} is nested here')
         def put(ls):                     # a line's own sheet stands, except where a variant is about the sheets
             s = lambda ln: (on.get((ln['mat'], ln['thk'])) or ln.get('sheet')) if own else (ln.get('sheet') or on.get((ln['mat'], ln['thk'])))
             return [{**ln, **({'sheet': z} if (z := s(ln)) else {})} for ln in ls]
-        out.append(dict(name=_text(v.get('name') or (f'Variant {i}' if len(vs) > 1 else ''), f'Variant {i} name'), lines=put([*loose, *mine]), orders=orders, fill=dict(lines=put(fill)), **c))
+        out.append(dict(name=_text(v.get('name') or (f'Variant {i}' if len(vs) > 1 else ''), f'Variant {i} name'), lines=put([*loose, *mine]), orders=orders, fill=dict(lines=put(fill)), **c, **({'edge': edge} if edge is not None else {})))
     return out
 
 
@@ -357,7 +364,7 @@ def lines(jid):
     """what a job nested, as it was given: to nest it again"""
     _, f = _folder(jid)
     with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
-    return dict(lines=[{k: v for k, v in x.items() if k != 'order'} for x in J['lines'] if x.get('order') is None], **{k: J.get(k) or [] for k in ('orders', 'first', 'sheets', 'wishes')}, mix=J.get('mix') or 'always', stock=J.get('stock', True), draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
+    return dict(lines=[{k: v for k, v in x.items() if k != 'order'} for x in J['lines'] if x.get('order') is None], **{k: J.get(k) or [] for k in ('orders', 'first', 'sheets', 'wishes')}, mix=J.get('mix') or 'always', stock=J.get('stock', True), edge=J.get('edge'), draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
 
 
 def _kind(mat):
@@ -385,7 +392,8 @@ WISH_SAID = dict(alone='alone', together='together', per_sheet='units a sheet', 
 
 def _asked(J):
     """the name of a trial and what it was asked beside its sheets, in words"""
-    said = [J.get('name'), 'as if every sheet were there' if J.get('stock') is False else None, None if J.get('name') else {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
+    edge = f"{J['edge']:g} mm at the edge" if J.get('edge') is not None else ''           # the page may name the trial so
+    said = [J.get('name'), edge if edge not in (J.get('name') or '') else None, 'as if every sheet were there' if J.get('stock') is False else None, None if J.get('name') else {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
     return '; '.join(x for x in said if x)
 
 

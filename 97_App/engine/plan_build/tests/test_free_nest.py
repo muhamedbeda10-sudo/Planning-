@@ -2,6 +2,7 @@
 # pieces asked; the nest is the plan's own (nesting.nest_groups); drawings, DXF files and result.json come out of one job.
 # Run in their own processes: nesting reads its method settings once, at import.
 import json, os, subprocess, sys, tempfile, unittest
+from unittest import mock
 PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
 SCRIPT = os.path.join(PLAN, 'free_nest.py')
 sys.path.insert(0, PLAN)
@@ -82,6 +83,18 @@ class FreeNest(unittest.TestCase):
         for x in b['others']:
             self.assertEqual((sum(l['sheets'] for l in x['layouts']), sum(l['sheets'] * l['pieces'] for l in x['layouts'])), (x['sheets'], b['placed']))
             for l in x['layouts']: self.assertTrue(os.path.exists(os.path.join(job, 'out', l['image'])), l)
+
+    @unittest.skipUnless(os.path.isfile(HY.EXE), 'Nestbolt is not here')
+    def test_the_edge_that_was_asked_for_and_the_usual_one_without(self):
+        """the same parts with one store of nests between them: 3 mm where nothing is asked, also after a nesting with another edge"""
+        import pandas as pd
+        lines = [dict({k: v for k, v in p.items() if k not in ('per_unit', 'L', 'W')}, qty=p['per_unit'], units=1) for p in self.parts if p['size'] == '1500x3000' and p['thk'] == 3.0]; store = os.path.join(self.d, 'edge_store')
+        for name, more, edge in (('edge_a', dict(edge=0.5), 0.5), ('edge_b', {}, 3.0)):
+            job = os.path.join(self.d, name); os.makedirs(job, exist_ok=True)
+            with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as f: json.dump(dict(method='repeat_fill', lines=lines, **more), f)
+            with mock.patch.dict(os.environ, NEST_CACHE=store, NEST_ROWS='1'): run('nest', job, cwd=job)
+            B, P = (pd.read_csv(os.path.join(job, 'out', f'nest_{x}.csv')) for x in ('blocks', 'placements')); self.assertEqual(set(B.edge_mm), {edge})
+            self.assertAlmostEqual(min(P.x_mm.min(), P.y_mm.min()), edge, delta=0.05)
 
     def test_a_job_nests_draws_and_exports(self):
         job = os.path.join(self.d, 'job'); os.makedirs(job, exist_ok=True)

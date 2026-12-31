@@ -169,6 +169,7 @@ def nest(job):
     J = json.load(open(os.path.join(job, 'job.json'), encoding='utf-8'))
     os.environ.setdefault('NEST_CACHE', os.path.join(job, 'work', 'nest_cache'))   # the app passes its shared cache (D082)
     os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
+    if J.get('edge') is not None: os.environ['NEST_EDGE'] = str(J['edge'])          # this nesting's own sheet edge; else the library's (NR02)
     if J.get('first'): os.environ['NEST_FIRST'] = ','.join(J['first'])
     import pandas as pd
     import nesting, nest_dxf, nest_stock, nest_wishes

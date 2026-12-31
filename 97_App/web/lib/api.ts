@@ -1,4 +1,4 @@
-import { startBody, type Asked as NestAsked } from "./freeNest.ts";
+import { startBody, type Asked as NestAsked, type Edges } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
 import type { CutOrder, PlateMove, TodayView } from "./today";
@@ -585,9 +585,9 @@ export const api = {
   freeStock: () => call<{ sheets: CountedSheet[]; unread: string[] }>("/api/free_nest/stock"),
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
-  freeStart: (lines: FreeLine[], asked?: NestAsked) => post<{ id: string; ids: string[] }>("/api/free_nest/start", startBody(lines, asked)),
+  freeStart: (lines: FreeLine[], asked?: NestAsked, edges?: Edges) => post<{ id: string; ids: string[] }>("/api/free_nest/start", startBody(lines, asked, edges)),
   /** What a free nesting nested, as it was given. */
-  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string>; orders?: FreeOrder[]; mix?: FreeMix; first?: FreeFirst[]; sheets?: { mat: string; thk: number; sheet: string }[]; wishes?: FreeWish[]; stock?: boolean }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string>; orders?: FreeOrder[]; mix?: FreeMix; first?: FreeFirst[]; sheets?: { mat: string; thk: number; sheet: string }[]; wishes?: FreeWish[]; stock?: boolean; edge?: number | null }>(`/api/free_nest/lines?id=${q(id)}`),
   freeOperator: (id: string) => call<{ programs: OperatorProgram[] }>(`/api/free_nest/operator?id=${q(id)}`),
   freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
   freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
