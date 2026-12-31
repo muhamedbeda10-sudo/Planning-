@@ -1,0 +1,42 @@
+import type { HandBlock, HandNow, HandSheet } from "./api";
+import type { Part, Piece, Point, Ring } from "./handGeo";
+
+// Changing a nest by hand (D248): what the page works out of the server's answer. Every change itself is a call (api.handDo).
+
+export const handHref = (nest: string, block: string) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}`;
+
+const ring = (r: Ring) => `M${r.map((p) => p.join(" ")).join("L")}Z`;
+/** A part's outline as an SVG path; `whole`: with its holes. */
+export function pathOf(p: Part, whole = true): string {
+  return ring(p.out) + (whole ? p.holes.map(ring).join("") + p.circles.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join("") : "");
+}
+/** The colour of each part: one for a type, the biggest first. */
+export function colours(b: HandBlock): string[] {
+  const nos = [...new Set([...b.parts].sort((p, q) => q.area - p.area).map((p) => p.no))];
+  return b.parts.map((p) => `var(--viz-${(nos.indexOf(p.no) % 8) + 1})`);
+}
+export const sizeOf = (p: Part): [number, number] => { const x = p.out.map((q) => q[0]), y = p.out.map((q) => q[1]); return [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)]; };
+
+/** The pieces where they stand on the screen: the server's places and the moves it has not answered yet. */
+export function placed(s: HandSheet | undefined, moves: ReadonlyMap<number, Point>[]): Piece[] {
+  if (!s) return [];
+  return moves.length ? s.pieces.map((p) => moves.reduce<Piece>((q, m) => { const v = m.get(q[4].id); return v ? [q[0], q[1] + v[0], q[2] + v[1], q[3], q[4]] : q; }, p)) : s.pieces;
+}
+
+/** On a narrow screen the sheet stands on its end, its left end up: an arrow's way on the screen as a way on the sheet. */
+export type Way = "left" | "right" | "up" | "down";
+export const wayOf = (key: Way, upright: boolean): Way => (upright ? ({ down: "right", up: "left", left: "down", right: "up" } as const)[key] : key);
+export const VECTOR: Record<Way, Point> = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
+
+/** What stands in the way of saving, in words; null when nothing does. */
+export function unready(now: HandNow): string | null {
+  const wrong = now.programs.filter((p) => p.fault);
+  if (wrong.length) return `Program ${wrong.map((p) => p.program).join(", ")}: ${wrong[0].fault}`;
+  const off = now.off.reduce((n, o) => n + Math.max(0, o.pieces), 0);
+  return off ? `${off} piece${off === 1 ? "" : "s"} off the sheets` : null;
+}
+/** Whether a figure moved for the better or the worse against the nest as it was made. */
+export function against(now: number | undefined, before: number | undefined, digits = 0, more: "good" | "bad" = "bad"): "success" | "warning" | undefined {
+  if (now === undefined || before === undefined || Math.abs(now - before) < 0.5 / 10 ** digits) return undefined;
+  return now > before === (more === "good") ? "success" : "warning";
+}

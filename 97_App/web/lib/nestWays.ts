@@ -9,6 +9,8 @@ const OLD: Record<string, string> = { operator: "Operator", repeat_fill: "Repeat
 /** 'free', 'repeated -0.04', 'kit 2' (a plan writes 'unit_repeat_2' as well), and the names of old trials */
 export function wayTitle(name: string): string {
   if (name === "free" || name === "hybrid") return "Laid freely";
+  if (name === "hand") return "Changed by hand";
+  if (name.startsWith("kept_")) return "A nest kept from your own changes";
   if (name.startsWith("repeated ")) return "One full sheet repeated";
   const kit = /^(?:kit |unit_repeat_)(\d+)$/.exec(name);
   if (kit) return `${kit[1]} unit${kit[1] === "1" ? "" : "s"} repeated`;

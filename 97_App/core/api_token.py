@@ -22,7 +22,7 @@ PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'reading', 'file',
 DECIDED = {('POST', 'projects/' + p) for p in ('answer', 'counts', 'confirm', 'use', 'change', 'drop')}                                         # what it holds, a person says
 LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'experiment', 'proposals', 'picture')} | {
     ('POST', 'nest_lab/' + p) for p in ('start', 'again', 'stop', 'compare', 'decide_part', 'decide_sheet', 'decide_proposal', 'delete')}
-HAND = {('GET', 'hand_nest/' + p) for p in ('list', 'open')} | {('POST', 'hand_nest/' + p) for p in ('do', 'lay', 'save', 'nest')}      # a nest changed by hand (A038)
+HAND = {('GET', 'hand_nest/' + p) for p in ('list', 'state', 'open')} | {('POST', 'hand_nest/' + p) for p in ('do', 'lay', 'save', 'nest')}      # a nest changed by hand (A038)
 ALL = RUN | LAB | PROJECTS | HAND | {('GET', p) for p in (
     'nest_settings', 'library/tables', 'library/table', 'trackers', 'sims', 'sim/status', 'compares', 'compare/status', 'manual/status', 'manual/session',
     'free_nest/models', 'free_nest/parts', 'free_nest/jobs', 'free_nest/lines', 'free_nest/result', 'plan/delete_check', 'run/delete_check', 'plan/actuals',

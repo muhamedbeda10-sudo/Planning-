@@ -21,7 +21,7 @@ from shapely import affinity
 from shapely.geometry import MultiPolygon, Polygon, box
 
 ENV = 'HAND_NESTS'
-VERSION = 1                      # of the doc
+VERSION = 1                      # of the doc (core/hand_nest reads it). What is saved names a shape by its place in `parts`: a change here keeps their order
 SINK = 0.05                      # mm: two pieces that a screen laid into each other by no more are brought apart (`_apart`); deeper is a fault
 SAME_MM = 0.05                   # a placed shape is the doc's shape within this
 CHANGED_MM = 0.3                 # a part whose outline today is farther than this from the hand nest's is another part
@@ -70,7 +70,7 @@ def read_blocks(out_dir, conf=None):
     prog = PL.drop_duplicates(['block', 'layout']).set_index(['block', 'layout']) if 'operator_program' in PL.columns else None
     for bk in blocks:
         rec = NB[bk['tab']]; bk['rec'] = rec; bk['edge'] = float(rec.get('edge_mm') or 0)
-        R = bk['rows']; row = lambda no: first.loc[(bk['tab'], str(no))]
+        R = bk['rows']; R['outline'] = [o if isinstance(o, str) else '' for o in R.outline]; row = lambda no: first.loc[(bk['tab'], str(no))]
         R['grp'] = [row(n).get('group', '') for n in R.no]; R['conf'] = [row(n).get('shape_confidence', '') for n in R.no]
         R['filler'] = [int(row(n).get('filler') or 0) for n in R.no]
         q = collections.Counter()
@@ -354,14 +354,15 @@ def _line_faults(G, b, s):
         elif v.code == 'crowded_line': yield v.pieces, 'crowded', f'{v.size:g} pieces on one cut, {v.limit:g} are allowed'
 
 
-def figures(bl, sheets, bins):
-    """sheets, programs, use, metres to cut (a line two pieces share once) and pierces of a block"""
+def figures(bl, sheets, bins, metres=None):
+    """sheets, programs, use, metres to cut (a line two pieces share once) and pierces of a block; metres: a list that takes those of each program"""
     import nest_modes as NM
     n = used = mm = pierces = 0; circ = {}
     for p in bl['parts']: c = (len(p['circles']), sum(2 * math.pi * r for *_, r in p['circles'])); circ[p['no']] = max(circ.get(p['no'], (0, 0.0)), c)
     for lays, s in zip(bins, sheets):
         b, r = lays[0][0], s['runs']; m = NM.cut_metrics([[_geom(p) for p in b.placed]]); nos = [bl['parts'][q[0]]['no'] for q in s['pieces']]
         n += r; used += r * sum(bl['parts'][q[0]]['area'] for q in s['pieces']); mm += r * (m['net_mm'] + sum(circ[no][1] for no in nos)); pierces += r * (m['pierces'] + sum(circ[no][0] for no in nos))
+        if metres is not None: metres.append(round((m['net_mm'] + sum(circ[no][1] for no in nos)) / 1000, 1))
     return dict(sheets=n, programs=len(sheets), use_pct=round(100 * used / max(n * bl['W'] * bl['H'], 1), 1), cut_m=round(mm / 1000, 1), pierces=pierces)
 
 
@@ -450,8 +451,9 @@ def lay(job):
     grown = {k: (lambda g, a: Polygon(shapely.orient_polygons(g.buffer(a, quad_segs=8)).exterior, g.interiors) if a else g)(poly[k], bl['parts'][k]['apart']) for k in want}
     angles = Turning(angles=(0.0, 90.0, 180.0, 270.0)); prof = replace(nest_ways._profile(max(s['edge'], 0.0), gap), turning=angles)
     left = dict(want)
-    for no in range(1 + max(0, min(int(job.get('sheets') or 0), 50))):
-        if not any(left.values()): break
+    more = max(0, min(int(job.get('sheets') or 0), 50))
+    for no in range(1 + more):
+        if not any(left.values()) or len(out) > more: break
         zones = []
         if no == 0:
             for p in stands:
@@ -472,24 +474,27 @@ def lay(job):
             if best is None or v < best[0]: best = (v, pcs)
         if best is None: break
         got = [[int(p.shape.name[1:]), p.at.x, H - p.at.y, -p.at.angle % 360.0] for p in best[1]]
-        for g in got: left[g[0]] -= 1
-        out.append(got)
+        again = max(1, min([left[k] // c for k, c in collections.Counter(g[0] for g in got).items()] + [more + 1 - len(out)])) if no else 1      # a new sheet is cut again while there are pieces for it: no program more
+        for g in got: left[g[0]] -= again
+        out += [copy.deepcopy(got) for _ in range(again)]
     return dict(ok=True, sheets=out, left={str(k): n for k, n in left.items() if n})
 
 
 # ------------------------------------------------------------------ the draft worked on by calls
 def do(job):
-    """job {doc, block, sheets, ops: [op] or none, only: [program], picture: [program, path]} -> the draft after the ops (hand_ops) and what a caller needs to go on"""
+    """job {doc, block, sheets, ops: [op] or none, whole: all of them or none, only: [program], picture: [program, path]} -> the draft after the ops (hand_ops) and what a caller needs to go on"""
     import hand_ops
     bl = next((b for b in _doc(job['doc'])['blocks'] if b['tab'] == job['block']), None)
     if bl is None: raise Fault('there is no such block')
     said = []; sheets = clean(bl, job['sheets'], draft=True)
-    if job.get('ops'): B, said = hand_ops.run(bl, sheets, job['ops'])
+    if job.get('ops'): B, said = hand_ops.run(bl, sheets, job['ops'], job.get('whole'))
     else: B = hand_ops.Board(bl, sheets)
     full = clean(bl, B.S, draft=True); part = {r['no']: r['part'] for r in bl['rows']}; off = {no: n for no, n in B.tray().items() if n}
     if job.get('picture'): picture(bl, full, *job['picture'], said=said)
-    some = [s for s in full if s['pieces']]; f = figures(bl, some, laid(bl, some)) if some else {}
-    return dict(ok=all(x['ok'] for x in said), said=said, sheets=full, programs=B.view(job.get('only')), off=[dict(no=no, part=part[no], pieces=n) for no, n in off.items()], figures=f)
+    some = [s for s in full if s['pieces']]; cut = []; f = figures(bl, some, laid(bl, some), cut) if some else {}; view = B.view(job.get('only')); cut = iter(cut)
+    for x in view: x['cut_m'] = next(cut) if x['count'] else 0
+    if job.get('before'): o = clean(bl, bl['sheets']); f['before'] = figures(bl, o, laid(bl, o))
+    return dict(ok=all(x['ok'] for x in said), said=said, sheets=full, programs=view, off=[dict(no=no, part=part[no], pieces=n) for no, n in off.items()], figures=f)
 
 
 def picture(bl, sheets, n, path, said=()):
@@ -614,14 +619,13 @@ def apply(bk, outlines, rest):
 
 
 def reuse(R, SW, SH, edge, mat, thk, size, outlines, rest):
-    """the kept hand nests as ways of a block -> [(name, sheets)]; one that covers nothing is none"""
-    out = []
+    """the kept hand nests as ways of a block -> [(name, sheets)]: the two that lay the most of it, whole sheets only"""
+    got = []
     for n, e in enumerate(inputs()['keep'], 1):
         if (e['material'], round(e['thk'], 3), e['size']) != (mat, round(float(thk), 3), size) or e['edge'] < edge - 1e-9: continue
         bins, left, _ = cover(e, R, SW, SH, edge, outlines, again=True)
-        if not bins: continue
-        out.append((f"kept_{e.get('id', n)}", bins + (rest(left) if left else [])))
-    return out
+        if bins: got.append((-sum(b.used() for b in bins), n, f"kept_{e.get('id', n)}", bins, left))
+    return [(name, bins + (rest(left) if left else [])) for _, _, name, bins, left in sorted(got, key=lambda g: g[:2])[:2]]
 
 
 if __name__ == '__main__':

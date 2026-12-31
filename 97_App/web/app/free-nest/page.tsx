@@ -8,6 +8,7 @@ import { progressText } from "@/lib/buildRun";
 import { useDelete } from "@/components/pages/DeletePlan";
 import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, RowMenu, Stale, Table, useTable } from "@/components/pages/bits";
+import { ByHand } from "@/components/pages/hand/Entry";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "@/components/pages/nest/Drawings";
 import { nestTitle } from "@/lib/planInputs";
 import { api, urls, type FreeBlock, type FreeJob, type FreeLine, type FreeResult } from "@/lib/api";
@@ -257,6 +258,7 @@ function Shown({ R }: { R: FreeResult }) {
               <div className="hd-stack">
                 {row.note && <Notice tone="warning">{row.note}</Notice>}
                 <p>{num(row.sheets)} sheets · {pct(row.util_pct, 0)} used · {num(row.placed)} of {num(row.pieces)} pieces placed</p>
+                <ByHand nest={R.id} block={row.block} />
                 <Drawings shots={shots.filter((s) => s.block === row.block)} large onOpen={setLarge} />
               </div>
             </SidePanel>

@@ -17,6 +17,7 @@ import glob, hashlib, json, os, sys
 import numpy, pandas, shapely
 import batch_study as BS, nest_ways as NW
 import nesting as N
+import hand_nest as HN
 import nest_modes as NM
 import nest_patterns as NP
 import nest_preview as PV
@@ -40,6 +41,7 @@ def common():
     """the part of the key that is the same for every model"""
     s, _, rules = NM.settings([])
     env = {k: os.environ.get(k, '') for k in ('NEST_BATCH_K',)}
+    if (kept := HN.inputs()['keep']): env['kept hand nests'] = kept          # D248: one more way of a block
     code = [_sha(os.path.basename(f), _read(f)) for f in sorted(glob.glob(os.path.join(HERE, '*.py'))) + NW.lab_files()]
     soft = [sys.version, shapely.__version__, shapely.geos_version, numpy.__version__, pandas.__version__]
     return _sha('study 1', soft, s, rules, env, N.ENGINE, bool(N.TRUE_SHAPES), code, *(_read(f) for f in FILES + [NP.PATH]))

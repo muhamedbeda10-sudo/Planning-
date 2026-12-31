@@ -342,6 +342,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.result(CFG, q.get('id')))
             if u.path == '/api/hand_nest/list':     # A038 a nest changed by hand: the blocks of a nesting
                 return self._send(200, hand_nest.overview(CFG, q['nest'], conn()))
+            if u.path == '/api/hand_nest/state':
+                return self._send(200, hand_nest.state(CFG, q['nest'], conn()))
             if u.path == '/api/hand_nest/open':
                 return self._send(200, hand_nest.opened(CFG, q['nest'], q['block'], conn()))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)

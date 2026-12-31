@@ -93,6 +93,7 @@ LOW_USE = float(_NRP.get('low_use', 0.40))
 # NR41 pair_gain (#431, Beda 12-12): an angled / cut-corner part is cut in pairs (one piece turned 180 deg) wherever rectangles
 # are nested, when the pair's box is at most this share of two single boxes; 0 = never
 import nest_pairs as NPR
+import hand_nest as HN          # D248 a nest changed by hand
 import nest_tidy as NT          # #450 split-off groups of a part moved next to their main group
 PAIR_GAIN = float(_NRP.get('pair_gain', NPR.GAIN))
 def _horizon(days, di):
@@ -535,6 +536,7 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
             try: ways = NW.solve(path, job)
             except NW.RowsFailed as e: ways = e.ways; lay['err'].append(f'ways failed (in rows: {e.why})')
             for w in ways: lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
+            for w, b in HN.reuse(R, SW, SH, edge, R.mat.iloc[0], R.thk.iloc[0], f'{SW}x{SH}', lib.O, lambda left: _engine(lib, d, _sub(R, left, None), SW, SH, edge)): lay['cands'].append(_measure(w, b, R))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
     lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])
@@ -1045,6 +1047,7 @@ def tidy_blocks(blocks):
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
         cut = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)[0]
         for b_ in bk['bins']:
+            if getattr(b_, 'hand', False): new.append(b_); continue          # D248: a hand laid it
             c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
@@ -1120,6 +1123,10 @@ def build(L, pull=False, days=None):
         if pull:
             progress(f'{d}: pull-ahead')
             nxt, W = _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt)
+        for bk in (dbl if d in made and HN.inputs()['blocks'] else []):      # D248: laid as a hand laid it, after the pulls and before a raise
+            if HN.apply(bk, lib.O, lambda left, bk=bk: _engine(lib, d, _sub(bk['rows'], left, None), bk['W'], bk['H'], bk['edge'])):
+                bk['drawn_own'] = max(bk['drawn_own'], len(bk['bins']))                 # sheets more than before were said yes to when it was saved
+            _finish(bk) if HN.of_block(bk) else None
         for bk in (dbl if d in made else []):   # D039: issued sheets >= drawn sheets (after the pulls); a day not made is not written
             if len(bk['bins']) > bk['issue'] and HARD_CAP:
                 # sheet_limit zero_extra = a real cap on the sheets ISSUED (Beda 03-12, audit): never raised over the plan

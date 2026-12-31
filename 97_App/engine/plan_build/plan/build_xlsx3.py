@@ -394,7 +394,7 @@ INPUTS = [parts_source.path(), _CLR.CL + '/10_TX_Library/geometry/tx_part_size_d
           _CLR.CL + '/10_TX_Library/nesting/tx_part_outlines.json', _CLR.CL + '/10_TX_Library/nesting/tx_nest_util.csv',
           _CLR.CL + '/10_TX_Library/nesting/tx_part_nest_shape.csv', _CLR.CL + '/10_TX_Library/nesting/tx_group_area_factor.csv',
           nesting.NP.PATH,                                       # D164 operator pattern library
-          _CLR.INPUTS + '/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912', 'sched.json', 'sched_week.json', 'L_base.pkl']
+          _CLR.INPUTS + '/uploads/ebf36c8a-a860-4372-aac5-4808d0c02912', 'sched.json', 'sched_week.json', 'L_base.pkl', os.environ.get('HAND_NESTS') or '-']          # D248 the nests a hand changed
 rr = 4
 for k_, v_ in [('Plan version', VER)] + ([('Days made, of the plan of (D184)', f"{', '.join(DAYS)}  of  {', '.join(WEEK_DAYS)}")] if WEEK_DAYS != DAYS else []) + [('Pull-ahead (D036)', 'on' if PULL else 'off'), ('Plan fingerprint (all Bodor rows)', FP_PLAN), ('Nesting fingerprint (all placements)', FP_NEST), ('Nesting engine (NR15, D060)', (nesting.ENGINE + (' (hybrid true shapes vs rectangles per block, fewer sheets wins)' if nesting.ENGINE == 'hybrid' else '')) if NEST else 'off (Beda 02-12: no nesting in this plan)'),
               ('shapely version', _shv()),

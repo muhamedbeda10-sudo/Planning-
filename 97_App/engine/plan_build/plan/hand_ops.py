@@ -1,9 +1,9 @@
 # What a hand does to a nest, as calls (A038, D248): move, turn, lay against, push, turn to fit, lock, group, set apart, take off, put on, another
-# program, fill, complete the rest, press together, gap / edge / common line, split, measure. The screen does the same with the mouse; here a program
+# program, in rows, fill, complete the rest, press together, gap / edge / common line, split, measure. The screen does the same with the mouse; here a program
 # (/api/v1/hand_nest/do) says it by the names of the pieces. Every op leaves the sheets right or changes nothing and says why.
 # The screen's frame: x along the sheet from its left end, y across it downward, mm; an angle turns as the screen draws it. A piece = [shape, x, y,
 # angle, {id, lock, group, set, apart}] (hand_nest.clean); a program = {runs, gap, sep, edge, least, most, pieces}.
-import collections, copy, math
+import collections, copy, math, time
 
 import numpy as np
 import shapely
@@ -81,7 +81,7 @@ class Board:
         for i in I:
             for j in sorted(map(int, tree.query(G[i], predicate='dwithin', distance=far))):
                 if j == i: continue
-                if G[i].intersects(G[j]) and _deep(G[i].intersection(G[j])) > HN.SINK / 2 and not self._own(s, i, j): return f'piece {name(i)} would lie on piece {name(j)}'
+                if G[i].intersects(G[j]) and _deep(G[i].intersection(G[j])) > HN.SINK and not self._own(s, i, j): return f'piece {name(i)} would lie on piece {name(j)}'
                 r = HN.room(s, s['pieces'][i], s['pieces'][j], self.D, HN._hosted(G[i], G[j]))
                 if r and (d := G[i].distance(G[j])) < r - 0.05: return f'piece {name(i)} would be {d:.1f} mm from piece {name(j)}, {r:g} are asked for'
         return None
@@ -155,20 +155,41 @@ class Board:
         if f: v = self.home(n, I); self.shift(n, I, *v); dx += v[0]; dy += v[1]
         return f'moved {len(I)} piece{_s(I)} by {dx:.1f}, {dy:.1f}' + (' (the nearest free place)' if f else '')
 
+    def _ground(self, n, I):
+        """a quick `can the pieces I stand there, moved by (dx, dy)?`: what does not move is read once"""
+        s = self.S[n]; P = s['pieces']; ins = set(I); rest = [j for j in range(len(P)) if j not in ins]; R = [self.poly(P[j]) for j in rest]; mine = [(P[i], self.poly(P[i])) for i in I]; e = s['edge'] - HN.EDGE_TOL / 2
+        b = self.bounds(n, I); far = max(s['gap'], s['sep'], 2 * max((p['apart'] for p in self.D['parts']), default=0), 0.01); tree = shapely.STRtree(R)
+
+        def ok(dx, dy):
+            if b[0] + dx < e or b[1] + dy < e or b[2] + dx > self.L - e or b[3] + dy > self.H - e: return False
+            for p, g in mine:
+                g = affinity.translate(g, dx, dy)
+                for k in tree.query(g, predicate='dwithin', distance=far):
+                    if g.intersects(R[k]) and _deep(g.intersection(R[k])) > HN.SINK: return False
+                    r = HN.room(s, p, P[rest[k]], self.D, HN._hosted(g, R[k]))
+                    if r and g.distance(R[k]) < r - 0.05: return False
+            return True
+        return ok
+
     def home(self, n, I):
         """the smallest way from where the pieces I are to a place where they can stand: against what is near"""
-        keep = copy.deepcopy(self.S[n]['pieces'])
+        ok = self._ground(n, I); keep = copy.deepcopy(self.S[n]['pieces'])
         for r in [4 + 6 * k for k in range(10)] + [64 + 22 * k for k in range(40)]:
             best = None
             for a in range(24):
-                u = math.cos(a * math.pi / 12), math.sin(a * math.pi / 12); self.shift(n, I, r * u[0], r * u[1])
-                if not self.fault(n, I):
-                    d = self.reach(n, I, (-u[0], -u[1])) if r else 0; d = min(d, r); w = r - d
-                    if best is None or w < best[0] - 1e-6: best = (w, (r * u[0] - d * u[0], r * u[1] - d * u[1]))
-                self.S[n]['pieces'][:] = copy.deepcopy(keep)
+                u = math.cos(a * math.pi / 12), math.sin(a * math.pi / 12)
+                if not ok(r * u[0], r * u[1]): continue
+                lo, hi = 0.0, float(r)                                     # back towards where it was, as near as it can stand
+                while hi - lo > 0.05:
+                    m = (lo + hi) / 2
+                    if ok(m * u[0], m * u[1]): hi = m
+                    else: lo = m
+                if best is None or hi < best[0] - 1e-6: best = (hi, u)
             if best:
-                self.shift(n, I, *best[1]); f = self.fault(n, I); self.S[n]['pieces'][:] = copy.deepcopy(keep)
-                if not f: return best[1]
+                w, u = best; self.shift(n, I, w * u[0], w * u[1]); d = min(self.reach(n, I, (-u[0], -u[1])), 0.1); go = ((w - d) * u[0], (w - d) * u[1]); self.S[n]['pieces'][:] = copy.deepcopy(keep)
+                for v in (go, (w * u[0], w * u[1])):
+                    self.shift(n, I, *v); f = self.fault(n, I); self.S[n]['pieces'][:] = copy.deepcopy(keep)
+                    if not f: return v
         raise No('there is no free place near it on this sheet')
 
     def op_turn(self, op):
@@ -336,14 +357,59 @@ class Board:
         return got
 
     def op_fill(self, op):
-        """{program, area: [x0, y0, x1, y1] (none: the whole sheet), parts: {#: n} (none: all that is off the sheets)}: pieces off the sheets into a free place"""
+        """{program, area: [x0, y0, x1, y1] | at: [x, y] = the free place round that point (none: the whole sheet), parts: {#: n} (none: all that is off the sheets)}: pieces off the sheets into a free place"""
         n = self.program(op['program']); s = self.S[n]; have = {no: c // s['runs'] for no, c in self.tray().items() if c >= s['runs']}
         if op.get('parts'): have = {int(k): min(int(HN._num(c, 1, HN.MAX_PIECES, 'parts')), have.get(int(k), 0)) for k, c in op['parts'].items()}; have = {k: c for k, c in have.items() if c}
         if not have: raise No('no piece is off the sheets for every run of this program')
-        a = [HN._num(v, -1e4, 1e4, 'area') for v in op['area']] if op.get('area') else None
+        a = [HN._num(v, -1e4, 1e4, 'area') for v in op['area']] if op.get('area') else self._pocket(n, _pair(op['at'], 'at')) if op.get('at') else None
         got = self._lay(n, {self._shape(no): c for no, c in have.items()}, a)
         if not got: raise No('nothing fits there')
         return f'{got} piece{"s" if got > 1 else ""} laid on program {n + 1}'
+
+    def _pocket(self, n, at):
+        """the free place round a point: as far as the first line to the left, up, right and down of it"""
+        G = [self.poly(p) for p in self.S[n]['pieces']]; c = shapely.Point(at); z = [0.0, 0.0, self.L, self.H]
+        if any(g.contains(c) for g in G): raise No('there is a piece at that point')
+        rings = shapely.union_all([g.boundary for g in G]) if G else shapely.LineString(); x, y = at
+        for i, (dx, dy) in enumerate(((-1, 0), (0, -1), (1, 0), (0, 1))):
+            hit = shapely.LineString([at, (x + dx * 1e5, y + dy * 1e5)]).intersection(rings)
+            if not hit.is_empty: q = shapely.get_coordinates(hit)[:, i % 2]; z[i] = max(z[i], q.max()) if i < 2 else min(z[i], q.min())
+        return z
+
+    def op_row(self, op):
+        """{id, across: n, down: m (1), facing: true = every second one turned round}: pieces like it laid beside it in rows, touching. The nearest of its program
+        that are not locked, then those off the sheets"""
+        n, I = self.find(op['id']); self.movable(n, I); s = self.S[n]; q = s['pieces'][I[0]]; a, d = (int(HN._num(op.get(k, 1), 1, 200, k)) for k in ('across', 'down')); no = self.D['parts'][q[0]]['no']
+        if a * d < 2: raise No('a row is two pieces or more: across or down')
+        c = lambda p: np.array(shapely.get_coordinates(self.poly(p).centroid)[0]); m = c(q); free = lambda p: p is not q and self.D['parts'][p[0]]['no'] == no and not (set(p[4]) & {'lock', 'group'})
+        like = sorted((p for p in s['pieces'] if free(p)), key=lambda p: (round(float(np.hypot(*(c(p) - m))), 3), p[4]['id'])); more = max(self.tray().get(no, 0), 0) // s['runs']; N = min(a * d, 1 + len(like) + more)
+        if N < 2: raise No('there is no other piece like it here or off the sheets')
+        use = [q] + like[:N - 1]; made = []; far = 4000.0; first = prev = None
+        for k in range(N):
+            j, i = divmod(k, a); th = (q[3] + (180 if op.get('facing') and (i + j) % 2 else 0)) % 360; p = [q[0], 0.0, 0.0, th, dict(q[4]) if not k else dict(id=0)]; b = self.poly(p).bounds
+            if not k: p[1:3] = q[1:3]
+            else:
+                f = self.poly(first if not i else prev).bounds; p[1:3] = [f[0] - b[0], f[1] + far - b[1]] if not i else [f[0] + far - b[0], f[1] - b[1]]
+                t = self._alone(n, [*(made if not i else made[j * a:]), p]); go = t.reach(0, [len(t.S[0]['pieces']) - 1], (0, -1) if not i else (-1, 0)); p[1 if i else 2] = round(p[1 if i else 2] - go, 6)
+            made.append(p); prev = p; first = p if not i else first
+        used = {id(p) for p in use}; stay = [p for p in s['pieces'] if id(p) not in used]; ok = []
+        for p in made:                                                  # as far as there is room, one after another
+            s['pieces'] = stay + ok + [p]
+            if not self.fault(n, [len(s['pieces']) - 1]): ok.append(p)
+        if len(ok) < 2: raise No('there is no room for a row here: move the piece to a wider place')
+        for i, p in enumerate(ok):
+            if i < len(use): p[4] = dict(use[i][4])
+            else: self.top += 1; p[4] = dict(id=self.top)
+        s['pieces'] = stay + ok
+        for p in use[len(ok):]:
+            s['pieces'].append(p); k = [len(s['pieces']) - 1]
+            if self.fault(n, k): self.shift(n, k, *self.home(n, k))
+        return f'{len(ok)} pieces side by side' + (f', there is no room for {a * d - len(ok)} more' if len(ok) < N else f', there are no more of them' if N < a * d else '')
+
+    def _alone(self, n, pieces):
+        """a board with these pieces only and no edge, by the rules of program n"""
+        b = copy.copy(self); b.S = [dict(self.S[n], pieces=pieces, edge=-2e4)]
+        return b
 
     def op_finish(self, op):
         """{new: how many sheets more may be used (0)}: every piece that is off the sheets into the free places of all programs, then on new sheets"""
@@ -393,16 +459,39 @@ class Board:
         return 'set: ' + ', '.join(f'{k} {v:g}' for k, v in new.items()) + (f". The pieces of program {', '.join(map(str, bad))} are nearer than that: spread lays them out" if bad else '')
 
     def op_spread(self, op):
-        """{program}: its pieces moved apart until each has the room the program asks for, in the order they lie; what finds no place goes off the sheet"""
-        n = self.program(op['program']); s = self.S[n]; P = s['pieces']; units = _merged([self.along(n, [i]) for i in range(len(P))]); lock = [G for G in units if any(P[i][4].get('lock') for i in G)]; free = sorted((G for G in units if G not in lock), key=lambda G: tuple(self.bounds(n, G)[:2])); off = 0; stay = [P[i] for G in lock for i in G]
-        for G in free:
+        """{program}: its pieces moved apart until each has the room the program asks for, in the order they lie. When some find none
+        nothing is moved, unless off: true, which takes those off the sheet"""
+        n = self.program(op['program']); s = self.S[n]; was = copy.deepcopy(s['pieces']); best = None
+        if not self.fault(n): return 'every piece has its room already'
+        began = time.monotonic()
+        for pressed in (False, True):                                    # as they lie, then from the upper left corner: what is free on the other side is used too
+            s['pieces'] = copy.deepcopy(was)
+            if pressed:
+                gap = {k: s[k] for k in ('gap', 'sep')}; s.update(gap=0.0, sep=0.0)
+                try: self.op_press(dict(program=n + 1))
+                except No: continue
+                finally: s.update(gap)
+            start = s['pieces']
+            for first in (0, 1):                                         # along the sheet, across it
+                s['pieces'] = copy.deepcopy(start); off = self._spread(n, first)
+                if best is None or off < best[0]: best = off, s['pieces']
+                if not off or time.monotonic() - began > 8: break
+            if not best[0] or time.monotonic() - began > 8: break
+        off, s['pieces'] = best
+        if off and not op.get('off'): raise No(f"{off} of {len(was)} pieces find no place on program {n + 1} with that room (off: true takes them off the sheet)")
+        return f"{len(s['pieces'])} pieces have their room" + (f', {off} found no place and are off the sheet' if off else '')
+
+    def _spread(self, n, first):
+        """one piece after another, those with the least x (first: y) before the others, each at the nearest place with room -> how many found none"""
+        s = self.S[n]; P = s['pieces']; units = _merged([self.along(n, [i]) for i in range(len(P))]); lock = [G for G in units if any(P[i][4].get('lock') for i in G)]; off = 0; stay = [P[i] for G in lock for i in G]
+        for G in sorted((G for G in units if G not in lock), key=lambda G: (lambda b: (b[first], b[1 - first]))(self.bounds(n, G))):
             mine = [P[i] for i in G]; s['pieces'] = stay + mine; I = list(range(len(stay), len(stay) + len(mine)))
             if self.fault(n, I):
                 try: self.shift(n, I, *self.home(n, I))
                 except No: s['pieces'] = stay; off += len(mine); continue
             stay = s['pieces']
         s['pieces'] = stay
-        return f'{len(stay)} pieces have their room' + (f', {off} found no place and are off the sheet' if off else '')
+        return off
 
     def op_split(self, op):
         """{program, runs}: that many of its runs become a program of their own, to be changed alone"""
@@ -441,7 +530,7 @@ class Board:
         row = {r['no']: r for r in self.D['rows']}; out = []
         for n, s in enumerate(self.S, 1):
             x = dict(program=n, runs=s['runs'], gap=s['gap'], sep=s['sep'], edge=s['edge'], least=s['least'], most=s['most'], count=len(s['pieces']))
-            if s['pieces']: b = self.bounds(n - 1, range(len(s['pieces']))); x.update(clean_end_mm=round(self.L - b[2]), use_pct=round(100 * sum(self.D['parts'][p[0]]['area'] for p in s['pieces']) / (self.L * self.H), 1), fault=self.fault(n - 1))
+            if s['pieces']: b = self.bounds(n - 1, range(len(s['pieces']))); x.update(clean_end_mm=round(self.L - b[2]), use_pct=round(100 * sum(self.D['parts'][p[0]]['area'] for p in s['pieces']) / (self.L * self.H), 1), fault=self.fault(n - 1)); x['wrong'] = [p[4]['id'] for i, p in enumerate(s['pieces']) if self.fault(n - 1, [i])] if x['fault'] else []
             if only is None or n in only:
                 x['pieces'] = []
                 for p in s['pieces']:
@@ -502,11 +591,14 @@ def _same_together(S):
     return out
 
 
-def run(D, sheets, ops):
-    """the ops one after another -> (Board, [{op, ok, said}]); at the first that cannot be done the rest is left"""
+def run(D, sheets, ops, whole=False):
+    """the ops one after another -> (Board, [{op, ok, said}]); at the first that cannot be done the rest is left (whole: and those before it are taken back)"""
     if not isinstance(ops, list) or not 1 <= len(ops) <= MAX_OPS: raise HN.Fault(f'ops: a list of 1 to {MAX_OPS}')
     B = Board(D, sheets); out = []
     for op in ops:
         try: out.append(dict(op=op.get('op') if isinstance(op, dict) else None, ok=True, said=B.do(op)))
-        except No as e: out.append(dict(op=op.get('op') if isinstance(op, dict) else None, ok=False, said=str(e))); break
+        except No as e: 
+            out.append(dict(op=op.get('op') if isinstance(op, dict) else None, ok=False, said=str(e)))
+            if whole: B = Board(D, sheets); [x.update(ok=False) for x in out]
+            break
     return B, out

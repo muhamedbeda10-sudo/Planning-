@@ -4,7 +4,7 @@ A nesting is named by `nest`: a free nesting's id (F...), or the path of a neste
   - one draft per block, in the database: the page and a program (/api/v1/hand_nest/do) work on the same one; a change says the draft it saw (rev)
   - save = a new version, never over an older one. A free nesting gets its new files at once (hand/v0001/ beside out/); a plan's nesting is made
     again with them (nest_again), and every later nesting of the plan takes them (write_input)."""
-import base64, datetime as dt, json, os, shutil, subprocess, tempfile, threading
+import base64, datetime as dt, json, os, re, shutil, subprocess, tempfile, threading
 from .common import DATA_DIR, background
 from . import db, free_nest, nesting, project_library, runner
 
@@ -35,9 +35,9 @@ class Nest:
         self.key, self.plan, self.params = p['run_id'], p['nest_of'], p
 
     def doc(self):
-        """the doc of the nesting as it was made (engine), read once; made again when its files or the engine's reader changed"""
+        """the doc of the nesting as it was made (engine), read once; made again when its files or the doc's version changed"""
         d = os.path.join(ROOT, self.key); p = os.path.join(d, 'doc.json'); src = os.path.join(self.out, 'nest_placements.csv')
-        stamp = [os.stat(f).st_mtime_ns for f in (src, _script(self.cfg))]
+        stamp = [os.stat(src).st_mtime_ns, _doc_version(self.cfg)]
         with _lock(self.key):
             have = runner._folder_json(d, 'stamp.json')
             if have != stamp or not os.path.exists(p):
@@ -47,6 +47,10 @@ class Nest:
 
     def blocks(self):
         with open(self.doc(), encoding='utf-8') as f: return json.load(f)['blocks']
+
+
+def _doc_version(cfg):
+    with open(_script(cfg), encoding='utf-8') as f: return int(re.search(r'^VERSION = (\d+)', f.read(), re.M)[1])
 
 
 def _script(cfg): return os.path.join(cfg['engine_dir'], 'plan_build', 'plan', 'hand_nest.py')
@@ -108,6 +112,13 @@ def _now(b, saved): return (saved or {}).get('sheets') or b['sheets']
 
 
 # ---- read
+def state(cfg, nest, conn):
+    """what is saved, drafted and waiting, without reading the nesting itself: for a page that asks every few seconds"""
+    N = Nest(cfg, nest)
+    return dict(nest=nest, plan=N.plan or None, saved={t: dict(version=v['version'], changed=bool(v['sheets']), by=v['by'], at=v['at']) for t, v in _saved(conn, N.key).items()},
+                drafts={r[0]: dict(rev=r[1], by=r[2], at=r[3]) for r in conn.execute('SELECT block, rev, by, at FROM hand_drafts WHERE nest=?', (N.key,))}, **({} if N.free else waiting(N, conn)))
+
+
 def overview(cfg, nest, conn):
     """the blocks of a nesting and what a hand changed on each: for the page's list, and for a program to begin with"""
     N = Nest(cfg, nest); S = _saved(conn, N.key); D = {r[0]: r[1] for r in conn.execute('SELECT block, by FROM hand_drafts WHERE nest=?', (N.key,))}
@@ -147,7 +158,7 @@ def runner_day(N, label): return next((iso for l, iso in runner.built_days(N.fol
 
 # ---- change
 def do(cfg, b, conn):
-    """{nest, block, rev, ops: [op] | sheets: [...] | go: undo | redo | drop | version (with `to`), said, picture: program, only: [program]} -> the draft after it.
+    """{nest, block, rev, ops: [op] | sheets: [...] | go: undo | redo | drop | version (with `to`), said, whole: true = all the ops or none, picture: program, only: [program]} -> the draft after it.
     A call without rev takes the draft as it is, but not one that somebody else is working on"""
     N = Nest(cfg, b['nest']); tab = b['block']; B = _block(N, tab)
     with _lock(N.key):
@@ -170,7 +181,7 @@ def do(cfg, b, conn):
         elif go not in (None, 'drop'): raise ValueError(f'go is undo, redo, drop or version, not {go!r}')
         sheets = b.get('sheets') or D['steps'][D['at_step']]['sheets']; pic = b.get('picture'); tmp = os.path.join(ROOT, f'_pic{threading.get_ident()}.png') if pic else None
         try:
-            A = _ask(N, 'do', dict(block=tab, sheets=sheets, ops=b.get('ops'), only=b.get('only'), picture=[int(pic), tmp] if pic else None))
+            A = _ask(N, 'do', dict(block=tab, sheets=sheets, ops=b.get('ops'), whole=bool(b.get('whole')), only=b.get('only'), before=bool(b.get('before')), picture=[int(pic), tmp] if pic else None))
             png = None
             if pic:
                 with open(tmp, 'rb') as f: png = base64.b64encode(f.read()).decode()
