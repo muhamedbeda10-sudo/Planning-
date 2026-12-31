@@ -6,7 +6,7 @@ import { Button, Combobox, DataTable, Dialog, Failed, Field, IconButton, Loading
 import { useTable } from "@/components/pages/bits";
 import { api, type FreeOrder, type OrderLine } from "@/lib/api";
 import { isoDay } from "@/lib/format";
-import { countValue, MAX_UNITS, orderKey, unitsOf, weekOrder } from "@/lib/freeNest";
+import { orderKey, unitsOf, unitsTyped, weekOrder } from "@/lib/freeNest";
 import { cameText, fileLabel } from "@/lib/newPlan";
 import { useApi } from "@/lib/useApi";
 
@@ -17,16 +17,15 @@ export function Orders({ orders, onChange }: { orders: FreeOrder[]; onChange: (o
   const table = useTable();
   const put = (o: FreeOrder, x: Partial<FreeOrder>) => onChange(orders.map((y) => (y === o ? { ...o, ...x } : y)));
   const units = (o: FreeOrder, box: HTMLInputElement) => {
-    const n = countValue(box.value, MAX_UNITS);
-    if (n === null) box.value = String(o.units); else if (n !== o.units) put(o, { units: n });
+    const n = unitsTyped(box.value);
+    if (n === null) box.value = unitsOf(o); else if (unitsOf({ units: n }) !== unitsOf(o)) put(o, { units: n });
   };
   const columns: Column<FreeOrder>[] = [
     { id: "model", header: "Model", pinned: true, width: 160, value: (o) => o.model, cell: (o) => <b>{o.model}</b> },
     { id: "mo", header: "MO", width: 160, value: (o) => o.mo ?? "", cell: (o) => o.mo || "—" },
-    { id: "units", header: "Units to cut", kind: "number", width: 130, value: (o) => unitsOf(o), cell: (o) => (typeof o.units === "number"
-      ? <input key={`${orderKey(o)}:${o.units}`} type="text" inputMode="numeric" dir="ltr" className="hd-input hd-input-num pg-cut" defaultValue={o.units} aria-label={`Units of ${o.model} ${o.mo ?? ""}`}
-        onBlur={(e) => units(o, e.target)} onKeyDown={(e) => { if (e.key === "Enter") units(o, e.currentTarget); }} />
-      : unitsOf(o)) },
+    { id: "units", header: "Units to cut", width: 210, value: (o) => unitsOf(o), about: { counts: "Whole units, such as 5, or some assemblies alone, such as TN 3, CB 2" }, cell: (o) => (
+      <input key={`${orderKey(o)}:${unitsOf(o)}`} type="text" dir="ltr" className="hd-input pg-units" defaultValue={unitsOf(o)} aria-label={`Units of ${o.model} ${o.mo ?? ""}`}
+        onBlur={(e) => units(o, e.target)} onKeyDown={(e) => { if (e.key === "Enter") units(o, e.currentTarget); }} />) },
     { id: "due", header: "Due", width: 120, value: (o) => o.due ?? "", cell: (o) => (o.due ? isoDay(o.due) : "—") },
     { id: "role", header: "Role", width: 290, filterable: false, value: (o) => ROLES.find((r) => r.value === o.role)!.label,
       cell: (o) => <Segmented label={`Role of ${o.model} ${o.mo ?? ""}`} value={o.role} options={ROLES} onChange={(v) => put(o, { role: v as FreeOrder["role"] })} /> },
@@ -59,7 +58,7 @@ function Pick({ orders, onClose, onAdd }: { orders: FreeOrder[]; onClose: () => 
   const [picked, setPicked] = useState<string[]>([]), [role, setRole] = useState("fill");
   const read = useApi(now ? `prev:${now}:` : null, () => api.demandPreview(now!));
   const has = new Set(orders.map(orderKey)), key = (l: OrderLine) => `${orderKey(l)}|${l.so}`;
-  const lines = (read.data?.lines ?? []).filter((l) => weekOrder(l, "fill"));
+  const lines = (read.data?.lines ?? []).filter((l) => weekOrder(l, "fill")).sort((a, b) => (a.oven_days[0] ?? "9").localeCompare(b.oven_days[0] ?? "9"));      // the nearest oven day first, balances last
   const rows = lines.filter((l) => !has.has(orderKey(l)));
   const chosen = rows.filter((l) => picked.includes(key(l)));
   const columns: Column<OrderLine>[] = [
@@ -67,7 +66,7 @@ function Pick({ orders, onClose, onAdd }: { orders: FreeOrder[]; onClose: () => 
       onChange={() => setPicked(picked.includes(key(l)) ? picked.filter((x) => x !== key(l)) : [...picked, key(l)])} /> },
     { id: "model", header: "Model", width: 160, value: (l) => l.model, cell: (l) => <b>{l.model}</b> },
     { id: "mo", header: "MO", width: 160, value: (l) => l.mo || l.so, cell: (l) => l.mo || l.so || "—" },
-    { id: "units", header: "Units open", kind: "number", width: 150, value: (l) => unitsOf(weekOrder(l, "fill")!) },
+    { id: "units", header: "Units open", width: 170, value: (l) => unitsOf(weekOrder(l, "fill")!) },
     { id: "due", header: "Oven day", width: 120, value: (l) => l.oven_days[0] ?? "", cell: (l) => (l.oven_days[0] ? isoDay(l.oven_days[0]) : l.balance ? "Balance" : "—") },
   ];
   return (

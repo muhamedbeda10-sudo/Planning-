@@ -5,6 +5,7 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "ask-nest", date: "2026-12-31", page: "/nest/", title: "Say what the nesting must do", body: "On Nest, take orders of a week with the units you need now, let others fill the free room, choose what matters first, and add wishes on parts. The answer says what each wish costs in sheets." },
   { id: "in-rows", date: "2026-12-31", page: "/", title: "Sheets laid in rows, the way the operator does", body: "Like parts face each other in straight rows, small parts lie in the windows of the big ones, one sheet is repeated, and the last one is pressed to one end. It is one of the ways a plan's nesting and a free nesting try, and the best is taken. Free nesting also lets you choose the sheet of each thickness. A file where two cuts still run less than 2 mm apart has _GAP in its name. Sheets nested before keep their drawings." },
   { id: "nest-page", date: "2026-12-31", page: "/nest/", title: "One page to nest: Nest", body: "Free nesting and the Nesting lab are one page. Trials of the same or another sheet size stand side by side, with their figures and drawings." },
   { id: "nest-too", date: "2026-12-31", page: "/new/", title: "A build nests by itself", body: "With Nest it too ticked beside Build, the nesting starts when the plan is built and goes on by itself. Untick it to nest later on the plan's Nesting tab." },

@@ -31,7 +31,7 @@ export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked,
       <span className="hd-row">
         <Status tone={STATE[j.state].tone}>{STATE[j.state].word}</Status>
         {j.state === "running" && <span className="hd-muted">{progressText(j)}</span>}
-        {j.error && <span className="pg-wrap">{j.error}</span>}
+        {j.error && <span className="pg-wrap" title={j.error}>{j.error.split(" | ").pop()}</span>}
         {!!j.missing && <Status tone="warning">{j.missing} line{j.missing > 1 ? "s" : ""} not nested</Status>}
         {j.totals && j.totals.placed < j.totals.pieces && <Status tone="warning">{num(j.totals.pieces - j.totals.placed)} pieces not placed</Status>}
       </span>

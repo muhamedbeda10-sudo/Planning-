@@ -11,12 +11,12 @@ export function Ask({ asked, onChange }: { asked: Asked; onChange: (a: Asked) =>
   return (
     <div className="pg-form">
       {asked.orders.length > 1 && (
-        <div className="pg-ask" role="group" aria-label="Orders on one sheet">
+        <div className="pg-asked" role="group" aria-label="Orders on one sheet">
           <span className="hd-label" aria-hidden>Orders on one sheet</span>
           <Segmented label="Orders on one sheet" value={asked.mix} options={MIXES} onChange={(v) => onChange({ ...asked, mix: v as Asked["mix"] })} />
         </div>
       )}
-      <div className="pg-ask pg-picks" role="group" aria-label="What matters first">
+      <div className="pg-asked pg-picks" role="group" aria-label="What matters first">
         <span className="hd-label" aria-hidden>What matters first (press one to put it first)</span>
         <div>{asked.first.map((f, i) => <button key={f} type="button" aria-pressed={i === 0} aria-label={`${FIRST_NAME[f]}, number ${i + 1}`} onClick={() => onChange({ ...asked, first: putFirst(asked.first, f) })}><b>{i + 1}</b> {FIRST_NAME[f]}</button>)}</div>
       </div>

@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -78,6 +78,7 @@ test("orders: units add up, a week's line becomes one, and they stand for their 
   assert.deepEqual(addOrder([o], { ...o, units: 2 }).map((x) => x.units), [7]);
   assert.deepEqual(addOrder([o], { ...o, units: { TN: 2 } }).map(unitsOf), ["CB 5, CF 5, TC 5, TN 7"]);
   assert.equal(addOrder([o], { ...o, mo: "B" }).length, 2);
+  assert.deepEqual(["5", "tn 3, CB2", "TN 3, TN 4", "XX 3", "TN 0", ""].map(unitsTyped), [5, { TN: 3, CB: 2 }, null, null, null, null]);
   const line = (CB: number, CF: number, TC: number, TN: number) => ({ model: "M1", so: "S", mo: "A", units: { CB, CF, TC, TN }, oven_days: ["2026-12-05"], balance: false });
   assert.deepEqual([weekOrder(line(3, 3, 3, 3), "fill")?.units, weekOrder(line(0, 3, 0, 3), "fill")?.units, weekOrder(line(0, 0, 0, 0), "fill")], [3, { CF: 3, TN: 3 }, null]);
   const part = (assy: string, thk: number) => ({ model: "M1", assy, part: "P", thk, mat: "MS HR", size: "1220x2440", per_unit: 2, L: 1, W: 1 });

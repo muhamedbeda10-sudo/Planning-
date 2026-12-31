@@ -150,12 +150,19 @@ const MIX_NAME: Record<FreeMix, string> = { saves: "Mixed when it saves a sheet"
 export const orderKey = (o: Pick<FreeOrder, "model" | "mo">) => `${o.model}|${o.mo ?? ""}`;
 /** the units of an order as they are read: "5", or "TN 5, CF 3" where the assemblies differ */
 export const unitsOf = (o: Pick<FreeOrder, "units">) => (typeof o.units === "number" ? String(o.units) : Object.entries(o.units).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(", "));
+const GROUPS = ["CB", "CF", "TC", "TN"];
+/** units typed for an order: 5, or some assemblies alone, "TN 3, CB 2"; null = not taken */
+export function unitsTyped(v: string): FreeOrder["units"] | null {
+  const whole = countValue(v, MAX_UNITS); if (whole !== null) return whole;
+  const each = v.split(/[,;]/).map((x) => /^\s*([a-z]{2})\s*[:=]?\s*(\d+)\s*$/i.exec(x)), got = each.map((m) => [m?.[1].toUpperCase() ?? "", countValue(m?.[2] ?? "", MAX_UNITS)] as const);
+  return got.every(([a, n]) => GROUPS.includes(a) && n !== null) && new Set(got.map(([a]) => a)).size === got.length ? Object.fromEntries(got) as Record<string, number> : null;
+}
 /** whole units of a model as an order: a second time the same model and MO adds its units */
 export function addOrder(orders: FreeOrder[], o: FreeOrder): FreeOrder[] {
   const i = orders.findIndex((x) => orderKey(x) === orderKey(o)), was = orders[i];
   if (i < 0) return [...orders, o];
   const each = (u: FreeOrder["units"], a: string) => (typeof u === "number" ? u : (u as Record<string, number>)[a] ?? 0);
-  const units = typeof was.units === "number" && typeof o.units === "number" ? was.units + o.units : Object.fromEntries(["CB", "CF", "TC", "TN"].map((a) => [a, each(was.units, a) + each(o.units, a)]).filter(([, n]) => n));
+  const units = typeof was.units === "number" && typeof o.units === "number" ? was.units + o.units : Object.fromEntries(GROUPS.map((a) => [a, each(was.units, a) + each(o.units, a)]).filter(([, n]) => n));
   return orders.map((x, k) => (k === i ? { ...x, units } : x));
 }
 /** an order line of the week's file as an order; null = nothing of it is open */
