@@ -324,7 +324,7 @@ def worth():
     return rule('programs_a_sheet', NW.WORTH)
 
 
-def choose(base, cands, s, length=lambda c: 0.0):
+def choose(base, cands, s, length=lambda c: 0.0, clean=lambda c: 0.0):
     """The way a block is laid (R12): base = the free layout, cands = the others, each a dict(name, sheets, programs, k = units of
     its kit). -> (the one taken, the reason). The choice itself has one place, nestlab.produce.strategy.pick; here are the plan's
     own words for it: the batch size a person picked for a model (D211) holds, and one sheet more is only taken inside
@@ -336,5 +336,5 @@ def choose(base, cands, s, length=lambda c: 0.0):
         return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
     import nest_ways as NW                                 # as in worth()
     o, why = NW.pick([NW.Offer(c['name'], c['sheets'], c['programs'], int(c.get('k') or 0), c) for c in (base, *cands)],
-                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth())
+                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth(), lambda o: clean(o.what))
     return o.what, why

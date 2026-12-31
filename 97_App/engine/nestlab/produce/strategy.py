@@ -16,6 +16,8 @@ from .pull import Later, fill
 from .ways import Block, Search, laid
 
 WORTH = 5                                # programs one sheet more must save (the owner's word, 2026-12-30)
+CLEAN = 0.1                              # of a sheet: a clean piece larger by less than this decides nothing
+ROWS = 'rows'                            # the way of `arrange.py`
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,18 +30,24 @@ class Offer:
     what: object = None
 
 
-def pick(offers: Sequence[Offer], length: Callable[[Offer], float] = lambda o: 0.0, more: Callable[[int, int], bool] = lambda n, least: True, worth: int = WORTH) -> tuple[Offer, str]:
+def pick(offers: Sequence[Offer], length: Callable[[Offer], float] = lambda o: 0.0, more: Callable[[int, int], bool] = lambda n, least: True, worth: int = WORTH,
+         clean: Callable[[Offer], float] = lambda o: 0.0) -> tuple[Offer, str]:
     """The one choice between the ways of a block, of a plan and of a trial alike, and its reason: the fewest sheets, among those
-    the fewest programs, among those the shortest cut, then the smaller kit; what is still equal goes to the one given first.
+    the fewest programs, among those the one that leaves the largest clean piece of a sheet (in steps of CLEAN), then the way in rows,
+    then the shortest cut, then the smaller kit; what is still equal goes to the one given first.
     One sheet more than the fewest is taken where `more(sheets, fewest)` allows it and it saves `worth` programs or more (0: never).
-    length is asked only of the ways it has to decide between."""
+    length and clean are asked only of the ways they have to decide between."""
     if not offers: raise ValueError('no way to choose from')
 
     def best(n: int) -> Offer | None:
         some = [o for o in offers if o.sheets == n]
         few = min((o.programs for o in some), default=0)
         some = [o for o in some if o.programs == few]
-        return min(some, key=lambda o: (round(length(o), 1), o.kit)) if len(some) > 1 else some[0] if some else None
+        if len(some) < 2: return some[0] if some else None
+        room = {id(o): round(clean(o) / CLEAN) for o in some}; most = max(room.values())
+        some = [o for o in some if room[id(o)] == most]
+        some = [o for o in some if o.name == ROWS] or some
+        return min(some, key=lambda o: (round(length(o), 1), o.kit)) if len(some) > 1 else some[0]
     least = min(o.sheets for o in offers)
     a = best(least)
     b = best(least + 1) if worth > 0 and more(least + 1, least) else None

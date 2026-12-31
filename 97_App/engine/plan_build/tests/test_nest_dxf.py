@@ -106,6 +106,23 @@ class Check(unittest.TestCase):
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='High')]))
         self.assertEqual(r['check_pieces'], 0)
 
+    def test_two_cuts_a_hair_apart_are_said(self):
+        """D250: where the sheet has no room to bring them together the file says it; touching, or with room for two cuts, it does not"""
+        R = {'geo:R': dict(PLATE, outer=[[0, 0], [100, 0], [100, 60], [0, 60]], holes=[], circles=[], bbox=[100, 60])}; row = dict(L=100.0, W=60.0, outline='geo:R')
+        for gap, said in ((0.0, 0), (0.5, 1), (1.6, 1), (3.0, 0)):
+            with tempfile.TemporaryDirectory() as d: r = X.write_all([block([P(1, 3, 3, 100, 60), P(2, 103 + gap, 3, 100, 60)], [row, dict(row, no=2)])], d, R)[0]
+            self.assertEqual((r['near_cuts'], r['check_pieces'], r['file'].endswith('_GAP.dxf')), (said, 0, bool(said)), gap)
+            if gap == 1.6: self.assertEqual(r['near_text'], '#1 and #2 near x 104, y 33: 1.60 mm apart over 60 mm')
+
+    def test_a_hair_beside_an_operator_program_is_said(self):
+        """the program's own pieces are cut as the operator laid them; what was put beside them is ours; under 0.1 mm the file has one line already"""
+        R = {'geo:R': dict(PLATE, outer=[[0, 0], [100, 0], [100, 60], [0, 60]], holes=[], circles=[], bbox=[100, 60])}; row = dict(L=100.0, W=60.0, outline='geo:R')
+        def near(gap, program_n):
+            bk = block([P(1, 3, 3, 100, 60), P(1, 103 + gap, 3, 100, 60)], [row]); b = bk['lay'][0][0]
+            if program_n: b.program, b.program_n = 'O001', program_n
+            with tempfile.TemporaryDirectory() as d: return X.write_all([bk], d, R)[0]['near_cuts']
+        self.assertEqual([near(0.5, 0), near(0.5, 1), near(0.5, 2), near(0.05, 0)], [1, 1, 0, 0])
+
     def test_shape_that_does_not_match_goes_to_check(self):
         g = Polygon([(0, 0), (320, 0), (320, 120), (0, 120)])                  # a plain rectangle where the drawing has a notch
         r, _ = self.name_and_layers(block([P(1, 0, 0, 1, 1, geom=affinity.translate(g, 500, 500))], [{}]))
@@ -212,12 +229,14 @@ class FromOutputs(unittest.TestCase):
         bk = block([P(1, 3, 3, 320, 120), P(2, 3, 130, 320, 120), P(3, 3, 260, 320, 120),
                     P(4, 0, 0, 1, 1, geom=plate_at(90, 900, 600))], [dict(r, grp='TC', filler=False) for r in rows], n=2)
         b2 = ne.Bin(1220, 2440, m=3.0); b2.placed = [P(1, 3, 3, 120, 320)]; bk['lay'].append((b2, 5))
+        moved = bk['lay'][0][0].placed[2]; moved.geom = plate_at(0, 3, 260); moved.circles = moved.geom, [(100.5, 300.25, 9.0)]     # moved by the press: its round holes stand beside its shape
         bk['low_use'] = [2]                                                       # #432: layout 2 is cut from a remnant
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             want = X.write_all([bk], os.path.join(a, 'nest_dxf'), O2, {bk['day']: X.day_label(bk['day'])})
             self.outputs(b, bk)
             got = X.write_from_outputs(b, O2, os.path.join(b, 'geo.csv'))
             self.assertEqual(got, want)
+            self.assertIn((100.5, 300.25, 9.0), [c for x in X.from_outputs(b, {}) for q in x['lay'][0][0].placed if getattr(q, 'circles', None) for c in q.circles[1]])
             self.assertEqual([r['check_pieces'] for r in got], [2, 0])                       # no outline + Medium: CHECK
             self.assertEqual([r['remnant'] for r in got], ['', 'cut from a remnant'])        # the build's flag, read back
             for f in os.listdir(os.path.join(a, 'nest_dxf')):

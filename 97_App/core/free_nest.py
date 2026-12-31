@@ -171,10 +171,10 @@ def start(cfg, lines, draft=None):
         while os.path.exists(os.path.join(ROOT, jid)): jid = f'{base}-{n}'; n += 1
         folder = os.path.join(ROOT, jid)
         os.makedirs(folder)
+        project_library.write(cfg, folder, drafts=drafts)          # takes seconds: before job.json, without which the list does not show the folder as a job that failed
+        os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds'), **(dict(draft={m: _told(x) for m, x in drafts.items()}) if drafts else {})), f, indent=1)
-        project_library.write(cfg, folder, drafts=drafts)
-        os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])
         if os.name != 'nt': kw['start_new_session'] = True        # its own group: a stop ends its solver workers too

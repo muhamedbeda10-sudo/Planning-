@@ -1,5 +1,6 @@
 # Illustrative rectangle nesting engine (bounding boxes, MaxRects, 90 deg rotation allowed).
 # DEMO ONLY: real nests are made in CypNest from the true part outlines. Pure Python, no I/O, so it can be reused later.
+import copy
 from dataclasses import dataclass, field
 
 GAP = 5      # mm between parts
@@ -36,6 +37,13 @@ class Bin:
         if self.m is None: self.m = MARGIN
         # usable area, inflated by one gap because every piece is inflated by one gap
         self.free = [(0.0, 0.0, self.W - 2 * self.m + GAP, self.H - 2 * self.m + GAP)]
+
+    def __deepcopy__(self, memo):
+        """the sheet and its pieces are new, the shapes are the same: a shape never changes, a piece that moves gets another"""
+        new = copy.copy(self); new.free, new.placed = list(self.free), [copy.copy(p) for p in self.placed]; memo[id(self)] = new
+        for p in new.placed:                     # the two pieces of a pair share one mark, and no other sheet has it (unplace)
+            if getattr(p, 'pair', None) is not None: p.pair = memo.setdefault(id(p.pair), list(p.pair))
+        return new
 
     def find(self, w, h, mode='bssf'):
         """Best free rectangle for the piece, both orientations. mode: bssf = best short side fit, baf = best area fit,
@@ -107,6 +115,12 @@ def geo_sig(p):
     g = getattr(p, 'geom', None)
     if g is None:
         return ''
+    known = getattr(p, '_sig', None)             # asked many times of a piece that did not move: kept with the shape it is of
+    if known is None or known[0] is not g: known = p._sig = (g, _shape_sig(g))
+    return known[1]
+
+
+def _shape_sig(g):
     import hashlib, shapely
     try:
         g = shapely.normalize(shapely.set_precision(g, 0.01))

@@ -1,6 +1,7 @@
 # The ways of a block (R11 to R14 of docs/tasks/README.md): the one door from a plan's nesting to the nesting lab (nestlab.produce).
 # nesting.py hands over the rows of a block and gets back its layouts as sheets of its own (nest_engine.Bin): the free layout and one
-# full sheet that is repeated (kits of whole units are nest_modes.search_kit's). The lab lays them and judges every
+# full sheet that is repeated (kits of whole units are nest_modes.search_kit's), and with NEST_ROWS over 0 the operator's way in
+# straight rows (nestlab.produce.arrange). The lab lays them and judges every
 # sheet with its validator; the plan's own check (nest_sparrow_adapter.check) judges them again here. Which way is taken is
 # nestlab.produce.strategy.pick, asked by nest_modes.choose.
 #   - A part type = the plan's own program signature (nesting._gsig: outline, L, W): two rows of one drawing are one type, so a
@@ -21,12 +22,27 @@ import nest_sparrow_adapter as nsa
 _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'), os.path.join(_CLR.CL, '97_App', 'engine'))
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
-from nestlab.place import EngineError, Need, Nestbolt, OutOfTime, Rectangles               # noqa: E402
-from nestlab.produce import Block, Search                                      # noqa: E402
+from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles, strips       # noqa: E402
+from nestlab.produce import arranged, Block, room, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
-from nestlab.produce.strategy import WORTH, Offer, pick                       # noqa: E402
+from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
 
+
+class RowsFailed(Exception):
+    """the way in rows gave an error; ways: the others, which were laid. Nothing is kept in the cache."""
+    def __init__(self, why, ways): super().__init__(why, ways); self.why, self.ways = why, ways
+
+
+def rows_on():
+    """the way in rows is one of the ways, and how often it looks at a block again, at most: free nesting 6 times (free_nest.py); a plan build
+    twice (runner.PLAN_ROWS, D250): on the blocks of week 49 the passes after the first one found nothing better"""
+    n = os.environ.get('NEST_ROWS', '').strip()
+    return int(n) if n.isdigit() else 0
+
+
+BESIDE_ROWS = 2.0                        # NR22 where the way in rows is on: the mixed layout and its kits are one way of many then, and more than half of
+                                         # the time went to them. Week 49 came out the same with 30, 6 and 2: 544 sheets, 167 programs
 BUDGET = 2.0                             # Nestbolt's work for one sheet; twice that for a whole layout
 
 
@@ -64,8 +80,9 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     shape = {t: _polygon(outlines, rs[0]) for t, rs in rows.items()}
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
-    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed))
-    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules()], default=str)
+    data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), thk=float(R.thk.iloc[0]) if 'thk' in R.columns else 0.0,
+                rows=0 if gap else rows_on())                 # in rows the parts touch: a block with a gap is not laid so
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ())], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
 
@@ -93,6 +110,10 @@ def solve(path, d):
     got = laid(b)
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
+    if d.get('rows'):
+        try: g = arranged(b, d['thk'], others=got, passes=d['rows'])
+        except Exception as e: raise RowsFailed(f'{type(e).__name__}: {str(e)[:60]}', out) from e
+        if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
     with open(tmp, 'wb') as f: pickle.dump(out, f)
     os.replace(tmp, path)
@@ -119,3 +140,27 @@ def sheets(way, d, rows):
     bad = nsa.check(out, {rid: q for rs in rows.values() for rid, q in rs}, d['gap'], d['edge'])
     if bad: raise RuntimeError(f'check of the way {way[0]}: {bad[0]}')
     return out
+
+
+def beside(R, bins, small, SW, SH, outlines, edge):
+    """what fits on the sheets of a block beside its own pieces: R = its rows, bins = its sheets, small = rows that wait for a smaller sheet
+    -> {rid of small: pieces}. Every run of a program takes the same (nestlab.produce.room)"""
+    import nest_hybrid as HY
+    of, shape, rows = {}, {}, collections.OrderedDict()
+    for frame, mine in ((R, True), (small, False)):
+        for r in frame.sort_values('rid').itertuples():
+            t = type_of(r); name = of.setdefault(t, f'T{len(of):03d}'); shape.setdefault(name, _polygon(outlines, r))
+            if mine: of[int(r.rid)] = name
+            elif int(r.qty) > 0: rows.setdefault(name, []).append([int(r.rid), int(r.qty)])
+    runs = collections.Counter(tuple(sorted(collections.Counter(of[int(p.key)] for p in b.placed).items())) for b in bins)
+    programs = [(n, dict(c)) for c, n in sorted(runs.items(), key=lambda x: (-x[1], x[0]))]
+    more = room(shape, programs, {k: sum(q for _, q in v) for k, v in rows.items()}, Sheet(float(max(SW, SH)), float(min(SW, SH))), _profile(edge, 0.0),
+                float(R.thk.iloc[0]), Nestbolt(HY.EXE))
+    out = collections.Counter()
+    for (n, _), m in zip(programs, more):
+        for k, q in m.items():
+            q *= n
+            for row in rows[k]:
+                take = min(q, row[1])
+                if take: out[row[0]] += take; row[1] -= take; q -= take
+    return dict(out)

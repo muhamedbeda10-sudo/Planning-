@@ -60,12 +60,13 @@ if ENGINE == 'hybrid':
     try:
         import nest_sparrow_adapter as nsa
         import nest_hybrid as _nhy
+        import nest_ways as NW                    # the ways of a block that the nesting lab lays (R11, R12)
         _NBPIN = str(_NRP.get('nestbolt_version', '')).strip()
         _NBV = nsa.nestbolt_version()
         if _NBPIN and _NBPIN not in _NBV: raise RuntimeError(f'Nestbolt {_NBV} is not the pinned {_NBPIN} (NR25)')
         _NSCFG = _nhy.Cfg(gap=ne.GAP, edge=ne.MARGIN, seed=int(float(_NRP.get('hybrid_seed', 1))),
-                          seconds=float(_NRP.get('nestbolt_seconds', 30)), rect_fill=0.85,
-                          s1_min_fill=float(_NRP.get('hybrid_s1_min_fill', 0.85)))
+                          seconds=min(float(_NRP.get('nestbolt_seconds', 30)), NW.BESIDE_ROWS if NW.rows_on() else math.inf), rect_fill=0.85,
+                          s1_min_fill=float(_NRP.get('hybrid_s1_min_fill', 0.85)), clock=float(_NRP.get('nestbolt_seconds', 30)))
         _NSCFG.engine = 'hybrid'
     except Exception as _e:                      # Nestbolt missing / other version -> rectangles, flagged in Review
         ENGINE = 'maxrects'; _NS_ERR = f'hybrid engine unavailable ({type(_e).__name__}: {str(_e)[:80]}): drawn with rectangles'
@@ -75,7 +76,6 @@ TRUE_SHAPES = ENGINE == 'hybrid'
 # into the hybrid config (and so into its cache key) only when on.
 import nest_modes as NM
 import nest_patterns as NP     # D164 operator pattern library
-if TRUE_SHAPES: import nest_ways as NW     # the ways of a block that the nesting lab lays (R11, R12)
 NSET, NSET_SRC, _ = NM.settings()
 NM_KS = NM.REPEAT_KS                 # units per repeat kit: the kit size searched per block (the bench: a fixed K, or () = no repeat)
 HARD_CAP = str(NSET['sheet_limit']).strip().lower() == 'zero_extra'     # audit 03-12: zero_extra caps the sheets issued
@@ -303,6 +303,8 @@ def _finish(bk):
     for k, u in low.items(): rev.append(f'layout {k} uses {u:.0%} of the sheet: cut from a remnant (NR42)')
     if net <= 0.10 and not low: rev.append(f'small block ({net:.2f} sheet): cut from a remnant if one is in stock')
     if bk.get('engine_note'): rev.append(bk['engine_note'])
+    if narrow := {k: b_.m for k, (b_, _) in enumerate(lay.values(), 1) if (b_.m or 0) < (bk.get('edge') or ne.MARGIN) - 1e-6 and not getattr(b_, 'program', None)}:
+        rev.append('sheet edge ' + ', '.join(f'{m:g} mm on layout {k}' for k, m in narrow.items()) + ': else two cuts would lie less than 2 mm apart (NR23)')
     bk.update(lay=list(lay.values()), low_use=list(low), net=net, patterns=NP.programs_in(bins), issue=issue, expected=exp, by_area=by_area, one_per_sheet=one, review=rev,
               bad=(nsa.check if any(getattr(p_, 'geom', None) is not None for b_ in bins for p_ in b_.placed) else ne.check)(bins, {int(x.rid): int(x.qty) for x in R.itertuples()}),
               util=(sum(b_.used() for b_ in bins) / (len(bins) * SW * SH)) if bins else 0.0, true_area=float((R.area * R.qty).sum()))
@@ -531,7 +533,7 @@ def _kit_search(lib, d, R, SW, SH, edge, err, engine=None):
 def _ways_job(lib, R, SW, SH, edge): return NW.job(R, SW, SH, lib.O, edge, ne.GAP, _NSCFG.seed)
 
 
-def _wants_ways(bins): return TRUE_SHAPES and len(bins) > 1          # one sheet is one program: there is nothing to win
+def _wants_ways(bins): return TRUE_SHAPES and (len(bins) > 1 or NW.rows_on())          # one sheet is one program: nothing to win but its look
 
 
 def _other_ways(lib, d, R, SW, SH, edge, lay):
@@ -544,7 +546,9 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
     if _wants_ways(lay['base']['bins']):                                           # load-dependent choice, the block is flagged (-> Review)
         try:
             path, job, rows = _ways_job(lib, R, SW, SH, edge)
-            for w in NW.solve(path, job): lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
+            try: ways = NW.solve(path, job)
+            except NW.RowsFailed as e: ways = e.ways; lay['err'].append(f'ways failed (in rows: {e.why})')
+            for w in ways: lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
     lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])
@@ -560,6 +564,17 @@ def _length(c):
     return c['length']
 
 
+def _clean(c):
+    """the largest clean piece that a layout leaves at an end of one of its sheets, as a share of the sheet; 0 without the way in rows
+    (a plan build chooses as before)"""
+    if not NW.rows_on(): return 0.0
+    def end(b):
+        G = [p.geom.bounds if getattr(p, 'geom', None) is not None else (p.x, p.y, p.x + p.w, p.y + p.h) for p in b.placed]
+        k, size = (1, b.H) if b.H >= b.W else (0, b.W)
+        return max(min(g[k] for g in G), size - max(g[k + 2] for g in G)) / size
+    return max(end(b) for b in c['bins'])
+
+
 def _choose(lays, no_extra=False):
     """R12 over every way of the block (nest_modes.choose) -> (the way taken, choice dict for nest_blocks.csv). Of two sheet edges
     the one that a way with fewer sheets needs is taken, a tie keeps the usual one (NR23); a picked batch (D211) asks its own layouts."""
@@ -569,7 +584,7 @@ def _choose(lays, no_extra=False):
     asked = [[c['sheets'] for c in y['cands'] if c.get('batch') and NM.limit_ok(c['sheets'], y['base']['sheets'], s_['sheet_limit'])] for y in lays]
     asked = asked if all(asked) else [[c['sheets'] for c in (y['base'], *y['cands'])] for y in lays]
     y = lays[min(range(len(lays)), key=lambda i: min(asked[i]))]; base, cands = y['base'], y['cands']
-    c, note = NM.choose(base, cands, s_, _length)
+    c, note = NM.choose(base, cands, s_, _length, _clean if TRUE_SHAPES else lambda c: 0.0)
     if no_extra and len(cands): note += ' (no extra sheet: this day gave pieces to an earlier day, #479)'
     err = [e for y in lays for e in y['err']]
     if err: note += ' [' + '; '.join(err) + ']'
@@ -602,10 +617,12 @@ def _rect(R, SW, SH):
 def _rect_solve(R, SW, SH):
     """Rectangle engine (MaxRects): kits by model, part units loose, fillers last; all-mixed kept if fewer sheets."""
     whole = (~R.filler) & (R.units > 0) & (R.qty % R.units.clip(lower=1) == 0)
-    kits = [([(int(x.rid), x.L, x.W, x.qty // x.units, pair_of(x.outline, x.L, x.W)) for x in gm.itertuples()], int(u))
+    room = sorted((SW - 2 * ne.MARGIN + 1e-6, SH - 2 * ne.MARGIN + 1e-6))
+    def two(x): p = pair_of(x.outline, x.L, x.W); return p if p and all(a <= b for a, b in zip(sorted((p.w, p.h)), room)) else None       # two long pieces side by side can need a longer sheet than one
+    kits = [([(int(x.rid), x.L, x.W, x.qty // x.units, two(x)) for x in gm.itertuples()], int(u))
             for (_, u), gm in R[whole].groupby(['model', 'units'], sort=False)]
     bins = ne.nest_block(kits, SW, SH) if kits else []
-    pcs = lambda S: [q for x in S.itertuples() for q in ne.pieces(int(x.rid), x.L, x.W, int(x.qty), pair_of(x.outline, x.L, x.W))]   # #431 pairs
+    pcs = lambda S: [q for x in S.itertuples() for q in ne.pieces(int(x.rid), x.L, x.W, int(x.qty), two(x))]   # #431 pairs
     loose = pcs(R[(~whole) & (~R.filler)])
     bins = ne.add_fillers(bins, loose, SW, SH)                 # part units (after a pull-ahead) are placed loose
     fill = pcs(R[R.filler])
@@ -1036,14 +1053,16 @@ def tidy_blocks(blocks):
     (nest_tidy: touching = common line, inside the edge, no overlap, all of the group or none; operator program pieces
     never move). Run once the sheets are final (after pull-ahead, raise and fill). A block whose check finds more problems
     after it keeps its sheets as they were. Sheets, pieces and use do not change. #501: first the rectangular parts turned
-    both ways are laid out again in rows of one turn (nest_tidy.align: kept only if every piece fits and the common line grows)."""
+    both ways are laid out again in rows of one turn (nest_tidy.align: kept only if every piece fits and the common line grows).
+    A block laid in rows (nest_ways) is left as it is. Last, on every sheet: no two cuts that run a hair apart (nest_tidy.press)."""
     O = library().O
     for bk in blocks:
-        new, n = [], 0
+        new, n = [], 0; rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'
         out = dict(zip(bk['rows'].rid.astype(int), bk['rows'].outline)) if 'outline' in bk['rows'].columns else {}
-        cut = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)[0]
+        whole = lambda p: _placed_shape(p, O.get(out.get(int(p.key))) if isinstance(out.get(int(p.key)), str) else None)
+        cut, circles = (lambda p: whole(p)[0]), (lambda p: whole(p)[1])
         for b_ in bk['bins']:
-            c = copy.deepcopy(b_); m = NT.align(c, cut) + NT.tidy(c); new.append(c if m else b_); n += m
+            c = copy.deepcopy(b_); m = (0 if rows else NT.align(c, cut) + NT.tidy(c)) + NT.press(c, cut, EDGE_MIN, circles); new.append(c if m else b_); n += m
         if not n: continue
         old, bad0 = bk['bins'], len(bk['bad']); bk['bins'] = new; _finish(bk)
         if len(bk['bad']) > bad0: bk['bins'] = old; _finish(bk)
@@ -1185,10 +1204,11 @@ def placements(blocks):
                                 filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
                                 # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
                                 # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
-                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', '')))
+                                operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', ''),
+                                circles='; '.join(f'{x:.6f} {y:.6f} {c:.6f}' for x, y, c in _placed_shape(p, None)[1])))       # of a moved piece, beside its shape
     df = pd.DataFrame(out)
     if TRUE_SHAPES or PAIR_GAIN > 0: return df      # #431: rectangles with pairs keep their shapes (by the settings, so every
-    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg'], errors='ignore')   # day of a build has the same columns)
+    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg', 'circles'], errors='ignore')   # day of a build has the same columns)
 
 
 def remnants(blocks, min_side=None):
@@ -1226,7 +1246,7 @@ def summary(blocks):
                               own_drawn_before_pull=b.get('drawn_own', len(b['bins'])), drawing_need_filled_by_pull=('yes' if b.get('drawing_need') else ''), sheet_cap_exceeded=(f"{b['cap_exceeded'][1]}>{b['cap_exceeded'][0]}" if b.get('cap_exceeded') else ''), expected_sheets=b['expected'], expected_by_area=b['by_area'],
                               one_per_sheet_floor=b['one_per_sheet'], util_used_pct=round(b['U'] * 100, 1), util_source=b['usrc'],
                               drawing_sheets=len(b['bins']), layouts=len(b['lay']), drawing_util_pct=round(b['util'] * 100),
-                              edge_mm=b.get('edge', ne.MARGIN), fallback=b.get('fallback', ''),      # why the block is nested on rectangles ('' = it is not)
+                              edge_mm=b.get('edge', ne.MARGIN), edge_low_mm=min([b.get('edge', ne.MARGIN), *(x.m for x in b['bins'] if x.m and not getattr(x, 'program', None))]), fallback=b.get('fallback', ''),      # why the block is nested on rectangles ('' = it is not)
                               pieces=int(b['rows'].qty.sum()), pct_pieces_real_outline=round(100 * b['rows'][b['rows'].outline.notna()].qty.sum() / max(1, b['rows'].qty.sum())),
                               nest_mode=NM.MODE, nest_layout=(b.get('nest_choice') or {}).get('layout', 'hybrid'),
                               programs=(b.get('nest_choice') or {}).get('programs', ''), sheets_hybrid=(b.get('nest_choice') or {}).get('sheets_hybrid', ''),
@@ -1322,6 +1342,7 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
             ax.add_patch(Polygon(sw(g.exterior.coords), closed=True, fc=c, ec='#1F1F1F', lw=0.6, ls='-' if o else '--'))
             for hh in g.interiors:
                 ax.add_patch(Polygon(sw(hh.coords), closed=True, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
+            for cx, cy, rr in _placed_shape(p, o)[1]: ax.add_patch(Circle((cy, cx), rr, fc='#E3E3E3', ec='#1F1F1F', lw=0.3))
         elif o and len(o.get('outer', [])) > 2:
             f, _ = _xf(o, p.x, p.y, p.w, p.h)
             sw = lambda pts: [(yy, xx) for xx, yy in f(pts)]          # sheet (x, y) -> drawing (X=y, Y=x)

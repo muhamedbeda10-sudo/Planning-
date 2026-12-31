@@ -9,13 +9,14 @@
 #   * pieces of one part are one group when their boxes touch (a row of angled pairs placed box to box);
 #   * the sheet keeps its pieces and its use; its free rectangles (pull-ahead / remnants) are worked out again.
 # Deterministic: the same sheet gives the same result, so repeated sheets stay one layout. Pure geometry, no I/O.
-import collections
+import collections, functools
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
 
 import nest_engine as ne
 import nest_sparrow as NS
+import nest_ways as NW                              # the door to the lab
 
 TOUCH_MM = 0.5          # two pieces (their boxes) this close are one group (the operator's touching pieces: 0 mm)
 SLIDE_STEPS = 18        # bisection steps of the slide back toward the anchor (to touching)
@@ -152,6 +153,50 @@ def tidy(b):
                 S.shapes = shapes; tried.add(tuple(grp))
     if moved: _refree(b)
     return moved
+
+
+@functools.lru_cache(maxsize=64)
+def _close(shapes, W, H, edge, fixed):
+    """(the moves, mm of such places left): a program cut many times is asked once"""
+    S = [shapely.from_wkb(g) for g in shapes]; moves = NW.close(S, (W, H), edge, range(fixed))
+    left = sum(s[0] for s in NW.strips([_moved(g, m) for g, m in zip(S, moves or [None] * len(S))]) if s[4] >= fixed or s[5] >= fixed)
+    return moves, round(left, 1)
+
+
+def _moved(g, m):
+    if m is None: return g
+    x0, y0, x1, y1 = g.bounds
+    return affinity.translate(affinity.rotate(g, 180, origin=((x0 + x1) / 2, (y0 + y1) / 2)) if m[2] else g, m[0], m[1])
+
+
+NARROWER = 2.0, 1.0, 0.5          # mm: the sheet edges tried after the sheet's own, down to NR23
+
+
+def press(b, cut, least=None, circles=lambda p: []):
+    """b = one final sheet. No two cuts a hair apart (P9 of the sheet laser's plan): the pieces of such a place are moved until they touch, or
+    apart, or one is turned half round -> the number of pieces moved. The pieces of an operator program stay. cut(p) = the shape as cut.
+    circles(p) = the round holes that a learned outline keeps beside its shape, (x, y, r): they go with the piece.
+    least = the smallest sheet edge (NR23): a full sheet that keeps such a place with its own edge gives up what it takes of it."""
+    if ne.GAP > 0: return 0
+    S = [cut(p) for p in b.placed]
+    fixed = range(int(getattr(b, 'program_n', 0) or 0)) if getattr(b, 'program', None) else ()
+    if any(g.geom_type != 'Polygon' for g in S): return 0
+    raw = tuple(shapely.to_wkb(g) for g in S); best = None
+    for m in dict.fromkeys(max(e, min(b.m, least or b.m)) for e in (b.m, *(e for e in NARROWER if e < b.m and not len(fixed)))):
+        moves, left = _close(raw, b.W, b.H, m, len(fixed))
+        if best is None or left < best[0] - 1: best = left, moves, m
+        if left == 0: break
+    _, moves, b.m = best
+    if not moves: return 0
+    n = 0
+    for p, g, m in zip(b.placed, S, moves):
+        dx, dy, half = m or (0.0, 0.0, False); x0, y0, x1, y1 = g.bounds; n += m is not None
+        if half or not g.equals(shapely.box(x0, y0, x1, y1)) or getattr(p, 'geom', None) is not None:      # moved by its true shape, a piece keeps it from here on: by its box it may lie in a neighbour's
+            at, cx, cy = circles(p), x0 + x1, y0 + y1; p.geom = _moved(g, m)
+            if at: p.circles = p.geom, [((cx - x if half else x) + dx, (cy - y if half else y) + dy, r) for x, y, r in at]
+        p.x += dx; p.y += dy
+    _refree(b)
+    return n
 
 
 def _refree(b):
