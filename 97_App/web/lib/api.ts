@@ -77,7 +77,7 @@ export interface Plan {
 
 // ---------------------------------------------------------------- nesting
 /** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer; dxf_near = its places where two cuts run less than 2 mm apart. */
-export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string; dxf_near?: number; dxf_near_text?: string }
+export interface NestLayout { layout: number; /** which program of the nest a hand saved it is; a nest as made has none */ program?: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string; dxf_near?: number; dxf_near_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;
@@ -136,7 +136,7 @@ export interface HandBlock {
 export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }
 export interface HandOpen {
   /** of a drawing that nobody confirmed: no cutting files, and not offered to other nestings */
-  trial: boolean; nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; draft: { rev: number; by: string; at: string } | null }
+  trial: boolean; nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; /** the saved nest, or the one as made */ sheets: MadeSheet[]; draft: { rev: number; by: string; at: string } | null }
 export interface HandNow {
   ok: boolean; said: { op: string; ok: boolean; said: string }[]; sheets: HandSheet[]; programs: HandProgram[]; off: { no: number; part: string; pieces: number }[];
   figures: Partial<HandFigures>; rev: number; version: number; draft: boolean; undo: number; redo: number;

@@ -1,17 +1,24 @@
-import type { HandBlock, HandNow, HandSheet, MadePiece, MadeSheet } from "./api";
+import type { HandBlock, HandNow, HandOpen, HandSheet, MadePiece, MadeSheet } from "./api";
 import type { Part, Piece, Point, Ring } from "./handGeo";
 
 // Changing a nest by hand (D255): what the page works out of the server's answer. Every change itself is a call (api.handDo).
 
-/** The page's address; `layout`: the number of the drawing it opens on, else the first program. */
-export const handHref = (nest: string, block: string, layout = 1) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}${layout > 1 ? `&layout=${layout}` : ""}`;
+/** Which drawing the page opens on: its number, and the program of the saved nest where the drawing is one of that. */
+export interface Drawn { layout: number; program?: number }
+/** The page's address; with no drawing it opens on the first program. */
+export const handHref = (nest: string, block: string, d?: Drawn) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}${d ? `&layout=${d.layout}${d.program ? `&program=${d.program}` : ""}` : ""}`;
 
 const spots = (s: { pieces: (Piece | MadePiece)[] }) => s.pieces.map((p) => [p[0], p[1].toFixed(1), p[2].toFixed(1), Math.round(p[3])].join());
-/** Which program (from 0) a drawing of the nesting is. Drawings that are the same sheet are one program; on a nest changed since, it is the
- *  program with the most pieces still where the drawing has them. */
-export function programOf(made: MadeSheet[], sheets: HandSheet[], layout: number): number {
-  const i = Math.max(0, made.findIndex((s) => s.lay?.includes(layout - 1))), was = new Set(made[i] && spots(made[i]));
-  const same = sheets.map((s) => spots(s).filter((x) => was.has(x)).length), most = Math.max(0, ...same);
+/** Which program (from 0) of the sheets on the page a drawing is. A drawing of the nest as made: the sheet that stands for it (drawings that are the
+ *  same sheet are one program). Of a saved nest: the program it names; a save made before they did opens the first. When a draft changed the sheets since,
+ *  it is the one with the most pieces still where the drawing has them. */
+export function programOf(o: Pick<HandOpen, "plan" | "sheets" | "versions"> & { block: { sheets: MadeSheet[] } }, sheets: HandSheet[], d?: Drawn): number {
+  if (!d) return 0;
+  const saved = !o.plan && o.versions.length > 0 && !o.versions[0].original;
+  if (saved && !d.program) return 0;
+  const from = saved ? o.sheets : o.block.sheets, i = saved ? (d.program ?? 1) - 1 : from.findIndex((s) => s.lay?.includes(d.layout - 1));
+  if (!from[i]) return 0;
+  const was = new Set(spots(from[i])), same = sheets.map((s) => spots(s).filter((x) => was.has(x)).length), most = Math.max(0, ...same);
   return same[i] === most ? i : same.indexOf(most);
 }
 

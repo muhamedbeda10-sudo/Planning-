@@ -9,7 +9,7 @@ import { useToast } from "@/components/Toast";
 import { api, type HandOp } from "@/lib/api";
 import { num, planHref, stamp } from "@/lib/format";
 import { Geometry, type Point } from "@/lib/handGeo";
-import { colours, handHref, pathOf, placed, programOf, unready, VECTOR, type Way } from "@/lib/handNest";
+import { colours, handHref, pathOf, placed, programOf, unready, VECTOR, type Drawn, type Way } from "@/lib/handNest";
 import { useApi, useStored } from "@/lib/useApi";
 import { useHand } from "@/lib/useHand";
 import { LinkButton } from "../bits";
@@ -29,7 +29,7 @@ const HINT: Record<Tool, string> = {
 const KEYS = [["Arrows", "Push the piece until it touches, or by the step"], ["R, Shift+R", "A quarter turn to the right, to the left"], ["Delete", "Take it off the sheet"], ["Ctrl+Z, Ctrl+Y", "Back, and forward again"], [", and .", "Pick the piece before, the piece after"], ["L", "Lock or unlock"], ["Esc", "Pick nothing"], ["Ctrl+wheel, 0", "Zoom, the whole sheet"], ["Alt+drag", "Leave the pieces inside it where they are"], ["Ctrl+drag", "No snapping"], ["Shift+press", "Pick one more"]];
 const STEPS = [{ value: "0", label: "Until it touches" }, ...["0.5", "1", "5", "10", "50"].map((v) => ({ value: v, label: `${v} mm` }))];
 
-export function HandNest({ nest, block, layout }: { nest: string; block: string; /** the drawing it opens on */ layout: number }) {
+export function HandNest({ nest, block, drawn }: { nest: string; block: string; /** the drawing it opens on */ drawn?: Drawn }) {
   const toast = useToast(), router = useRouter(), [line, setLine] = useState<{ text: string; bad: boolean } | null>(null);
   const say = useCallback((text: string, bad = false) => { const t = text.replace(/ \((?:near|off|new): [^)]*\)/g, ""); setLine({ text: t.charAt(0).toUpperCase() + t.slice(1), bad }); }, []);
   const hand = useHand(nest, block, say), { open, now, before, act } = hand;
@@ -39,7 +39,7 @@ export function HandNest({ nest, block, layout }: { nest: string; block: string;
   const [cutAsk, question] = useCutAsk("Nest days that are being cut?", "Nest again anyway"), top = useRef<HTMLDivElement>(null);
   const geo = useMemo(() => open && new Geometry(open.block.parts, { W: open.block.W, H: open.block.H }), [open]);
   const looks = useMemo(() => open && { paths: open.block.parts.map((p) => pathOf(p)), outlines: open.block.parts.map((p) => pathOf(p, false)), fills: colours(open.block) }, [open]);
-  if (n === null && open && now) setN(programOf(open.block.sheets, now.sheets, layout));
+  if (n === null && open && now) setN(programOf(open, now.sheets, drawn));
   const cur = now ? Math.min(n ?? 0, now.sheets.length - 1) : 0, sheet = now?.sheets[cur], pieces = placed(sheet, hand.moves);
   const picked = pieces.filter((p) => ids.has(p[4].id)), on = new Set(picked.map((p) => p[4].id)), wrong = new Set(now?.programs[cur]?.wrong);
   useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, []);

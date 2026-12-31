@@ -52,7 +52,7 @@ export function Drawings({ shots, nest, large, onOpen }: { shots: Shot[]; nest?:
               <span className="pg-drawing-line">
                 <b className="hd-grow"><Code>{pieces(l)}</Code></b>
                 <Dxf l={l} />
-                {nest && byHand && <HandLink nest={nest} block={s.block} layout={l.layout} />}
+                {nest && byHand && <HandLink nest={nest} block={s.block} drawn={l} />}
                 {large && l.image && <a className="hd-btn hd-btn-quiet hd-btn-icon" href={urls.image(l.image)} target="_blank" rel="noreferrer" aria-label="Open the image on its own" title="Open the image on its own"><ExternalLink aria-hidden /></a>}
               </span>
               {!large && s.review && <Status tone="warning">Review</Status>}
@@ -134,7 +134,7 @@ export function PictureWindow({ pictures, at, onAt }: { pictures: Picture[]; at:
 export function DrawingWindow({ shots, nest, at, onAt }: { shots: Shot[]; nest?: string; at: string | null; onAt: (id: string | null) => void }) {
   const byHand = useByHand(nest);
   return <PictureWindow at={at} onAt={onAt} pictures={shots.flatMap((s) => (s.layout.image ? [{
-    id: shotId(s), src: urls.image(s.layout.image), name: `${s.words} · ${pieces(s.layout)}`, action: <>{nest && byHand && <HandLink nest={nest} block={s.block} layout={s.layout.layout} />}<Dxf l={s.layout} main /></>,
+    id: shotId(s), src: urls.image(s.layout.image), name: `${s.words} · ${pieces(s.layout)}`, action: <>{nest && byHand && <HandLink nest={nest} block={s.block} drawn={s.layout} />}<Dxf l={s.layout} main /></>,
     under: <>{s.review && <Notice tone="warning"><b>Review.</b> <Code>{s.review}</Code></Notice>}<Check l={s.layout} /></>,
   }] : []))} />;
 }

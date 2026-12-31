@@ -77,6 +77,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-drawings img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .pg-drawings[data-large] img { aspect-ratio: auto; }
 .pg-drawings figcaption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; overflow-wrap: anywhere; }
+.pg-drawing-line > .hd-grow { flex: 1 0 auto; }      /* the buttons go under the name before it is broken */
 .pg-drawings figcaption .hd-status { white-space: normal; }
 .pg-drawing-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2); }
 /* one drawing over the whole window */
