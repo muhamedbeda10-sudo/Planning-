@@ -375,3 +375,5 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* few days: their cards beside the plates */
 .pg-day-plate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
 @media (min-width: 1280px) { .pg-day-plate[data-few] { grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); align-items: start; } }
+/* the trial whose result is shown; the table's own mark (openKey) would bring its row into view and take the result out of it */
+.pg-nest-out .hd-table tbody tr:has(.pg-acts [aria-pressed="true"]) > td { background: var(--hd-brand-tint); }

@@ -45,7 +45,7 @@ export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked,
   ];
   return (
       <Table label="Trials" toolbar={<span className="hd-muted">The last 20.{marked && <> <span className="pg-best">Green</span> is the best of the trials of the same parts.</>}</span>}
-        openKey={shown} onOpen={(j) => { if (j.state === "done") onOpen(j.id); }} noun={{ one: "trial", other: "trials" }} {...table} rows={jobs} columns={columns} keep={["created", "pick", "state", "settings", ...FIGURES, "open"]} rowKey={(j) => j.id} phone="cards" loading={loading} onExport={exportAs("trials", columns)}
+        onOpen={(j) => { if (j.state === "done") onOpen(j.id); }} noun={{ one: "trial", other: "trials" }} {...table} rows={jobs} columns={columns} keep={["created", "pick", "state", "settings", ...FIGURES, "open"]} rowKey={(j) => j.id} phone="cards" loading={loading} onExport={exportAs("trials", columns)}
         groupBy={{ key: (j) => groups[j.id] }}
         error={error && !jobs.length ? { title: "The trials could not be read", body: error, onRetry } : undefined}
         empty={<Empty title="No trial yet">Add parts and nest them.</Empty>} />
