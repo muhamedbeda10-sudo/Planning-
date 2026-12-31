@@ -23,7 +23,7 @@ _ENGINE = next((d for d in (os.environ.get('ATC_ENGINE'), os.path.join(os.path.d
                 if d and os.path.isdir(os.path.join(d, 'nestlab'))), '')      # a plan folder holds copies of this folder's scripts only
 if _ENGINE and _ENGINE not in sys.path: sys.path.append(_ENGINE)
 from nestlab.place import close, EngineError, Need, Nestbolt, OutOfTime, Rectangles, strips       # noqa: E402
-from nestlab.produce import arranged, Block, room, Search                                      # noqa: E402
+from nestlab.produce import arranged, Block, once_more, room, Search                                      # noqa: E402
 from nestlab.produce.ways import laid                                        # noqa: E402
 from nestlab.produce.strategy import ROWS, WORTH, Offer, pick                 # noqa: E402
 from nestlab.rules import Margins, Placement, Profile, Shape, Sheet           # noqa: E402
@@ -45,6 +45,15 @@ def rows_on():
     twice (runner.PLAN_ROWS, D250): on the blocks of week 49 the passes after the first one found nothing better"""
     n = os.environ.get('NEST_ROWS', '').strip()
     return int(n) if n.isdigit() else 0
+
+
+def first():
+    """what a person puts first (free nesting): some of sheets, programs, clean, due in their order; empty: R12 as it stands"""
+    return [x for x in os.environ.get('NEST_FIRST', '').split(',') if x]
+
+
+def before(a, b):
+    f = first(); return a in f and b in f and f.index(a) < f.index(b)
 
 
 BESIDE_ROWS = 2.0                        # NR22 where the way in rows is on: the mixed layout and its kits are one way of many then, and more than half of
@@ -87,10 +96,15 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
     data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), thk=float(R.thk.iloc[0]) if 'thk' in R.columns else 0.0,
-                rows=0 if gap else rows_on())                 # in rows the parts touch: a block with a gap is not laid so
-    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ())], default=str)
+                rows=0 if gap else rows_on(), worth=_worth(), clean_first=before('clean', 'programs'))                 # in rows the parts touch: a block with a gap is not laid so
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ()), *((data['worth'], data['clean_first']) if first() else ())], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
+
+
+def _worth():
+    import nest_modes as NM
+    return NM.worth()
 
 
 _PROFILE = []
@@ -117,7 +131,7 @@ def solve(path, d):
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     if d.get('rows'):
-        try: g = arranged(b, d['thk'], others=got, passes=d['rows'])
+        try: g = arranged(b, d['thk'], others=got, passes=d['rows'], worth=d.get('worth', WORTH), clean_first=d.get('clean_first', False))
         except Exception as e: raise RowsFailed(f'{type(e).__name__}: {str(e)[:60]}', out) from e
         if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
@@ -129,7 +143,10 @@ def solve(path, d):
 def _sheet(pieces, shapes, SW, SH, edge):
     """one sheet of the lab (long side = x) as a sheet of the plan (short side = x, no mirror), as nest_rows turns it; a piece's key =
     its type name until sheets() gives it a row"""
-    return nsa.to_bin([(n, affinity.translate(affinity.rotate(shapely.transform(shapes[n], Placement(x, y, a).motion), 90, origin=(0, 0)), SW, 0)) for n, x, y, a in pieces], SW, SH, edge)
+    b = nsa.to_bin([(n, affinity.translate(affinity.rotate(shapely.transform(shapes[n], Placement(x, y, a).motion), 90, origin=(0, 0)), SW, 0)) for n, x, y, a in pieces], SW, SH, edge)
+    for p, (*_, a) in zip(b.placed, pieces):
+        if abs((a + 45) % 90 - 45) > 1e-6: p.angle = round((a + 90) % 360, 6)          # a slanted part: the release check turns it back and finds the part's size
+    return b
 
 
 def sheets(way, d, rows):
@@ -145,6 +162,22 @@ def sheets(way, d, rows):
             out.append(b)
     bad = nsa.check(out, {rid: q for rs in rows.values() for rid, q in rs}, d['gap'], d['edge'])
     if bad: raise RuntimeError(f'check of the way {way[0]}: {bad[0]}')
+    return out
+
+
+def again(path, d):
+    """one sheet's own pieces (job() of its rows with what lies on it) laid again whole, in rows -> [(type name, x, y, angle)] or None;
+    kept in the cache file"""
+    path = os.path.join(os.path.dirname(path), os.path.basename(path).replace('ways_', 'again_'))
+    if os.path.exists(path):
+        with open(path, 'rb') as f: return pickle.load(f)
+    import nest_hybrid as HY
+    b = Block([Need(Shape.of_polygon(n, shapely.from_wkb(g)), q) for n, g, q in d['parts']], Sheet(float(max(d['W'], d['H'])), float(min(d['W'], d['H']))),
+              _profile(d['edge'], d['gap']), (Rectangles(), Nestbolt(HY.EXE)), Search(seed=d['seed'], budget=BUDGET))
+    g = once_more(b, d['thk']); out = g and [(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces]
+    os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'
+    with open(tmp, 'wb') as f: pickle.dump(out, f)
+    os.replace(tmp, path)
     return out
 
 

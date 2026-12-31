@@ -105,6 +105,7 @@ function Details({ plan, p, busy, onBack, onTime }: { plan: string; p: Program; 
       </div>
       {p.check > 0 && <Notice tone="danger"><b>Not ready for the machine: {num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing.</b> {HOW} <Lacking parts={p.missing} /><ToProjects /></Notice>}
       <Lent parts={p.borrowed} />
+      {!!p.near && <Notice tone="danger">{num(p.near)} place{p.near === 1 ? "" : "s"} where two cuts run less than 2 mm apart: look at them on the machine before cutting. {p.near_text}</Notice>}
       {p.cuts.length > 0 && (
         <Section title="What was cut" level={3}>
           <ul className="pg-checks">{p.cuts.map((c) => { const t = min[c.id] ?? (c.minutes === null ? "" : String(c.minutes)), n = minutesTyped(t); return (

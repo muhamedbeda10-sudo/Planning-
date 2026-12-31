@@ -88,9 +88,9 @@ export function LeftOut({ view, busy, say, onShow }: Props & { onShow: (id: stri
 }
 
 export function Versions({ view, busy, onOpen, onUse }: { view: View; busy: boolean; onOpen: (version: number) => void; onUse: (version: number) => void }) {
-  const [confirm, dialog] = useConfirm();
+  const [ask, dialog] = useConfirm();
   const use = async (version: number) => {
-    const yes = await confirm(version
+    const yes = await ask(version
       ? { title: `Use version ${version}?`, body: `Version ${version} becomes the one picked for ${view.model}.`, confirm: `Use version ${version}` }
       : { title: "Use today's data again?", body: `No drawing is picked for ${view.model} any more. Nothing is deleted.`, confirm: "Use today's data" });
     if (yes) onUse(version);

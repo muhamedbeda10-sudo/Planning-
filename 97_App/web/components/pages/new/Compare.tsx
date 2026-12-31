@@ -60,7 +60,7 @@ export function useCompare({ bodyOf, blocked, value, onPick }: {
       {rows.length > 0 && (
         <>
           {!running && changed && <Notice tone="warning">The inputs have changed since: compare again.</Notice>}
-          <table className="pg-cmp">
+          <table className="pg-cmp" /* hadi-ok: measures down and plans across, six rows at most: no records to sort */>
             <caption className="hd-sr">Plan methods compared</caption>
             <thead><tr><td />{rows.map((m) => <th key={m.id} scope="col">{m.title}</th>)}</tr></thead>
             <tbody>

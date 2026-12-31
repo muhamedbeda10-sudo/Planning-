@@ -48,16 +48,45 @@ def _helper(*a):
     _start(*a)
 
 
-def arranged(b, thickness: float, processes: int | None = None, others: Sequence = (), passes: int = len(OFFERS)) -> list[Program] | None:
-    """passes: how often the whole block is looked at again, at most (a week of many blocks takes fewer). others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
+def _rows(b, thickness: float):
     m = b.profile.margins; true = next((e for e in b.engines if e.name == 'nestbolt'), None)
     r = Rows({k: (s.polygon, b.wanted[k]) for k, s in b.shapes.items()}, b.sheet.length, b.sheet.width, max(m.left, m.right, m.bottom, m.top), thickness)
-    if not all(r.tiles.values()): return None
+    return (r if all(r.tiles.values()) else None), true
+
+
+def _shared(r, true, b, processes: int | None, do):
     n = processes or min(4, os.cpu_count() or 1)
     if n > 1 and 'fork' in multiprocessing.get_all_start_methods():
-        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map).made(others, passes)          # a process that dies is an error, not a wait
-    else: _start(r, true, b.profile); done = _Plan(r, map).made(others, passes)
-    if done is None: return None
+        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: return do(pool.map)          # a process that dies is an error, not a wait
+    _start(r, true, b.profile); return do(map)
+
+
+def once_more(b, thickness: float, processes: int | None = None) -> Program | None:
+    """What lies on ONE sheet already, laid again as a whole: a sheet that got its pieces one after another (pulled ahead, a filler, an
+    engine that knows no rows). Pressed to one end, then the tidiest. None where it does not go on one sheet in rows; who asks compares it
+    with the sheet as it was."""
+    r, true = _rows(b, thickness)
+    if r is None: return None
+
+    def do(share):
+        got = sorted((g for g in share(_pressed, [(dict(r.n), 500 + j, PRESSED, 1, False) for j in range(4)]) if g), key=lambda g: g[0])
+        if not got: return None
+        most = min(r.L, got[0][0] + r.edge + max(25, 0.02 * r.L)); start = [s for e, s in got if e <= most]          # a fiftieth of the sheet for the looks
+        work = [(s, 9000 + 10 * i + w, NEAT[0], most) for i, s in enumerate(start) for w in range(max(1, 8 // len(start)))]
+        return [(1, min(share(_tidiest, work), key=lambda x: x[0])[1])]
+    done = _shared(r, true, b, processes, do)
+    return _programs(r, b, done)[0] if done else None
+
+
+def arranged(b, thickness: float, processes: int | None = None, others: Sequence = (), passes: int = len(OFFERS), worth: int = WORTH, clean_first: bool = False) -> list[Program] | None:
+    """worth: programs one sheet more must save; clean_first: the clean end is asked before the programs. passes: how often the whole block is looked at again, at most (a week of many blocks takes fewer). others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
+    r, true = _rows(b, thickness)
+    if r is None: return None
+    done = _shared(r, true, b, processes, lambda share: _Plan(r, share, worth, clean_first).made(others, passes))
+    return None if done is None else _programs(r, b, done)
+
+
+def _programs(r, b, done) -> list[Program]:
     out = []
     # a slanted part lies along one of its own long sides, as the operator lays it: that turn and its quarters are the ways it may lie
     shapes = {k: s if r.angle[k] % 90 == 0 else replace(s, turning=Turning(angles=tuple(sorted((r.angle[k] + q) % 360 for q in (0, 90, 180, 270))))) for k, s in b.shapes.items()}
@@ -122,7 +151,8 @@ def _runs(left: dict[str, int]) -> list[int]:
 class _Plan:
     """A way of making the block is a list of (runs, sheet)."""
 
-    def __init__(self, r: Rows, share):
+    def __init__(self, r: Rows, share, worth: int = WORTH, clean_first: bool = False):
+        self.price, self.clean_first = worth, clean_first
         self.r, self.share, self.room, self.seed = r, share, r.L * r.H, 0
         self.known: dict[tuple, list] = {}; self.done: list[list] = []
 
@@ -150,7 +180,7 @@ class _Plan:
             if i and best and best == before and (best[0] <= least or best[1] == 1): break
         if not self.done: return None
         least = min(self._sheets(d) for d in self.done)
-        cost = lambda d: (self._sheets(d) - least) * (WORTH - 0.5) + len(d); few = min(map(cost, self.done))
+        cost = lambda d: (self._sheets(d) - least) * (self.price - 0.5) + len(d) + (1000 * (self._sheets(d) > least) + 100 * self._left(d)[0] if self.clean_first else 0); few = min(map(cost, self.done))
         return self._neat(min((self._last(d) for d in sorted((d for d in self.done if cost(d) == few), key=self._left)[:min(LASTS, max(1, passes - 1))]), key=self._left))
 
     def _left(self, d) -> tuple[float, float]:

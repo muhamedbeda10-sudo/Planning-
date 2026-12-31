@@ -76,10 +76,11 @@ def _register(P0, G):
     fit alike (a rectangle whose holes the nest left out) the smallest is taken, not the one that rounding makes nearer by a hair: the
     file made again from the nesting's own tables is the same file."""
     if P0.interiors and not G.interiors: P0 = Polygon(P0.exterior)      # a way of nesting that lays the outline alone: its holes are no difference
-    base = _angle(G) - _angle(P0); best = None
-    for k in range(4):
-        th = round((base + 90 * k) % 360, 9)
-        R = affinity.rotate(P0, th, origin=(0, 0))
+    base = _angle(G) - _angle(P0); best = None; tried = []
+    # last the four square turns, when none fits: a corner that the nest rounded off (0.2 mm) can tilt the long side of a shape that is not square
+    for th in [round((base + 90 * k) % 360, 9) for k in range(4)] + [0.0, 90.0, 180.0, 270.0]:
+        if len(tried) >= 4 and best[3] <= MATCH_MM: break
+        tried.append(th); R = affinity.rotate(P0, th, origin=(0, 0))
         (a0, b0, a1, b1), (g0, h0, g1, h1) = R.bounds, G.bounds
         dx, dy = (g0 + g1 - a0 - a1) / 2, (h0 + h1 - b0 - b1) / 2
         d = affinity.translate(R, dx, dy).hausdorff_distance(G)

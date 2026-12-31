@@ -11,7 +11,7 @@ export interface Program {
   /** Its name with its mark: what the server finds it by. */ id: string; name: string; mark: string; day: string; machine: string;
   material: string; thk: number; sheet: string; runs: number; pieces: number; orders: { letter: string; model: string; mo: string }[]; parts: ProgramPart[];
   /** One sheet, by the plan's own rule: an estimate. */ minutes: number | null;
-  file: string; check: number; missing: Missing[]; borrowed: Borrowed[]; /** its file is of before 31-12 and is not offered */ old: boolean; dxf: string | null; cut: number; left: number; cuts: Cut[];
+  file: string; check: number; missing: Missing[]; borrowed: Borrowed[]; /** its file is of before 31-12 and is not offered */ old: boolean; near?: number; near_text?: string; dxf: string | null; cut: number; left: number; cuts: Cut[];
   /** It fills the laser's next shift. */ next: boolean;
 }
 export interface Laser { machine: string; title: string; shift_h: number; programs: Program[] }
