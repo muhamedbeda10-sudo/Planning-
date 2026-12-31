@@ -147,7 +147,7 @@ def _add(out, ln):
     return o
 
 
-# ---------------------------------------------------------------- a request (D251): orders, mixing, what matters first, wishes, variants
+# ---------------------------------------------------------------- a request (D252): orders, mixing, what matters first, wishes, variants
 ROLES = ('whole', 'fill')               # comes out complete / only into the free room of the others
 MIX = ('saves', 'always', 'never')      # orders on common sheets: only where that needs fewer sheets, always, never
 FIRST = ('sheets', 'programs', 'clean', 'due')

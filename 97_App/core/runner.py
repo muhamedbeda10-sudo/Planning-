@@ -76,7 +76,7 @@ def warm_excel(cfg):
     return end_excel_helper(cfg)
 
 
-PLAN_ROWS = '2'          # D249: a plan's nesting lays its blocks in the operator's rows too, looked at twice at most (nest_ways.rows_on)
+PLAN_ROWS = '2'          # D250: a plan's nesting lays its blocks in the operator's rows too, looked at twice at most (nest_ways.rows_on)
 
 
 def engine_env(folder=None, **extra):

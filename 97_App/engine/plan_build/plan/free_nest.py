@@ -9,7 +9,7 @@
 # A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
 # whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
 # sheet in a line = the sheet a person chose for it in place of the plan's own size.
-# D251: job.json may carry orders [{model, so, mo, due, role: whole | fill, ...}] (a line's `order` = its place in that list), mix, first and
+# D252: job.json may carry orders [{model, so, mo, due, role: whole | fill, ...}] (a line's `order` = its place in that list), mix, first and
 # wishes (nest_wishes.py). fill.lines = the lines of the orders that only fill: beside what lies on the sheets, never a new sheet. The result
 # names the order of every part and says what of each order is still to cut.
 import json, os, runpy, shutil, sys, time

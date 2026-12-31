@@ -1,4 +1,4 @@
-"""D251, the request «say what you want»: orders mixed only where that saves a sheet, orders that only fill free room, wishes on parts and
+"""D252, the request «say what you want»: orders mixed only where that saves a sheet, orders that only fill free room, wishes on parts and
 what each costs in sheets. The parts are rectangles of the plan size (no drawing), so a sheet's count can be worked out by hand."""
 import collections, contextlib, os, sys, unittest
 from unittest import mock
