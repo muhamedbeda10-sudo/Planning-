@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Hammer, ScrollText, SlidersHorizontal } from "lucide-react";
-import { Button, Failed, Field, Notice, PageBar, PageHead, Select } from "hadi-ui";
+import { Button, Checkbox, Failed, Field, Notice, PageBar, PageHead, Select } from "hadi-ui";
+import { NEST_RUN } from "@/components/pages/nest/Generate";
+import { RunJob } from "@/components/pages/RunJob";
 import { Page as Room } from "hadi-ui/templates";
 import { DateField, LinkButton } from "@/components/pages/bits";
 import { AtFirst } from "@/components/pages/new/AtFirst";
@@ -25,9 +27,11 @@ import { isFriday, isoDay, nextWorkDay, planHref, weekOf } from "@/lib/format";
 import { sameLayout, type Layout } from "@/lib/manual";
 import { shownOf, type Started } from "@/lib/planBuild";
 import { buildDaysValid, dayUnitsBody, dayUnitsValid, defaultDayUnits, FIT_CHANGE, FIT_DEFAULT, FIT_SHEETS, fitValid, leadValid, PICK_METHODS, weekOver } from "@/lib/planInputs";
-import { changed, SEE_LOG, useApi, useNextWorkDay, usePoll } from "@/lib/useApi";
+import { changed, SEE_LOG, useApi, useNextWorkDay, usePoll, useStored } from "@/lib/useApi";
 
 const WAIT_FOR = "Enter the actual cuts of the accepted plan first";
+const NEST_HINT = "The nesting of a week takes long and goes on by itself; a plan can be nested later too, on its Nesting tab.";
+const NOT_NESTED = "The plan is built, but its nesting did not start";
 
 // One workflow (Beda 03-12): the week, its first day and the order of work on one line, everything else under More; what they
 // give takes the whole width. Then on the plan: release check, accept, nesting, actual cuts.
@@ -57,6 +61,7 @@ export default function NewPlan() {
   const [applied, setApplied] = useState<Scenario | null>(null);   // what-if changes used in the plan
   const [seeLog, setSeeLog] = useState(0);
   const [more, setMore] = useState(false);
+  const [nestToo, setNestToo] = useStored("new-nest-too", true);
 
   const preview = useApi(demandId ? `prev:${demandId}:${sheet}` : null, () => api.demandPreview(demandId, sheet || undefined));
   // a new demand file: its priority models start from the file's default
@@ -69,7 +74,9 @@ export default function NewPlan() {
   const [status, setStatus] = useState<RunStatus | null>(null);
   const [statusErr, setStatusErr] = useState<string | null>(null);
   const loadStatus = () => api.runStatus().then((s) => { setStatus(s); setStatusErr(null); }, (e: Error) => setStatusErr(e.message));
-  usePoll(loadStatus, status?.running ? 3000 : 15000, true);
+  // while a build that nests by itself has just ended, its nesting is about to appear: asked often until it does
+  const [awaited, setAwaited] = useState(false);
+  usePoll(loadStatus, status?.running || awaited ? 3000 : 15000, true);
   const running = !!status?.running;
 
   const fri = isFriday(start);
@@ -112,15 +119,20 @@ export default function NewPlan() {
   const shown = shownOf(started, key, status?.runs ?? null);
   const build = async (b: typeof body) => {
     const mine = keyOf(b), put = (s: Partial<Started>) => setStarted((was) => (was?.key === mine ? { ...was, ...s } : was));
-    setStarted({ key: mine, runId: null, error: null });
-    try { put({ runId: (await api.runStart({ ...b, nesting: false, scenario: applied, nest_settings: null })).run_id }); }
+    setStarted({ key: mine, runId: null, error: null, nest: nestToo });
+    try { put({ runId: (await api.runStart({ ...b, nesting: false, scenario: applied, nest_settings: null, then_nest: nestToo })).run_id }); }
     catch (e) { put({ error: (e as Error).message }); }
     loadStatus();
   };
   const done = shown.is === "done" ? shown.run : null, path = done?.excel || null;
   // a build that runs, of these inputs or not: the server takes one at a time, so the next one waits until it ends or is stopped
   const live = running ? status : null, liveRow = live?.runs.find((r) => r.run_id === live.run_id), ours = shown.is === "running" && live?.run_id === shown.runId;
-  const busy = shown.is === "starting" || shown.is === "running", other = !!live && !ours;
+  // the nesting of the plan that is shown, running or ended
+  const nesting = done ? status?.runs.find((r) => r.nest_of === done.run_id) : undefined, nestingNow = !!live && nesting?.run_id === live.run_id;
+  const busy = shown.is === "starting" || shown.is === "running", other = !!live && !ours && !nestingNow;
+  const notNested = done?.error?.startsWith(NOT_NESTED) ? done.error : null;
+  const wait = !!started?.nest && !!done && !nesting && !notNested && done.status === "done";
+  if (wait !== awaited) setAwaited(wait);
   const capacity = useApi(path ? `cap:${path}` : null, () => api.planCapacity(path!));      // the same answer as the plan's page reads
   const openLog = () => setSeeLog((n) => n + 1);
   // the frame's "Open the build" leads here: from another page by the address, on this page by its call
@@ -136,7 +148,7 @@ export default function NewPlan() {
   const offer = !manualOn || !!manualDays;
   // where the preview stands, in words for a screen reader; what stops the build is said on the page
   const state = busy ? (shown.is === "starting" ? "The build starts" : "Working out the plan")
-    : shown.is === "done" ? (path ? "Preview ready" : "The preview was not built")
+    : shown.is === "done" ? (!path ? "The preview was not built" : nestingNow ? "The plan is ready and its nesting is running" : "Preview ready")
     : shown.is === "failed" ? "The preview was not built"
     : other ? "Another build is running"
     : missing[0] ?? (preview.loading ? "Reading the demand file" : manualOn && !manualDays ? (moved ? "The days have changed: build the preview again" : "Place the units, then build the preview")
@@ -166,11 +178,13 @@ export default function NewPlan() {
           </div>
         }
         actions={<>
-          {live?.run_id && <StopBuild key={live.run_id} runId={live.run_id} nesting={liveRow?.nesting === "yes"} onStopped={loadStatus} />}
-          {offer && <Button busy={busy} variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!busy && (!key || other || !status)} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{busy ? "Building" : path ? "Build again" : "Build"}</Button>}
+          {live?.run_id && !nestingNow && <StopBuild key={live.run_id} runId={live.run_id} nesting={liveRow?.nesting === "yes"} onStopped={loadStatus} />}
+          {offer && <span title={NEST_HINT}><Checkbox label="Nest it too" checked={nestToo} onChange={(e) => setNestToo(e.target.checked)} /></span>}
+          {offer && <Button busy={busy} variant={path || !demandId ? undefined : "main"} icon={<Hammer />} disabled={!busy && (!key || other || nestingNow || !status)} onClick={() => build(body)} title={path ? "Build it again from the same inputs" : "Work out the plan of these inputs, about a minute or more. No nesting yet"}>{busy ? "Building" : path ? "Build again" : "Build"}</Button>}
           {onPreview && <LinkButton main icon={<ArrowRight />} href={planHref(path)} title="Its release check, Accept, its days and its nesting">Open the plan</LinkButton>}
         </>} />
       <span role="status" className="hd-sr">{state}</span>
+      {offer && nestToo && demandId && !done && !busy && <p className="hd-note pg-changed">{NEST_HINT}</p>}
       {changes.length > 0 && <p className="hd-note pg-changed">Changed under More: {changes.join(" · ")}</p>}
       {preview.error && !preview.data && demandId && <Failed title="The demand file could not be read" onRetry={preview.reload}>{preview.error}</Failed>}
       {preview.data?.errors.map((e) => <Notice key={e} tone="danger">{e}</Notice>)}
@@ -185,6 +199,9 @@ export default function NewPlan() {
       {shown.is === "changed" && shown.last !== "nothing" && !missing.length && <Notice tone="info">{shown.last === "plan" ? "The inputs are not those of the last preview any more, so it is not shown. With the inputs as they were it comes back."
         : "The build that runs is of the inputs as they were. With those its preview shows here."}{other || !complete ? "" : manualOn ? " Build it again from the days below for these." : " Press Build for the plan of these."}</Notice>}
       {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
+      {nestingNow && <Notice tone="info">The plan is ready. Its nesting is running; it goes on if you leave the page.</Notice>}
+      {nesting && <RunJob runId={nesting.run_id} words={NEST_RUN} />}
+      {notNested && <Notice tone="warning" action={<LinkButton href={planHref(path!, "&tab=nesting")}>Open its nesting</LinkButton>}>{notNested}</Notice>}
       <Look preview={preview.data} cap={onPreview ? capacity : null} onDay={(d) => router.push(planHref(path!, `&tab=days&day=${encodeURIComponent(d)}`))} />
       {manualOn && demandId && <Manual base={pending.length ? null : manualBase} blocked={blocked} stopped={missing.length > 0} building={busy || other} built={onPreview} onLayout={setBoard} onBuild={(layout) => { setBoard(layout); setManual({ key: manualFor, layout }); void build(bodyOf(layout)); }} />}
       <div className="pg-result">

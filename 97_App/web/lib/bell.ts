@@ -15,10 +15,10 @@ const endedAt = (began: string, seconds?: number | string) => {
 };
 
 const idOf = (r: RunRow) => `${r.run_id}:${r.status}`;
-function ofRun(r: RunRow, last: boolean): Omit<BellNote, "read"> {
+function ofRun(r: RunRow, last: boolean, nesting: boolean): Omit<BellNote, "read"> {
   const nest = r.nesting === "yes", preview = !nest, what = `${weekOf(r.demand_file) || r.demand_file || r.run_id}`, when = endedAt(r.created_at, r.seconds);
   const id = idOf(r);
-  if (r.excel && r.status === "done") return { id, when, preview, title: nest ? `${what} is nested` : `${what} is planned`, body: nest ? "Its drawings and DXF files are ready" : "A preview, not nested yet", href: planHref(r.excel) };
+  if (r.excel && r.status === "done") return { id, when, preview, title: nest ? `${what} is nested` : `${what} is planned`, body: nest ? "Its drawings and DXF files are ready" : nesting ? "Its nesting is running" : "A preview, not nested yet", href: planHref(r.excel) };
   if (r.excel) return { id, when, preview, title: `${what} did not pass its release check`, body: "It cannot be accepted", href: planHref(r.excel) };
   return { id, when, preview, title: `The ${nest ? "nesting" : "build"} of ${what} stopped`, body: last || !r.error ? "The build log says why" : r.error, href: "/new/#build-log" };
 }
@@ -32,10 +32,10 @@ export const pastPreviews = (runs: RunRow[], read: readonly string[]) => ended(r
 export function bellNotes(runs: RunRow[], jobs: FreeJob[], read: readonly string[] | null): BellNote[] {
   const over = ended(runs), preview = over.find((r) => r.nesting !== "yes");
   const free = jobs.filter((j) => j.state === "done" || j.state === "failed").map((j) => ({
-    id: `${j.id}:${j.state}`, when: endedAt(j.created, j.seconds), title: j.state === "done" ? "A free nesting is ready" : "A free nesting stopped",
-    body: j.state === "done" ? `${j.pieces} pieces of ${j.models.join(", ")}` : j.error, href: "/free-nest/",
+    id: `${j.id}:${j.state}`, when: endedAt(j.created, j.seconds), title: j.state === "done" ? "A trial is ready" : "A trial stopped",
+    body: j.state === "done" ? `${j.pieces} pieces of ${j.models.join(", ")}` : j.error, href: "/nest/",
   }));
-  return [...over.filter((r) => r.nesting === "yes" || r === preview).map((r) => ofRun(r, r.run_id === runs[0].run_id)), ...free]
+  return [...over.filter((r) => r.nesting === "yes" || r === preview).map((r) => ofRun(r, r.run_id === runs[0].run_id, runs.some((x) => x.status === "running" && x.nest_of === r.run_id))), ...free]
     .sort((a, b) => b.when.localeCompare(a.when)).slice(0, MOST).map((n) => ({ ...n, read: read === null || read.includes(n.id) }));
 }
 

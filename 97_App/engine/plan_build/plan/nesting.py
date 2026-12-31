@@ -315,6 +315,17 @@ NEST_WORKERS = int(os.environ.get('NEST_WORKERS', NEST_WORKERS))
 SKIP_AT_BOUND = str(_NRP.get('sparrow_skip_at_bound', 'yes')).strip().lower() in ('yes', '1', 'true')
 
 
+KEEP_WAYS = 0                    # free nesting: how many of the ways that were not taken a block keeps, to be drawn (a plan's build keeps none)
+
+
+def _others(y, c):
+    """the best ways of the block beside the one taken, one for each pair of figures; copies, a block's pieces are renumbered later"""
+    out = {}
+    for x in sorted((y['base'], *y['cands']), key=lambda x: (x['sheets'], x['programs'])):
+        if x is not c and (x['sheets'], x['programs']) != (c['sheets'], c['programs']): out.setdefault((x['sheets'], x['programs']), x)
+    return [dict(name=x['name'], sheets=x['sheets'], programs=x['programs'], bins=copy.deepcopy(x['bins'])) for x in list(out.values())[:KEEP_WAYS]]
+
+
 def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     """fast=True: rectangles only (used by the D045 cost test, which only compares the next days' sheets before / after a pull).
     no_extra=True (#479): a block that gave pieces to an earlier day takes no repeat layout over the hybrid's sheets (D072)."""
@@ -326,6 +337,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     if fast or not NM_KS: bins = x['base']['bins']
     else:
         c, choice = _choose(lays, no_extra); x, bins = c['lay'], c['bins']
+        if KEEP_WAYS: choice['others'] = _others(x, c)
     flags = lambda y: '; '.join(filter(None, [y['note'], y['flag'], y['merged'] if choice is None or choice['layout'] == 'hybrid' else '']))
     note = '; '.join(filter(None, [flags(x)] + [f"with the sheet edge {y['edge']:g} mm: {y['note']}" for y in lays if y is not x and y['fallback']]))
     if choice and choice['extra']: note = (note + '; ' if note else '') + choice['note']

@@ -106,8 +106,19 @@ def lines_value(lines):
         if not ln['model'] or not ln['part'] or not ln['mat']: raise ValueError(f'Line {i}: model, part and material are needed')
         if ln['assy'] not in ASSYS: raise ValueError(f'Line {i}: assembly {ln["assy"]!r} is not one of {", ".join(ASSYS)}')
         if not re.fullmatch(r'\d{3,4}x\d{3,4}', ln['size']): raise ValueError(f'Line {i}: sheet size {ln["size"]!r} is not like 1220x2440')
+        if sheet := _sheet(x.get('sheet'), f'Line {i}'): ln['sheet'] = sheet
         if _add(out, ln)['qty'] > MAX_QTY: raise ValueError(f'{ln["part"]}: more than {MAX_QTY} pieces')
     return list(out.values())
+
+
+def _sheet(v, name):
+    """the sheet a person chose for a line, the short side first; None: the plan's own"""
+    v = str(v or '').strip().lower().replace('×', 'x').replace(' ', '')
+    if not v: return None
+    if not re.fullmatch(r'\d{3,4}x\d{3,4}', v): raise ValueError(f'{name}: sheet {v!r} is not like 1220x2440')
+    a, b = sorted(map(int, v.split('x')))
+    if a < 300 or b > 6500: raise ValueError(f'{name}: a sheet of {a}x{b} mm is outside 300 to 6500 mm')
+    return f'{a}x{b}'
 
 
 def _line_key(ln):
@@ -118,7 +129,8 @@ def _add(out, ln):
     """ln into {key: line}: two whole-unit lines of one part add their units; with loose pieces the line is loose -> the line"""
     k = _line_key(ln)
     if k not in out: out[k] = dict(ln); return out[k]
-    o = out[k]; o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
+    o = out[k]; o.update({f: ln[f] for f in ('sheet',) if f in ln})
+    o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
     return o
 
 
@@ -175,6 +187,25 @@ def lines(jid):
     """what a job nested, as it was given: to nest it again"""
     _, f = _folder(jid)
     with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: return dict(lines=json.load(h)['lines'])
+
+
+def _kind(mat):
+    """'MS HR', 'MS' -> MS; 'SS', 'S.S' -> SS: the operator's programs name a material in more ways than one"""
+    return (str(mat or '').replace('.', '').split() or [''])[0]
+
+
+def operator(cfg, jid):
+    """the cutting programs the operator made for the models of a trial, in its thicknesses: how many units each was made for is not
+    known, so only the use of the sheet can be held against it"""
+    from . import nest_lab
+    ls = lines(jid)['lines']; have = {(x['thk'], _kind(x['mat'])) for x in ls}
+    return dict(programs=[dict(p, model=m) for m in sorted({x['model'] for x in ls}) for p in nest_lab.operator(cfg, m)
+                          if (float(p['thickness']), _kind(p['material'])) in have])
+
+
+def _settings(lines):
+    """what a person set beside the parts, in words"""
+    return '; '.join(dict.fromkeys(f"{x['thk']:g} mm {x['mat']} on {x['sheet']}" for x in sorted(lines, key=lambda x: (x['mat'], x['thk'])) if x.get('sheet')))
 
 
 def _wait(proc, lf):
@@ -238,7 +269,7 @@ def _job(jid, f):
     J = json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))
     log = _tail(lg)
     out = dict(id=jid, created=J.get('created'), method=J['method'], lines=len(J['lines']), pieces=sum(int(x['qty']) for x in J['lines']),
-               models=sorted({x['model'] for x in J['lines']}), what=_said(J['lines']), versions={m: v for m, v in project_library.sources(f).items() if any(x['model'] == m for x in J['lines'])}, same=_same(J['lines']), state='running' if live else 'done' if os.path.exists(res) else 'failed')
+               models=sorted({x['model'] for x in J['lines']}), what=_said(J['lines']), versions={m: v for m, v in project_library.sources(f).items() if any(x['model'] == m for x in J['lines'])}, same=_same(J['lines']), settings=_settings(J['lines']), state='running' if live else 'done' if os.path.exists(res) else 'failed')
     if live:
         out.update(progress=runner.progress(log), elapsed_s=int(time.time() - _JOB['started']))
     elif out['state'] == 'done':
@@ -276,6 +307,7 @@ def result(cfg, jid):
         for l in b['layouts']:
             l['image'] = f"{base}/{l['image']}"
             if l['dxf']: l['dxf'] = f"{base}/{l['dxf']}"
+        for l in (l for x in b.get('others') or [] for l in x['layouts']): l['image'] = f"{base}/{l['image']}"
     R.update(id=jid, base=base, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
              lines=json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))['lines'])
     return R
