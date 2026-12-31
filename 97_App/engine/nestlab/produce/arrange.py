@@ -89,7 +89,7 @@ def arranged(b, thickness: float, processes: int | None = None, others: Sequence
 def _programs(r, b, done) -> list[Program]:
     out = []
     # a slanted part lies along one of its own long sides, as the operator lays it: that turn and its quarters are the ways it may lie
-    shapes = {k: s if r.angle[k] % 90 == 0 else replace(s, turning=Turning(angles=tuple(sorted((r.angle[k] + q) % 360 for q in (0, 90, 180, 270))))) for k, s in b.shapes.items()}
+    shapes = {k: s if r.angle[k] % 90 == 0 else replace(s, turning=Turning(angles=tuple(sorted({(a + q) % 360 for a in (0.0, r.angle[k]) for q in (0, 90, 180, 270)})))) for k, s in b.shapes.items()}
     for runs, sheet in done:
         pieces = [Piece(f'{k}#{i}', shapes[k], Placement(x, y, a)) for i, (k, x, y, a) in enumerate(r.placed(sheet))]
         report = validate(Layout(b.sheet, pieces), b.profile)

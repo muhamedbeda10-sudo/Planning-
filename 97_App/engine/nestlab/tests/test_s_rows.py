@@ -104,6 +104,28 @@ class InRows(unittest.TestCase):
         parts = dict(ring=(RING, 6)); r = self.job(**parts); s = [affinity.translate(affinity.rotate(RING, a, origin=(0, 0)), x, y) for _, x, y, a in r.placed(r.rows({'ring': 6}, random.Random(1)))]
         self.assertGreater(min(a.distance(b) for i, a in enumerate(s) for b in s[i + 1:]), 4.9)      # far enough for two cuts
 
+    def test_a_part_that_pairs_does_not_stand_alone(self):
+        stiffener = shapely.Polygon([(0, 112), (78, 112), (90, 100), (90, 12), (78, 0), (28, 0)]); hook = box(0, 0, 90, 45).union(box(0, 45, 40, 155))
+        for part, n in ((stiffener, 6), (hook, 40)):
+            r = self.job(a=(part, n)); rng = random.Random(1); sheets = [s for s in (r.rows({'a': n}, rng, None, True) for _ in range(60)) if s]
+            alone = [('a', 3.0 + 100 * i, 3.0, 0.0) for i in range(n)]; self.assertEqual(r.single(alone), n); r.neat = True
+            best = min(sheets, key=r.untidy); self.assertEqual(r.single(best), 0); self.sound(r, best, {'a': (part, n)})
+
+    def test_a_window_is_filled_in_straight_pairs(self):
+        host = box(0, 0, 700, 500).difference(box(100, 100, 260, 430)); gusset = shapely.Polygon([(0, 0), (90, 0), (90, 12), (30, 72), (0, 72)])
+        r = self.job(plate=(host, 1), g=(gusset, 11))
+        kids = r._fill('plate', Counter(g=11), 2)[1:]; pairs = max(len(t[0]) for t in r.tiles['g']); self.assertEqual(pairs, 2)
+        self.assertGreaterEqual(len(kids), 6); self.assertLessEqual(r.single(kids), len(kids) % 2)
+        for c in kids: self.assertTrue(affinity.translate(box(103, 103, 257, 427), 0, 0).buffer(0.001).covers(r.shape(c)))
+        for i, c in enumerate(kids):
+            for d in kids[:i]: self.assertLess(r.shape(c).intersection(r.shape(d)).area, 0.01)
+
+    def test_two_with_open_corners_face_each_other_round_one_window(self):
+        beam = box(0, 0, 800, 230).difference(box(320, 140, 480, 230)); r = self.job(beam=(beam, 2), g=(box(0, 0, 150, 160), 1), plate=(box(0, 0, 300, 300), 1))
+        two, windows = r.facing('beam'); self.assertEqual((r.windows('beam'), len(windows)), ([], 1)); self.assertIsNone(r.facing('plate'))
+        kids = r._fill('beam', Counter(g=1), 0, True); self.assertEqual([c[0] for c in kids], ['beam', 'beam', 'g'])         # too high for the corner of one
+        self.assertEqual(len(r._fill('beam', Counter(g=1), 0)), 1); self.sound(r, [(k, x + 3, y + 3, a) for k, x, y, a in kids], dict(beam=(beam, 2), g=(box(0, 0, 150, 160), 1)))
+
     def test_the_same_seed_gives_the_same_sheet(self):
         r = self.job(a=(box(0, 0, 300, 200), 9), b=(CORNER, 9)); self.assertEqual(r.rows(r.n, random.Random(5)), r.rows(r.n, random.Random(5)))
 
