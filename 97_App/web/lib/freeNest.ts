@@ -34,6 +34,18 @@ export function countValue(v: string, max = MAX_QTY): number | null {
   return Number.isInteger(n) && n >= 1 && n <= max ? n : null;
 }
 
+// ---------------------------------------------------------------- a drawing that is not confirmed (R23)
+
+/** what is sent: the lines, and for each model counted from a drawing that is not confirmed the sign of that list */
+export function startBody(lines: FreeLine[]) {
+  const draft = Object.fromEntries(lines.filter((l) => l.draft).map((l) => [l.model, l.draft!]));
+  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}) };
+}
+/** lines with the sign of the list they were counted from, by model */
+export const withDraft = (lines: FreeLine[], signs: Record<string, string> = {}): FreeLine[] => lines.map((l) => (signs[l.model] ? { ...l, draft: signs[l.model] } : l));
+/** the lines of these models that were counted from another list: a trial takes a model from one list, so they give way to what is added */
+export const otherList = (lines: FreeLine[], more: FreeLine[]) => { const from = new Map(more.map((l) => [l.model, l.draft])); return lines.filter((l) => from.has(l.model) && from.get(l.model) !== l.draft); };
+
 // ---------------------------------------------------------------- the trials: those of the same parts stand together, the best figure of each marked
 
 /** {job: the name of its group}: jobs of the same parts in the same numbers; two groups that read the same are told apart by a number */

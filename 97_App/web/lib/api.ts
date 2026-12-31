@@ -1,3 +1,4 @@
+import { startBody } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
 import { parseLate } from "./late";
@@ -184,7 +185,9 @@ export interface FitSettings { sheets_per_day: number; change_min: number; order
 /** A model's Bodor part of one unit, as a plan makes it (material, thickness and sheet size per ERP). */
 export interface FreePart { model: string; assy: string; part: string; thk: number; mat: string; size: string; per_unit: number; L: number | null; W: number | null }
 /** A line to nest: a part (its key) and its pieces; units = the whole units it is part of (a quick add), 0 = loose pieces. */
-export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number; /** the sheet chosen in place of the plan's `size` */ sheet?: string }
+export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number; /** the sheet chosen in place of the plan's `size` */ sheet?: string; /** counted from a drawing that is not confirmed: the sign of its list, kept by the page, sent beside the lines */ draft?: string }
+/** A project laid as it stands, not confirmed (R23): what was taken for it and what cannot be laid. */
+export interface FreeDraft { version: number; sign: string; /** parts whose count is open, taken for 1 */ guessed: string[]; /** parts that stand under the tank until their assembly is known */ no_assembly: string[]; left: { key: string; kind: string; length: number; width: number }[]; missing: string[]; questions: number }
 /** #392 a TR plan order still to cut (one plan row of an MO, `key` the row's; a pick is by MO): its components at Cutting, whole units planned / cut / left. */
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */
@@ -195,6 +198,8 @@ export interface FreeJob {
   what: string; versions: Record<string, number>; same: string;
   /** what it has beside its parts, in words: "3 mm MS HR on 1250x2500" ("" = nothing) */
   settings?: string;
+  /** its models laid from a drawing that is not confirmed: such a trial has no cutting files */
+  draft?: Record<string, FreeDraft>;
 }
 /** A way of a block that was not taken, drawn: its layouts have no DXF. */
 export interface FreeOther { name: string; sheets: number; programs: number; layouts: NestLayout[] }
@@ -214,6 +219,7 @@ export interface FreeBlock {
   parts: { no: number; model: string; assy: string; part: string; L: number | null; W: number | null; qty: number; placed: number; shape: string; mo?: string; due?: string }[];
 }
 export interface FreeResult {
+  draft?: Record<string, FreeDraft>;
   id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
   blocks: FreeBlock[]; lines: FreeLine[]; missing: (FreeLine & { reason: string })[];
   /** #398 the filler: its horizon, the plan week, the lines offered and what came of it (a job before #398 has none) */
@@ -519,12 +525,12 @@ export const api = {
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
   freeModels: () => call<string[]>("/api/free_nest/models"),
-  freeParts: (model: string) => call<{ model: string; parts: FreePart[] }>(`/api/free_nest/parts?model=${q(model)}`),
+  freeParts: (model: string, draft = false) => call<{ model: string; parts: FreePart[]; draft?: FreeDraft }>(`/api/free_nest/parts?model=${q(model)}${draft ? "&draft=1" : ""}`),
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
-  freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", { lines }),
+  freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", startBody(lines)),
   /** What a free nesting nested, as it was given. */
-  freeLines: (id: string) => call<{ lines: FreeLine[] }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string> }>(`/api/free_nest/lines?id=${q(id)}`),
   freeOperator: (id: string) => call<{ programs: OperatorProgram[] }>(`/api/free_nest/operator?id=${q(id)}`),
   freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
   freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),

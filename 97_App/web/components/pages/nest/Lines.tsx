@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2, X } from "lucide-react";
-import { Button, DataTable, IconButton, type Column } from "hadi-ui";
+import { Button, DataTable, IconButton, Status, type Column } from "hadi-ui";
 import { exportAs, useTable } from "@/components/pages/bits";
 import type { FreeLine } from "@/lib/api";
 import { countValue, lineKey } from "@/lib/freeNest";
@@ -16,7 +16,7 @@ export function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: Fr
     if (q !== l.qty) onChange(lines.map((x) => (lineKey(x) === lineKey(l) ? { ...x, qty: q, units: 0 } : x)));
   };
   const columns: Column<FreeLine>[] = [
-    { id: "model", header: "Model", pinned: true, width: 150, value: (l) => l.model, cell: (l) => <b>{l.model}</b> },
+    { id: "model", header: "Model", pinned: true, width: 150, value: (l) => l.model, cell: (l) => <span className="hd-row"><b>{l.model}</b>{l.draft && <Status tone="warning">Not confirmed</Status>}</span> },
     { id: "assy", header: "Assembly", width: 110, value: (l) => l.assy },
     { id: "part", header: "Part", width: 320, value: (l) => l.part },
     { id: "mat", header: "Material", width: 110, value: (l) => l.mat },

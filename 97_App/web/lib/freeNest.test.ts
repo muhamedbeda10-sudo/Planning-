@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
+import { otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -54,4 +54,14 @@ test("one sheet for a material and thickness: typed either way round, what is ad
 test("the best of rows that compete: every tie, or none when all are the same", () => {
   assert.deepEqual(bestOf([3, 2, null, 2], "less"), [false, true, false, true]);
   assert.deepEqual(bestOf([3, 3], "more"), [false, false]);
+});
+
+test("a drawing that is not confirmed: its sign goes beside the lines, and one model comes from one list", () => {
+  const l = { model: "M1", assy: "TN", part: "p", thk: 3, mat: "MS", size: "1220x2440", qty: 2, units: 1 }, other = { ...l, model: "M2" };
+  const lines = withDraft([l, other], { M1: "s1" });
+  assert.deepEqual([lines[0].draft, lines[1].draft], ["s1", undefined]);
+  assert.deepEqual(JSON.parse(JSON.stringify(startBody(lines))), { lines: [l, other], draft: { M1: "s1" } });
+  assert.equal("draft" in startBody([l]), false);
+  assert.deepEqual(otherList([l, other], lines).map((x) => x.model), ["M1"]);
+  assert.deepEqual(otherList(lines, lines), []);
 });

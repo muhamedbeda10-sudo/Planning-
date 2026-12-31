@@ -10,6 +10,7 @@ import { nestTitle } from "@/lib/planInputs";
 import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { useApi } from "@/lib/useApi";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "./Drawings";
+import { DraftNotice } from "./Draft";
 import { Operators } from "./Operators";
 import { WaysTried } from "./Ways";
 
@@ -71,6 +72,7 @@ function Shown({ R }: { R: FreeResult }) {
           {R.fill && R.fill.horizon !== "none" && <Total value={num(t.filler ?? 0)} label="Filler pieces" note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
         </Figures>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
+        {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
         {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
         <div className="hd-row pg-lists">

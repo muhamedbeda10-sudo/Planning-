@@ -14,7 +14,7 @@ import { Sheets } from "@/components/pages/nest/Sheets";
 import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine } from "@/lib/api";
 import { num, stamp } from "@/lib/format";
-import { addLines } from "@/lib/freeNest";
+import { addLines, otherList, withDraft } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Nest (#378, ADR 0039): Bodor parts and quantities laid without a weekly plan, with the plan's own rows of each part and the
@@ -46,13 +46,21 @@ export default function Nest() {
   const take = async (j: FreeJob) => {
     setAgain(null);
     try {
-      setLines((await api.freeLines(j.id)).lines);
+      const was = await api.freeLines(j.id);
+      setLines(withDraft(was.lines, was.draft));
       top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       toast(`The parts of ${stamp(j.created)} stand in the list: change them, or nest them`);
     } catch (e) { toast((e as Error).message, true); }
   };
   const stop = (j: FreeJob) => void api.freeStop(j.id).then(() => toast("Stopped"), (e: Error) => toast(e.message, true)).finally(jobs.reload);
   const see = (id: string) => { setOpen(id); setComparing(false); };
+
+  // one list of parts for a model: what was counted from another one gives way
+  const add = (more: FreeLine[]) => {
+    const gone = otherList(lines, more);
+    if (gone.length) toast(`${[...new Set(gone.map((l) => l.model))].join(", ")}: its ${num(gone.length)} earlier line${gone.length === 1 ? "" : "s"} came from another parts list and went`);
+    setLines(addLines(lines.filter((l) => !gone.includes(l)), more));
+  };
 
   return (
     <Room>
@@ -65,7 +73,7 @@ export default function Nest() {
         </Button>}>
         <div className="hd-stack">
           {err && <Notice tone="danger">{err}</Notice>}
-          <AddParts onAdd={(more) => setLines(addLines(lines, more))} />
+          <AddParts onAdd={add} />
           {lines.length > 0 && <Sheets lines={lines} onChange={setLines} />}
           <Lines lines={lines} onChange={setLines} />
         </div>

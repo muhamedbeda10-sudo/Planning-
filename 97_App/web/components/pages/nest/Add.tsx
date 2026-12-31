@@ -2,19 +2,26 @@
 
 import { useMemo, useState } from "react";
 import { PackagePlus, Plus } from "lucide-react";
-import { Button, Combobox, Field, Fold, Notice, NumberInput } from "hadi-ui";
+import { Button, Checkbox, Combobox, Field, Fold, Notice, NumberInput } from "hadi-ui";
 import { Code } from "@/components/pages/bits";
-import { api, type FreeLine } from "@/lib/api";
+import { api, projects, type FreeLine } from "@/lib/api";
 import { num } from "@/lib/format";
-import { assembliesOf, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, pickedParts, stockName, stocksOf, unitLines } from "@/lib/freeNest";
+import { assembliesOf, countValue, lineKey, MAX_QTY, MAX_UNITS, partLine, pickedParts, stockName, stocksOf, unitLines, withDraft } from "@/lib/freeNest";
 import { useApi } from "@/lib/useApi";
+import { DraftNotice } from "./Draft";
 import { Picks } from "./Picks";
 
 /** Whole units of a model (every Bodor part of one unit x N), or one part of it with its pieces. */
 export function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
   const models = useApi("free-models", api.freeModels);
   const [model, setModel] = useState<string | null>(null);
-  const parts = useApi(model ? `free-parts:${model}` : null, () => api.freeParts(model!));
+  // a drawing that waits for its yes can be laid as it stands (R23): asked for a model that has other data, the only way for one that has none
+  const drawn = useApi("projects", projects.list), waits = drawn.data?.projects.find((p) => p.model === model && !p.latest.confirmed);
+  const [asDrawn, setAsDrawn] = useState(false);
+  const known = !!model && !!models.data?.includes(model), draft = !!waits && (asDrawn || !known);
+  const parts = useApi(model && models.data && (drawn.data || drawn.error) ? `free-parts:${model}:${draft}` : null, () => api.freeParts(model!, draft));
+  const give = (more: FreeLine[]) => onAdd(parts.data?.draft ? withDraft(more, { [model!]: parts.data.draft.sign }) : more);
+  const names = useMemo(() => [...new Set([...(models.data ?? []), ...(drawn.data?.projects ?? []).filter((p) => !p.latest.confirmed).map((p) => p.model)])].sort(), [models.data, drawn.data]);
   const [units, setUnits] = useState<number | null>(1);
   const [pick, setPick] = useState<string | null>(null);
   const [pcs, setPcs] = useState<number | null>(1);
@@ -32,12 +39,14 @@ export function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
       {parts.data && !list.length && <Notice tone="warning">{model} has no laser parts in the library, so there is nothing of it to nest.</Notice>}
       <div className="pg-form">
         <div className="pg-model"><Field label="Model">
-          <Combobox label="Model" placeholder={models.data ? "Such as 14002E13M13" : "Reading the models"} value={model} onChange={(m) => { setModel(m); setPick(null); setOff({ stocks: [], assy: [] }); }} options={(models.data ?? []).map((m) => ({ value: m, label: m }))} />
+          <Combobox label="Model" placeholder={models.data ? "Such as 14002E13M13" : "Reading the models"} value={model} onChange={(m) => { setModel(m); setPick(null); setAsDrawn(false); setOff({ stocks: [], assy: [] }); }} options={names.map((m) => ({ value: m, label: m }))} />
         </Field></div>
         <Field label="Units" error={n === null ? `1 to ${num(MAX_UNITS)}` : undefined}><NumberInput value={units} onChange={setUnits} /></Field>
-        <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => onAdd(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>
+        <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => give(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>
         {list.length > 0 && <span className="hd-muted">{taken.length === list.length ? `${list.length} Bodor parts per unit` : `${taken.length} of ${list.length} Bodor parts per unit`}</span>}
       </div>
+      {waits && known && <Checkbox label={`From its new drawing, version ${waits.latest.version}, not confirmed`} checked={asDrawn} onChange={(e) => { setAsDrawn(e.target.checked); setPick(null); }} />}
+      {parts.data?.draft && <DraftNotice model={model!} d={parts.data.draft} />}
       {list.length > 0 && (
         <Fold title="More settings: what the units bring">
           <div className="hd-stack">
@@ -52,7 +61,7 @@ export function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
           <Combobox label="Part" placeholder="Pick a model first" disabled={!list.length} value={part ? lineKey(part) : null} onChange={setPick} options={options} />
         </Field></div>
         <Field label="Pieces" error={q === null ? `1 to ${num(MAX_QTY)}` : undefined}><NumberInput value={pcs} onChange={setPcs} /></Field>
-        <Button icon={<Plus />} disabled={!part || q === null} onClick={() => onAdd([partLine(part!, q!)])}>Add part</Button>
+        <Button icon={<Plus />} disabled={!part || q === null} onClick={() => give([partLine(part!, q!)])}>Add part</Button>
       </div>
     </div>
   );
