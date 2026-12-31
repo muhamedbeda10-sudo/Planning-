@@ -8,6 +8,8 @@
 #   3 a row with no day quantity and no balance remark is NOT planned this week (listed as 'undated'); Medium
 #   4 a model not in tx_models.csv cannot be planned (no parts) -> listed as 'not_in_library' (tx_gaps rows); so is an order
 #     row whose BOM is no model id at all (#257)
+#     The BOM and SO cells merged over several MO rows (WEEK-52: 12006E19M15, four MOs) are read on each of them; a row
+#     with an MO and a quantity and no BOM of its own is named in a warning, never dropped unseen
 #   5 a remark may carry several balances (a repeated MO's remarks joined): each is an order, and a warning says so (#257)
 # Pure reader: no library writes. Deterministic (file order).
 import datetime as dt, re
@@ -86,6 +88,13 @@ def is_weekly_plan(path):
         return False
 
 
+def merged_down(ws, cols=2):
+    """{(row, column) from 0: value} of the cells under the top one of a merged range in the first cols columns (BOM, SO):
+    Excel keeps the value in the top cell alone."""
+    return {(r - 1, c - 1): ws.cell(m.min_row, m.min_col).value for m in ws.merged_cells.ranges if m.max_col <= cols
+            for r in range(m.min_row, m.max_row + 1) for c in range(m.min_col, m.max_col + 1)}
+
+
 def parse_balances(remark):
     """every balance a remark carries, each its quantities before its marker and the week after it (#257: a repeated MO's
     remarks come joined, '26 CF BLNC FRM WEEK-47 · 10 TN BLNC FRM WEEK-48'):
@@ -132,9 +141,12 @@ def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
     last_oven = max(d for _, d in days)
     out = dict(sheet=ws.title, sheets=week_sheets(wb), week=weekno, oven_days=[str(d) for _, d in days], orders=[], undated=[], not_in_library=[], warnings=[])
     model_re = re.compile(r'^\d{5}E\d\dM\d\d$')
+    merged = merged_down(ws)
     for i in range((sub if sub is not None else hdr) + 1, len(R)):
-        r = R[i]; m = _txt(r[0])
-        so, mo, total = _txt(r[1]), _txt(r[2]), r[5]
+        r = R[i]; m = _txt(merged.get((i, 0), r[0]))
+        so, mo, total = _txt(merged.get((i, 1), r[1])), _txt(r[2]), r[5]
+        if not m and mo and isinstance(total, (int, float)) and total > 0:
+            out['warnings'].append(f'row {i + 1} {mo}: {int(total)} units left out, the row has no BOM')
         if not m or not (model_re.match(m) or mo):
             continue                                                 # a blank, title or total row (no BOM, or no MO)
         remark = _txt(r[rem_col]) if rem_col is not None else ''
