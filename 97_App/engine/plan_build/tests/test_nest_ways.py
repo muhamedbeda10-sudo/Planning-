@@ -109,7 +109,7 @@ class PickedBatch(unittest.TestCase):
 
 
 class LaidAgain(unittest.TestCase):
-    """D255: a sheet that got its pieces one by one (pulled ahead, a filler) is laid again whole, in rows"""
+    """D257: a sheet that got its pieces one by one (pulled ahead, a filler) is laid again whole, in rows"""
     ROWS = [row(0, 1800, 900, 1), row(1, 200, 100, 4), row(2, 200, 100, 8, pull_from='D2')]
     LOOSE = [(910, 10, 1), (910, 700, 0), (1010, 220, 0), (30, 1830, 1), (400, 1900, 0), (700, 2100, 1), (910, 1200, 1), (1000, 1500, 0), (300, 2200, 1), (30, 2300, 0), (500, 2230, 1), (1000, 2300, 0)]
 
@@ -130,6 +130,11 @@ class LaidAgain(unittest.TestCase):
         self.assertGreater(N._end(now), N._end(was) + 0.05)
         small = [(p.x, p.y, p.x + p.w, p.y + p.h) for p in now.placed if p.w * p.h < 30000]; parts = N.NT._parts([N.NT.box(*b) for b in small], range(len(small)), 1.0)
         self.assertLessEqual(parts, 2)
+
+    def test_an_error_leaves_the_sheet_and_the_build_goes_on(self):
+        bk = self.sheet(); was = bk['bins'][0]
+        with mock.patch.object(NW, 'once_more', side_effect=ValueError('a shape')): self.assertEqual(self.again(bk), 0)
+        self.assertIs(bk['bins'][0], was); self.assertIn('ValueError', bk['engine_note'])
 
     def test_what_stays_as_it_lies(self):
         for k in (dict(closed=True), dict(own=frozenset({0, 1, 2}))): bk = self.sheet(**k); was = bk['bins'][0]; self.assertEqual(self.again(bk), 0); self.assertIs(bk['bins'][0], was)       # a wish; no piece came after its nest

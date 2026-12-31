@@ -129,7 +129,7 @@ export function bestOf(values: (number | null | undefined)[], better: "less" | "
   return values.map((v) => new Set(known).size > 1 && v === best);
 }
 
-// ---------------------------------------------------------------- orders, what matters first, wishes (D254)
+// ---------------------------------------------------------------- orders, what matters first, wishes (D256)
 
 /** what is asked beside the loose lines; `sheets` = the sheet chosen for a thickness and material of the orders */
 export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean }

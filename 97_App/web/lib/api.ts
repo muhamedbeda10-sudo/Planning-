@@ -192,7 +192,7 @@ export interface FreeDraft { version: number; sign: string; /** parts whose coun
 /** #392 a TR plan order still to cut (one plan row of an MO, `key` the row's; a pick is by MO): its components at Cutting, whole units planned / cut / left. */
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */
-/** An order to nest (D254): `units` for every assembly alike, or for each; `of` = the units of the month it is a part of. "whole" must
+/** An order to nest (D256): `units` for every assembly alike, or for each; `of` = the units of the month it is a part of. "whole" must
  *  come out complete, "fill" only takes free room on the sheets of the others. */
 export interface FreeOrder { model: string; units: number | Partial<Record<Assy, number>>; so?: string; mo?: string; due?: string; role: "whole" | "fill"; of?: number }
 export type FreePartRef = Pick<FreeLine, "model" | "assy" | "part" | "thk" | "mat">;

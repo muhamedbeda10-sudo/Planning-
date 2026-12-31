@@ -166,7 +166,7 @@ PARTS = {'M1': [dict(model='M1', assy='CB', part='Front cover', thk=3.0, mat='MS
 @mock.patch.object(F, 'model_ids', lambda cfg: PARTS)
 @mock.patch.object(F, 'parts_of', lambda cfg, ms: {m: PARTS[m] for m in ms})
 class Requests(unittest.TestCase):
-    """D254: what a person asks, one request for the screen and for /api/v1/"""
+    """D256: what a person asks, one request for the screen and for /api/v1/"""
     ORDERS = [dict(model='M1', units=5, mo='A', of=25), dict(model='M2', units=3, role='fill', due='2026-12-05')]
 
     def test_orders_become_lines(self):

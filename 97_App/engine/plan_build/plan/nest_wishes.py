@@ -1,4 +1,4 @@
-# What a person asks of a free nesting beside its parts (D254): orders of which some must come out whole and some only fill free room,
+# What a person asks of a free nesting beside its parts (D256): orders of which some must come out whole and some only fill free room,
 # what matters first, and wishes on parts. free_nest.py hands over its rows; every sheet is laid and judged as any other
 # (nesting.nest_groups, nest_ways). A wish changes only which rows are laid together:
 #   alone      each of its parts on sheets of its own

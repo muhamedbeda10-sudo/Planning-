@@ -1059,6 +1059,8 @@ def lay_again(bk):
     R = bk['rows']; sig = _gsig(R); rows = (bk.get('nest_choice') or {}).get('layout') == 'rows'; own = bk.get('own', frozenset()); g = collections.OrderedDict()
     for i, b_ in enumerate(bk['bins']):
         if not getattr(b_, 'program', None) and len(b_.placed) > 2 and not (rows and all(int(p.key) in own for p in b_.placed)): g.setdefault(sig(b_), []).append(i)
+    less = 0.002 if 'clean' in NW.first()[:1] else 0.05                                # a clean piece asked for first: none of it is given up
+    if g: progress(f"{bk['day']}: {bk['mat']} {bk['thk']:g} mm, the small parts of {len(g)} programs laid together")
     n = 0; new = list(bk['bins']); O = library().O; out = {int(r.rid): O.get(r.outline) if isinstance(r.outline, str) else None for r in R.itertuples()}
     cut = lambda b: NM.cut_metrics([[_placed_shape(p, out[int(p.key)])[0] for p in b.placed]])['net_mm']
     for at in g.values():
@@ -1069,9 +1071,9 @@ def lay_again(bk):
                 path, job, by = NW.job(r, bk['W'], bk['H'], O, old.m, ne.GAP, _NSCFG.seed); way = NW.again(path, job)
                 if way is None: break
                 b_ = NW.sheets(('laid again', 0, [(way, 1)]), job, by)[0]
-                if i == at[0] and (_end(b_) < _end(old) - 0.05 or cut(b_) > 1.04 * cut(old)): break
+                if i == at[0] and (_end(b_) < _end(old) - less or cut(b_) > 1.04 * cut(old)): break
                 new[i] = b_; n += 1
-        except (NW.EngineError, NW.OutOfTime, RuntimeError) as e:
+        except Exception as e:                                                        # whatever it is, the sheet that is there holds
             bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), f'a sheet was not laid again in rows ({type(e).__name__}: {str(e)[:60]})']))
             for i in at: new[i] = bk['bins'][i]
     if n:

@@ -72,7 +72,7 @@ still holds the program's own pieces says what goes along. Free nesting then lay
 more of the larger. A piece whose sheet a person chose stays on it. 23 units of one model, 16 mm: 69 sheets / 3 programs before, 46 / 2 after. Plans do not ask for it:
 their pull-ahead fills the larger sheets already (week 49: 88 to 98 % on every block with two sizes).
 
-## S8, `once_more`: a sheet that got its pieces one by one (D255)
+## S8, `once_more`: a sheet that got its pieces one by one (D257)
 A pull ahead, a filler or an engine that knows no rows puts small parts wherever there is room. `once_more` takes what lies on one sheet and lays it again whole:
 pressed to one end, then the tidiest of 7,200 tries that may use a fiftieth of the sheet more. `nesting.lay_again` asks for it once the sheets are final, one program at
 a time, and takes it only where all of it lies on that one sheet, the clean end is not more than a twentieth of the sheet shorter and the cut not more than 4 % longer.
