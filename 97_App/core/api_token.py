@@ -25,7 +25,7 @@ LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'e
 TODAY = {('GET', 'today')} | {('GET', 'today/' + p) for p in ('stock', 'program', 'cuts', 'papers')} | {('POST', 'today/' + p) for p in ('stock', 'done', 'time', 'undo')}
 ALL = RUN | LAB | PROJECTS | TODAY | {('GET', p) for p in (
     'nest_settings', 'library/tables', 'library/table', 'trackers', 'sims', 'sim/status', 'compares', 'compare/status', 'manual/status', 'manual/session',
-    'free_nest/models', 'free_nest/parts', 'free_nest/jobs', 'free_nest/lines', 'free_nest/result', 'plan/delete_check', 'run/delete_check', 'plan/actuals',
+    'free_nest/models', 'free_nest/parts', 'free_nest/jobs', 'free_nest/lines', 'free_nest/operator', 'free_nest/result', 'plan/delete_check', 'run/delete_check', 'plan/actuals',
     'plan/replan', 'day_excel')} | {('POST', p) for p in (
     'plan/accept', 'plan/delete', 'run/delete', 'upload/delete', 'plan/actuals', 'backlog/resolve', 'nest_settings', 'plan/replan', 'plan/batch', 'run/cancel',
     'plan/dxf', 'plan/nest_preview/draw', 'tracker/upload', 'sim/start', 'compare/start', 'manual/start', 'manual/find', 'manual/check', 'manual/save',

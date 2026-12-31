@@ -32,7 +32,8 @@ Runs on the server only, as an application of its own (ADR 0110, see `../README.
    is not connected to Production Control (connected, the cuts are recorded there, D086; `?tab=actuals` still opens it).
 3. Dashboard, Settings (admins only, #416). The Library and Database screens were removed (#418); the library is this
    repo's files (ADR 0110).
-4. **Nesting lab** (D221, `docs/nesting/screen.md`): trials of the engine `engine/nestlab` on the library's parts, compared and drawn; the decisions about open parts
+4. **Nest** (D248, `docs/design.md`): any parts and quantities laid without a plan, trials side by side, their cutting files.
+   The Nesting lab has no screen any more; its service is still on the server and the API (D221, `docs/nesting/screen.md`): trials of the engine `engine/nestlab` on the library's parts, compared and drawn; the decisions about open parts
    and sheet sizes; the copilot. It writes only to `data/nest_lab/`, never to a plan. The copilot is off until the package `anthropic` and `ANTHROPIC_API_KEY` are on the server.
 
 ## Audit fixes 03-12 (ATC_Planner_Full_Audit.pdf)

@@ -92,6 +92,10 @@ class Today(unittest.TestCase):
             T.undo(self.c, 1); free_nest._prune(); self.assertFalse(os.path.isdir(f))
 
     # ---- the plate
+        with open(os.path.join(f, 'job.json')) as h: job = json.load(h)
+        with open(os.path.join(f, 'job.json'), 'w') as h: json.dump(dict(job, draft={'M1': dict(sign='x')}), h)
+        self.assertEqual(self.view()['plans'], [])                                  # of a drawing not confirmed: a trial, nothing is cut by it
+
     def test_stock_against_need(self):
         self.plan('R1', [piece(D1, 1, 1, repeat=5)] + [piece(D2, 1, 1, repeat=4)], days=(D1, D2)); r = self.row(self.view())
         self.assertEqual((r['have'], r['short'], r['need'], r['plan_need']), (None, None, 5, 9))        # nobody counted: not checked

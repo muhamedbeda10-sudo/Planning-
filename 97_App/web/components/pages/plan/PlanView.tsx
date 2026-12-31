@@ -35,9 +35,9 @@ const TABS: TabId[] = ["overview", "days", "nesting", "actuals"];
 
 /** Where the address stands: the plan, its view (`check`: the window of the release check) and its day. A link, a step of the
  *  weekly round and a press on a tab all change the address, and the page follows it. */
-interface Place { path: string; at?: string; day?: string }
+interface Place { path: string; at?: string; day?: string; /** the round came for the cutting files */ files?: boolean }
 
-export function PlanView({ path, at, day }: Place) {
+export function PlanView({ path, at, day, files }: Place) {
   const plan = useApi(`plan:${path}`, () => api.plan(path));
   if (!plan.data) {
     return (
@@ -47,10 +47,10 @@ export function PlanView({ path, at, day }: Place) {
       </Page>
     );
   }
-  return <Body p={plan.data} path={path} at={at} day={day} />;
+  return <Body p={plan.data} path={path} at={at} day={day} files={files} />;
 }
 
-function Body({ p, path, at, day }: Place & { p: Plan }) {
+function Body({ p, path, at, day, files }: Place & { p: Plan }) {
   const ping = useApi("ping", api.ping);
   const nest = useApi(`nest:${path}`, () => api.nesting(path));                 // both for the figures and the Nesting view
   const pv = useApi(nest.data && !nest.data.available ? `nprev:${path}` : null, () => api.planNestPreview(path));   // only while not nested
@@ -127,7 +127,7 @@ function Body({ p, path, at, day }: Place & { p: Plan }) {
           </>
         )}
         {tab === "days" && <Days plan={p} day={day && p.days.includes(day) ? day : p.days[0]} onDay={openDay} />}
-        {tab === "nesting" && <Nesting path={p.path} nest={nest} preview={pv} runs={runs} onRuns={setRuns} />}
+        {tab === "nesting" && <Nesting path={p.path} nest={nest} preview={pv} runs={runs} onRuns={setRuns} files={files} />}
         {tab === "actuals" && <Actuals path={p.path} onTyped={setTyped} onSaved={cuts.reload} />}
         <Checks plan={p} open={checks || at === "check"} onClose={() => { setChecks(false); if (at === "check") show("overview"); }} />
       </Page>

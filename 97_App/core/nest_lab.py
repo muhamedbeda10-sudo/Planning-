@@ -302,6 +302,7 @@ def overview(cfg):
 
 
 def parts(cfg, model): return lab(cfg).parts(model)
+def operator(cfg, model): return lab(cfg).operator(model)['programs']
 
 
 def experiments(cfg, model=None):

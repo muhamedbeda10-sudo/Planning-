@@ -4,7 +4,7 @@ nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log,
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
 import datetime as dt, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
 from .common import DATA_DIR, background, end_tree
-from . import db, project_library, runner
+from . import db, project_library, projects, runner
 from .library import model_ids
 
 ROOT = os.path.join(DATA_DIR, 'free_nest')
@@ -47,12 +47,39 @@ def _stamp(cfg):
     return (*(os.stat(f).st_mtime_ns for f in files if os.path.exists(f)), project_library.stamp())
 
 
-def parts(cfg, model):
+def parts(cfg, model, draft=False):
     """{model, parts: [{model, assy, part, thk, mat, size, per_unit, L, W}]}: the Bodor parts of ONE unit of the model, as a plan
-    makes them (plan.py). Refused for a model the library does not have."""
+    makes them (plan.py). Refused for a model the library does not have.
+    draft: of its newest project, not confirmed, as it stands (R23), with what was guessed for it and what cannot be laid"""
     model = str(model or '').strip()
+    if draft:
+        x = projects.draft(cfg, model)
+        with _PARTS_LOCK: return dict(model=model, parts=_read(cfg, [model], {model: x}).get(model, []), draft=_told(x))
     if model not in model_ids(cfg): raise ValueError(f'{model or "(no model)"} is not a model of the library')
     return dict(model=model, parts=parts_of(cfg, [model])[model])
+
+
+def _told(x): return {k: x[k] for k in ('version', 'sign', 'guessed', 'no_assembly', 'left', 'missing', 'questions')}
+
+
+def _read(cfg, models, drafts=None):
+    """{model: parts} by one engine run"""
+    what = ', '.join(models)
+    os.makedirs(PARTS_DIR, exist_ok=True)
+    tmp = tempfile.mkdtemp(dir=PARTS_DIR); work = os.path.join(tmp, 'work')
+    try:
+        project_library.write(cfg, tmp, drafts=drafts)
+        try:
+            r = subprocess.run([cfg['python'], _script(cfg), 'parts', work, *models], cwd=tmp, env=_env(cfg, tmp), capture_output=True,
+                               text=True, timeout=PARTS_TIMEOUT_S, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f'Reading the parts of {what} took more than {PARTS_TIMEOUT_S // 60} minutes')
+        out = os.path.join(work, 'parts.json')
+        if r.returncode or not os.path.exists(out):
+            raise RuntimeError(f'Could not read the parts of {what}: ' + ((r.stdout or '') + (r.stderr or '')).strip()[-400:])
+        with open(out, encoding='utf-8') as f: return json.load(f)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def parts_of(cfg, models):
@@ -64,23 +91,8 @@ def parts_of(cfg, models):
         for k in [k for k in _PARTS if k[1] != stamp]: del _PARTS[k]       # read before the last library edit
         missing = [m for m in dict.fromkeys(models) if (m, stamp) not in _PARTS]
         if missing:
-            what = ', '.join(missing)
-            os.makedirs(PARTS_DIR, exist_ok=True)
-            tmp = tempfile.mkdtemp(dir=PARTS_DIR); work = os.path.join(tmp, 'work')
-            try:
-                project_library.write(cfg, tmp)
-                try:
-                    r = subprocess.run([cfg['python'], _script(cfg), 'parts', work, *missing], cwd=tmp, env=_env(cfg, tmp), capture_output=True,
-                                       text=True, timeout=PARTS_TIMEOUT_S, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError(f'Reading the parts of {what} took more than {PARTS_TIMEOUT_S // 60} minutes')
-                out = os.path.join(work, 'parts.json')
-                if r.returncode or not os.path.exists(out):
-                    raise RuntimeError(f'Could not read the parts of {what}: ' + ((r.stdout or '') + (r.stderr or '')).strip()[-400:])
-                got = json.load(open(out, encoding='utf-8'))
-                for m in missing: _PARTS[(m, stamp)] = got.get(m, [])
-            finally:
-                shutil.rmtree(tmp, ignore_errors=True)
+            got = _read(cfg, missing)
+            for m in missing: _PARTS[(m, stamp)] = got.get(m, [])
     return {m: _PARTS[(m, stamp)] for m in models}
 
 
@@ -106,8 +118,19 @@ def lines_value(lines):
         if not ln['model'] or not ln['part'] or not ln['mat']: raise ValueError(f'Line {i}: model, part and material are needed')
         if ln['assy'] not in ASSYS: raise ValueError(f'Line {i}: assembly {ln["assy"]!r} is not one of {", ".join(ASSYS)}')
         if not re.fullmatch(r'\d{3,4}x\d{3,4}', ln['size']): raise ValueError(f'Line {i}: sheet size {ln["size"]!r} is not like 1220x2440')
+        if sheet := _sheet(x.get('sheet'), f'Line {i}'): ln['sheet'] = sheet
         if _add(out, ln)['qty'] > MAX_QTY: raise ValueError(f'{ln["part"]}: more than {MAX_QTY} pieces')
     return list(out.values())
+
+
+def _sheet(v, name):
+    """the sheet a person chose for a line, the short side first; None: the plan's own"""
+    v = str(v or '').strip().lower().replace('×', 'x').replace(' ', '')
+    if not v: return None
+    if not re.fullmatch(r'\d{3,4}x\d{3,4}', v): raise ValueError(f'{name}: sheet {v!r} is not like 1220x2440')
+    a, b = sorted(map(int, v.split('x')))
+    if a < 300 or b > 6500: raise ValueError(f'{name}: a sheet of {a}x{b} mm is outside 300 to 6500 mm')
+    return f'{a}x{b}'
 
 
 def _line_key(ln):
@@ -118,7 +141,8 @@ def _add(out, ln):
     """ln into {key: line}: two whole-unit lines of one part add their units; with loose pieces the line is loose -> the line"""
     k = _line_key(ln)
     if k not in out: out[k] = dict(ln); return out[k]
-    o = out[k]; o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
+    o = out[k]; o.update({f: ln[f] for f in ('sheet',) if f in ln})
+    o['units'] = o['units'] + ln['units'] if o['units'] and ln['units'] else 0; o['qty'] += ln['qty']
     return o
 
 
@@ -129,10 +153,17 @@ def _refuse_if_busy():
     if held: raise RuntimeError(f'The planner is busy ({held[0]}); free nesting waits until it finishes')
 
 
-def start(cfg, lines):
+def start(cfg, lines, draft=None):
     """a new free nesting of the lines (the build's one way to nest) -> {id}. One at a time, and not while the planner nests
-    anything else (a plan build, a what-if, ...): the server has 2 cores."""
+    anything else (a plan build, a what-if, ...): the server has 2 cores. draft: {model: the sign that `parts` gave} whose project is
+    laid as it stands, not confirmed (R23): the job is marked so and gives no cutting files. Refused where the list changed since: the
+    pieces of the lines were counted from it"""
     lines = lines_value(lines)
+    draft = draft or {}
+    if not isinstance(draft, dict) or any(m not in {x['model'] for x in lines} for m in draft): raise ValueError('draft: {a model of these lines: the sign of its parts}')
+    drafts = {m: projects.draft(cfg, m) for m in draft}
+    for m, x in drafts.items():
+        if x['sign'] != draft[m]: raise RuntimeError(f'The parts of {m} changed since they were read: put them in again')
     _refuse_if_busy()
     with runner._LOCK:                           # runner.start checks a running free nesting under the same lock
         _refuse_if_busy()
@@ -141,8 +172,8 @@ def start(cfg, lines):
         folder = os.path.join(ROOT, jid)
         os.makedirs(folder)
         with open(os.path.join(folder, 'job.json'), 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds')), f, indent=1)
-        project_library.write(cfg, folder)
+            json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds'), **(dict(draft={m: _told(x) for m, x in drafts.items()}) if drafts else {})), f, indent=1)
+        project_library.write(cfg, folder, drafts=drafts)
         os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])
@@ -174,7 +205,27 @@ def stop(jid):
 def lines(jid):
     """what a job nested, as it was given: to nest it again"""
     _, f = _folder(jid)
-    with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: return dict(lines=json.load(h)['lines'])
+    with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
+    return dict(lines=J['lines'], draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
+
+
+def _kind(mat):
+    """'MS HR', 'MS' -> MS; 'SS', 'S.S' -> SS: the operator's programs name a material in more ways than one"""
+    return (str(mat or '').replace('.', '').split() or [''])[0]
+
+
+def operator(cfg, jid):
+    """the cutting programs the operator made for the models of a trial, in its thicknesses: how many units each was made for is not
+    known, so only the use of the sheet can be held against it"""
+    from . import nest_lab
+    ls = lines(jid)['lines']; have = {(x['thk'], _kind(x['mat'])) for x in ls}
+    return dict(programs=[dict(p, model=m) for m in sorted({x['model'] for x in ls}) for p in nest_lab.operator(cfg, m)
+                          if (float(p['thickness']), _kind(p['material'])) in have])
+
+
+def _settings(lines):
+    """what a person set beside the parts, in words"""
+    return '; '.join(dict.fromkeys(f"{x['thk']:g} mm {x['mat']} on {x['sheet']}" for x in sorted(lines, key=lambda x: (x['mat'], x['thk'])) if x.get('sheet')))
 
 
 def _wait(proc, lf):
@@ -229,9 +280,9 @@ def _said(lines):
     return '; '.join(sorted(out))
 
 
-def _same(lines):
+def _same(lines, draft=None):
     """the same parts in the same numbers give the same key, in whatever order they were put in"""
-    return hashlib.sha256(json.dumps(sorted([*_line_key(x), int(x['qty'])] for x in lines), default=str).encode()).hexdigest()[:12]
+    return hashlib.sha256(json.dumps(sorted([*_line_key(x), int(x['qty'])] for x in lines) + sorted((draft or {}).items()), default=str).encode()).hexdigest()[:12]
 
 
 def _job(jid, f):
@@ -243,7 +294,7 @@ def _job(jid, f):
     J = json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))
     log = _tail(lg)
     out = dict(id=jid, created=J.get('created'), method=J['method'], lines=len(J['lines']), pieces=sum(int(x['qty']) for x in J['lines']),
-               models=sorted({x['model'] for x in J['lines']}), what=_said(J['lines']), versions={m: v for m, v in project_library.sources(f).items() if any(x['model'] == m for x in J['lines'])}, same=_same(J['lines']), state='running' if live else 'done' if os.path.exists(res) else 'failed')
+               models=sorted({x['model'] for x in J['lines']}), what=_said(J['lines']), versions={m: v for m, v in project_library.sources(f).items() if any(x['model'] == m for x in J['lines'])}, same=_same(J['lines'], J.get('draft')), draft=J.get('draft') or {}, settings=_settings(J['lines']), state='running' if live else 'done' if os.path.exists(res) else 'failed')
     if live:
         out.update(progress=runner.progress(log), elapsed_s=int(time.time() - _JOB['started']))
     elif out['state'] == 'done':
@@ -281,6 +332,8 @@ def result(cfg, jid):
         for l in b['layouts']:
             l['image'] = f"{base}/{l['image']}"
             if l['dxf']: l['dxf'] = f"{base}/{l['dxf']}"
-    R.update(id=jid, base=base, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
-             lines=json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))['lines'])
+        for l in (l for x in b.get('others') or [] for l in x['layouts']): l['image'] = f"{base}/{l['image']}"
+    with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
+    R.update(id=jid, base=base, draft=J.get('draft') or {}, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
+             lines=J['lines'])
     return R

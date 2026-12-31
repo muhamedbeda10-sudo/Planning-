@@ -35,7 +35,7 @@ async function read(base, file) {
   const faults = [];
   const plans = (await (await fetch(`${base}/api/plans`)).json()).sort((x, y) => y.mtime - x.mtime);
   const at = plans[0] ? `/plans/view/?path=${encodeURIComponent(plans[0].path)}` : null;
-  const routes = [["Plans", "/"], ["Today", "/today/"], ["Projects", "/projects/"], ["New plan", "/new/"], ["Manual", "/new/?method=manual"], ["Free nesting", "/free-nest/"], ["Nesting lab", "/nesting-lab/"], ["Settings", "/settings/"],
+  const routes = [["Plans", "/"], ["Today", "/today/"], ["Projects", "/projects/"], ["New plan", "/new/"], ["Manual", "/new/?method=manual"], ["Nest", "/nest/"], ["Settings", "/settings/"],
     ...(at ? ["overview", "days", "nesting", "actuals", "check"].map((t) => [`Plan ${t}`, `${at}&tab=${t}`]) : [])];
   const pages = {};
   const queue = [...routes];

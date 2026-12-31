@@ -72,7 +72,7 @@ function Search({ open, onOpen, act }: { open: boolean; onOpen: (open: boolean) 
     return [
     ...PAGES.map((p) => ({ id: p.href, group: "Pages", label: p.label, words: p.hint, icon: p.sign, run: () => go(p.href) })),
     ...[...(plans.data ?? [])].sort((a, b) => b.mtime - a.mtime).map((p) => ({ id: p.path, group: "Plans", label: planTitle(p.name), words: `${p.folder} ${p.name}`, icon: <FolderKanban />, run: () => go(planHref(p.path)) })),
-    { id: "round", group: "Actions", label: "Weekly round", words: "Demand, check, accept, nest, actual cuts", icon: <Route />, run: act.round },
+    { id: "round", group: "Actions", label: "Weekly round", words: "Drawing, demand, check, accept, nest, cutting files, actual cuts", icon: <Route />, run: act.round },
     { id: "sizes", group: "Actions", label: "Size of text and rows", words: "Larger words, more room", icon: <Scaling />, run: act.sizes },
     { id: "news", group: "Actions", label: "What is new", words: "What came out lately", icon: <Newspaper />, run: act.news },
     ];

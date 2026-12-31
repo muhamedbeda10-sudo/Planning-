@@ -158,7 +158,7 @@ def _estimate(cfg, path, folder):
 
 def _groups(cfg, conn):
     """{id: dict(id, name, kind, path, made, accepted, live, _base, _nests)} of every plan that passed its release check, with its
-    nestings, and every free nesting that is done; newest first"""
+    nestings, and every free nesting that is done, but one of a drawing not confirmed: it is a trial and nothing is cut by it (R23); newest first"""
     out, nests = {}, {}
     waits = {w['plan_id'] for w in backlog.pending_actuals(conn)}; kept = {k: d.isoformat() for k, d in backlog.replanned(conn).items()}
     for p in plans.list_plans(cfg):
@@ -179,7 +179,7 @@ def _groups(cfg, conn):
             out[rid] = dict(id=rid, kind='plan', name=str(q.get('sheet') or q.get('plan_name')), path=path, made=q.get('created') or '', accepted=backlog.is_accepted(conn, rid), live=rid in waits, _base=None, _until=kept.get(rid))
         out[rid]['_nests'] = sorted(ns)
     for j in free_nest.jobs()['jobs']:
-        if j['state'] == 'done': out[j['id']] = dict(id=j['id'], kind='free', name=j['what'], path=None, made=j['created'] or '', accepted=False, live=False)
+        if j['state'] == 'done' and not j.get('draft'): out[j['id']] = dict(id=j['id'], kind='free', name=j['what'], path=None, made=j['created'] or '', accepted=False, live=False)
     return dict(sorted(out.items(), key=lambda x: x[1]['made'], reverse=True))
 
 

@@ -22,6 +22,13 @@ class Lines(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'At most'): F.lines_value([dict(LINE, part=str(i)) for i in range(F.MAX_LINES + 1)])
 
 
+    def test_the_sheet_a_person_chose(self):
+        self.assertEqual([F.lines_value([dict(LINE, sheet=v)])[0].get('sheet') for v in ('1220x2440', '2440 × 1220', '', None)], ['1220x2440', '1220x2440', None, None])
+        for v in ('A4', '100x2000', '1220x9000'):
+            with self.assertRaisesRegex(ValueError, 'sheet'): F.lines_value([dict(LINE, sheet=v)])
+        self.assertEqual(F._same([LINE]), F._same([dict(LINE, sheet='1220x2440')]))          # trials of one list on two sheets stand together
+        self.assertEqual((F._settings([LINE]), F._settings([dict(LINE, sheet='1220x2440'), dict(LINE, part='Lug', sheet='1220x2440')])), ('', '3 mm MS HR on 1220x2440'))
+
     def test_the_same_parts_are_one_trial_in_any_order(self):
         a, b = dict(LINE), dict(LINE, part='Lug', units=0, qty=9)
         self.assertEqual(F._same([a, b]), F._same([dict(b), dict(a, units=0)])); self.assertNotEqual(F._same([a]), F._same([dict(a, qty=3)]))
@@ -58,6 +65,16 @@ class Jobs(unittest.TestCase):
         self.assertEqual((J['method'], J['lines'][0]['part']), ('repeat_fill', 'Front cover'))
         job = F.jobs()['jobs'][0]
         self.assertEqual((job['id'], job['state'], job['pieces']), (jid, 'running', 2))
+
+    def test_a_trial_keeps_its_settings_and_the_operators_programs_stand_beside_it(self):
+        f = os.path.join(self.d, 'F20260101-000000'); os.makedirs(f)
+        with open(os.path.join(f, 'job.json'), 'w', encoding='utf-8') as h: json.dump(dict(method='repeat_fill', lines=[dict(LINE, thk=3.0, sheet='1250x2500')]), h)
+        self.assertEqual(F.lines('F20260101-000000'), dict(lines=[dict(LINE, thk=3.0, sheet='1250x2500')], draft={}))
+        self.assertEqual(F.jobs()['jobs'][0]['settings'], '3 mm MS HR on 1250x2500')
+        from core import nest_lab
+        cut = lambda t, m: dict(file='x', thickness=t, material=m)
+        with mock.patch.object(nest_lab, 'operator', return_value=[cut(3.0, 'MS'), cut(3.0, 'S.S'), cut(4.0, 'MS HR'), cut(3.0, None)]):
+            self.assertEqual(F.operator(self.cfg, 'F20260101-000000'), dict(programs=[dict(cut(3.0, 'MS'), model='M1')]))
 
     def test_waits_for_a_plan_build(self):
         alive = mock.Mock(); alive.poll.return_value = None

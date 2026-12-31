@@ -12,7 +12,7 @@ from .plans import parse_check, release_ok
 
 RUNS_CSV = os.path.join(DATA_DIR, 'app_runs.csv')
 RUN_COLS = ['run_id', 'created_at', 'demand_file', 'mode', 'per_day', 'start_date', 'priority_first', 'nesting',
-            'folder', 'status', 'exit_code', 'seconds', 'excel', 'release', 'error']
+            'folder', 'status', 'exit_code', 'seconds', 'excel', 'release', 'error', 'nest_of']      # nest_of: the plan this build nests
 ASSY = ['CF', 'TC', 'TN', 'CB']
 _STATE = dict(run_id=None, proc=None, log=None, started=None, folder=None, waiter=None)
 _LOCK = threading.Lock()
@@ -58,7 +58,7 @@ def end_excel_helper(cfg):
     Never raises."""
     try:
         now = busy()
-        if os.name != 'nt' or now['run'] or now['day_sheet']: return 0
+        if os.name != 'nt' or _alive(_STATE['proc']) or now['day_sheet']: return 0          # not now['run']: this is called from the thread it counts
         return _engine_module(cfg['engine_dir'], 'office').end_helpers(EXCEL_PIDS)
     except Exception as e:
         print('Could not close the helper Excel:', e); return 0
@@ -772,11 +772,17 @@ def _alive(p):
 def busy():
     """what runs now (the stop / update scripts check this before they end the app): build, simulation, compare, redraw,
     one-day sheet, free nesting, a trial of the Nesting lab, the reading of a project's drawing"""
-    out = dict(run=_alive(_STATE['proc']), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
+    out = dict(run=_alive(_STATE['proc']) or _ending(), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
                redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0, manual=_manual_running(), dxf=_dxf_running(),
                free_nest=_free_running(), nest_lab=_lab_running(), project=_project_running())
     out['busy'] = any(out.values())
     return out
+
+
+def _ending():
+    """a build's process has ended and its release check, or the start of the nesting it goes on into, has not: the app is not ended now"""
+    w = _STATE['waiter']
+    return w is not None and w.is_alive()
 
 
 def _dxf_running():
@@ -824,21 +830,23 @@ def progress(log):
 def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
           plan_method=None, build_days=None, manual_days=None, batch_picks=None, nest_of=None, fit=None,
-          replan=None, by=None):
+          replan=None, by=None, then_nest=False):
     """One build: the scheduler decides the days by the plan method (ADR 0073; the fixed split per day of the demand-file
     runner is gone). snapshot_from = the preview folder whose backlog files and pinned scheduler this build reuses
     (Generate nesting). nest_of (#429) = the run id of the plan this build nests (Generate nesting): when that plan is
     accepted, a done nesting is linked to it.
     replan (ADR 0072, replan_plan) = dict(of, frozen): the build is a re-plan of the accepted plan `of`. by = the name of
-    the token that asked for it (core/api_token), kept in its parameters."""
+    the token that asked for it (core/api_token), kept in its parameters. then_nest = the build goes on into the nesting of
+    its plan by itself, once its release check is passed."""
+    if then_nest and nesting: raise ValueError('This build nests already: then_nest is for a plan built without its nesting')
     with _LOCK:
         p = _STATE['proc']
         if _alive(p):
             raise RuntimeError('A plan is being built now; wait until it finishes')
         if _free_running():          # #378 the 2-core server nests one thing at a time
-            raise RuntimeError('A free nesting is running (Planning > Free nesting); wait until it finishes')
+            raise RuntimeError('A free nesting is running (Planning > Nest); wait until it finishes, or stop it there')
         if _lab_running():
-            raise RuntimeError('A trial of the Nesting lab is running: stop it there, or wait until it finishes')
+            raise RuntimeError('A trial of the Nesting lab is running (started through the API): stop it there, or wait until it finishes')
         try: reap_excel(cfg)
         except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
@@ -923,6 +931,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                        manual_days=SP.get('manual_days'), batch_picks=batch_picks or None,
                        **({'fit': fit} if fit else {}),               # ADR 0067: kept for a rebuild (Generate nesting, batch picks)
                        **({'by': by} if by else {}),
+                       **({'then_nest': True} if then_nest else {}),
                        **({'replan': replan} if replan else {}),      # ADR 0072: the accepted plan it plans again and the day that plan keeps
                        snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None,
                        backlog_as_of=as_of and as_of.isoformat(), machines=machines, nest_of=nest_of),
@@ -944,7 +953,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         _STATE.update(run_id=run_id, proc=proc, log=log, started=now.isoformat(timespec='seconds'), folder=folder)
         row = dict(run_id=run_id, created_at=now.isoformat(timespec='seconds'), demand_file=orig,
                    mode='auto', per_day=0, start_date=start_date, priority_first=' '.join(first), nesting='yes' if nesting else 'no',
-                   folder=os.path.relpath(folder, cfg['library_root']), status='running', exit_code='', seconds='', excel='')
+                   folder=os.path.relpath(folder, cfg['library_root']), status='running', exit_code='', seconds='', excel='', nest_of=nest_of or '')
         append_row(RUNS_CSV, RUN_COLS, row)
         xl = os.path.join(folder, f'Cutting_Plan_TX_{name}_v1.xlsx')
 
@@ -969,6 +978,9 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 except Exception as e:
                     update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(error=f'nested, but its pieces cut ahead are not recorded on plan {nest_of}: {e}'))
             end_excel_helper(cfg)
+            if then_nest and st == 'done' and run_id not in _CANCEL and not _CLOSING.is_set():      # a stop that came as it ended still means: no more
+                try: nest_existing(cfg, os.path.relpath(xl, cfg['library_root']), by=by, may_set=bool(nest_vals))      # settings a token was let bring with this build are its nesting's too
+                except Exception as e: update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(error=f'{NOT_NESTED}: {e}'))
         _STATE['waiter'] = threading.Thread(target=wait, daemon=True); _STATE['waiter'].start()
         return dict(run_id=run_id, folder=row['folder'])
 
@@ -1009,6 +1021,7 @@ def close():
     _CLOSING.set(); end_tree(_STATE['proc'])
 
 
+NOT_NESTED = 'The plan is built, but its nesting did not start'
 CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an update or a restart)'
 
 
@@ -1030,6 +1043,10 @@ def close_cut_builds(cfg):
         update_row(RUNS_CSV, RUN_COLS, 'run_id', r['run_id'],
                    dict(status='failed', error=CUT_BUILD, excel=os.path.relpath(max(xl, key=os.path.getmtime), cfg['library_root']) if xl else ''))
         out.append(r['run_id'])
+    rows = [r for r in read_csv(RUNS_CSV)[1] if r.get('folder')]
+    if rows and rows[-1].get('status') == 'done' and rows[-1]['run_id'] != _STATE['run_id'] and not rows[-1].get('error'):       # the app ended between a build and the nesting it goes on into: only the last one can be it
+        if (_folder_json(os.path.join(cfg['library_root'], rows[-1]['folder']), 'app_run_params.json') or {}).get('then_nest'):
+            update_row(RUNS_CSV, RUN_COLS, 'run_id', rows[-1]['run_id'], dict(error=f'{NOT_NESTED}: the planner was stopped (an update or a restart)')); out.append(rows[-1]['run_id'])
     return out
 
 
