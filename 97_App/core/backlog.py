@@ -165,7 +165,7 @@ def replan_chain(conn, plan_id):
     return out
 
 
-def replan_of(conn, plan_id, folder, day, nests):
+def replan_of(conn, plan_id, folder, day, nests, cut_days=()):
     """ADR 0072: what a re-plan of the accepted plan `plan_id` (its folder, frozen day `day`) reads beside the backlog ->
     dict(plan, day, chain, first, sure, nests):
     - chain = replan_chain: their rows are written as kind 'replan <plan>';
@@ -173,12 +173,13 @@ def replan_of(conn, plan_id, folder, day, nests):
       day's units, then to the units after it (the engine takes off the first and the last);
     - sure = {(plan, model, so, mo, assy, part): pieces} a nesting of the kept days pulls ahead from a day after the
       frozen one (nests = [(run id, folder, [ISO days])] of the plan's done nestings, oldest first, or the plan itself
-      when it was built nested; each day is the newest nesting's): cut on a kept day for units the re-plan takes.
+      when it was built nested; each day is the newest nesting's): cut on a kept day for units the re-plan takes. Not those of
+      cut_days: what was cut on them is known program by program (plan_change.sync).
     ValueError when a nesting of the kept days names no day for its pulled pieces (made before ADR 0072)."""
     first = frozen_split(conn, plan_id, folder, day)[0]
     sure, iso = {}, day.isoformat()
     for rid, k, _, qa, cut_day, from_day in _nest_pieces(conn, plan_id, nests):
-        if cut_day > iso or qa <= 0:
+        if cut_day > iso or qa <= 0 or cut_day in cut_days:
             continue
         if not from_day:
             raise ValueError(f'The nesting {rid} of {cut_day} was made before a re-plan could read it (its pieces cut ahead name no day of '

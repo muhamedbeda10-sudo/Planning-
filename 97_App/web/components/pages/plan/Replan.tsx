@@ -5,6 +5,7 @@ import { CalendarSync } from "lucide-react";
 import { Button, Dialog, Figure, Figures, Link, Notice, Section, Status, type Column, type Tone } from "hadi-ui";
 import { api, type PlanReplan, type ReplanDay, type ReplanLine, type ReplanOf } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
+import { askedText } from "@/lib/change";
 import { isoDay, planHref } from "@/lib/format";
 import { unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
@@ -93,6 +94,7 @@ export function ReplanMoves({ rp: d }: { rp: PlanReplan | null }) {
           This plan was planned again. It keeps its days up to <b>{isoDay(d.kept_until)}</b>; the later days are plan <PlanLink id={d.replaced_by} path={d.replaced_by_path} />.
         </Notice>
       )}
+      {d.change && <Notice tone="info">Plan <PlanLink id={d.change.plan} path={d.change.path} /> with a change: {askedText(d.change.change)}.</Notice>}
       {d.of && <Moved rp={d.of} />}
     </>
   );
@@ -119,7 +121,7 @@ function Moved({ rp }: { rp: ReplanOf }) {
   const mv = rp.moved, table = useTable();
   const lines = useMemo(() => mv?.lines ?? [], [mv]);
   return (
-    <Section title="What this re-plan moves" note={<>
+    <Section title="What this plan moves" note={<>
       This plan plans again what plan <PlanLink id={rp.plan} path={rp.path} /> has not cut. That plan keeps <b>{isoDay(rp.frozen_day)}</b> and the days before it; this plan starts on <b>{isoDay(rp.first_day)}</b>.
     </>}>
       {!mv ? <Notice tone="warning">The plan it plans again is gone, so what moved cannot be shown.</Notice> : (

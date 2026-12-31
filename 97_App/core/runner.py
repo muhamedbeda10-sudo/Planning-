@@ -4,7 +4,7 @@
 first plan day, plan method, priority list (option B), nesting on/off.
 The parameters go to the build in sched_params.json and its environment; the folder's own copies of the scripts are
 the engine's, unchanged (ADR 0073: every rule of the build is the scripts' own text)."""
-import datetime as dt, functools, json, os, re, shutil, subprocess, threading, time
+import contextlib, datetime as dt, functools, json, os, re, shutil, subprocess, threading, time
 from .common import DATA_DIR, append_row, update_row, read_csv, inside, background, end_tree
 from .library import model_ids
 from . import project_library
@@ -532,7 +532,7 @@ def sim_machines(scenario):
 
 
 def _sim_folder(cfg, did, pv, folder, start_date, first, tracker_id, scenario, lead_days, per_day_units=None,
-                plan_method=None, nest_preview=False, nest_whatif=False, machines=None, fit=None):
+                plan_method=None, nest_preview=False, nest_whatif=False, machines=None, fit=None, replan=None):
     """one simulate.py work folder: input/pLAN 1.xlsx (+ weekly plan, tracker) and sched_params.json. machines =
     sim_machines(scenario), read by the caller before its lock (None = not known)"""
     os.makedirs(os.path.join(folder, 'input'))
@@ -550,7 +550,7 @@ def _sim_folder(cfg, did, pv, folder, start_date, first, tracker_id, scenario, l
     P['machines'] = machines                  # ADR 0056: Plant setup's lasers and ranges, as a build gets them (None = not known)
     if nest_whatif: P['nest_whatif'] = True   # ADR 0056: nest base and what-if (Repeat + fill, rough), asked on the What-if
     project_library.write(cfg, folder)
-    _write_backlog(cfg, folder)                # audit 03-12: the what-if takes the same open backlog as a build
+    _write_backlog(cfg, folder, replan=replan) # audit 03-12: the what-if takes the same open backlog as a build
     json.dump(P, open(os.path.join(folder, 'sched_params.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
     return P
 
@@ -570,9 +570,26 @@ def _write_backlog(cfg, folder, snapshot_from=None, as_of=None, replan=None):
     c = db.connect()
     try:
         db.migrate(c)
-        backlog.write_input(c, folder, future=futures(cfg, c, as_of, replan), replan=_replan_ctx(cfg, c, replan))
+        with _cuts_read(cfg, c, replan):
+            backlog.write_input(c, folder, future=futures(cfg, c, as_of, replan), replan=_replan_ctx(cfg, c, replan))
     finally:
         c.close()
+
+
+@contextlib.contextmanager
+def _cuts_read(cfg, conn, replan):
+    """the open units with what page Today recorded as cut taken in (plan_change.sync), for a read: nothing of it stays"""
+    from . import plan_change
+    conn.execute('BEGIN IMMEDIATE')
+    try:
+        plan_change.sync(cfg, conn, _whole_of(replan)); yield
+    finally:
+        conn.execute('ROLLBACK')
+
+
+def _whole_of(replan):
+    """the accepted plan a change takes over whole from its first day on (D252), None for any other build"""
+    return replan['of'] if replan and replan.get('whole') else None
 
 
 def futures(cfg, conn, as_of=None, replan=None):
@@ -586,7 +603,7 @@ def futures(cfg, conn, as_of=None, replan=None):
     for (pid,) in conn.execute("SELECT DISTINCT plan_id FROM open_demand WHERE status='open'"):
         folder = _folder_of_run(cfg, pid)
         if folder:
-            f = (backlog.frozen_units(conn, pid, folder, dt.date.fromisoformat(replan['frozen'])) if replan and pid == replan['of']
+            f = ({} if pid == _whole_of(replan) else backlog.frozen_units(conn, pid, folder, dt.date.fromisoformat(replan['frozen'])) if replan and pid == replan['of']
                  else backlog.future_units(folder, as_of, kept.get(pid)))
             if f:
                 out[pid] = f
@@ -612,8 +629,10 @@ def _replan_ctx(cfg, conn, replan):
     folder = _folder_of_run(cfg, replan['of'])
     if not folder:
         raise ValueError(f"Plan {replan['of']}, which this plan re-plans, is gone")
+    from . import today
     own = [(replan['of'], folder, [d for _, d in built_days(folder)])] if (_folder_json(folder, 'app_run_params.json') or {}).get('nesting') else []
-    return backlog.replan_of(conn, replan['of'], folder, dt.date.fromisoformat(replan['frozen']), own or nests_of(cfg, replan['of']))
+    ctx = backlog.replan_of(conn, replan['of'], folder, dt.date.fromisoformat(replan['frozen']), own or nests_of(cfg, replan['of']), cut_days=today.cut_sheets(conn, replan['of']) if _whole_of(replan) else ())
+    return dict(ctx, first={}) if _whole_of(replan) else ctx       # it keeps no unit of a day of its own: every piece cut comes off
 
 
 def backlog_as_of(p):
@@ -830,14 +849,14 @@ def progress(log):
 def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
           plan_method=None, build_days=None, manual_days=None, batch_picks=None, nest_of=None, fit=None,
-          replan=None, by=None, then_nest=False):
+          replan=None, by=None, then_nest=False, change_of=None):
     """One build: the scheduler decides the days by the plan method (ADR 0073; the fixed split per day of the demand-file
     runner is gone). snapshot_from = the preview folder whose backlog files and pinned scheduler this build reuses
     (Generate nesting). nest_of (#429) = the run id of the plan this build nests (Generate nesting): when that plan is
     accepted, a done nesting is linked to it.
     replan (ADR 0072, replan_plan) = dict(of, frozen): the build is a re-plan of the accepted plan `of`. by = the name of
     the token that asked for it (core/api_token), kept in its parameters. then_nest = the build goes on into the nesting of
-    its plan by itself, once its release check is passed."""
+    its plan by itself, once its release check is passed. change_of (plan_change.build) = the plan it changes, what changed and the way picked."""
     if then_nest and nesting: raise ValueError('This build nests already: then_nest is for a plan built without its nesting')
     with _LOCK:
         p = _STATE['proc']
@@ -850,7 +869,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         try: reap_excel(cfg)
         except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
-            wait = ', '.join(w['plan_id'] for w in pending_actuals())
+            wait = ', '.join(w['plan_id'] for w in pending_actuals() if w['plan_id'] != _whole_of(replan))
             if wait:
                 raise ValueError(f'Enter the actual cuts of the accepted plan {wait} first (Plans -> that plan -> Actual cuts)'
                                  ' and its open units are the backlog of this plan')
@@ -931,6 +950,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                        manual_days=SP.get('manual_days'), batch_picks=batch_picks or None,
                        **({'fit': fit} if fit else {}),               # ADR 0067: kept for a rebuild (Generate nesting, batch picks)
                        **({'by': by} if by else {}),
+                       **({'change_of': change_of} if change_of else {}),
                        **({'then_nest': True} if then_nest else {}),
                        **({'replan': replan} if replan else {}),      # ADR 0072: the accepted plan it plans again and the day that plan keeps
                        snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None,
@@ -1118,8 +1138,11 @@ def _accept_plan(cfg, rel, conn, rid):
     src, week = _accept_guards(xl, folder, p)
     # PLN-1 (ADR 0030): another accepted plan of the same week (a second preview, or D082 another day range of the same
     # preview), or a backlog that changed since the build, is refused in the accept's own transaction
-    res = backlog.after_release(conn, p['run_id'], folder, src, check=True, week=week, future=_futures_of(cfg, conn, p),
-                                replan=_replan_ctx(cfg, conn, p.get('replan')))
+    from . import plan_change
+    with backlog.Tx(conn):
+        plan_change.sync(cfg, conn, _whole_of(p.get('replan')))         # what Today recorded as cut, kept with the accept
+        res = backlog.after_release(conn, p['run_id'], folder, src, check=True, week=week, future=_futures_of(cfg, conn, p),
+                                    replan=_replan_ctx(cfg, conn, p.get('replan')))
     try:            # #429: nestings made before the accept (the accept is committed: a failure here is told, not raised)
         res['pieces'] += link_nests(cfg, p['run_id'], conn)
     except Exception as e:
@@ -1203,7 +1226,8 @@ def accept_check(cfg, rel, conn):
         week = _accept_guards(xl, folder, p)[1]
         if backlog.is_accepted(conn, p['run_id']):
             raise ValueError('This plan is already accepted')
-        why = backlog.accept_refusal(conn, p['run_id'], folder, week, _futures_of(cfg, conn, p), _replan_ctx(cfg, conn, p.get('replan')))
+        with _cuts_read(cfg, conn, p.get('replan')):
+            why = backlog.accept_refusal(conn, p['run_id'], folder, week, _futures_of(cfg, conn, p), _replan_ctx(cfg, conn, p.get('replan')))
     except (ValueError, KeyError, OSError) as e:      # a plan folder it cannot read is a reason too, never a 500
         why = str(e) if isinstance(e, ValueError) else f'The plan cannot be read ({e})'
     return dict(ok=not why, reason=why or None)
@@ -1439,7 +1463,8 @@ def plan_replan(cfg, rel, conn, today=None):
     try:
         out = replan_check(cfg, rel, conn, today)
     except ValueError as e:         # not a plan of the app
-        return dict(ok=False, reason=str(e), offer=False, of=None)
+        return dict(ok=False, reason=str(e), offer=False, of=None, change=p.get('change_of'))
+    out['change'] = p.get('change_of')
     if out.get('replaced_by'):
         out['replaced_by_path'] = excel_of_run(cfg, out['replaced_by'])
     rp = p.get('replan'); xl = excel_of_run(cfg, rp['of']) if rp else None

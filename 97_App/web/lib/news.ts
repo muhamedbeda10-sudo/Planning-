@@ -5,6 +5,7 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "change-plan", date: "2026-12-31", page: "/today/", title: "Change the plan: a laser is down, or an order is urgent", body: "On Today or on a plan, press Change the plan and say what happened. It shows two ways with the orders that end later, by name, and builds the one you pick. What was cut stays cut, and the plan goes on until you accept the new one." },
   { id: "today", date: "2026-12-31", page: "/today/", title: "Today: sheets in stock, and a paper for each program", body: "Type how many sheets there are once: the page says what is short for the day, and takes off what is cut. It ticks the programs that fill each laser's next shift; print their papers, and press Done when a program is cut. Hours are an estimate." },
   { id: "nest-page", date: "2026-12-31", page: "/nest/", title: "One page to nest: Nest", body: "Free nesting and the Nesting lab are one page. Trials of the same or another sheet size stand side by side, with their figures and drawings." },
   { id: "nest-too", date: "2026-12-31", page: "/new/", title: "A build nests by itself", body: "With Nest it too ticked beside Build, the nesting starts when the plan is built and goes on by itself. Untick it to nest later on the plan's Nesting tab." },
