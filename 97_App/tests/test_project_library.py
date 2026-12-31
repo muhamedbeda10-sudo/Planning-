@@ -114,6 +114,57 @@ class Library(Case):
         self.assertEqual([(d['version'], d['use'], d['loose']) for d in L.drawings(g, [self.old])], [(None, None, 4)])
 
 
+class Outlines(Case):
+    """a drawing that is uploaded and not confirmed gives today's parts the shapes they lack, and nothing else"""
+    def lacking(self):
+        """a laser part of the library without a drawing, whose size and thickness its model has once"""
+        sure = {r['part_id'] for r in rows(self.home, L.INDEX)}; own = [r for r in rows(self.home) if r['machine'].startswith('Bodor') and r['in_cut_set'] == 'Yes' and r['L_mm'] and r['W_mm']]
+        return next(r for r in own if r['part_id'] not in sure and sum((q['model_id'], q['L_mm'], q['W_mm']) == (r['model_id'], r['L_mm'], r['W_mm']) for q in own) == 1)
+
+    def upload(self, model, *parts, version=1, use=None):
+        d = os.path.join(projects.ROOT, model, str(version)); os.makedirs(d); said = lambda p: dict(key=p['key'], box=p['box'], length=p['length'], width=p['width'], area=p['area'], cut=1.0, holes=0, islands=0, solid=False, notes=[], outline=p['outline'], inside=[], column=[p['thickness'], 'MS'], nearest=[p['thickness'], 'MS'], led=False, far=False)
+        for name, x in (('read', dict(parts=[said(p) for p in parts], gaps=[], left_out=[], model=model)), ('answers', {}), ('version', dict(file='a.dxf', at='x', sha256='x', before=None, same={}))):
+            with open(os.path.join(d, name + '.json'), 'w') as f: json.dump(x, f)
+
+    def got(self, folder): return [r for r in rows(L.of_plan(folder), L.INDEX) if r['match_method'] == 'uploaded drawing']
+
+    def test_the_shape_and_nothing_else(self):
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); f = self.folder('p'); before = L.stamp()
+        cut = part(1, a + .4, b, t, key='abc-0', outline=ring((0, 0), (a + .4, 0), (a + .4, b), (9, b), (0, b - 9)), area=(a + .4) * b - 40.5)
+        self.upload(m, cut, part(2, a, b, t + 1)); self.assertNotEqual(L.stamp(), before); L.write(self.cfg, f)
+        self.assertEqual([(x['part_id'], x['geometry_confidence'], float(x['geom_L_mm'])) for x in self.got(f)], [(r['part_id'], 'High', round(a + .4, 3))])
+        self.assertEqual((rows(L.of_plan(f)), rows(L.of_plan(f), L.MODELS), L.sources(f), L.drawings(f, [m])), (rows(self.home), rows(self.home, L.MODELS), {}, []))         # counts, sizes and names stand
+        with open(os.path.join(L.of_plan(f), L.SHAPES), encoding='utf-8') as h: o = json.load(h)[self.got(f)[0]['geom_id']]
+        self.assertEqual((len(o['outer']), o['read'], o['drawn']), (5, True, False))
+        g = self.folder('g'); L.write(self.cfg, g, like=self.folder('old')); self.assertEqual(len(self.got(g)), 1)                          # the drawing came after the plan was built: its nesting takes the shape
+
+    def test_what_is_in_doubt_stays_open(self):
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm'))
+        self.upload(m, part(1, a, b, t, key='abc-0'), part(2, a, b, t, key='def-0', area=a * b - 50, outline=ring((0, 0), (a, 0), (a, b), (10, b), (0, b - 10)))); self.assertIsNone(L.write(self.cfg, self.folder('two')))            # two shapes of its size
+        self.upload(m, part(1, a, b, t + 1), version=2); self.assertIsNone(L.write(self.cfg, self.folder('thickness')))
+        self.upload(m, part(1, a + 1.5, b, t), version=3); self.assertIsNone(L.write(self.cfg, self.folder('size')))
+        self.upload(m, part(1, a, b, t, key='abc-0'), part(2, a, b, t, key='abc-1'), version=4); self.assertIsNotNone(L.write(self.cfg, self.folder('same')))          # one shape drawn twice
+        projects._use(m, 0); self.assertIsNone(L.write(self.cfg, self.folder('out')))                                                        # a person went back to today's data
+
+
+class OtherModels(Case):
+    lacking = Outlines.lacking
+    """a part that its model does not draw takes the shape of the others, only where two or more have it and all draw it alike"""
+    def ask(self, **drawn):
+        r = self.r = self.lacking(); self.assertIsNotNone(r); index = rows(self.home, L.INDEX)
+        return [(p, of) for q, p, of in L.outlines([r], index, {k if k != 'own' else r['model_id']: v for k, v in drawn.items()})]
+
+    def test_alike_or_nothing(self):
+        r = self.lacking(); t, a, b = (float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y: dict(inside=[[['C', x, y, 2.0]]], holes=1)
+        at = lambda x, y, **o: part(1, a, b, o.pop('thickness', t), **hole(10 + x, 20 + y), **o); one, same, turned, other = at(5, 5), at(5, 5), at(a - 5, b - 5), at(5, b / 2)
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[same])], [['A', 'B']])
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[turned])], [['A', 'B']])                 # drawn the other way round
+        self.assertEqual(self.ask(A=[one]), [])                                                         # one model alone
+        self.assertEqual(self.ask(A=[one], B=[same], C=[other]), [])                                    # its hole stands elsewhere
+        self.assertEqual(self.ask(A=[one], B=[same], own=[at(5, 5, thickness=t + 1)]), [])              # its own drawing has the size in another thickness
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[same], own=[other])], [[r['model_id']]])          # its own drawing comes first
+
+
 class Engine(Case):
     def test_the_nesting_reads_the_drawn_parts(self):
         self.project(NEW, part(1, 400, 300), part(2, 200, 50, machine='saw')); p, = free_nest.parts(self.cfg, NEW)['parts']

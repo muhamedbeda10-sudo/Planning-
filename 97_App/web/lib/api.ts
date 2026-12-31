@@ -74,8 +74,11 @@ export interface Plan {
 }
 
 // ---------------------------------------------------------------- nesting
-/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer; dxf_near = its places where two cuts run less than 2 mm apart. */
-export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string; dxf_near?: number; dxf_near_text?: string }
+/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces without a sure drawing: over 0 the file is a draft and stands in no ZIP; dxf_missing = their parts; dxf_near = its places where two cuts run less than 2 mm apart. */
+export interface Missing { no: number; model: string; part: string; thk: number; pieces: number; why: string }
+/** A part whose own model has no drawing of it, cut by the shape that the models `of` draw it with. */
+export interface Borrowed { no: number; model: string; part: string; of: string[] }
+export interface NestLayout { layout: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_missing?: Missing[]; dxf_borrowed?: Borrowed[]; dxf_near?: number; dxf_near_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;

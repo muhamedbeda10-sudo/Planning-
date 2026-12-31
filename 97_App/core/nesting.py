@@ -7,7 +7,7 @@ Where the outputs are (PLAN_OUT of the build):
     every run, so only the LAST run's outputs are there; hand-kept copies are named _run_<tag>/out.
 The outputs are matched to the Excel by its block tabs (the Excel's nesting tabs = nest_blocks.csv 'block'), so outputs
 of another run in the same folder are never shown as this plan's nesting."""
-import csv, glob, os, re, subprocess, threading
+import csv, glob, json, os, re, subprocess, threading
 from .common import background, inside
 
 _CACHE, _CLOCK = {}, threading.Lock()
@@ -156,6 +156,16 @@ def _mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else 0
 
 
+def missing(x):
+    """[{no, model, part, thk, pieces, why}] of a row of nest_dxf/index.csv: its parts without a sure drawing. A nesting made before
+    31-12 has them as text alone: the parts are named, the reason is that of today"""
+    if x.get('missing'): return json.loads(x['missing'])
+    if not _i(x.get('check_pieces')): return []
+    named = {int(m[1]): m for p in re.split(r'; (?=#\d+ )', x.get('parts') or '') if (m := re.fullmatch(r'#(\d+) (\S+) \S* ?(.*) x(\d+)', p))}
+    return [dict(no=n, model=named[n][2], part=named[n][3], thk=_f(x.get('thk_mm')), pieces=int(named[n][4]), why='no sure drawing of it')
+            for n in map(int, re.findall(r'(?:^|; )#(\d+): ', x.get('check') or '')) if n in named]
+
+
 def dxf_running():
     """a Make DXF files job runs now (the stop / update scripts wait for it)"""
     with _DXF_LOCK:
@@ -243,7 +253,7 @@ def _build(root, xlsx, cands):
         warnings.append('drawings of ' + ', '.join(dmap[d] for d in sorted(clash, key=nest_days.index)) +
                         ' were overwritten by a later day with the same file prefix (build naming): not shown')
     img_dir = os.path.join(out_dir, 'nest_img')
-    # cut-ready DXF per layout (nest_dxf.py, Beda 08-12): nest_dxf/index.csv -> file + pieces on the red CHECK layer
+    # cut-ready DXF per layout (nest_dxf.py, Beda 08-12): nest_dxf/index.csv -> file + the parts it has no sure drawing of (its file is a draft then)
     dxf_dir = os.path.join(out_dir, 'nest_dxf')
     dxf = {(r['block'], _i(r.get('layout'))): r for r in _read(os.path.join(dxf_dir, 'index.csv'))}
     day_zip = {}                                      # by the nest day (nest_blocks.csv 'day'); the label may differ (run_thu.py)
@@ -285,7 +295,7 @@ def _build(root, xlsx, cands):
             f = os.path.join(dxf_dir, x['file']) if x.get('file') else None      # #430: a layout with an overlap has no file
             L['dxf'] = rel(f) if f and os.path.exists(f) else None
             L['dxf_check'] = _i(x.get('check_pieces'))
-            L['dxf_check_text'] = x.get('check') or ''
+            L['dxf_missing'], L['dxf_borrowed'] = missing(x), json.loads(x.get('borrowed') or '[]')
             L['dxf_near'], L['dxf_near_text'] = _i(x.get('near_cuts')), x.get('near_text') or ''          # none in a nesting made before D250
         drawn = _i(r.get('drawing_sheets')); util = _f(r.get('drawing_util_pct'))
         rm = rem.get(tab, dict(remnant_sheets=0, offcuts=0, offcut_m2=0.0))

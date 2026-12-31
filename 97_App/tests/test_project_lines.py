@@ -61,7 +61,7 @@ class Lines(Case):
         import nest_dxf
         ring = [(10, 10), (110, 10), (110, 60), (10, 60)]; x = dict(exact=True, reason='', poly=Polygon(ring), circles=[], nested=(Polygon(ring), []), letters=[], marks=[[(40, 30), (60, 30), (60, 40), (40, 40)]])
         out = nest_dxf.to_dxf(dict(W=200, H=100), [(None, x)]); doc = ezdxf.read(io.StringIO(out.decode() if isinstance(out, bytes) else out))
-        self.assertEqual([e.dxf.layer for e in doc.modelspace()], ['SHEET', 'MARK', 'CUT'])
+        self.assertEqual([e.dxf.layer for e in doc.modelspace()], ['MARK', 'CUT'])
 
     def test_a_later_drawing_moved_or_flipped(self):
         """found again by where they lie, whatever a rounded name says; nothing is taken off a part that does not stand as it stood"""

@@ -10,7 +10,7 @@ that lays the same sheet keeps what was cut of it, and one that lays another doe
 The plate there is = the last count typed + what came in after it - the sheets cut after it (db: plate_counts, program_cuts).
 A sheet nobody counted is not checked. The accepted plans that still wait for their actual cuts take the plate first, day by day."""
 import csv, datetime as dt, hashlib, json, math, os, re, threading
-from . import backlog, capacity, db, free_nest, plans, runner
+from . import backlog, capacity, db, free_nest, nesting, plans, runner
 
 SHIFT_H = 11.0                  # when machines.csv does not give a laser's hours: half its day (2 shifts)
 MAX_SHEETS, MAX_MINUTES = 100000, 100000
@@ -108,7 +108,7 @@ def _programs(cfg, out, dates, mo_of, name):
         res.append(dict(name=f'{name(iso)}-N{int(n[1]) if n else i + 1:02d}-L{layout:02d}', mark=mark, day=iso, machine=a['machine'], material=a['material'], thk=thk, sheet=_size(a['sheet']),
                         runs=int(a['repeat']), pieces=len(rows), orders=[dict(letter=v, model=k[0], mo=k[1]) for k, v in letter.items()], parts=parts,
                         minutes=_minutes(cfg, a['machine'], a['material'], thk, _size(a['sheet']), [_shape(r) for r in rows]),
-                        file=f.get('file') or '', check=int(float(f.get('check_pieces') or 0)), check_text=f.get('check') or '',
+                        file=f.get('file') or '', check=int(float(f.get('check_pieces') or 0)), missing=nesting.missing(f),
                         dxf=os.path.relpath(os.path.join(dxf_dir, f['file']), root).replace(os.sep, '/') if f.get('file') and os.path.exists(os.path.join(dxf_dir, f['file'])) else None,
                         _at=(out, block, layout), _parts={(p['model'], p['mo'], p['assy'], p['part'], p['L'], p['W']): p['label'] for p in parts}, _mo=mo_of))
     return res

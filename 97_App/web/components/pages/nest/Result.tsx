@@ -10,7 +10,7 @@ import { durationText, num, pct } from "@/lib/format";
 import { nestTitle } from "@/lib/planInputs";
 import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { useApi } from "@/lib/useApi";
-import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "./Drawings";
+import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, type Shot } from "./Drawings";
 import { DraftNotice } from "./Draft";
 import { Operators } from "./Operators";
 import { WaysTried } from "./Ways";
@@ -61,9 +61,10 @@ function Shown({ R }: { R: FreeResult }) {
     { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layouts} /></span>, about: DXF_MEANS },
     { id: "note", header: "Note", width: 200, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
   ];
+  const layouts = R.blocks.flatMap((b) => b.layouts);
   return (
     <Part sign="laser" title={`Result ${R.id}`} note={`${R.lines.length} line${R.lines.length === 1 ? "" : "s"} · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
-      end={R.all_dxf ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="Every layout as a cut-ready DXF + index.csv">All DXF (ZIP)</LinkButton> : undefined}>
+      end={R.all_dxf && dxfFiles(layouts) > 0 ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="The cutting files that are ready for the machine, and the list of all">Ready DXF, {dxfFiles(layouts)} of {layouts.length} (ZIP)</LinkButton> : undefined}>
       <div className="hd-stack">
         <ul className="pg-bigs" aria-label="Trial totals">
           <BigFigure label="Sheets" value={num(t.sheets)} note={`${num(R.blocks.length)} block${R.blocks.length === 1 ? "" : "s"}: material, thickness, sheet`} />
@@ -75,6 +76,7 @@ function Shown({ R }: { R: FreeResult }) {
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
         {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
+        <NotReady layouts={layouts} />
         {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
         <div className="hd-row pg-lists">
           <Segmented label="What to list" value={list} onChange={setList} options={[

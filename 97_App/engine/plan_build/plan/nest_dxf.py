@@ -1,38 +1,40 @@
 # Nest DXF export (Beda 08-12, thread "Export nesting results as DXF"): one cut-ready DXF per LAYOUT of every nesting block
-# (a layout = one cutting program, cut `n` times, like a CypCut "Result"), written beside the PNG drawings at every build.
-#   * Format as the operator's own CypCut nest exports: DXF R2004, mm, origin = sheet corner, X = sheet short side (sheet x),
-#     Y = long side (sheet y). No text in the file (a laser could cut it); what is on each sheet is in index.csv.
-#   * Layers: CUT = parts drawn from their DRAWING geometry (10_TX_Library/geometry, 'geo:' outlines matched with High
-#     confidence, D042 index) at their true size,
-#     only turned and moved to where the nest placed them (no stretch). CHECK (red) = a piece whose
-#     exact shape is not sure (Beda's card 12:56Z): no drawing outline (rectangle stand-in), outline learned from a CypNest
-#     program, drawing geometry of Medium confidence, drawing size not the plan size (the nest stretched it, D073), placed
-#     shape that does not match the drawing, or a piece that would overlap another / leave the sheet. It is drawn as the nest placed it and the file name gets
-#     _CHECK, so the operator replaces it in CypCut. SHEET (grey) = the sheet outline, not a cut.
+# (a layout = one cutting program, cut `n` times), written beside the PNG drawings at every build. The file goes straight into the
+# machine (Beda 31-12): no nesting program stands between it and the cut.
+#   * DXF R2004, mm, origin = sheet corner, X = sheet short side (sheet x), Y = long side (sheet y). Everything in the file is cut, but
+#     the layer MARK: no text, and no frame of the sheet (the machine would cut it); the header says the sheet's size.
+#   * Layers: CUT = parts drawn from their DRAWING geometry (10_TX_Library/geometry, or the project's drawing; 'geo:' outlines matched
+#     with High confidence, D042 index) at their true size, only turned and moved to where the nest placed them (no stretch).
+#   * A piece whose exact shape is not known (no drawing of it, an outline learned from an old cutting program, a drawing of Medium
+#     confidence or of another size, a placed shape that does not match, a piece that would overlap another / leave the sheet) makes the
+#     layout NOT READY: its file is a draft, _NOT-READY in its name, with that piece as the nest placed it on the layer NO_DRAWING; it
+#     stands in no ZIP, and index.csv names each such part and why (missing). A part cut by the shape that
+#     other models draw it with (core/project_library.outlines) is sure, and is named with those models (borrowed).
 #   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
-#     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
-#     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
+#     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before one without a drawing), the other an open
+#     line; holes come before outlines.
 #   * Two straight cuts of two pieces less than 2 mm apart (D250: nest_tidy.press brings them together or apart where the sheet has the
 #     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _GAP: no surprise at the machine.
-#   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
+#   * Lead-in and kerf compensation are NOT in the file: the machine adds them per material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
-import csv, datetime, io, math, os, re, zipfile
+import csv, datetime, io, json, math, os, re, zipfile
 from collections import Counter
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
 import nest_lines
 
-SIZE_TOL_MM = 0.5        # drawing bbox vs plan L x W: within this the drawing is cut as drawn (else CHECK)
+SIZE_TOL_MM = 0.5        # drawing bbox vs plan L x W: within this the drawing is cut as drawn
+READ_TOL_MM = 1.0        # ... of an outline out of an uploaded drawing (core/project_library.outlines): the drawing's own size is cut, the plan rounds
 MATCH_MM = 1.0           # drawing outline placed over the nested shape: max Hausdorff distance (nest outlines are simplified 0.2 mm)
 OVERLAP_MM2 = 0.01       # #430 (D068 / release item 11): two pieces may touch (gap 0 common line, D061); a shared area above
                          # this is an overlap, however thin. The nest places an exact piece at its drawing size
                          # (nesting.cut_size), so the drawing cannot reach its neighbour. Only an operator program sheet
                          # (D164) lets its pieces enter each other by its NR40 hairline (D175).
-L_CUT, L_CHECK, L_SHEET, L_MARK = 'CUT', 'CHECK', 'SHEET', 'MARK'
+L_CUT, L_NONE, L_MARK = 'CUT', 'NO_DRAWING', 'MARK'
 _ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 INDEX_COLS = ['file', 'day', 'nest_day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
-              'parts', 'check', 'near_cuts', 'near_text', 'day_zip', 'use_pct', 'remnant']
+              'parts', 'check', 'missing', 'borrowed', 'near_cuts', 'near_text', 'day_zip', 'use_pct', 'remnant']
 
 
 def safe(s):
@@ -55,9 +57,10 @@ def _shape(o, f, s=1.0):
 
 def size_ok(o, L, W):     # #430: also nesting.cut_size (a part cut as drawn is nested at the drawing's size)
     """the drawing's bbox is the plan size L x W (either way round) within SIZE_TOL_MM."""
+    tol = (READ_TOL_MM if o.get('read') else SIZE_TOL_MM) + 1e-6
     bw, bh = (float(v) for v in o['bbox'])
     a, b = sorted((bw, bh), reverse=True); A, B = sorted((float(L), float(W)), reverse=True)
-    return abs(a - A) <= SIZE_TOL_MM and abs(b - B) <= SIZE_TOL_MM
+    return abs(a - A) <= tol and abs(b - B) <= tol
 
 
 def _angle(g):
@@ -80,6 +83,14 @@ def _register(P0, G):
         d = affinity.translate(R, dx, dy).hausdorff_distance(G)
         if best is None or d < best[3] - 1e-9: best = (th, dx, dy, d)
     return best
+
+
+def placed_circles(o, g):
+    """the round holes of drawing o where it lies as the shape g, for the picture of a piece that was laid by its outline alone"""
+    P0 = _poly(o) if o and o.get('circles') else None
+    if P0 is None: return []
+    th, dx, dy, d = _register(P0, g)
+    return _shape(o, _tf(th, dx, dy))[1] if d <= MATCH_MM else []
 
 
 def _tf(th, dx, dy):
@@ -116,20 +127,20 @@ def piece(p, row, O):
     key = row.outline if isinstance(row.outline, str) and row.outline else None
     o = O.get(key) if key else None
     P0 = _poly(o)
-    nested = _placed_shape(p, o)                     # the shape the nest placed (what a CHECK piece is drawn as)
+    nested = _placed_shape(p, o)                     # the shape the nest placed (what a piece without a sure drawing is drawn as)
     def check(reason):
         return dict(exact=False, reason=reason, poly=nested[0], circles=nested[1], nested=nested)
-    if P0 is None: return check('no drawing outline: rectangle of the plan size')
-    if not key.startswith('geo:'): return check('outline learned from a CypNest program, not the drawing')
+    if P0 is None: return check('no drawing of it')
+    if not key.startswith('geo:'): return check('its shape is known from an old cutting program only')
     gc = getattr(row, 'geo_conf', None)
-    if isinstance(gc, str) and gc and gc != 'High': return check(f'drawing geometry of {gc} confidence: check the drawing')
+    if isinstance(gc, str) and gc and gc != 'High': return check('its drawing was not matched for sure')
     if not size_ok(o, row.L, row.W):
         bw, bh = (float(v) for v in o['bbox'])
-        return check(f'drawing {bw:g} x {bh:g} is not the plan size {float(row.L):g} x {float(row.W):g}')
+        return check(f'its drawing is {bw:g} x {bh:g}, the plan has {float(row.L):g} x {float(row.W):g}')
     g = getattr(p, 'geom', None)
     if g is not None:
         th, dx, dy, d = _register(P0, g)
-        if d > MATCH_MM: return check(f'placed shape differs from the drawing by {d:.1f} mm')
+        if d > MATCH_MM: return check(f'it was laid with a shape that differs from its drawing by {d:.1f} mm')
         f = _tf(th, dx, dy)
     else:
         f = _xf_rigid(o, p)
@@ -142,14 +153,14 @@ def _order(p): return int(p.key), round(p.x, 3), round(p.y, 3)          # the pi
 
 def layout(bk, b, O, RW=None, left=None):
     """the pieces of one layout sheet b -> [(row no, piece dict)] in a fixed order, with the sheet checks applied:
-    an exact piece outside the sheet or overlapping another piece becomes CHECK. RW = bk['rows'] by 'no' (built once per block).
+    an exact piece outside the sheet or overlapping another piece is one without a sure drawing. RW = bk['rows'] by 'no' (built once per block).
     left (a list): gets the overlaps that remain (the nest itself overlaps; write_all writes no file then)."""
     if RW is None: RW = bk['rows'].set_index('no')
     out = [(int(p.key), piece(p, RW.loc[p.key], O)) for p in sorted(b.placed, key=_order)]
     sheet = box(-0.05, -0.05, bk['W'] + 0.05, bk['H'] + 0.05)
     for _, x in out:
-        if x['exact'] and not sheet.contains(x['poly']): _as_nested(x, 'drawing outline leaves the sheet')
-    # an exact piece whose drawing overlaps any other piece (exact, or a CHECK piece as nested) -> CHECK, drawn as nested.
+        if x['exact'] and not sheet.contains(x['poly']): _as_nested(x, 'by its drawing it leaves the sheet: nest again')
+    # an exact piece whose drawing overlaps any other piece (exact, or drawn as nested) is drawn as nested too.
     # That changes its shape, so the overlaps are looked for again until none is left among exact pieces; overlaps() is
     # the last word on the layout (write_all refuses one).
     while True:
@@ -159,7 +170,7 @@ def layout(bk, b, O, RW=None, left=None):
             if left is not None: left[:] = bad
             return out
         i, j = pairs[0]                    # one piece at a time: the one whose drawing leaves the place the nest gave it
-        _as_nested(max((out[q][1] for q in (i, j) if out[q][1]['exact']), key=_outside), 'drawing outline overlaps another piece')
+        _as_nested(max((out[q][1] for q in (i, j) if out[q][1]['exact']), key=_outside), 'by its drawing it overlaps another piece: nest again')
 
 
 def _outside(x):
@@ -168,7 +179,7 @@ def _outside(x):
 
 
 def _as_nested(x, reason):
-    """piece x goes to CHECK, drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
+    """piece x has no sure drawing here: drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
     x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[], marks=[])
 
 
@@ -205,7 +216,7 @@ def _line(msp, edges, closed, layer):
 
 
 def to_dxf(bk, pieces):
-    """-> DXF text of one layout: SHEET frame, then the CUT / CHECK lines in cutting order (nest_lines.program): holes as circles,
+    """-> DXF text of one layout: the lines in cutting order (nest_lines.program): holes as circles,
     arcs as arcs, an edge two pieces share once."""
     import ezdxf
     keep = ezdxf.options.write_fixed_meta_data_for_testing
@@ -213,16 +224,16 @@ def to_dxf(bk, pieces):
     try:
         doc = ezdxf.new('R2004'); doc.header['$INSUNITS'] = 4; doc.header['$MEASUREMENT'] = 1
         size = (0, 0, 0), (bk['W'], bk['H'], 0); doc.modelspace().reset_extents(*size); doc.header['$EXTMIN'], doc.header['$EXTMAX'] = size; doc.set_modelspace_vport(1.05 * bk['H'], (bk['W'] / 2, bk['H'] / 2))          # it opens on its sheet
-        doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
+        doc.layers.add(L_CUT, color=7)
+        if not all(x['exact'] for _, x in pieces): doc.layers.add(L_NONE, color=8)
         msp = doc.modelspace()
-        msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))
         marks = [nest_lines.contour(m) for _, x in pieces for m in x.get('marks', ())]          # what a person said is marked and not cut: a layer of its own, before the cuts
         if marks: doc.layers.add(L_MARK, color=3)
         for m in filter(None, marks):
             if m[0] == 'circle': msp.add_circle((round(m[1], 4), round(m[2], 4)), round(m[3], 4), dxfattribs=dict(layer=L_MARK))
             else: _line(msp, m, True, L_MARK)
         for c in nest_lines.program([x for _, x in pieces]):
-            lay = L_CUT if pieces[c['piece']][1]['exact'] else L_CHECK
+            lay = L_CUT if pieces[c['piece']][1]['exact'] else L_NONE
             if c['kind'] == 'line': _line(msp, c['edges'], c['closed'], lay); continue
             cx, cy, r = c['circle']
             msp.add_circle((round(cx, 4), round(cy, 4)), round(r, 4), dxfattribs=dict(layer=lay))
@@ -252,7 +263,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
             chk = [(no, x['reason']) for no, x in pcs if not x['exact']]
             own = int(getattr(b, 'program_n', 0) or 0) if getattr(b, 'program', None) else 0
             near = [] if bad else near_cuts(pcs, {i for i, q in enumerate(sorted(range(len(b.placed)), key=lambda q: _order(b.placed[q]))) if q < own})
-            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk else '') + ('_GAP' if near else '') + '.dxf'
+            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_NOT-READY' if chk else '') + ('_GAP' if near else '') + '.dxf'
             if bad:                        # #430: never a cut file with an overlap (the nest itself overlaps: a nest bug).
                 name = ''                  # The layout gets no file; its index row says why, the other layouts go on.
                 chk = [(pcs[i][0], f'NOT WRITTEN: overlaps #{pcs[j][0]} (nest this block again)') for i, j in bad]
@@ -261,18 +272,20 @@ def write_all(blocks, out_dir, O, day_labels=None):
             cnt = Counter(no for no, _ in pcs)
             why = {}
             for no, r in chk: why.setdefault(no, r)
+            missing = [dict(no=no, model=str(RW.at[no, 'model']), part=str(RW.at[no, 'part']), thk=float(bk['thk']), pieces=sum(n == no for n, _ in chk), why=r) for no, r in sorted(why.items())]
+            lent = [dict(no=no, model=str(RW.at[no, 'model']), part=str(RW.at[no, 'part']), of=O[RW.at[no, 'outline']]['of']) for no in sorted(cnt) if no not in why and isinstance(RW.at[no, 'outline'], str) and O.get(RW.at[no, 'outline'], {}).get('of')]
             rows.append(dict(file=name, day=dl, nest_day=bk['day'], block=bk['tab'], machine=bk['machine'], material=bk['mat'], thk_mm=bk['thk'],
                              sheet=bk['size'], layout=k, repeat=n, pieces=len(pcs), check_pieces=len(chk),
                              parts='; '.join(f"#{no} {RW.at[no, 'model']} {RW.at[no, 'assy']} {RW.at[no, 'part']} x{c}" for no, c in sorted(cnt.items())),
-                             check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), near_cuts=len(near), near_text='; '.join(near), day_zip=dz,
+                             check='; '.join(f'#{no}: {r}' for no, r in sorted(why.items())), missing=json.dumps(missing, ensure_ascii=False) if missing else '', borrowed=json.dumps(lent, ensure_ascii=False) if lent else '', near_cuts=len(near), near_text='; '.join(near), day_zip=dz,
                              use_pct=round(100 * b.used() / (bk['W'] * bk['H'])),          # #432: under NR42 = cut from a remnant
                              remnant='cut from a remnant' if k in bk.get('low_use', ()) else ''))
     def index(rs):
         s = io.StringIO(); w = csv.DictWriter(s, INDEX_COLS, lineterminator='\n'); w.writeheader(); w.writerows(rs); return s.getvalue()
     with open(os.path.join(out_dir, 'index.csv'), 'w', encoding='utf-8', newline='') as f: f.write(index(rows))
-    def zipf(name, rs):            # the layouts of rs + their own index.csv
+    def zipf(name, rs):            # the layouts of rs that are ready to cut + the index.csv of all of them
         with zipfile.ZipFile(os.path.join(out_dir, name), 'w', zipfile.ZIP_DEFLATED) as z:
-            for fn in [r['file'] for r in rs if r['file']]:
+            for fn in [r['file'] for r in rs if r['file'] and not r['check_pieces']]:
                 with open(os.path.join(out_dir, fn), 'rb') as fh: z.writestr(zipfile.ZipInfo(fn, _ZIP_DATE), fh.read(), zipfile.ZIP_DEFLATED)
             z.writestr(zipfile.ZipInfo('index.csv', _ZIP_DATE), index(rs).encode('utf-8'), zipfile.ZIP_DEFLATED)
     for dz in dict.fromkeys(r['day_zip'] for r in rows): zipf(dz, [r for r in rows if r['day_zip'] == dz])
@@ -303,7 +316,7 @@ def day_label(d):
 
 
 def geo_confidence(path):
-    """{(model, geom_id): confidence, geom_id: confidence} of the drawing geometry index (nesting.Library: D196 Medium -> CHECK)."""
+    """{(model, geom_id): confidence, geom_id: confidence} of the drawing geometry index (nesting.Library: D196 Medium = no sure drawing)."""
     out = {}
     if not os.path.exists(path): return out
     with open(path, encoding='utf-8-sig', newline='') as f:
@@ -389,4 +402,4 @@ if __name__ == '__main__':          # python nest_dxf.py <PLAN_OUT of a nested b
     except Exception as e:
         traceback.print_exc()
         sys.exit(failed(e))
-    print(f'{len(rs)} DXF files, {sum(int(r["check_pieces"]) for r in rs)} pieces on CHECK')
+    print(f'{len(rs)} DXF files, {sum(int(r["check_pieces"]) for r in rs)} pieces without a sure drawing')

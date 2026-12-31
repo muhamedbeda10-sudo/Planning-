@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { Check, Download, FileText, Printer, Undo2 } from "lucide-react";
-import { Button, Fold, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
+import { Button, Notice, Section, Segmented, Status, type Column } from "hadi-ui";
 import { Part } from "@/components/pages/PartSign";
 import { useToast } from "@/components/Toast";
 import { ApiError, today, urls } from "@/lib/api";
 import { num, shortMo, stamp } from "@/lib/format";
 import { pickedText, plateName, sheets, sizeText, wholeTyped, type Cut, type Laser, type Program, type ProgramPart } from "@/lib/today";
 import { Code, Drawer, LinkButton, RowMenu, Table, useTable } from "../bits";
+import { HOW, Lacking, ToProjects } from "../nest/Drawings";
 
 type View = "next" | "left" | "cut";
 const minutesTyped = (t: string) => { const n = Number(t.trim()); return !t.trim() ? null : n > 0 && n <= 100000 ? n : NaN; };
@@ -65,7 +66,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
     ]),
     { id: "more", header: "More", width: 80, sortable: false, filterable: false, value: () => null, cell: (p) => <RowMenu of={p.name} items={[
       { label: "Its paper", icon: <FileText />, onSelect: () => window.open(today.papers(plan, [p.id]), "_blank", "noopener") },
-      ...(p.dxf ? [{ label: "Its cutting file (DXF)", icon: <Download />, onSelect: () => window.open(urls.download(p.dxf!), "_self") }] : []),
+      ...(p.dxf && !p.check ? [{ label: "Its cutting file (DXF)", icon: <Download />, onSelect: () => window.open(urls.download(p.dxf!), "_self") }] : []),
       ...(p.cuts.length ? [{ label: `Take back the last ${sheets(p.cuts[p.cuts.length - 1].sheets)}`, icon: <Undo2 />, onSelect: () => void back(p, p.cuts[p.cuts.length - 1]) }] : []),
     ]} /> },
   ];
@@ -79,7 +80,7 @@ export function LaserWork({ plan, laser, onChanged }: { plan: string; laser: Las
           { value: "next", label: "Next shift" }, { value: "left", label: `To cut (${left.length})` }, { value: "cut", label: `Cut (${cut.length})` }]} />
         <Table name="today-programs" {...table} label={`Programs of ${laser.title}`} noun={{ one: "program", other: "programs" }} rows={rows} all={all} columns={columns} keep={["tick", "name", "plate", "sheets", "n", "took", "done", "state", "more"]} rowKey={(p) => p.id}
           none={view === "cut" ? "Nothing is recorded as cut." : "Nothing is left to cut on this day."} phone="cards"
-          note={view !== "cut" && toCheck ? `${toCheck} of the ${picked.length} ticked have pieces without a sure drawing: check them before cutting. The paper says how many, the program which` : undefined} />
+          note={view !== "cut" && toCheck ? `${toCheck} of the ${picked.length} ticked are not ready for the machine: pieces in them have no sure drawing. Open the program to see which` : undefined} />
       </div>
       <Drawer open={!!shownOpen} onClose={() => setOpen(null)} title={shownOpen ? `Program ${shownOpen.name}` : ""}>{shownOpen && <Details key={shownOpen.id} plan={plan} p={shownOpen} busy={busy !== null} onBack={(c) => back(shownOpen, c)}
         onTime={(c, m) => one(shownOpen.id, async () => { await today.time(c.id, m); return "The time is saved"; })} />}</Drawer>
@@ -100,10 +101,9 @@ function Details({ plan, p, busy, onBack, onTime }: { plan: string; p: Program; 
       <p>{plateName(p)}, {sizeText(p.sheet)}: {sheets(p.runs)}, {num(p.cut)} cut. {p.minutes !== null && <>About {num(Math.round(p.minutes))} min a sheet (estimate).</>}</p>
       <div className="hd-row">
         <a className="hd-btn" href={today.papers(plan, [p.id])} target="_blank" rel="noopener"><FileText /><span>Its paper</span></a>
-        {p.dxf ? <LinkButton download icon={<Download />} href={urls.download(p.dxf)}>Its cutting file (DXF)</LinkButton> : <span className="hd-muted">It has no cutting file.</span>}
+        {p.dxf && !p.check ? <LinkButton download icon={<Download />} href={urls.download(p.dxf)}>Its cutting file (DXF)</LinkButton> : <span className="hd-muted">It has no cutting file that is ready.</span>}
       </div>
-      {p.check > 0 && <Notice tone="warning">{num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing: check before cutting.
-        {p.check_text && <Fold title="Which ones, by their number on the nest drawing"><ul className="pg-list">{p.check_text.split("; ").map((t) => <li key={t}>{t}</li>)}</ul></Fold>}</Notice>}
+      {p.check > 0 && <Notice tone="danger" action={<ToProjects />}><b>Not ready for the machine: {num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing.</b> {HOW} <Lacking parts={p.missing} /></Notice>}
       {p.cuts.length > 0 && (
         <Section title="What was cut" level={3}>
           <ul className="pg-checks">{p.cuts.map((c) => { const t = min[c.id] ?? (c.minutes === null ? "" : String(c.minutes)), n = minutesTyped(t); return (

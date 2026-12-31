@@ -42,7 +42,7 @@ def _head(ax, p, page):
     said = f"{p['pieces']} pieces a sheet" + (f"   ·   about {p['minutes']:.0f} min a sheet (estimate)" if p['minutes'] else '') + (f"   ·   {p['cut']} cut already" if p['cut'] else '') + (f'   ·   page {page}' if page > 1 else '')
     _t(ax, M, 31, said, 9.5)
     if p['check'] and page == 1:
-        _t(ax, W - M, 31, f"CHECK: {p['check']} piece{'s'[:p['check'] != 1]} without a sure drawing", 9, weight='bold', ha='right')
+        _t(ax, W - M, 31, f"NOT READY: {p['check']} piece{'s'[:p['check'] != 1]} without a drawing", 9, weight='bold', ha='right')
     return 36
 
 
