@@ -7,7 +7,8 @@ is written in.
     b.untidy(sheet)              # a figure: how unlike an engineer's sheet it looks
 
 Equal parts face each other or follow each other as short as their outlines let them (tiles); small parts go into the windows and the
-open corners of big ones, those of its own unit together where they all fit (sets); parts of one outline whose holes alone differ are
+open corners of big ones, in straight rows of one part, those of its own unit together where they all fit (sets); two big ones whose
+open corners make one larger window lie face to face; parts of one outline whose holes alone differ are
 laid as one part; parts that touch share the line, but a round part stands apart, the thicker the plate the more. A piece is
 (name, x, y, angle): the polygon turned about the origin by a quarter turn and moved.
 
@@ -18,6 +19,7 @@ import random
 from collections import Counter, defaultdict, deque
 from dataclasses import replace
 
+import numpy as np
 import shapely
 from shapely import affinity
 from shapely.geometry import Polygon, box
@@ -52,7 +54,7 @@ class Rows:
         self.area = {k: p.area for k, p in self.true.items()}
         self.inset = max(WINDOW[0], WINDOW[1] * thickness)
         self.neat = self.own = False; self._lying: dict[tuple, tuple] | None = None
-        self._filled: dict[tuple, list[Piece]] = {}; self._windows: dict[str, list] = {}
+        self._filled: dict[tuple, list[Piece]] = {}; self._windows: dict[str, list] = {}; self._facing: dict[str, tuple | None] = {}; self._joined: dict[tuple, tuple] = {}
         least = min(p.area for p in self.out.values()); self._holed = lambda k: any(Polygon(h).area > least for h in self.true[k].interiors)
         self.apart = {k: min(APART[2], max(APART[1], APART[0] * thickness)) for k, p in self.true.items() if thickness and curved(p) > ROUND}
         for k in self.apart: self._stand_apart(k)
@@ -64,7 +66,7 @@ class Rows:
         self.value = {k: self.area[k] / max(0.55, self._dense(k)) for k in self.true}
         self.small = sorted(self.true, key=lambda k: (-self.area[k], k))
         self.sets: dict[str, list[Piece]] = {}
-        self._units(); self._lying = {}                                          # from here on the outlines do not change
+        self._units(); self._lying = {}; self._joined = {}                                          # from here on the outlines do not change
 
     # ------------------------------------------------------------------ what is known of the parts before anything is laid
     def _stand_apart(self, k: str):
@@ -176,6 +178,9 @@ class Rows:
         """[(pieces, width, height, step along, step up)]: what a row of the part is made of. Alone; two that face each other where
         that is a fuller rectangle; a chain whose steps are shorter than the tile."""
         p = self.out[k].simplify(0.05); w, h = size(p); one = [(k, 0.0, 0.0, 0.0)], w, h, w, h; alone = p.area / (w * h)
+        if self.angle[k] % 90:                               # laid along a slanted side for the sake of its pairs: one by itself lies straight
+            x, y, X, Y = turned(self.out[k], -self.angle[k]).bounds
+            if (X - x) * (Y - y) < w * h * 1.001: one = [(k, -x, -y, -self.angle[k] % 360)], X - x, Y - y, X - x, Y - y
         if alone > 0.985: return [one]
         q0 = at_zero(turned(p, 180)); shapely.prepare(p); shapely.prepare(q0); r0 = turned(self.out[k], 180).bounds
 
@@ -230,38 +235,76 @@ class Rows:
             self._windows[k] = [q for g in shapely.get_parts(free) for q in shapely.get_parts(g.buffer(-self.inset)) if q.geom_type == 'Polygon' and q.area >= least]
         return self._windows[k]
 
-    def _host(self, k: str, counts: Counter, rng: random.Random) -> list[Piece]:
-        """The part with small parts in its windows; they are taken off the counts."""
-        room = sum(q.area for q in self.windows(k)); by = rng.random() < 0.5
-        have = {z: min(n, self.n[z] // self.n[k]) for z, n in counts.items()} if self.own else counts       # every host the small parts of its own unit
-        key = k, by, tuple(min(have.get(z, 0), int(room / self.area[z]) + 1) if z != k and self.area[z] < room else 0 for z in self.small)
-        if key not in self._filled: self._filled[key] = self._fill(k, Counter(dict(zip(self.small, key[2]))), by)
-        for c in self._filled[key][1:]: counts[c[0]] -= 1
+    def facing(self, k: str) -> tuple | None:
+        """Two of a part with their open corners towards each other, where that makes one larger window of two small ones: (pieces, the
+        windows). None where it does not."""
+        if k not in self._facing:
+            self._facing[k] = None; p = self.true[k]; w, h = size(self.out[k]); x, y, *_ = turned(self.out[k], 180).bounds; q = affinity.translate(turned(p, 180), -x, -y)
+            most = 1.3 * max((g.area for g in self.windows(k)), default=0.0); least = min(self.area.values())
+            for dx, dy in ((w, 0.0), (-w, 0.0), (0.0, h), (0.0, -h)) if k not in self.sets else ():
+                both = unary_union([p, affinity.translate(q, dx, dy)]); X, Y = min(0.0, dx), min(0.0, dy)
+                free = [g for f in shapely.get_parts(box(X, Y, X + w + abs(dx), Y + h + abs(dy)).difference(both.simplify(0.05))) for g in shapely.get_parts(f.buffer(-self.inset)) if g.geom_type == 'Polygon' and g.area >= least]
+                if free and (big := max(g.area for g in free)) > most:
+                    most = big; self._facing[k] = [(k, -X, -Y, 0.0), (k, dx - x - X, dy - y - Y, 180.0)], [affinity.translate(g, -X, -Y) for g in free]
+        return self._facing[k]
+
+    def _host(self, k: str, counts: Counter, rng: random.Random, two: bool = False) -> list[Piece]:
+        """The part, or two that face each other, with small parts in the windows; they are taken off the counts."""
+        room = sum(q.area for q in (self.facing(k)[1] if two else self.windows(k))); by = rng.randrange(4)
+        have = {z: min(n, self.n[z] // self.n[k] * (1 + two)) for z, n in counts.items()} if self.own else counts       # every host the small parts of its own unit
+        key = k, two, by, tuple(min(have.get(z, 0), int(room / self.area[z]) + 1) if z != k and self.area[z] < room else 0 for z in self.small)
+        if key not in self._filled: self._filled[key] = self._fill(k, Counter(dict(zip(self.small, key[3]))), by, two)
+        for c in self._filled[key][1 + two:]: counts[c[0]] -= 1
         return self._filled[key]
 
-    def _fill(self, k: str, counts: Counter, by) -> list[Piece]:
-        kids = [(k, 0.0, 0.0, 0.0)]
-        for left in self.windows(k):
-            around = left.buffer(1e-4); shapely.prepare(around)
-            for z in self.small:
-                if z == k or self.area[z] > left.area: continue
-                for tile, w, h, *_ in sorted(self.tiles[z], key=lambda t: t[1] * t[2] / len(t[0])):
-                    for t in ((tile, w, h), self.quarter(tile, w, h)):
-                        more = True
-                        while more and not left.is_empty and counts.get(z, 0) >= len(tile):
-                            more = False; a, b, c, d = left.bounds
-                            if t[1] > c - a or t[2] > d - b: break
-                            corners = [q for g in shapely.get_parts(left) if g.geom_type == 'Polygon' for r in (g.exterior, *g.interiors) for q in r.coords]
-                            xs = sorted({round(v, 3) for q in corners for v in (q[0], q[0] - t[1])}); ys = sorted({round(v, 3) for q in corners for v in (q[1], q[1] - t[2])})
-                            if len(xs) * len(ys) > 3000: xs = xs[::max(1, len(xs) // 50)]; ys = ys[::max(1, len(ys) // 50)]
-                            whole = unary_union([self.shape(x) for x in t[0]])
-                            spots = [(x, y) for x in xs for y in ys if x >= a - 1e-6 and y >= b - 1e-6 and x + t[1] <= c + 1e-6 and y + t[2] <= d + 1e-6]
-                            for x, y in sorted(spots, key=lambda q: q if by else q[::-1]):
-                                q = affinity.translate(whole, x, y)
-                                if not around.contains(q): continue
-                                kids += [(kk, x + dx, y + dy, r) for kk, dx, dy, r in t[0]]; counts[z] -= len(tile)
-                                square = box(*q.bounds); left = left.difference(square if around.covers(square) else q); around = left.buffer(1e-4); shapely.prepare(around); more = True
-                                break
+    def _together(self, *a) -> tuple:
+        """The pieces of a block as one polygon, and its corners."""
+        if a[:-1] not in self._joined: g = unary_union([self.shape(x) for x in a[-1]]); self._joined[a[:-1]] = g, shapely.get_coordinates(g)
+        return self._joined[a[:-1]]
+
+    def _block_in(self, left: Polygon, z: str, n: int, by: int) -> tuple[list[Piece], Polygon] | None:
+        """The largest straight block of a part that goes into what is left of a window: (pieces, what is left then)."""
+        if self.area[z] > left.area: return None
+        a, b, c, d = left.bounds; ways = []; around = left.buffer(1e-4); shapely.prepare(around)
+        for i, (tile, w, h, sx, sy) in enumerate(self.tiles[z]):
+            for turn, (W, H, dx, dy) in enumerate(((w, h, sx, sy), (h, w, sy, sx))):
+                if W > c - a or H > d - b or n < len(tile): continue
+                for nx in range(1, int((c - a - W) / dx + 1e-9) + 2):
+                    for ny in range(1, int((d - b - H) / dy + 1e-9) + 2):
+                        if nx * ny * len(tile) <= n: ways.append((-nx * ny * len(tile), W + (nx - 1) * dx + H + (ny - 1) * dy, i, turn, nx, ny))
+        c0 = shapely.get_coordinates(left).round(6)
+        for _, _, i, turn, nx, ny in sorted(ways)[:12] + sorted(ways)[12:][-4:]:
+            tile, w, h, sx, sy = self.tiles[z][i]; one, W, H = self.quarter(tile, w, h) if turn else (tile, w, h); dx, dy = (sy, sx) if turn else (sx, sy)
+            block = [(q, x + u * dx, y + v * dy, r) for u in range(nx) for v in range(ny) for q, x, y, r in one]; W += (nx - 1) * dx; H += (ny - 1) * dy
+            whole, at = self._together(z, i, turn, nx, ny, block)
+            xs, ys = (np.unique(np.concatenate([v, (v - s).round(6)])) for v, s in ((c0[:, 0], W), (c0[:, 1], H)))
+            xs = xs[(xs >= a - 1e-6) & (xs + W <= c + 1e-6)]; ys = ys[(ys >= b - 1e-6) & (ys + H <= d + 1e-6)]
+            if len(xs) * len(ys) > 800: xs = xs[::max(1, len(xs) // 25)]; ys = ys[::max(1, len(ys) // 25)]
+            spots = np.stack(np.meshgrid(xs, ys, indexing='ij' if by else 'xy'), -1).reshape(-1, 2)        # along one side first
+            for v in (at[::max(1, len(at) // 4)], at):             # some corners first, all spots at once: most fall out here
+                if len(spots): spots = spots[shapely.contains_xy(around, spots[:, :1] + v[:, 0], spots[:, 1:] + v[:, 1]).all(axis=1)]
+            for x, y in spots.tolist():
+                q = affinity.translate(whole, x, y)
+                if not around.contains(q): continue
+                square = box(*q.bounds)
+                return [(kk, x + X, y + Y, r) for kk, X, Y, r in block], left.difference(square if around.covers(square) else q)
+        return None
+
+    def _straight(self, z: str, window: Polygon, n: int) -> float:
+        """How much of a window n of a part cover in straight rows."""
+        x, y, X, Y = window.bounds; most = 0
+        for tile, w, h, sx, sy in self.tiles[z]:
+            for a, b, da, db in ((w, h, sx, sy), (h, w, sy, sx)):
+                if a <= X - x and b <= Y - y: most = max(most, min(n // len(tile), (int((X - x - a) / da) + 1) * (int((Y - y - b) / db) + 1)) * len(tile))
+        return most * self.area[z] / window.area
+
+    def _fill(self, k: str, counts: Counter, by: int, two: bool = False) -> list[Piece]:
+        """by: 1 = along the other side first; 2 = each window first with the part that covers most of it in straight rows, not the largest."""
+        kids, windows = (list(x) for x in self.facing(k)) if two else ([(k, 0.0, 0.0, 0.0)], self.windows(k))
+        for left in windows:
+            for z in sorted(self.small, key=lambda z: -round(self._straight(z, left, counts.get(z, 0)), 2)) if by & 2 else self.small:
+                while z != k and counts.get(z, 0) and not left.is_empty and (put := self._block_in(left, z, counts[z], by & 1)):
+                    kids += put[0]; counts[z] -= len(put[0]); left = put[1]
         return kids
 
     # ------------------------------------------------------------------ blocks
@@ -276,7 +319,9 @@ class Rows:
             if k in self.like: counts[self.like[k]] += counts.pop(k)
         if rng.random() < 0.85:
             for k in self.small:
-                if not self.windows(k): continue
+                if not self.windows(k) and not self.facing(k): continue
+                if counts[k] > 1 and self.facing(k) and rng.random() < 0.6:
+                    for _ in range(counts[k] // 2): counts[k] -= 2; out.append((kids := self._host(k, counts, rng, True), *self._box(kids)))
                 for _ in range(counts[k]):
                     counts[k] -= 1; kids = self._host(k, counts, rng)
                     if len(kids) == 1: counts[k] += 1; break
@@ -304,6 +349,8 @@ class Rows:
                 n %= m
         if kin: out = [([(kin[k].pop(0) if kin.get(k) else k, x, y, a) for k, x, y, a in kids], w, h) for kids, w, h in out]
         return out
+
+    def _box(self, kids) -> tuple[float, float]: b = [self._lies(k, a)[1] for k, _, _, a in kids[:2]]; return max(q[2] + c[1] for q, c in zip(b, kids)), max(q[3] + c[2] for q, c in zip(b, kids))
 
     def _end_to_end(self, counts: Counter, rng: random.Random, out: list):
         by = defaultdict(list)
@@ -365,7 +412,7 @@ class Rows:
         for kids, *_ in self.blocks(counts, rng):
             sign = tuple((k, round(x), round(y), r) for k, x, y, r in kids) if len(kids) > 1 else kids[0][0]
             if sign not in shapes:
-                if len(kids) == 1: kids = [(kids[0][0], 0.0, 0.0, 0.0)]; u = self.out[sign]
+                if len(kids) == 1: kids = [(sign, 0.0, 0.0, kids[0][3] if kids[0][3] % 90 else 0.0)]; u = self.shape(kids[0])
                 else:
                     u = unary_union([self.shape(c).buffer(0.02, join_style='mitre') for c in kids])
                     if u.geom_type != 'Polygon': u = u.buffer(1.0, join_style='mitre').buffer(-1.0, join_style='mitre')
@@ -392,12 +439,18 @@ class Rows:
         return max(((x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in free), default=0.0)
 
     def untidy(self, sheet: list[Piece]) -> float:
-        """Pieces of one part in two directions, one part in several places, many different lines, free room in bits."""
-        shapes = [self.shape(c) for c in sheet]; tree = shapely.STRtree(shapes); by = defaultdict(list); groups = 0
+        """Pieces that stand alone although they pair, pieces of one part in two directions, one part in several places, small parts beside a
+        window that is there for them, many different lines, free room in bits."""
+        shapes = [self.shape(c) for c in sheet]; tree = shapely.STRtree(shapes); by = defaultdict(list); groups = within = 0
+        hosts = [(p.area * SMALL, box(*p.bounds)) for p, c in zip(shapes, sheet) if self.windows(c[0]) or self.facing(c[0])]
+        gaps = [tuple(sorted(size(g))) for k in {c[0] for c in sheet} for g in self.windows(k) + (self.facing(k) or [0, []])[1]]
+        goes_in = lambda k: any(min(t[1], t[2]) <= g[0] and max(t[1], t[2]) <= g[1] for t in self.tiles[k] for g in gaps)       # it could lie in one
+        lies = [next((h for h, (a, b) in enumerate(hosts) if p.area < 4 * a and b.contains(p.centroid)), None) if hosts else None for p in shapes]
         for i, c in enumerate(sheet): by[c[0]].append(i)
-        odd = sum(min(n := sum(sheet[i][3] % 180 == 0 for i in v), len(v) - n) for v in by.values())
+        odd = sum(len(v) - max(Counter(round(sheet[i][3] % 180, 3) % 180 for i in v).values()) for v in by.values())
         for v in by.values():
-            left = set(v)
+            inside = {lies[i] for i in v if lies[i] is not None}; within += 0.5 * len(inside); left = {i for i in v if lies[i] is None}; groups += not left
+            if hosts and goes_in(sheet[v[0]][0]): within += 0.5 * len(left)
             while left:
                 todo = [left.pop()]; groups += 1
                 while todo:
@@ -405,7 +458,22 @@ class Rows:
                         if j in left: left.discard(int(j)); todo.append(int(j))
         big = [p.bounds for p in shapes if p.area > 0.004 * self.L * self.H]; lines = sum(len({round(b[i] / 2) for b in big}) for i in range(4))
         free = self.L * self.H - shapely.union_all([box(*p.bounds) for p in shapes]).area
-        return 3 * odd + 4 * (groups - len(by)) + 0.6 * lines + 25 * (1 - self.clear(shapes) / max(1.0, free))
+        return 2 * self.single(sheet) + 3 * odd + 4 * (groups - len(by)) + within + 0.6 * lines + 25 * (1 - self.clear(shapes) / max(1.0, free))
+
+    def single(self, sheet: list[Piece]) -> int:
+        """Pieces that stand by themselves although two of their part would lie in each other; one that is left over is none."""
+        by = defaultdict(list); out = 0
+        for k, x, y, a in sheet: by[k].append((x, y, a))
+        for k, all_ in by.items():
+            pairs = [t[0] for t in self.tiles[k] if len(t[0]) == 2]
+            if not pairs or len(all_) < 2: continue
+            left = {(round(x), round(y), round(a) % 360): 1 for x, y, a in all_}; n = 0
+            for x, y, a in all_:
+                for (_, x0, y0, _), (_, x1, y1, b) in pairs:
+                    t = math.radians(a); c, s = math.cos(t), math.sin(t); X, Y = x + c * (x1 - x0) - s * (y1 - y0), y + s * (x1 - x0) + c * (y1 - y0); q = round(a + b) % 360
+                    if any((u, v, q) in left for u in (math.floor(X), math.ceil(X)) for v in (math.floor(Y), math.ceil(Y))): n += 1; break
+            out += max(0, len(all_) - len(all_) % 2 - n)
+        return out
 
     def whole(self, counts) -> float:
         """A little more for a sheet that holds of every part on it the same share of the order."""
