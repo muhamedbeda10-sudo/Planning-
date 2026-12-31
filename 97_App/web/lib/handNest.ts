@@ -1,9 +1,19 @@
-import type { HandBlock, HandNow, HandSheet } from "./api";
+import type { HandBlock, HandNow, HandSheet, MadePiece, MadeSheet } from "./api";
 import type { Part, Piece, Point, Ring } from "./handGeo";
 
 // Changing a nest by hand (D255): what the page works out of the server's answer. Every change itself is a call (api.handDo).
 
-export const handHref = (nest: string, block: string) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}`;
+/** The page's address; `layout`: the number of the drawing it opens on, else the first program. */
+export const handHref = (nest: string, block: string, layout = 1) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}${layout > 1 ? `&layout=${layout}` : ""}`;
+
+const spots = (s: { pieces: (Piece | MadePiece)[] }) => s.pieces.map((p) => [p[0], p[1].toFixed(1), p[2].toFixed(1), Math.round(p[3])].join());
+/** Which program (from 0) a drawing of the nesting is. Drawings that are the same sheet are one program; on a nest changed since, it is the
+ *  program with the most pieces still where the drawing has them. */
+export function programOf(made: MadeSheet[], sheets: HandSheet[], layout: number): number {
+  const i = Math.max(0, made.findIndex((s) => s.lay?.includes(layout - 1))), was = new Set(made[i] && spots(made[i]));
+  const same = sheets.map((s) => spots(s).filter((x) => was.has(x)).length), most = Math.max(0, ...same);
+  return same[i] === most ? i : same.indexOf(most);
+}
 
 const ring = (r: Ring) => `M${r.map((p) => p.join(" ")).join("L")}Z`;
 /** A part's outline as an SVG path; `whole`: with its holes. */

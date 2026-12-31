@@ -15,7 +15,13 @@ import { useCutAsk } from "../CutAsk";
 
 // The ways into changing a nest by hand (D255), from a block of a free nesting and of a plan's nesting.
 
-const useHandState = (nest: string) => useApi(`hand-state:${nest}`, () => api.handState(nest));
+const useHandState = (nest?: string) => useApi(nest ? `hand-state:${nest}` : null, () => api.handState(nest ?? ""));
+
+/** Whether the sheets of a nesting can be changed by hand (no nesting: they cannot). */
+export const useByHand = (nest?: string) => !!useHandState(nest).data;
+/** The way from one drawing to its own sheet. */
+export const HandLink = ({ nest, block, layout }: { nest: string; block: string; layout: number }) =>
+  <LinkButton icon={<Move />} href={handHref(nest, block, layout)} title="Move, turn and snap the pieces of this sheet yourself">Change by hand</LinkButton>;
 
 /** A block's button, and what a hand did to it. A nesting that cannot be changed by hand has none. */
 export function ByHand({ nest, block }: { nest: string; block: string }) {

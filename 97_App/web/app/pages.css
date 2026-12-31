@@ -71,13 +71,14 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* the nest drawings: small ones side by side, large ones one under the other in the panel; a drawing is black on white */
 .pg-drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--hd-space-4); }
 .pg-drawings[data-large] { grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
-.pg-drawings > figure { display: grid; align-content: start; gap: var(--hd-space-2); min-inline-size: 0; margin: 0; }
+.pg-drawings > figure { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hd-space-2); min-inline-size: 0; margin: 0; }
 .pg-drawings > figure > button { display: block; padding: 4px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: #fff; cursor: zoom-in; } /* hadi-ok: a drawing's paper is white */
 .pg-drawings > figure > button:hover { border-color: var(--hd-brand); }
 .pg-drawings img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .pg-drawings[data-large] img { aspect-ratio: auto; }
-.pg-drawings figcaption { display: grid; gap: 6px; overflow-wrap: anywhere; }
-.pg-drawing-line { display: flex; align-items: center; gap: var(--hd-space-2); }
+.pg-drawings figcaption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; overflow-wrap: anywhere; }
+.pg-drawings figcaption .hd-status { white-space: normal; }
+.pg-drawing-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2); }
 /* one drawing over the whole window */
 @media (min-width: 641px) { .hd-dialog:has(.pg-large) { inline-size: calc(100% - 32px); } }
 .hd-dialog:has(.pg-large) > .hd-actions { position: sticky; inset-block-end: 0; z-index: 1; padding-block-start: var(--hd-space-3); background: var(--hd-surface); }

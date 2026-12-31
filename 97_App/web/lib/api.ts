@@ -126,9 +126,12 @@ export interface HandSheet { runs: number; gap: number; sep: number; edge: numbe
 /** What the server found of a program: `wrong` = the pieces that cannot stay where they are, `fault` = why. */
 export interface HandProgram { program: number; runs: number; count: number; clean_end_mm?: number; use_pct?: number; cut_m: number; fault?: string | null; wrong?: number[] }
 export interface HandFigures { sheets: number; programs: number; use_pct: number; cut_m: number; pierces: number; before?: HandFigures }
+/** A sheet as the nesting made it: part, x, y, turn; `lay` = the numbers (from 0) of the drawings it stands for. */
+export type MadePiece = [number, number, number, number];
+export interface MadeSheet { runs: number; pieces: MadePiece[]; lay?: number[] }
 export interface HandBlock {
   tab: string; day: string; machine: string; material: string; thk: number; size: string; W: number; H: number; edge: number; low?: number;
-  rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[];
+  rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[]; sheets: MadeSheet[];
 }
 export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }
 export interface HandOpen {
