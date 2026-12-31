@@ -209,7 +209,7 @@ def _drawn(cfg, model, version):
     if (_DRAWN.get(k) or [None])[0] != now:
         try: done = projects._load(projects._at(model, version, 'confirmed.json')); x = done or projects._look(cfg, model, version)
         except (OSError, ValueError, KeyError) as e: print(f'The drawing of {model} could not be read, its shapes are left out: {type(e).__name__}: {e}'); x = None          # one damaged file stops no other model's plan
-        asked = _asked(x) if x else (); under = {p['key']: (p.get('column') or [None])[0] for p in projects._all(x['found'])} if x and 'found' in x else {}
+        asked = _asked(x) if x else (); under = {p['key']: {q and q[0] for q in (p.get('column'), p.get('nearest'))} for p in projects._all(x['found'])} if x and 'found' in x else {}
         _DRAWN[k] = now, x and [p | dict(asked=not p['thickness'] or p['key'] in asked, under=under.get(p['key'])) for p in x['parts']]
     return _DRAWN[k][1]
 
@@ -238,7 +238,7 @@ def outlines(parts, index, drawn, leave=()):
         if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or drawn.get(m, ()) is None or any(_alike(g, size, SURE) for g in has[r['part_id']]): continue
         mine = [q for p in drawn.get(m, ()) for q in [_laid(p, size)] if q]
         area = projects._number(r.get('area_mm2')); filled = lambda q: not area or abs(area - q['area']) <= projects.SAME_AREA * area          # another area says another part, whatever its size (projects._fits)
-        thick = lambda p: (v := p['thickness'] or p.get('under')) is None or abs(v - t) < 1e-6          # one whose thickness is asked counts with that of its heading, one under none with any
+        thick = lambda p: any(v is None or abs(v - t) < 1e-6 for v in ([p['thickness']] if p['thickness'] else p.get('under') or [None]))          # one whose thickness is asked counts with the headings above and nearest to it, one under none with any
         fit = [q for q in mine if thick(q) and filled(q)]
         fit = [q for q in fit if q.get('row') == r['part_id'] and 'row' in q.get('answered', ())] or fit                  # a person said which one it is
         if fit:

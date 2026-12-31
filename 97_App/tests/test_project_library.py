@@ -215,6 +215,7 @@ class OtherModels(Case):
         self.assertEqual(self.ask(A=[one], B=[same | dict(marks=[ring((30, 30), (40, 30), (40, 40))])]), [])          # lines on it
         self.assertEqual((self.ask(A=[one], B=[same], own=[other | dict(asked=True)]), self.ask(A=[one], B=[same], own=[other | dict(asked=True, thickness=None)]), self.ask(A=[one], B=[same], own=None)), ([], [], []))          # its own drawing has it, with a question open, or cannot be read
         self.assertEqual(self.ask(A=[one], B=[same], C=[same | dict(asked=True)]), [])
+        near = lambda *of: other | dict(asked=True, thickness=None, under=set(of)); self.assertEqual((self.ask(own=[one, near(t + 2, t)]), len(self.ask(own=[one, near(t + 2)]))), ([], 1))          # asked whether it is of this thickness
         self.assertEqual([of for _, of in self.ask(A=[one], B=[same], own=[other])], [[r['model_id']]])          # its own drawing comes first
 
 
