@@ -57,7 +57,7 @@ the free layout from 85 % to 91 % on the same sheets. That took 160 to 280 s for
 Two faults of stage 3 were found and corrected on the way: Nestbolt takes the hole of a zone for a part of the zone, so a zone is now cut into pieces
 without holes; and `Rectangles` gave up when one piece had no place on a given number of sheets, instead of leaving only that piece out.
 
-## S7 and S8: the operator's way in straight rows (D246)
+## S7 and S8: the operator's way in straight rows (D247)
 
 `Rows` (S7) knows the parts and lays one sheet: the tiles a row is made of (one part, two that face each other, a chain with shorter steps), small parts in the
 windows of big ones, blocks, and their places in the largest free rectangles, or the same blocks laid by Nestbolt. `arranged` (S8) decides which sheets are made
