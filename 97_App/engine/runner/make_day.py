@@ -4,12 +4,12 @@
 # Usage: python make_day.py <full plan.xlsx> <day sheet name, e.g. "03-Dec Thu"> <output.xlsx>
 # D078: on macOS / Linux (no Excel COM) openpyxl does the same edit and LibreOffice recalculates (office.py); so does
 # Windows when LibreOffice is the back end (laptop 04-12: this started a hidden Excel although the builds used LibreOffice).
-import os, sys, shutil, json
+import os, re, sys, shutil, json
 src, day, out = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3])
 pre = day[:3]                                    # nesting tab names start with the day's first 3 characters
 shutil.copy(src, out)
 sys.path.insert(0, os.path.join(os.environ.get('ATC_ENGINE') or os.path.join(os.path.dirname(__file__), '..'), 'plan_build', 'plan'))
-import office, tempfile                          # noqa: E402
+import nest_dxf, office, tempfile                # noqa: E402
 if os.name != 'nt' or office.backend() == 'soffice':
     import openpyxl
     wb = openpyxl.load_workbook(out)
@@ -18,13 +18,13 @@ if os.name != 'nt' or office.backend() == 'soffice':
     tabs = [n for n in names if len(n) > 4 and n[2] == '-' and n[3] == ' ' and n[4] == 'N']
     for n in days + tabs:
         if (n in days and n != day) or (n in tabs and not n.startswith(pre)): del wb[n]
-    lab = day.split()[1] + ' ' + day.split()[0] + '-2026'
+    lab = nest_dxf.day_label(day)
     for sh, col in (('Nesting', 1), ('Remnants', 2)):
         if sh not in names: continue
         ws = wb[sh]
         for r in range(ws.max_row, 4, -1):
             v = ws.cell(r, col).value
-            if isinstance(v, str) and v.endswith('-2026') and v != lab: ws.delete_rows(r)
+            if isinstance(v, str) and re.search(r'-20\d\d$', v) and v != lab: ws.delete_rows(r)
     wb.save(out)
     if office.soffice():
         with tempfile.TemporaryDirectory() as tmp:
@@ -40,13 +40,13 @@ try:
         if n != day: wb.Worksheets(n).Delete()
     for n in tabs:
         if not n.startswith(pre): wb.Worksheets(n).Delete()
-    lab = day.split()[1] + ' ' + day.split()[0] + '-2026'
+    lab = nest_dxf.day_label(day)
     for sh, col in (('Nesting', 1), ('Remnants', 2)):
         if sh not in names: continue
         ws = wb.Worksheets(sh); last = ws.UsedRange.Rows.Count + ws.UsedRange.Row
         for r in range(last, 4, -1):
             v = ws.Cells(r, col).Value
-            if isinstance(v, str) and v.endswith('-2026') and v != lab: ws.Rows(r).Delete()
+            if isinstance(v, str) and re.search(r'-20\d\d$', v) and v != lab: ws.Rows(r).Delete()
     xl.CalculateFull(); wb.Save(); wb.Close(SaveChanges=False)
 finally:
     office.quit_excel(xl)

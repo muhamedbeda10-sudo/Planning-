@@ -390,17 +390,26 @@ def _order_lines(orders):
     return list(out.values())
 
 
+def _gaps(rows):
+    """what the plan does not know of the demand's models"""
+    has = {r['model']: r['status'] for r in rows if r['status']}; of = lambda t: [m for m, s in has.items() if s == t]; missing, alone = of(project_library.MISSING), of(project_library.ONLY_DRAWN)
+    partial = [m for m, s in has.items() if not s.startswith('COMPLETE') and m not in missing + alone]
+    return ([f'{len(partial)} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)'] if partial else []) + (
+        [f"No part list for some assemblies; units of these are listed in the plan as not planned: {', '.join(missing)}"] if missing else []) + (
+        [f"Known from the drawing alone, so their profiles and fins are not planned: {', '.join(alone)}"] if alone else [])
+
+
 def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None, own=None):
     """Beda's weekly plan workbook (WEEK-nn sheet, D068): one row per model + SO with the units this plan will cut
     (day quantities + carried balances); rows with no day, models not in the library -> warnings (left out)."""
     W = _wp_module(cfg)
-    lib = model_ids(cfg, own)
+    lib, drawn = model_ids(cfg, own), project_library.statuses(cfg, own)
     wp = W.read_weekly_plan(path or _demand_path(did), set(lib), lead_value(lead_days), sheet or None)
     rows = []
     for r in W.as_demand_rows(wp):
         row = dict(model=r['Bom'], so=r['SO'], **{a: r[a] for a in ASSY})
         row['sets'] = max([row[a] or 0 for a in ASSY]); row['in_library'] = True
-        row['status'] = lib.get(row['model'], {}).get('status', '')
+        row['status'] = drawn.get(row['model']) or lib.get(row['model'], {}).get('status', '')
         rows.append(row)
     warns = list(wp['warnings'])
     if wp['not_in_library']:
@@ -410,9 +419,7 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None, own=None):
         warns.append(f"{len(wp['undated'])} rows left out, no oven day and no balance remark: " +
                      ', '.join(f"{x['model']} ({x['mo']})" for x in wp['undated']))
     bal = [o for o in wp['orders'] if o['kind'] != 'day']
-    partial = [r['model'] for r in rows if r['status'] and not r['status'].startswith('COMPLETE')]
-    if partial:
-        warns.append(f'{len(set(partial))} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
+    warns += _gaps(rows)
     return dict(ok=bool(rows), errors=[] if rows else ['No plannable rows in the weekly plan'], warnings=warns, rows=rows,
                 total_sets=sum(r['sets'] for r in rows), totals={a: sum(r[a] or 0 for r in rows) for a in ASSY}, lines=_order_lines(wp['orders']),
                 default_first=[], kind='weekly_plan', weekly=dict(sheet=wp['sheet'], sheets=wp['sheets'], week=wp['week'], oven_days=wp['oven_days'],
@@ -438,7 +445,7 @@ def preview(cfg, did, sheet=None, path=None, own=None):
                     columns=list(D.columns))
     D = D[D.Bom.notna()].copy()
     D['Bom'] = D.Bom.astype(str).str.strip(); D['SO'] = D.SO.astype(str).str.strip()
-    lib = model_ids(cfg, own)
+    lib, drawn = model_ids(cfg, own), project_library.statuses(cfg, own)
     errors, warns, rows = [], [], []
     for i, r in D.iterrows():
         row = dict(model=r.Bom, so=r.SO)
@@ -452,7 +459,7 @@ def preview(cfg, did, sheet=None, path=None, own=None):
                 row[a] = int(v)
         row['sets'] = max([row[a] or 0 for a in ASSY])
         row['in_library'] = r.Bom in lib
-        row['status'] = lib.get(r.Bom, {}).get('status', '')
+        row['status'] = drawn.get(r.Bom) or lib.get(r.Bom, {}).get('status', '')
         if not row['in_library']:
             errors.append(f'{r.Bom} is not in the library (tx_models.csv)')
         rows.append(row)
@@ -462,9 +469,7 @@ def preview(cfg, did, sheet=None, path=None, own=None):
     empty = [r['model'] for r in rows if r['sets'] == 0]
     if empty:
         warns.append('Models with every cell blank (finished), left out of the plan: ' + ', '.join(empty))
-    partial = [r['model'] for r in rows if r['in_library'] and r['status'] and not r['status'].startswith('COMPLETE')]
-    if partial:
-        warns.append(f'{len(partial)} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)')
+    warns += _gaps(rows)
     total = sum(r['sets'] for r in rows)
     return dict(ok=not errors, errors=errors, warnings=warns, rows=rows, total_sets=total,
                 totals={a: sum(r[a] or 0 for r in rows) for a in ASSY},

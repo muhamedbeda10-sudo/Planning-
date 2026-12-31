@@ -177,7 +177,7 @@ class Door(unittest.TestCase):
                 code, a, _ = self.ask('POST', 'v1/' + p, self.all, {}); self.assertNotIn(code, (401, 403, 404), (p, a))
         for m, p in api_token.CLOSED: self.assertEqual(self.ask(m, 'v1/' + p, self.all, {} if m == 'POST' else None)[0], 403, p)
         self.assertEqual(self.ask('GET', 'v1/nest_settings', self.all)[0], 200)
-        self.assertIn(('POST', 'projects/confirm'), api_token.CLOSED); self.assertEqual([self.ask('GET', 'v1/projects/list', t)[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True])
+        self.assertEqual([self.ask('POST', 'v1/projects/confirm', t, dict(model='x', version=1, sign='s'))[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True]); self.assertEqual([self.ask('GET', 'v1/projects/list', t)[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True])
         self.assertEqual(self.ask('GET', 'v1/download?path=free/y.txt', self.all)[:2], (200, 'free'))
         for p in ('atc.db', 'api_tokens.json', 'free/../api_tokens.json'): self.assertEqual(self.ask('GET', f'v1/download?path={p}', self.all)[0], 404, p)
 

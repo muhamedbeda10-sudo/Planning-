@@ -7,7 +7,7 @@ from unittest import mock
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [APP, os.path.join(APP, 'engine'), os.path.join(APP, 'engine', 'nestlab', 'tests')]
 import app  # noqa: E402
-from core import projects, runner  # noqa: E402
+from core import db, projects, runner  # noqa: E402
 from nestlab.geometry import Line, write_dxf  # noqa: E402
 from test_g2_topology import drawing  # noqa: E402
 from test_g3_parts import box  # noqa: E402
@@ -34,7 +34,8 @@ class Case(unittest.TestCase):
         d = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.addCleanup(d.cleanup); self.d = d.name
         os.makedirs(os.path.join(self.d, 'lib', '10_TX_Library')); self.data(DATA)
         cfg = app.CFG | dict(library_root=os.path.join(self.d, 'lib'), python=sys.executable)
-        for p in (mock.patch.object(app, 'CFG', cfg), mock.patch.object(projects, 'ROOT', os.path.join(self.d, 'projects')), mock.patch.dict(os.environ, PLANNING_SHARED_KEY='')): p.start(); self.addCleanup(p.stop)
+        for p in (mock.patch.object(app, 'CFG', cfg), mock.patch.object(projects, 'ROOT', os.path.join(self.d, 'projects')), mock.patch.dict(os.environ, PLANNING_SHARED_KEY='', ATC_DB_PATH=os.path.join(self.d, 'atc.db')), mock.patch.object(app, '_TL', threading.local())): p.start(); self.addCleanup(p.stop)
+        db.open_db().close()
         projects._IN.clear()
         s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); self.addCleanup(s.server_close); self.addCleanup(s.shutdown); self.addCleanup(self.quiet)
         self.url = f'http://127.0.0.1:{s.server_address[1]}/api/'
@@ -166,6 +167,13 @@ class Store(Case):
         self.new(); self.confirm(self.settle(self.one())); self.assertEqual(self.ok('change', dict(model=M, version=1, newest=1)), dict(model=M, version=2)); y = self.one()
         self.assertEqual((y['version'], y['use'], y['questions']), (2, 1, [])); self.say(y, (dict(key='part:' + self.part(y, 200)['key'], seen=0), dict(pieces=9))); self.assertEqual((self.part(self.one(), 200)['pieces'], self.part(self.one(1), 200)['pieces']), (9, 2))
         self.assertEqual(self.ok('change', dict(model=M, version=2, newest=2))['version'], 2); self.refused('already', 'change', dict(model=M, version=1, newest=1), 409)
+
+    def test_the_audit_names_the_project(self):
+        self.new(); self.confirm(self.settle(self.one())); self.ok('change', dict(model=M, version=1, newest=1)); self.ok('use', dict(model=M, version=0, seen=1)); r = self.upload(self.bytes(*SHEET), 'other.dxf'); self.ok('drop', dict(id=r['id']))
+        self.refused('Another screen', 'use', dict(model=M, version=1, seen=1), 409)                                                  # not done, not written
+        c = db.connect(); self.addCleanup(c.close); said = [(x['note'], x['row_key'], x['op']) for x in c.execute("SELECT * FROM audit_log WHERE table_name='projects' ORDER BY rowid")]
+        self.assertEqual([x for x in said if x[0] != 'answer'], [('keep', f'{M}/1', 'update'), ('confirm', f'{M}/1', 'update'), ('change', f'{M}/2', 'update'), ('use', f'{M}/0', 'update'), ('drop', 'other.dxf', 'delete')])
+        self.assertTrue(all(x[1] == f'{M}/1' for x in said if x[0] == 'answer'))
 
     def test_an_earlier_drawing_again(self):
         """the right file, a wrong one, the right one again: it is taken up again with its own answers, and can be confirmed"""
