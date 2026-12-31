@@ -698,30 +698,30 @@ def after_release(conn, plan_id, folder, source_plan='', check=False, week=None,
     return dict(recorded=n, carried=len(carried), workbook=len(listed), conflicts=len(held), pieces=pcs)
 
 
-WORKBOOK_RIGHT = 'Beda: the workbook value is right'
+WORKBOOK_RIGHT = ': the workbook value is right'       # after who chose it
 
 
-def resolve(conn, plan_id, model, so, mo, assy, keep):
-    """Beda's choice on a conflict: 'workbook' = the workbook value is right (close the backlog row);
+def resolve(conn, plan_id, model, so, mo, assy, keep, by='Beda'):
+    """the choice on a conflict, kept with who made it (by): 'workbook' = the workbook value is right (close the backlog row);
     'backlog' = keep the backlog units open (the next plan takes them again)."""
     if keep not in ('workbook', 'backlog'):
         raise ValueError("keep must be 'workbook' or 'backlog'")
     k = (plan_id, model, so, mo, assy)
     with Tx(conn):
-        return _resolve(conn, k, keep)
+        return _resolve(conn, k, keep, by)
 
 
-def _resolve(conn, k, keep):
+def _resolve(conn, k, keep, by):
     r = conn.execute('SELECT * FROM open_demand WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?', k).fetchone()
     if r is None:
         raise FileNotFoundError('|'.join(k))
     # taken as backlog, or closed because the later plan's workbook lists it: opened again it would be cut a second time. A row
     # closed by the choice itself can still be chosen the other way
-    if r['status'] == 'carried' or (r['status'] == 'closed' and r['carried_to_plan'] and r['note'] != WORKBOOK_RIGHT):
+    if r['status'] == 'carried' or (r['status'] == 'closed' and r['carried_to_plan'] and not (r['note'] or '').endswith(WORKBOOK_RIGHT)):
         raise RuntimeError(f'Plan {r["carried_to_plan"]} already took these units, so there is nothing left to choose')
-    after = dict(status='closed', cut_source='workbook', note=WORKBOOK_RIGHT) if keep == 'workbook' \
-        else dict(status='open', cut_source=r['cut_source'], note='Beda: keep the backlog units')
+    after = dict(status='closed', cut_source='workbook', note=by + WORKBOOK_RIGHT) if keep == 'workbook' \
+        else dict(status='open', cut_source=r['cut_source'], note=f'{by}: keep the backlog units')
     conn.execute('UPDATE open_demand SET status=?, cut_source=?, note=?, updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
                  (after['status'], after['cut_source'], after['note'], _now()) + k)
-    _audit(conn, k, 'update', dict(status=r['status'], cut_source=r['cut_source'], note=r['note']), after, f'conflict resolved by Beda: keep {keep}')
+    _audit(conn, k, 'update', dict(status=r['status'], cut_source=r['cut_source'], note=r['note']), after, f'conflict resolved by {by}: keep {keep}')
     return after
