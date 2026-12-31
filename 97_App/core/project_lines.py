@@ -58,7 +58,7 @@ def _area(c): return math.pi * c[0][3] ** 2 if c[0][0] == 'C' else Polygon(_flat
 
 
 def _plain(outline):
-    """a rectangle with nothing cut deeper than SOLID into its edges, as the reading of a drawing says it (nestlab geometry/project.py, solid)"""
+    """a rectangle with nothing cut deeper than SOLID into its edges, as the reading of a drawing says it (`solid` there)"""
     own = Polygon(_flat(outline)); box = own.minimum_rotated_rectangle
     far = lambda a, b: max(b.exterior.distance(Point(q)) for q in a.exterior.coords)
     return far(own, box) <= SOLID and far(box, own) <= SOLID
