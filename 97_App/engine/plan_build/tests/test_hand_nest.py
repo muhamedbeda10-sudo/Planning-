@@ -72,6 +72,10 @@ class NarrowEdge(unittest.TestCase):
         import pandas as pd
         D = self.doc(); S = HN.clean(D, D['sheets']); self.assertEqual([s['edge'] for s in S], [3.0, 1.0]); bins = HN.laid(D, S)
         self.assertEqual(HN.judge(D, S, bins)[0], []); self.assertEqual([lays[0][0].m for lays in bins], [3.0, 1.0])
+        old = HN.clean(D, [dict(s, edge=3.0) for s in S]); base = dict(lay=[(lays[0][0], 1) for lays in HN.laid(D, S)])          # a draft from before the sheets had an edge of their own
+        for b, _ in base['lay']: b.hand = False
+        for k, t in enumerate(D['sheets']): t['lay'] = [k]
+        self.assertEqual(HN.judge(D, old, HN.laid(D, old, base))[0], []); self.assertEqual([s['edge'] for s in HN.entry(D, old)['sheets']], [3.0, 1.0])
         near = copy.deepcopy(D['sheets']); near[0]['pieces'][0][1] = 1.0; T = HN.clean(D, near)
         self.assertEqual({(f['code'], f['sheet']) for f in HN.judge(D, T, HN.laid(D, T))[0]} - {('overlap', 0)}, {('edge', 0)})
         for e in (0.5, 0.9):

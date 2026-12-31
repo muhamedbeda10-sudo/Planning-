@@ -104,6 +104,11 @@ def _low(bl):
     return min([bl['edge'], *(s.get('edge', bl['edge']) for s in bl['sheets'])])
 
 
+def _edge_of(bl, s):
+    """the edge a sheet is kept with: the nesting's own where its pieces lie as the nesting laid them (a draft from before D255's repair says the block's)"""
+    return min([s['edge'], *(t['edge'] for t in bl['sheets'] if 'edge' in t and _same_places(t['pieces'], s['pieces']))])
+
+
 def _apart_of(poly, thk):
     """mm that a round part keeps free on each side (the lab's APART), 0 for any other"""
     from nest_ways import APART, ROUND, curved                    # the door to the lab
@@ -305,7 +310,7 @@ def laid(bl, sheets, base=None):
         q[0][1] -= 1
         return q[0][0]
     for i, s in enumerate(sheets) if base is not None else ():
-        k = next((k for k in sorted(free) if _plain(s) and bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['sheets'][k].get('edge', bl['edge']) + 1e-9), None)
+        k = next((k for k in sorted(free) if _plain(s) and bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['edge'] + 1e-9), None)
         if k is None: continue
         free.discard(k); out[i] = [(copy.deepcopy(base['lay'][j][0]), base['lay'][j][1]) for j in bl['sheets'][k]['lay']]
         used = collections.Counter()
@@ -560,7 +565,7 @@ def entry(bl, sheets):
     types = [dict(outline=row[bl['parts'][k]['no']]['outline'], L=row[bl['parts'][k]['no']]['L'], W=row[bl['parts'][k]['no']]['W'], part=row[bl['parts'][k]['no']]['part'], **{x: bl['parts'][k][x] for x in ('out', 'holes', 'circles')}) for k in used]
     at = {k: i for i, k in enumerate(used)}
     return dict(day=bl['day'], machine=bl['machine'], material=bl['material'], thk=bl['thk'], size=bl['size'], edge=bl['edge'], types=types,
-                sheets=[dict(runs=s['runs'], edge=s['edge'], hair=bool(_program(bl, s)), program=_program(bl, s) or '', pieces=[[at[p[0]], *p[1:4]] for p in s['pieces']],
+                sheets=[dict(runs=s['runs'], edge=_edge_of(bl, s), hair=bool(_program(bl, s)), program=_program(bl, s) or '', pieces=[[at[p[0]], *p[1:4]] for p in s['pieces']],
                              still=[i for i, p in enumerate(s['pieces']) if len(p) > 4 and p[4].get('lock')]) for s in sheets])
 
 
