@@ -14,6 +14,7 @@ import { Lines } from "@/components/pages/nest/Lines";
 import { Orders, WeekOrders } from "@/components/pages/nest/Orders";
 import { Result } from "@/components/pages/nest/Result";
 import { Sheets } from "@/components/pages/nest/Sheets";
+import { StockAsk } from "@/components/pages/nest/Stock";
 import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine, type FreeOrder } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
@@ -72,7 +73,7 @@ export default function Nest() {
     try {
       const was = await api.freeLines(j.id);
       setLines(withDraft(was.lines, was.draft));
-      setAsked({ orders: was.orders ?? [], mix: was.mix ?? "saves", first: was.first?.length ? was.first : FIRSTS, wishes: was.wishes ?? [], sheets: Object.fromEntries((was.sheets ?? []).map((s) => [stockKey(s), s.sheet])) });
+      setAsked({ orders: was.orders ?? [], mix: was.mix ?? "saves", first: was.first?.length ? was.first : FIRSTS, wishes: was.wishes ?? [], stock: was.stock, sheets: Object.fromEntries((was.sheets ?? []).map((s) => [stockKey(s), s.sheet])) });
       top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       toast(`The parts of ${stamp(j.created)} stand in the list: change them, or nest them`);
     } catch (e) { toast((e as Error).message, true); }
@@ -106,6 +107,7 @@ export default function Nest() {
               {parts.error && <Notice tone="warning" action={<Button onClick={parts.reload}>Try again</Button>}>The parts of the orders could not be read, so no sheet or wish can be picked for them: {parts.error}</Notice>}
               <Orders orders={orders} onChange={setOrders} />
               {all.length > 0 && <Sheets lines={all} onChange={onSheets} />}
+              {all.length > 0 && <StockAsk lines={all} stop={kept.stock !== false} onStop={(v) => setAsked({ ...kept, stock: v })} />}
               {(all.length > 0 || orders.length > 0) && <Ask asked={asked} several={several} onChange={setAsked} />}
               {all.length > 0 && <Wishes lines={all} wishes={wishes} onChange={(w) => setAsked({ ...kept, wishes: w })} />}
             </div>

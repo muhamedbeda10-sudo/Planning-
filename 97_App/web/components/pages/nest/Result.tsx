@@ -15,6 +15,7 @@ import { useApi } from "@/lib/useApi";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, OLD_FILES, type Shot } from "./Drawings";
 import { DraftNotice } from "./Draft";
 import { Operators } from "./Operators";
+import { StockResult } from "./Stock";
 import { WaysTried } from "./Ways";
 
 // ---------------------------------------------------------------- a result
@@ -76,6 +77,7 @@ function Shown({ R }: { R: FreeResult }) {
           {R.fill && R.fill.horizon !== "none" && <BigFigure hue={5} label="Filler pieces" value={num(t.filler ?? 0)} note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
         </ul>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
+        <StockResult R={R} />
         {!!R.orders?.length && <OrdersCut R={R} />}
         {!!R.wishes?.length && <WishCost R={R} />}
         {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
@@ -133,7 +135,7 @@ function WishCost({ R }: { R: FreeResult }) {
     { id: "sheets", header: "Sheets with it", kind: "number", width: 124, value: (w) => w.sheets },
     { id: "without", header: "Without it", kind: "number", width: 110, value: (w) => w.without },
     { id: "cost", header: "Cost", kind: "number", width: 140, value: (w) => w.cost, cell: (w) => <b data-tone={w.cost > 0 ? "warning" : undefined}>{w.cost > 0 ? `${w.cost} sheet${w.cost === 1 ? "" : "s"} more` : w.cost < 0 ? `${-w.cost} fewer` : "Nothing"}</b> },
-    { id: "said", header: "Not done", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
+    { id: "said", header: "Note", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
   ];
   return <DataTable name="trial-wishes" {...table} label="What the wishes cost" noun={{ one: "wish", other: "wishes" }} rows={R.wishes!} columns={columns} rowKey={(w) => wishText(w)} phone="cards" zoom={false} />;
 }

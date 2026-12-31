@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, bestOfLast, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, bestOfLast, countedOf, countedText, countValue, leftOrders, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -117,4 +117,13 @@ test("the trial shown first: the best of the ways tried in one press", () => {
   const jobs = [job("never", "2026-12-31T08:23:11", 35), job("always", "2026-12-31T08:23:04", 31), job("saves", "2026-12-31T08:22:57", 31), job("old", "2026-12-31T07:00:00", 20)];
   assert.equal(bestOfLast(jobs), "saves"); assert.equal(bestOfLast([]), null);
   assert.equal(bestOfLast([job("new", "2026-12-31T09:00:00", 40, 1, "b"), ...jobs]), "new");
+});
+
+test("the counted sheets of a list, and whose pieces were left out (D261)", () => {
+  const sheet = (thk: number, free: number, kept = 0) => ({ mat: "MS HR", thk, sheet: "1500x3000", have: free + kept, kept, free });
+  const [g, none] = countedOf([partLine(P[0], 1), partLine(part("Front cover", 1, 5), 1)], [sheet(3, 7, 4), sheet(10, 2)]);
+  assert.deepEqual([g.key, g.sheets.map(countedText), none.sheets], ["3|MS HR", ["1500x3000: 7 there (11 counted, 4 kept for accepted plans)"], []]);
+  const p = { assy: "CB", part: "x", mo: "", model: "M1", order: null };
+  assert.deepEqual(leftOrders({ parts: [{ ...p, qty: 2 }, { ...p, qty: 3 }, { ...p, mo: "MO/7", order: 1, qty: 4 }] }), ["M1 (5 pcs)", "2: M1 MO/7 (4 pcs)"]);
+  assert.deepEqual([startBody([], NOTHING_ASKED), startBody([], { ...NOTHING_ASKED, stock: false })].map((b) => (b as { stock?: boolean }).stock), [undefined, false]);
 });

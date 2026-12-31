@@ -51,6 +51,17 @@ class Today(unittest.TestCase):
     def row(self, v, thk=5): return next(r for r in v['stock'] if r['thk'] == thk)
     def done(self, name, *a, **kw): return T.set_done(self.cfg, self.c, name, *a, **kw)
 
+    # ---- what a new nesting may take (D261)
+    def test_a_new_nesting_gets_what_the_accepted_plans_leave(self):
+        self.plan('R1', [piece(D1, 1, 1, repeat=3)], days=(D1,)); self.count(10); self.count(4, thk=3)
+        of = lambda: {x['thk']: (x['have'], x['kept'], x['free']) for x in T.free(self.cfg, self.c)[0]}
+        self.assertEqual(of(), {5.0: (10, 0, 10), 3.0: (4, 0, 4)})                      # a plan that is not accepted keeps nothing
+        self.accept('R1'); self.assertEqual(of(), {5.0: (10, 3, 7), 3.0: (4, 0, 4)})
+        self.done('16Dec-N01-L01', sheets=1); self.assertEqual(of()[5.0], (9, 2, 7))        # a sheet that is cut is off both
+        self.count(1); self.assertEqual(of()[5.0], (1, 2, 0))
+        with mock.patch.object(T, '_days', side_effect=ValueError('broken')): rows, unread = T.free(self.cfg, self.c)
+        self.assertEqual((rows[0]['kept'], unread), (0, ['WEEK-50: broken']))
+
     # ---- the programs
     def test_an_order_is_read_from_the_rows_of_its_own_day(self):
         b = lambda d, mo, part='Side (500×400)': {'Day': d[0], 'Model (BOM)': 'M1', 'Assy': 'TN', 'Part': part, 'MO': mo}

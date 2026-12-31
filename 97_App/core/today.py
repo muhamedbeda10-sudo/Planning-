@@ -231,6 +231,18 @@ def on_hand(conn):
     return out
 
 
+def free(cfg, conn):
+    """[dict(mat, thk, sheet, have, kept, free)] of every counted sheet: kept = what the accepted plans still cut of it, so a new
+    nesting does not take it; and the plans that could not be read"""
+    have, done = on_hand(conn), _done(_cuts(conn)); kept, unread = {}, []
+    for o in _groups(cfg, conn).values() if have else ():
+        if not o['live']: continue
+        try:
+            for _, k, n, _ in _left(o, _days(cfg, o), done): kept[k] = kept.get(k, 0) + n
+        except Exception as e: unread.append(f"{o['name']}: {e}")
+    return [dict(mat=k[0], thk=k[1], sheet=k[2], have=x['have'], kept=kept.get(k, 0), free=max(0, x['have'] - kept.get(k, 0))) for k, x in sorted(have.items())], unread
+
+
 def _left(g, days, done):
     """[(ISO day, sheet, sheets still to cut, it is an estimate)] of a plan"""
     out = []
