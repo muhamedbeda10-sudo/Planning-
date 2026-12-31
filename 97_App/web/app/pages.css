@@ -347,11 +347,13 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-nest-sheets .hd-field { min-inline-size: 0; }
 @media (min-width: 1280px) {
   .pg-nest { grid-template-columns: clamp(440px, 36vw, 680px) minmax(0, 1fr); align-items: start; }
-  .pg-nest-in { position: sticky; inset-block-start: 58px; block-size: calc(100dvh - 74px); grid-template-rows: minmax(0, 1fr); }
-  .pg-nest-in > .pg-part { grid-template-rows: auto auto minmax(0, 1fr); block-size: 100%; }
-  .pg-nest-list { min-block-size: 0; }
+  .pg-nest-in { position: sticky; inset-block-start: 58px; block-size: calc(100dvh - 74px); display: block; overflow-y: auto; }
+  /* what is opened over the list pushes it down, and the column scrolls: the list never gets less than this */
+  .pg-nest-in > .pg-part { grid-template-rows: auto auto minmax(320px, 1fr); block-size: 100%; }
+  .pg-nest-list { display: flex; flex-direction: column; min-block-size: 0; }
 }
 @media (max-width: 1279px) { .pg-nest-list { max-block-size: 62dvh; overflow-y: auto; } }
+@media (min-width: 1280px) and (max-width: 1679px) { .pg-nest-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pg-nest-form { grid-template-columns: 84px minmax(0, 1fr); } .pg-nest-form > div:not(.hd-field) { grid-column: 1 / -1; } .pg-bigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* New plan: the choices on one line, each word before its field where there is room */
@@ -406,3 +408,4 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-models > li { padding: 6px 10px; border: 1px solid var(--hd-border); border-radius: var(--hd-radius-control); background: var(--hd-surface); font-variant-numeric: tabular-nums; }
 .pg-says:empty { display: none; }
 @media print { .pg-plan-day, .pg-two, .pg-nest-first, .pg-nest, .pg-nest-in, .pg-nest-out, .pg-part, .pg-at { display: block; } .pg-part, .pg-part > * + * { margin-block-start: var(--hd-space-4); } }
+.pg-told { display: grid; gap: 2px; white-space: normal; overflow-wrap: break-word; }

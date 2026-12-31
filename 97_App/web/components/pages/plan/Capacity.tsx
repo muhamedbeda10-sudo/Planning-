@@ -18,6 +18,9 @@ const NEAR = 0.85, over = (u: number | null | undefined, none?: boolean) => !!no
 const share = (u: number | null | undefined, none?: boolean) => (none ? "no capacity" : u == null ? "—" : `${Math.round(u * 100)}%`);
 const load = (r: { unit: string }, v: number) => (r.unit === "day share" ? `${Math.round(v * 100)}%` : num(v, r.unit === "h" ? 1 : 0));
 
+/** The two notes every plan has (core/capacity.py cut_time_notes); any other one is a warning and stays in sight. */
+const ROUTINE = /^(Bodor hours: |No laser parameters of their own, read from another row: )/;
+
 export const useCapacity = (path: string) => useApi(`cap:${path}`, () => api.planCapacity(path));
 
 /** What the capacity says first: the machine nearest its limit, and which are over it. */
@@ -45,6 +48,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
   }, [c]);
   if (cap.error) return <Part sign="laser" hue={1} title="Capacity"><Failed title="The capacity could not be worked out" onRetry={cap.reload}>{cap.error}</Failed></Part>;
   if (!c) return <Part sign="laser" hue={1} title="Capacity"><Loading rows={8} label="Working out the capacity" /></Part>;
+  const rest = c.notes.filter((n) => ROUTINE.test(n)), warns = c.notes.filter((n) => !ROUTINE.test(n));
   const cell = new Map<string, CapCell>(c.cells.map((x) => [`${x.resource}|${x.day}`, x]));
   const at = (r: CapResource, d: string) => cell.get(`${r.id}|${d}`);
   const rows = [...c.resources].sort((a, b) => Number(a.kind !== "machine") - Number(b.kind !== "machine"));
@@ -69,7 +73,8 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
       <div id="capacity" className="hd-stack pg-at">
         <Table name="plan-capacity" {...table} label="Capacity use per day" noun={{ one: "resource", other: "resources" }} rows={rows} columns={columns} keep={c.days} rowKey={(r) => r.id} rowTone={(r) => (r.over_days ? "danger" : undefined)} full
           note="Over 100 % in red, from 85 % in amber. Machine hours and rates come from the library (02_Machines). Change them there; the figures here follow at the next look. Nothing in the plan changes here." />
-        {c.notes.length > 0 && <Fold title="What the hours rest on" count={c.notes.length}><ul className="pg-list">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul></Fold>}
+        {warns.length > 0 && <Notice tone="warning"><ul className="pg-list">{warns.map((n) => <li key={n}>{n}</li>)}</ul></Notice>}
+        {rest.length > 0 && <Fold title="What the hours rest on" count={rest.length}><ul className="pg-list">{rest.map((n) => <li key={n}>{n}</li>)}</ul></Fold>}
       </div>
     </Part>
   );

@@ -59,7 +59,7 @@ export function WeekPick({ id, sheet, preview, onPick, onSheet }: {
           )}
         </Popover>
       </div>
-      <UploadButton icon={!!id} label={id ? "Upload Excel file" : "Upload a week"} onFile={async (f) => { const r = await api.uploadDemand(f); changed("demand"); onPick(r.id); }} />
+      <UploadButton main={!id} icon={!!id} label={id ? "Upload Excel file" : "Upload a week"} onFile={async (f) => { const r = await api.uploadDemand(f); changed("demand"); onPick(r.id); }} />
       {list.error && <Unread what="The files" of={list} />}
     </>
   );

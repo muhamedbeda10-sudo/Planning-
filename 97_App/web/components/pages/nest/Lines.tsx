@@ -41,6 +41,6 @@ export function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: Fr
   return (
     <DataTable name="nest-lines" fill={beside} {...table} label="Parts to nest" noun={{ one: "line", other: "lines" }} rows={lines} columns={columns} rowKey={lineKey} phone="cards"
       groupBy={{ key: (l) => l.model, mark: () => <PartSign of="transformer" />, head: (m, of) => <span className="hd-row"><b>{m}</b><span className="hd-muted">{num(of.length)} line{of.length === 1 ? "" : "s"} · {num(of.reduce((a, l) => a + l.qty, 0))} pcs</span>{of.some((l) => l.draft) && <Status tone="warning">Not confirmed</Status>}</span> }}
-      toolbar={<Button variant="quiet" icon={<Trash2 />} onClick={() => onChange([])}>Clear the list</Button>} onExport={exportAs("free_nesting_parts", columns)} />
+      toolbar={<Button variant="quiet" icon={<Trash2 />} onClick={() => onChange([])}>Clear the list</Button>} onExport={exportAs("free_nesting_parts", columns, {}, ["model", "assy", "part", "mat", "thk", "size", "units", "qty", "x"])} />
   );
 }

@@ -6,7 +6,6 @@ import { Combobox, type Column } from "hadi-ui";
 import type { Plan } from "@/lib/api";
 import { dayStats } from "@/lib/plan";
 import { Drawings } from "./Drawings";
-import { FEW } from "@/lib/plan";
 import { Part } from "../PartSign";
 import { SetsPerDay, SheetsPerDay } from "../PerDay";
 
@@ -43,11 +42,11 @@ export function Overview({ plan, onDay }: { plan: Plan; onDay: (day: string) => 
   return (
     <>
       <Drawings all={plan.drawings} />
-      {plan.days.length > FEW && <div className="pg-pair">
+      {plan.days.length > 1 && <div className="pg-pair">
         <SheetsPerDay stats={all} height={230} onDay={onDay} />
         <SetsPerDay stats={stats} height={230} onDay={onDay} model={model ?? undefined} />
       </div>}
-      <Part sign="transformer" title="Complete sets of each model" note={model && plan.days.length > FEW ? "One model is shown, in the drawing of the sets too." : "A press on a figure opens that day."} end={pick}>
+      <Part sign="transformer" title="Complete sets of each model" note={model && plan.days.length > 1 ? "One model is shown, in the drawing of the sets too." : "A press on a figure opens that day."} end={pick}>
         <Table label="Complete sets per model per day" noun={{ one: "model", other: "models" }} rows={rows} columns={columns} rowKey={(r) => r.model} />
       </Part>
     </>
