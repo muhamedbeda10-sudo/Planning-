@@ -5,6 +5,7 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "one-look", date: "2026-12-31", page: "/nest/", title: "The same look as Production Control", body: "The same colours, light and dark, with the figures that matter in cards and the pictures of the parts. On Nest the parts stand at the left, the result and its drawings beside them. New plan shows the weeks on hand with their quantities. Nothing was taken away: a column you miss waits under Columns." },
   { id: "today", date: "2026-12-31", page: "/today/", title: "Today: sheets in stock, and a paper for each program", body: "Type how many sheets there are once: the page says what is short for the day, and takes off what is cut. It ticks the programs that fill each laser's next shift; print their papers, and press Done when a program is cut. Hours are an estimate." },
   { id: "nest-page", date: "2026-12-31", page: "/nest/", title: "One page to nest: Nest", body: "Free nesting and the Nesting lab are one page. Trials of the same or another sheet size stand side by side, with their figures and drawings." },
   { id: "nest-too", date: "2026-12-31", page: "/new/", title: "A build nests by itself", body: "With Nest it too ticked beside Build, the nesting starts when the plan is built and goes on by itself. Untick it to nest later on the plan's Nesting tab." },
