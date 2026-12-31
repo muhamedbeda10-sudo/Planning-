@@ -8,6 +8,9 @@
 #   3 a row with no day quantity and no balance remark is NOT planned this week (listed as 'undated'); Medium
 #   4 a model not in tx_models.csv cannot be planned (no parts) -> listed as 'not_in_library' (tx_gaps rows); so is an order
 #     row whose BOM is no model id at all (#257)
+#     The BOM and SO cells merged over several MO rows (WEEK-52: 12006E19M15, four MOs) are read on each of them; a row
+#     with an MO and a quantity and no BOM of its own is named in a warning, never dropped unseen
+#     What the rows read add up to is held against the sheet's own Total row; units it has and the rows do not are the first warning
 #   5 a remark may carry several balances (a repeated MO's remarks joined): each is an order, and a warning says so (#257)
 # Pure reader: no library writes. Deterministic (file order).
 import datetime as dt, re
@@ -23,6 +26,7 @@ def _txt(v):
     return str(v).replace('\xa0', ' ').strip() if v is not None else ''
 
 
+TOTAL_RE = re.compile(r'(?:GRAND\s+)?TOTAL\b', re.I)
 DATE_RE = re.compile(r'(\d{1,2})/(\d{1,2})/(\d{4})')
 
 
@@ -86,6 +90,13 @@ def is_weekly_plan(path):
         return False
 
 
+def merged_down(ws, cols=2):
+    """{(row, column) from 0: value} of the cells under the top one of a merged range in the first cols columns (BOM, SO):
+    Excel keeps the value in the top cell alone."""
+    return {(r - 1, c - 1): ws.cell(m.min_row, m.min_col).value for m in ws.merged_cells.ranges if m.max_col <= cols
+            for r in range(m.min_row, m.max_row + 1) for c in range(m.min_col, m.max_col + 1)}
+
+
 def parse_balances(remark):
     """every balance a remark carries, each its quantities before its marker and the week after it (#257: a repeated MO's
     remarks come joined, '26 CF BLNC FRM WEEK-47 · 10 TN BLNC FRM WEEK-48'):
@@ -132,11 +143,21 @@ def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
     last_oven = max(d for _, d in days)
     out = dict(sheet=ws.title, sheets=week_sheets(wb), week=weekno, oven_days=[str(d) for _, d in days], orders=[], undated=[], not_in_library=[], warnings=[])
     model_re = re.compile(r'^\d{5}E\d\dM\d\d$')
+    merged = merged_down(ws)
+    num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+    counts = lambda r: [num(r[5])] + [sum(num(r[c + k]) for c, _ in days) for k in range(4)]        # the row's units, then its day cells per assembly
+    read, told = [0] * 5, None                                       # of the rows read, and the sheet's own Total row
     for i in range((sub if sub is not None else hdr) + 1, len(R)):
-        r = R[i]; m = _txt(r[0])
-        so, mo, total = _txt(r[1]), _txt(r[2]), r[5]
+        r = R[i]; mo, total = _txt(r[2]), r[5]
+        m, so = (_txt(merged.get((i, c), r[c]) if mo else r[c]) for c in (0, 1))        # a merge that runs on over a row with no MO (blank, total) fills nothing there
+        if not m and mo and isinstance(total, (int, float)) and total > 0:
+            out['warnings'].append(f'row {i + 1} {mo}: {int(total)} units left out, the row has no BOM')
+        if (not m and not mo) or any(TOTAL_RE.match(_txt(c)) for c in r[:5]):
+            if num(total) > (told or [0])[0] and days[0][0] > 5: told = counts(r)       # WEEK-31's older layout has no units column there
+            continue                                                 # a blank row or the Total row
         if not m or not (model_re.match(m) or mo):
-            continue                                                 # a blank, title or total row (no BOM, or no MO)
+            continue                                                 # a title row (no MO), or a row with no BOM
+        read = [a + b for a, b in zip(read, counts(r))]
         remark = _txt(r[rem_col]) if rem_col is not None else ''
         base = dict(model=m, so=so, mo=mo, row=i + 1, remark=remark, total=total)
         # #257: an order row whose BOM is no library model id (US05-S134M12) is listed, never dropped unseen
@@ -168,6 +189,12 @@ def read_weekly_plan(path, models=None, lead=LEAD_DAYS, sheet=None):
             out['warnings'].append(f'row {i + 1} {m} {mo}: planned {per_assy} more than the row total {int(total)}')
         if remark and not bals and BAL_RE.search(remark):
             out['warnings'].append(f'row {i + 1} {m}: balance remark not understood: {remark!r}')
+    off = [(f'{a} {t:g} in the sheet, {n:g} read', t > n) for a, t, n in zip(['units', *order], told or read, read) if round(t - n, 6)]
+    if any(less for _, less in off):         # first of all: an order lost on the way must be seen before the plan is built
+        out['warnings'].insert(0, f"The rows read do not add up to {ws.title}'s Total row: {'; '.join(x for x, _ in off)}")
+    elif off:                                # every row is read and the sheet's own sum leaves some out
+        out['warnings'].append(f"{ws.title}'s Total row leaves rows out: {'; '.join(x for x, _ in off)}")
+    if told is None: out['warnings'].append(f'{ws.title} has no Total row with figures to hold the rows against')
     return out
 
 

@@ -178,7 +178,12 @@ Done when:
 How: `core/today.py` reads the nestings as they were built and changes none; `core/sheet_paper.py` draws the papers; migration 0014 (two new tables). The page `web/app/today/`, the same calls on `/api/v1/`.
 Rules: a sheet nobody typed is not checked, 0 is none; compared with the sheets drawn, a day not nested by the plan's own figure, marked as an estimate; accepted plans take the sheets first, days in the order of their dates; the stock falls only on Done, and a take-back gives back only what was cut after the last count; it warns and stops nothing.
 Done when: `test_today.py`, `lib/today.test.ts`; in the browser: a count, a short sheet, Done, a part of a program, its minutes, a take-back, a count changed by somebody else, a day not nested.
-Later releases, agreed with it: learned cutting times; a nesting that stops at the sheets there are; a laser down or an urgent order on a running plan.
+Later releases, agreed with it: learned cutting times; a nesting that stops at the sheets there are. A laser down or an urgent order on a running plan is T028.
+
+## T028 · A laser down, an urgent order, in a plan that runs
+How: the engine works the days out (`engine/scheduler/keep_plan.py`, `change_plan.py`), the server asks it on the side and builds the way picked with the one build (`core/plan_change.py`; the plan method `manual` with the days worked out; `replan` with `whole`). The page `web/app/change/`, the same calls on `/api/v1/`. No migration.
+Rules: D253. Everything recorded as cut on Today is read again at the build and at the accept, in one transaction; a sheet recorded in between refuses the accept.
+Done when: `test_keep_plan.py`, `test_plan_change.py`, `lib/change.test.ts`; on a week's plan that was accepted and partly cut: pieces cut + pieces of the new plan = pieces of the old one, part by part, and the new plan is changed once more.
 
 ## Going back
 A release goes back by the version before it (`docs/deploy.md`), which takes the later ones with it: each later release is then put out again from the main version without the one that went back. The data of projects and trials stays where it is.

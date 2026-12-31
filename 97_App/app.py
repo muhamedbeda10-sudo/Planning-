@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts, today
+from core import plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts, today, plan_change
 
 CFG = load_config()
 _TL = threading.local()
@@ -337,6 +337,10 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/today/papers':            # shown in the browser, to print; names = the programs, with commas between
                 data, name = today.papers(CFG, conn(), q['names'], q.get('plan'))
                 return self._send(200, data, 'application/pdf', {'Content-Disposition': f'inline; filename="{name}"'})
+            if u.path == '/api/change':                  # D253 a plan that something changes in: its orders, the first day that can change
+                return self._send(200, plan_change.view(CFG, conn(), q['path']))
+            if u.path == '/api/change/status':
+                return self._send(200, plan_change.status(CFG, conn(), q['id']))
             if u.path == '/api/projects/file':           # a project's drawing as it was uploaded
                 p, name = projects.file(q['model'], q['version'])
                 return self._file(p, name)
@@ -496,6 +500,11 @@ class H(BaseHTTPRequestHandler):
                                                             **self._token_build(b), **(dict(cut_ok=True) if b.get('cut_ok') is True else {}), **(dict(may_set=True) if self.token and self._may_set() else {})))
             if u.path == '/api/plan/replan':        # ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan
                 return self._send(200, runner.replan_plan(CFG, (b := self._json())['path'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
+            if u.path == '/api/change/start':       # D253 a laser down, an urgent order: worked out on the side
+                return self._send(200, plan_change.start(CFG, conn(), self._json(), **self._by()))
+            if u.path == '/api/change/build':       # ... and the way picked becomes a plan, which still waits to be accepted
+                b = self._json()
+                return self._send(200, plan_change.build(CFG, conn(), b['id'], b.get('way'), then_nest=b.get('then_nest') is True, **self._by()))
             if u.path == '/api/today/stock':        # sheets counted, or come in
                 return self._send(200, today.set_stock(conn(), self._json(), **self._by()))
             if u.path == '/api/today/done':         # sheets of a program are cut: they come off the plate

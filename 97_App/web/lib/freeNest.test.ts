@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, bestOfLast, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -110,4 +110,11 @@ test("one sheet for a thickness, whether an order or a loose part asked for it",
   const b = oneSheet(onSheet(loose, "3|MS HR", "1220x2440"), order, {}, true);      // a loose part's sheet, then an order
   assert.deepEqual(b.sheets, { "3|MS HR": "1220x2440" });
   assert.deepEqual(oneSheet(loose, [], { "3|MS HR": "1220x2440" }, true), { lines: loose, sheets: {} });      // the order went, its sheet too
+});
+
+test("the trial shown first: the best of the ways tried in one press", () => {
+  const job = (id: string, created: string, sheets: number, layouts = 1, same = "a") => ({ id, created, same, state: "done", missing: 0, totals: { sheets, layouts, pieces: 5, placed: 5 } }) as unknown as FreeJob;
+  const jobs = [job("never", "2026-12-31T08:23:11", 35), job("always", "2026-12-31T08:23:04", 31), job("saves", "2026-12-31T08:22:57", 31), job("old", "2026-12-31T07:00:00", 20)];
+  assert.equal(bestOfLast(jobs), "saves"); assert.equal(bestOfLast([]), null);
+  assert.equal(bestOfLast([job("new", "2026-12-31T09:00:00", 40, 1, "b"), ...jobs]), "new");
 });

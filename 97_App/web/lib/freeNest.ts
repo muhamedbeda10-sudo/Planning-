@@ -204,3 +204,11 @@ export function oneSheet(lines: FreeLine[], ofOrders: FreeLine[], chosen: Record
   for (const [k, v] of Object.entries(chosen)) if (!known || mine.has(k)) all[k] = v;      // a sheet chosen for an order that went goes with it
   return { lines: lines.map((l) => (all[stockKey(l)] ? { ...l, sheet: all[stockKey(l)] } : l)), sheets: known ? Object.fromEntries(Object.entries(all).filter(([k]) => mine.has(k))) : chosen };
 }
+
+/** The trial shown when none is opened: the last one, and of the ways tried in one press the one with the fewest sheets, then programs. */
+export function bestOfLast(jobs: FreeJob[]): string | null {
+  const last = jobs.find((j) => j.state === "done"); if (!last) return null;
+  const by = (j: FreeJob) => (j.missing || !j.totals || j.totals.placed < j.totals.pieces ? Infinity : j.totals.sheets * 1000 + j.totals.layouts);
+  const near = jobs.filter((j) => j.state === "done" && j.same === last.same && Math.abs(Date.parse(j.created) - Date.parse(last.created)) < 60_000);
+  return near.reduce((a, j) => (by(j) <= by(a) ? j : a), last).id;      // newest first: of equal ones the first way asked for
+}

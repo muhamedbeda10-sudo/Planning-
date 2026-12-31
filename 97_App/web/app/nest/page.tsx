@@ -18,7 +18,7 @@ import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine, type FreeOrder } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
 import { num, stamp } from "@/lib/format";
-import { addLines, addOrder, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
+import { addLines, addOrder, bestOfLast, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Nest (#378, ADR 0039): Bodor parts and quantities laid without a weekly plan, with the plan's own rows of each part and the
@@ -49,7 +49,7 @@ export default function Nest() {
   const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
-  const shown = open ?? jobs.data?.jobs.find((j) => j.state === "done")?.id ?? null;
+  const shown = open ?? bestOfLast(jobs.data?.jobs ?? []);
   const job = jobs.data?.jobs.find((j) => j.id === shown);      // a trial just started shows its result once it is done
   const side = (jobs.data?.jobs ?? []).filter((j) => picked.includes(j.id) && j.state === "done");
   const [err, setErr] = useState<string | null>(null);

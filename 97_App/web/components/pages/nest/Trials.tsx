@@ -27,7 +27,7 @@ export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked,
   // its buttons stand before the figures that may lie past the edge
   const OPEN: Column<FreeJob> = { id: "open", header: "", width: 128, sortable: false, filterable: false, value: () => "", cell: (j) => <Actions j={j} shown={j.id === shown} {...{ onOpen, onStop, onAgain, onDeleted }} /> };
   const columns: Column<FreeJob>[] = [
-    { id: "created", header: "Made", pinned: true, width: 138, value: (j) => j.created, cell: (j) => <b className="pg-nowrap">{stamp(j.created)}</b> },
+    { id: "created", header: "Made", pinned: true, width: 160, value: (j) => j.created, cell: (j) => <><b className="pg-nowrap">{stamp(j.created)}</b>{j.asked && <><br /><span className="hd-muted pg-wrap">{j.asked}</span></>}</> },
     { id: "pick", header: "Compare", width: 104, sortable: false, filterable: false, value: (j) => (picked.includes(j.id) ? "Yes" : "No"),
       cell: (j) => <input type="checkbox" checked={picked.includes(j.id)} disabled={j.state !== "done"} aria-label={`Compare the trial of ${stamp(j.created)}`} title={j.state === "done" ? "Compare" : "Only a finished trial can be compared"}
         onChange={() => onPicked(picked.includes(j.id) ? picked.filter((x) => x !== j.id) : [...picked, j.id])} /> },
