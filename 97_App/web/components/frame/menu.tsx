@@ -10,6 +10,7 @@ export const STORIES = ["/", "/projects", "/new", "/plans/view", "/nest"] as con
 export interface PageEntry { href: string; label: string; short?: string; sign: ReactNode; hint: string; also?: string; group: "Planning" | "System" }
 export const PAGES: PageEntry[] = [
   { href: "/", label: "Plans", sign: <Sign name="calendar" />, hint: "What wants a decision, and every plan", also: "/plans", group: "Planning" },
+  { href: "/today/", label: "Today", sign: <Sign name="machine" />, hint: "The sheets in stock, and what each laser cuts next", group: "Planning" },
   { href: "/projects/", label: "Projects", sign: <Sign name="plate" />, hint: "A model's combined drawing, uploaded once and kept", group: "Planning" },
   { href: "/nest/", label: "Nest", sign: <Sign name="sheet" />, hint: "Nest any parts and quantities, hold trials side by side, get the DXF files, no plan", group: "Planning" },
   { href: "/new/", label: "New plan", sign: <Sign name="months" />, hint: "Build a plan from the week's plan", group: "Planning" },

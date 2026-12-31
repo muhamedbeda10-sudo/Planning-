@@ -565,8 +565,7 @@ def _length(c):
 
 
 def _clean(c):
-    """the largest clean piece that a layout leaves at an end of one of its sheets, as a share of the sheet; 0 without the way in rows
-    (a plan build chooses as before)"""
+    """the largest clean piece that a layout leaves at an end of one of its sheets, as a share of the sheet; 0 without the way in rows"""
     if not NW.rows_on(): return 0.0
     def end(b):
         G = [p.geom.bounds if getattr(p, 'geom', None) is not None else (p.x, p.y, p.x + p.w, p.y + p.h) for p in b.placed]

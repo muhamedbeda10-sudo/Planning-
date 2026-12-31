@@ -314,3 +314,8 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* trials side by side: a column each, under one another on a phone */
 .pg-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--hd-space-5); align-items: start; }
 .pg-side > * { min-inline-size: 0; align-content: start; }
+
+/* Today: a program's tick, and what was cut of it */
+.pg-check { inline-size: 20px; block-size: 20px; accent-color: var(--hd-brand); cursor: pointer; }
+@media (pointer: coarse) { .pg-check { inline-size: 28px; block-size: 28px; } }
+.pg-checks > .pg-cutline { grid-template-columns: 110px minmax(0, 1fr); }

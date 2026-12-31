@@ -4,7 +4,7 @@ nest); the app keeps the jobs in 97_App/data/free_nest/<id>/ (job.json, job.log,
 the background at a lower CPU priority. A job never writes to a plan, the backlog or the machines."""
 import datetime as dt, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time
 from .common import DATA_DIR, background, end_tree
-from . import project_library, projects, runner
+from . import db, project_library, projects, runner
 from .library import model_ids
 
 ROOT = os.path.join(DATA_DIR, 'free_nest')
@@ -376,8 +376,13 @@ def _wait(cfg, proc, lf):
 
 
 def _prune():
-    for jid in _ids()[KEEP:]:
-        if jid != _JOB['id']: shutil.rmtree(os.path.join(ROOT, jid), ignore_errors=True)
+    old = _ids()[KEEP:]
+    if not old: return
+    c = db.connect()
+    try: cut = {r[0] for r in c.execute('SELECT DISTINCT plan FROM program_cuts WHERE undone_at IS NULL')}      # its papers say what was cut (page Today)
+    finally: c.close()
+    for jid in old:
+        if jid != _JOB['id'] and jid not in cut: shutil.rmtree(os.path.join(ROOT, jid), ignore_errors=True)
 
 
 def _ids():
