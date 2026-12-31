@@ -34,7 +34,7 @@ export function useHand(nest: string, block: string, say: (text: string, bad?: b
     if (moves) setAhead((l) => [...l, { key, moves }]);
     const mine = chain.current.then(async () => {
       try {
-        const n = await api.handDo({ nest, block, rev: a.rev, only: [], ...b });
+        const n = await api.handDo({ nest, block, rev: a.rev, version: a.version, only: [], ...b });
         a.rev = n.rev;
         if (a.live) setNow(n);
         const last = n.said.at(-1);

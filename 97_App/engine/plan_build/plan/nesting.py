@@ -322,7 +322,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     SW, SH = [int(x) for x in sz.split('x')]
     R = pd.DataFrame([_row(lib, r, t) for r in blk.itertuples()])
     U, usrc = lib.util(mt, t, sz)
-    lays = [_lay(lib, d, R, SW, SH, e, fast) for e in _edges(R, SW, SH)]
+    lays = [_lay(lib, d, R, SW, SH, e, fast, mt) for e in _edges(R, SW, SH)]
     x, bins, choice = min(lays, key=lambda y: len(y['base']['bins'])), None, None      # NR23: a tie keeps the usual edge (the first)
     if fast or not NM_KS: bins = x['base']['bins']
     else:
@@ -339,7 +339,7 @@ def _nest(lib, d, mch, mt, t, sz, blk, fast=False, no_extra=False):
     return _finish(dict(day=d, machine=mch, mat=mt, thk=float(t), size=sz, W=SW, H=SH, rows=R, bins=bins, U=U, usrc=usrc, U_op=lib.operator_use(mt, t, sz), engine_note=note, fallback=fell, edge=x['edge'], nest_choice=choice))
 
 
-def _lay(lib, d, R, SW, SH, edge, fast=False):
+def _lay(lib, d, R, SW, SH, edge, fast=False, mat=''):
     """the ways of the block rows R with one sheet edge -> dict(edge, base = the hybrid layout, cands = the others (_measure
     dicts), note, fallback, merged, flag, err)"""
     note = globals().get('_NS_ERR', ''); sp = None; fell = 'hybrid engine unavailable' if note else ''     # why there are no true shapes (A7)
@@ -369,7 +369,7 @@ def _lay(lib, d, R, SW, SH, edge, fast=False):
     if not fast:                                 # a repeated layout keeps its programs (D072 / D180): only this one is merged
         n0 = len(bins); bins = consolidate(bins, SW, SH, edge)
         if len(bins) < n0: merged = f'low-use sheets merged: {n0} -> {len(bins)} sheets (NR42)'
-    out = dict(edge=edge, rows=R, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[])
+    out = dict(edge=edge, rows=R, base=_measure('hybrid', bins, R), cands=[], note=note, fallback=fell, merged=merged, flag='', err=[], mat=mat)
     if NM_KS and not fast: _other_ways(lib, d, R, SW, SH, edge, out)
     return out
 
@@ -536,9 +536,13 @@ def _other_ways(lib, d, R, SW, SH, edge, lay):
             try: ways = NW.solve(path, job)
             except NW.RowsFailed as e: ways = e.ways; lay['err'].append(f'ways failed (in rows: {e.why})')
             for w in ways: lay['cands'].append(dict(_measure(w[0], NW.sheets(w, job, rows), R), k=w[1]))
-            for w, b in HN.reuse(R, SW, SH, edge, R.mat.iloc[0], R.thk.iloc[0], f'{SW}x{SH}', lib.O, lambda left: _engine(lib, d, _sub(R, left, None), SW, SH, edge)): lay['cands'].append(_measure(w, b, R))
         except NW.OutOfTime: slow.append('ways of the block (R13): its other ways')
         except Exception as e: lay['err'].append(f'ways failed ({type(e).__name__}: {str(e)[:60]})')
+    if HN.inputs()['keep']:                                    # D248: the nests a hand made and that are offered again
+        try:
+            for w, b in HN.reuse(R, SW, SH, edge, lay['mat'], R.thk.iloc[0], f'{SW}x{SH}', lib.O, lambda left: _engine(lib, d, _sub(R, left, None), SW, SH, edge)): lay['cands'].append(_measure(w, b, R))
+        except NM.NestTimeout: slow.append('nests kept by hand (D248)')
+        except Exception as e: lay['err'].append(f'a nest kept by hand failed ({type(e).__name__}: {str(e)[:60]})')
     lay['flag'] = '; '.join([f'Nestbolt safety time limit in the {x} dropped, re-run on an idle PC' for x in slow] + [e + ': laid as without them, re-run' for e in lay['err'] if e.startswith('ways failed')])
 
 

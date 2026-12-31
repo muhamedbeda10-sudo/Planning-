@@ -136,7 +136,7 @@ class Board:
             said = f(op); self.S = [s for s in self.S if s['pieces'] or s.get('new')]
             return said
         except (No, HN.Fault) as e: self.S, self.top = kept; raise No(f'{name}: {e}')
-        except (KeyError, TypeError) as e: self.S, self.top = kept; raise No(f'{name}: {e} is missing or not as it should be')
+        except (KeyError, TypeError, ValueError, AttributeError) as e: self.S, self.top = kept; raise No(f'{name}: {e} is missing or not as it should be')
 
     def _picked(self, op, alone=None):
         n, I = self.find(op['ids'] if 'ids' in op else op['id'])
@@ -532,7 +532,9 @@ class Board:
 
     def op_drop(self, op):
         """{program}: the whole program away, its pieces off the sheets"""
-        n = self.program(op['program']); self.movable(n, range(len(self.S[n]['pieces']))); c = len(self.S[n]['pieces']) * self.S[n]['runs']; del self.S[n]
+        n = self.program(op['program']); self.movable(n, range(len(self.S[n]['pieces']))); c = len(self.S[n]['pieces']) * self.S[n]['runs']
+        if len(self.S) > 1: del self.S[n]
+        else: self.S[n].update(pieces=[], new=1)
         return f'{c} pieces are off the sheets'
 
     def op_measure(self, op):
@@ -615,7 +617,7 @@ def run(D, sheets, ops, whole=False):
     B = Board(D, sheets); out = []
     for op in ops:
         try: out.append(dict(op=op.get('op') if isinstance(op, dict) else None, ok=True, said=B.do(op)))
-        except No as e: 
+        except No as e:
             out.append(dict(op=op.get('op') if isinstance(op, dict) else None, ok=False, said=str(e)))
             if whole: B = Board(D, sheets); [x.update(ok=False) for x in out]
             break

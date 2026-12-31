@@ -61,6 +61,9 @@ class Moves(unittest.TestCase):
         with self.assertRaisesRegex(HO.No, 'lock'): self.do(op='move', id=1, by=[10, 0])
         self.do(op='press', program=1); self.assertEqual(self.at(1)[:4], was[:4]); self.do(op='unlock', id=1)
 
+    def test_the_only_program_is_cleared_and_stays_empty(self):
+        self.do(op='drop', program=1); self.assertEqual([(s['runs'], s['pieces']) for s in self.B.S], [(2, [])]); self.assertEqual(self.B.tray(), {1: 6, 2: 6, 3: 2}); self.do(op='finish', new=5); self.assertEqual(self.B.tray(), {})
+
     def test_a_group_moves_together(self):
         self.do(op='group', ids=[4, 5]); a, b = self.box(4), self.box(5); self.do(op='move', id=4, by=[0, 200]); c, d = self.box(4), self.box(5)
         self.assertEqual((round(c[1] - a[1]), round(d[1] - b[1])), (200, 200))
@@ -91,7 +94,7 @@ class Moves(unittest.TestCase):
 
     def test_what_is_no_move_is_said(self):
         for op in ({}, dict(op='nix'), dict(op='move'), dict(op='move', id=99, by=[1, 1]), dict(op='move', id=1, by=['a', 1]), dict(op='turn', id=1, by=float('nan')), dict(op='split', program=9, runs=1),
-                   dict(op='runs', program=1, runs=-3), dict(op='rules', program=1, gap=-1), dict(op='push', id=1, way='sideways'), 'x', None):
+                   dict(op='runs', program=1, runs=-3), dict(op='rules', program=1, gap=-1), dict(op='push', id=1, way='sideways'), dict(op='fill', program=1, parts=[1]), dict(op='fill', program=1, parts={'a': 1}), 'x', None):
             _, said = HO.run(self.D, self.B.S, [op]); self.assertFalse(said[0]['ok'], op); self.assertTrue(said[0]['said'], op)
 
     def test_whatever_is_pressed_no_piece_is_lost_or_lies_on_another(self):
@@ -126,6 +129,15 @@ class Check(unittest.TestCase):
     def test_two_cuts_a_hair_apart_are_a_warning(self):
         D = block(); s = copy.deepcopy(D['sheets']); s[0]['pieces'][2][1] += 1.0; f, w = judged(D, s); self.assertEqual((f, {x['code'] for x in w}), ([], {'near'}))
 
+    def test_a_rule_holds_for_pieces_that_nobody_moved(self):
+        """the sheets are the nesting's own (base given), only their rules are new"""
+        D = dict(block(), rows=[row(1, 'plate', 600, 400, 6)], parts=[part(1, SQ(600, 400))], sheets=[dict(runs=2, pieces=[[0, 3, 3, 0], [0, 603, 3, 0], [0, 1203, 3, 0]], lay=[0])]); s = HN.clean(D, D['sheets'])
+        base = dict(lay=[(lays[0][0], 2) for lays in HN.laid(D, s)]); base['lay'][0][0].hand = False
+        self.assertFalse(getattr(HN.laid(D, s, base)[0][0][0], 'hand', False))
+        for rule, code in ((dict(gap=20), 'room'), (dict(least=500), 'short'), (dict(most=2), 'crowded')):
+            x = HN.clean(D, [dict(D['sheets'][0], **rule)]); f = HN.judge(D, x, HN.laid(D, x, base))[0]; self.assertIn(code, {y['code'] for y in f} | ({'crowded'} if rule == dict(most=2) else set()), rule)
+        with self.assertRaises(HN.Fault): HN.clean(D, [dict(D['sheets'][0], most=1)])
+
     def test_what_is_no_layout_is_refused(self):
         D = block()
         for s in (None, [], [{}], [dict(runs=1.5, pieces=[])], [dict(runs=0, pieces=[])], [dict(runs=1, pieces=[[9, 0, 0, 0]])], [dict(runs=1, pieces=[[0, 0, 0]])], [dict(runs=1, pieces=[[0, float('nan'), 0, 0]])],
@@ -152,6 +164,23 @@ class Again(unittest.TestCase):
         bins, left, why = HN.cover(self.e, self.rows(3), 1220, 2440, 3.0, {}); self.assertEqual((len(bins), left), (1, {1: 1})); self.assertIn('fewer pieces', why[0])
         bins, left, _ = HN.cover(self.e, self.rows(9), 1220, 2440, 3.0, {}); self.assertEqual((len(bins), left), (2, {1: 5}))
         bins, left, _ = HN.cover(self.e, self.rows(9), 1220, 2440, 3.0, {}, again=True); self.assertEqual((len(bins), left), (4, {1: 1}))            # a kept nest is cut as often as there are pieces for it
+
+    def test_a_sheet_more_than_the_planner_needs_only_on_a_yes(self):
+        from unittest import mock
+        R = self.rows(5); own = lambda n: dict(day='Free', machine='Bodor', mat='MS', thk=4.0, size='1220x2440', W=1220, H=2440, edge=3.0, rows=R, bins=[None] * n); more = lambda left: HN.cover(dict(self.e, sheets=[dict(self.e['sheets'][0], runs=1, pieces=self.e['sheets'][0]['pieces'][:1])]), self.rows(1), 1220, 2440, 3.0, {})[0]
+        for n, extra, ok in ((2, 0, False), (2, 1, True), (3, 0, True)):
+            bk = own(n)
+            with mock.patch.object(HN, 'inputs', return_value=dict(blocks=[dict(self.e, more=extra)], keep=[])): self.assertEqual(HN.apply(bk, {}, more), ok, (n, extra))
+            self.assertEqual(len(bk['bins']), 3 if ok else n); self.assertIn('3 sheets, without it 2' if not ok else 'kept', bk['engine_note'])
+
+    def test_a_window_that_is_smaller_today_holds_no_piece(self):
+        import pandas as pd
+        D = dict(block(), rows=[row(1, 'frame', 500, 500, 2, 'geo:F'), row(2, 'triangle', 300, 300, 2, 'geo:T')], parts=[part(1, SQ(500, 500), [SQ(320, 320, 90, 90)[::-1]]), part(2, [(0, 0), (300, 0), (0, 300)])], sheets=[dict(runs=2, pieces=[[0, 3, 3, 0], [1, 100, 100, 0]])])
+        e = HN.entry(D, HN.clean(D, D['sheets'])); R = pd.DataFrame([dict(rid=1, no=1, qty=2, outline='geo:F', L=500.0, W=500.0, part='frame'), dict(rid=2, no=2, qty=2, outline='geo:T', L=300.0, W=300.0, part='triangle')])
+        ring = lambda q: [list(map(float, p)) for p in [*q, q[0]]]; O = lambda *holes: {'geo:F': dict(bbox=[500.0, 500.0], outer=ring(SQ(500, 500)), holes=[ring(h) for h in holes], circles=[]), 'geo:T': dict(bbox=[300.0, 300.0], outer=ring([(0, 0), (300, 0), (0, 300)]), holes=[], circles=[])}
+        bins, _, why = HN.cover(e, R, 1220, 2440, 3.0, O(SQ(320, 320, 90, 90))); self.assertEqual((len(bins), why), (2, []))
+        for holes in ((SQ(100, 100, 200, 200),), ()):
+            bins, left, why = HN.cover(e, R, 1220, 2440, 3.0, O(*holes)); self.assertEqual((bins, left), ([], {1: 2, 2: 2}), holes); self.assertIn('other holes today', why[0]); self.assertIn('overlaps', why[1])
 
     def test_a_part_that_is_another_today_falls(self):
         bins, left, why = HN.cover(self.e, self.rows(4, L=620.0), 1220, 2440, 3.0, {}); self.assertEqual((bins, left), ([], {1: 4})); self.assertIn('not in this block', why[0])

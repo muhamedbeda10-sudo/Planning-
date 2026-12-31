@@ -99,7 +99,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
   const versions = [
     ...open.versions.filter((v) => !v.original).map((v) => ({ label: `Version ${v.version}, ${v.by}, ${stamp(v.at)}${v.note ? `: ${v.note}` : ""}`, onSelect: () => void step_("version", v.version), disabled: still })),
     { label: "The nest as it was made", onSelect: () => void step_("version", 0), disabled: still },
-    ...(open.given ? ["line" as const, { label: "Give the block back to the planner", onSelect: () => void giveBack(), disabled: still }] : []),
+    ...(open.given ? ["line" as const, { label: "Give the block back to the planner", onSelect: () => void giveBack(), disabled: still || now.draft }] : []),
     ...(now.draft ? ["line" as const, { label: "Forget what is not saved", onSelect: () => void step_("drop"), danger: true, disabled: still }] : []),
   ];
   const blocks = list.data?.blocks ?? [];

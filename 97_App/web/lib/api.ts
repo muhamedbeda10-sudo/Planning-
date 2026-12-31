@@ -542,7 +542,7 @@ export const api = {
   handList: (nest: string) => call<{ blocks: HandListed[] }>(`/api/hand_nest/list?nest=${q(nest)}`),
   handState: (nest: string) => call<HandState>(`/api/hand_nest/state?nest=${q(nest)}`),
   handOpen: (nest: string, block: string) => call<HandOpen>(`/api/hand_nest/open?nest=${q(nest)}&block=${q(block)}`),
-  handDo: (b: HandDo & { nest: string; block: string; rev?: number; only?: number[]; before?: boolean }) => post<HandNow>("/api/hand_nest/do", b),
+  handDo: (b: HandDo & { nest: string; block: string; rev?: number; version?: number; only?: number[]; before?: boolean }) => post<HandNow>("/api/hand_nest/do", b),
   handSave: (b: { nest: string; block: string; rev?: number; yes?: string[]; keep?: boolean; note?: string; again?: boolean }) => post<HandSaved>("/api/hand_nest/save", b),
   handNest: (nest: string) => post<{ run_id: string; folder: string }>("/api/hand_nest/nest", { nest }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),

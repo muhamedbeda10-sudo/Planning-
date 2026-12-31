@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type PointerEvent as Press } from "react";
-import { AlignHorizontalSpaceAround, CirclePlus, CopySlash, Group, Lock, LockOpen, RotateCcwSquare, RotateCwSquare, Rows3, Scissors, Sparkles, SplitSquareHorizontal, Trash2, Ungroup } from "lucide-react";
-import { Button, Checkbox, Facts, Field, Fold, Notice, NumberInput, Popover, Section, Switch } from "hadi-ui";
+import { AlignHorizontalSpaceAround, ArrowRightLeft, CirclePlus, CopySlash, Group, Lock, LockOpen, RotateCcwSquare, RotateCwSquare, Rows3, Scissors, Sparkles, SplitSquareHorizontal, Trash2, Ungroup } from "lucide-react";
+import { Button, Checkbox, Facts, Field, Fold, Menu, Notice, NumberInput, Popover, Section, Switch } from "hadi-ui";
 import type { HandFigures, HandNow, HandOp, HandOpen, HandProgram, HandSheet } from "@/lib/api";
 import type { Geometry, Piece } from "@/lib/handGeo";
 import { num, pct } from "@/lib/format";
@@ -75,6 +75,7 @@ function Picked({ picked, open, now, s, n, geo, paths, fills, still, act }: Of &
         {(picked.length > 1 || tied) && <Button icon={tied ? <Ungroup /> : <Group />} disabled={no} onClick={() => on(tied ? "ungroup" : "group")} title="A group moves as one piece">{tied ? "Ungroup" : "Group"}</Button>}
         {own ? <Button icon={<AlignHorizontalSpaceAround />} disabled={no} onClick={() => on("share")} title="These pieces may lie against others and share the cut">Share the cut</Button>
           : <Button icon={<Scissors />} disabled={no} onClick={() => on("apart")} title={`A cut of its own all round, ${s.sep} mm from the others`}>Set apart</Button>}
+        {now.sheets.length > 1 && <Menu trigger={<Button icon={<ArrowRightLeft />} disabled={no} title="Laid on another program where it fits (or drag it onto the small drawing)">To program</Button>} items={now.sheets.map((t, i) => ({ label: `Program ${i + 1}, cut ${t.runs} time${t.runs === 1 ? "" : "s"}`, onSelect: () => void on("program", { program: i + 1 }), disabled: i === n }))} />}
         <Button icon={<CopySlash />} disabled={no} onClick={() => on("off")} title="Off the sheet, to be laid somewhere else (Delete)">Take off</Button>
       </div>
       <Fold title="Place and angle by number">

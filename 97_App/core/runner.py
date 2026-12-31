@@ -909,7 +909,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         env.update(_batch_setup(folder, snapshot_from, batch_picks))    # D211 batch per model
         if nesting:
             from . import hand_nest
-            hand = hand_nest.write_input(folder, nest_of or '', db_conn)            # D248: what a hand changed in this plan's nesting
+            hand = hand_nest.write_input(cfg, folder, nest_of or '', db_conn)            # D248: what a hand changed in this plan's nesting
             if hand: env['HAND_NESTS'] = hand
         if machines:
             env['PLAN_MACHINES'] = json.dumps(machines, sort_keys=True)

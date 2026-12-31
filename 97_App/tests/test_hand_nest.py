@@ -60,18 +60,35 @@ class Hand(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'has not saved it'): self.do(ops=[dict(op='unlock', id=i)])
             self.assertTrue(self.do(rev=r['rev'], ops=[dict(op='unlock', id=i)])['said'][0]['ok'])
 
+    def test_a_rev_is_never_used_twice(self):
+        i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; a = self.do(ops=[dict(op='lock', id=i)]); self.do(rev=a['rev'], go='drop'); b = self.do(ops=[dict(op='off', id=i)]); self.assertNotEqual(a['rev'], b['rev'])
+        with self.assertRaisesRegex(RuntimeError, 'meanwhile'): self.save(rev=a['rev'])
+        with self.assertRaisesRegex(RuntimeError, 'meanwhile'): self.do(rev=b['rev'], version=4, go='undo')
+
+    def test_a_save_that_fails_leaves_all_as_it_was(self):
+        r = self.do(ops=[dict(op='rules', least=1)]); real = db._atomic_write
+        with mock.patch.object(db, '_atomic_write', side_effect=lambda p, *a: (_ for _ in ()).throw(OSError('full')) if p.endswith('now.json') else real(p, *a)):
+            with self.assertRaisesRegex(OSError, 'full'): self.save(rev=r['rev'], yes=['near'])
+        o = self.open(); self.assertEqual((o['version'], o['draft']['rev']), (0, r['rev'])); self.assertEqual(os.listdir(os.path.join(self.job, 'hand')), []); self.assertEqual(F.out_of(self.job), os.path.join(self.job, 'out'))
+        self.assertTrue(self.save(rev=r['rev'], yes=['near'])['saved'])
+
+    def test_a_nesting_with_a_draft_is_not_cleared_away(self):
+        i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; r = self.do(ops=[dict(op='lock', id=i)])
+        with mock.patch.object(F, 'KEEP', 0): F._prune(); self.assertTrue(os.path.isdir(self.job)); self.do(rev=r['rev'], go='drop'); F._prune(); self.assertFalse(os.path.isdir(self.job))
+
     def test_what_a_build_is_given(self):
         put = lambda nest, plan, spot, entry, keep=0: (self.c.execute("INSERT INTO hand_nests (nest, block, version, plan, spot, sheets, entry, figures, keep, note, by, at) VALUES (?,?,(SELECT COALESCE(MAX(version),0)+1 FROM hand_nests WHERE nest=? AND block=?),?,?,'[]',?,NULL,?,'','x','t')",
                                                       (nest, spot, nest, spot, plan, spot, entry and json.dumps(entry), keep)), self.c.commit())
-        self.assertIsNone(H.write_input(self.d, 'PLAN1', self.c))                                                    # nothing by hand: the build is as it was
-        e = lambda w: dict(material='MS', thk=3, size='1500x3000', sheets=[w]); put('R1', 'PLAN1', 'A', e(1)); put('R1', 'PLAN1', 'A', e(2)); put('R1', 'PLAN1', 'B', e(3), 1); put('R9', 'PLAN2', 'A', e(4)); put('R1', 'PLAN1', 'C', e(5)); put('R1', 'PLAN1', 'C', None)
-        with open(H.write_input(self.d, 'PLAN1', self.c), encoding='utf-8') as f: x = json.load(f)
-        self.assertEqual([b['sheets'] for b in x['blocks']], [[2], [3]]); self.assertEqual([k['sheets'] for k in x['keep']], [[3]])      # the last of each place, no other plan's, not the one given back
-        with open(H.write_input(self.d, '', self.c), encoding='utf-8') as f: x = json.load(f)
-        self.assertEqual((x['blocks'], len(x['keep'])), ([], 1))
+        self.assertIsNone(H.write_input(self.cfg, self.d, 'PLAN1', self.c))                                                    # nothing by hand: the build is as it was
+        e = lambda w: dict(material='MS', thk=3, size='1500x3000', sheets=[w]); put('R1', 'PLAN1', 'A', e(1)); put('R1', 'PLAN1', 'A', e(2)); put('R1', 'PLAN1', 'B', e(3), 1); put('R9', 'PLAN2', 'A', e(4)); put('R1', 'PLAN1', 'C', e(5)); put('R1', 'PLAN1', 'C', None); put('F1', '', 'Z', e(6), 1)
+        cfg = dict(self.cfg, library_root=self.d); os.makedirs(os.path.join(self.d, 'r1')); os.makedirs(os.path.join(F.ROOT, 'F1')); runs = mock.patch.object(runner, 'read_csv', return_value=([], [dict(run_id='R1', folder='r1'), dict(run_id='R9', folder='gone')])); runs.start(); self.addCleanup(runs.stop)
+        with open(H.write_input(cfg, self.d, 'PLAN1', self.c), encoding='utf-8') as f: x = json.load(f)
+        self.assertEqual([b['sheets'] for b in x['blocks']], [[2], [3]]); self.assertEqual([k['sheets'] for k in x['keep']], [[6], [3]])      # the last of each place, no other plan's, not the one given back
+        with open(H.write_input(cfg, self.d, '', self.c), encoding='utf-8') as f: x = json.load(f)
+        self.assertEqual((x['blocks'], len(x['keep'])), ([], 2)); shutil.rmtree(os.path.join(F.ROOT, 'F1')); shutil.rmtree(os.path.join(self.d, 'r1')); self.assertIsNone(H.write_input(cfg, self.d, '', self.c))        # a nesting that was deleted offers nothing
 
     def test_what_is_not_there_is_said(self):
-        for f in (lambda: H.opened(self.cfg, JOB, 'nix', self.c), lambda: H.opened(self.cfg, 'F../x', self.tab, self.c), lambda: self.do(go='jump'), lambda: self.do(go='undo'), lambda: self.do(go='version', to=7), lambda: self.save(rev=0)):
+        for f in (lambda: H.opened(self.cfg, JOB, 'nix', self.c), lambda: H.opened(self.cfg, 'F../x', self.tab, self.c), lambda: self.do(go='jump'), lambda: self.do(go='undo'), lambda: self.do(go='version', to=7), lambda: self.save(rev=0), lambda: self.do(ops='abc'), lambda: self.do(only=5), lambda: self.do(picture=[1]), lambda: self.do(go='drop', ops=[dict(op='new')])):
             with self.assertRaises((ValueError, RuntimeError, FileNotFoundError)): f()
 
 

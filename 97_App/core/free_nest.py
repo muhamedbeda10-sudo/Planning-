@@ -144,7 +144,7 @@ def start(cfg, lines):
             json.dump(dict(method=runner.NEST_METHOD, lines=lines, created=dt.datetime.now().isoformat(timespec='seconds')), f, indent=1)
         project_library.write(cfg, folder)
         from . import hand_nest
-        hand = hand_nest.write_input(folder, '')              # the kept hand nests are one more way (D248)
+        hand = hand_nest.write_input(cfg, folder, '')              # the kept hand nests are one more way (D248)
         os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
         lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
         cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])

@@ -204,6 +204,7 @@ def clean(bl, sheets, draft=False):
         x = dict(runs=int(runs), gap=_num(s.get('gap') or 0, *GAPS, 'room between pieces'), sep=_num(s.get('sep', 5), *GAPS, 'room round a piece'),
                  edge=_num(s.get('edge', bl['edge']), bl['edge'], 100.0, 'room at the edge'), least=_num(s.get('least') or 0, 0, 5000, 'the shortest shared cut'),
                  most=int(_num(s.get('most') or 0, 0, 100, 'pieces on one cut')))
+        if x['most'] == 1: raise Fault('pieces on one cut: 2 or more, or 0 for any number')
         if s.get('program'): x['program'] = str(s['program'])[:80]
         pcs = []
         for p in s['pieces']:
@@ -224,6 +225,11 @@ def clean(bl, sheets, draft=False):
 def _program(bl, s):
     """the operator program this sheet still is a sheet of (NR40: its pieces may enter each other by the hairline)"""
     return s.get('program') if s.get('program') and any(o.get('program') == s['program'] for o in bl['sheets']) else None
+
+
+def _plain(s):
+    """no rule of a person's own on this sheet: it is the nesting's as it was"""
+    return not (s['gap'] or s['least'] or s['most'] or any({'apart', 'set'} & set(flags(p)) for p in s['pieces']))
 
 
 def _same_places(a, b): return len(a) == len(b) and all(x[0] == y[0] and abs(x[1] - y[1]) < 1e-5 and abs(x[2] - y[2]) < 1e-5 and abs((x[3] - y[3] + 180) % 360 - 180) < 1e-6 for x, y in zip(a, b))
@@ -277,7 +283,7 @@ def laid(bl, sheets, base=None):
         q[0][1] -= 1
         return q[0][0]
     for i, s in enumerate(sheets) if base is not None else ():
-        k = next((k for k in sorted(free) if bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['edge'] + 1e-9), None)
+        k = next((k for k in sorted(free) if _plain(s) and bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['edge'] + 1e-9), None)
         if k is None: continue
         free.discard(k); out[i] = [(copy.deepcopy(base['lay'][j][0]), base['lay'][j][1]) for j in bl['sheets'][k]['lay']]
         used = collections.Counter()
@@ -491,8 +497,12 @@ def do(job):
     else: B = hand_ops.Board(bl, sheets)
     full = clean(bl, B.S, draft=True); part = {r['no']: r['part'] for r in bl['rows']}; off = {no: n for no, n in B.tray().items() if n}
     if job.get('picture'): picture(bl, full, *job['picture'], said=said)
-    some = [s for s in full if s['pieces']]; cut = []; f = figures(bl, some, laid(bl, some), cut) if some else {}; view = B.view(job.get('only')); cut = iter(cut)
-    for x in view: x['cut_m'] = next(cut) if x['count'] else 0
+    some = [s for s in full if s['pieces']]; cut = []; bins = laid(bl, some); f = figures(bl, some, bins, cut) if some else {}; view = B.view(job.get('only')); at = iter(zip(cut, bins, some))
+    for x in view:
+        x['cut_m'] = 0
+        if not x['count']: continue
+        x['cut_m'], lays, s = next(at)
+        if not x['fault'] and (s['least'] or s['most']) and (v := next(_line_faults([_geom(p) for p in lays[0][0].placed], lays[0][0], s), None)): x['fault'] = v[2]; x['wrong'] = [flags(s['pieces'][int(i)])['id'] for i in v[0]]
     if job.get('before'): o = clean(bl, bl['sheets']); f['before'] = figures(bl, o, laid(bl, o))
     return dict(ok=all(x['ok'] for x in said), said=said, sheets=full, programs=view, off=[dict(no=no, part=part[no], pieces=n) for no, n in off.items()], figures=f)
 
@@ -523,7 +533,7 @@ def picture(bl, sheets, n, path, said=()):
 def entry(bl, sheets):
     """what a build needs of a block's hand nest: its shapes and its sheets in the plan's own frame, no name of an order"""
     used = sorted({p[0] for s in sheets for p in s['pieces']}); row = {r['no']: r for r in bl['rows']}
-    types = [dict(outline=row[bl['parts'][k]['no']]['outline'], L=row[bl['parts'][k]['no']]['L'], W=row[bl['parts'][k]['no']]['W'], part=row[bl['parts'][k]['no']]['part'], out=bl['parts'][k]['out'], holes=bl['parts'][k]['holes']) for k in used]
+    types = [dict(outline=row[bl['parts'][k]['no']]['outline'], L=row[bl['parts'][k]['no']]['L'], W=row[bl['parts'][k]['no']]['W'], part=row[bl['parts'][k]['no']]['part'], **{x: bl['parts'][k][x] for x in ('out', 'holes', 'circles')}) for k in used]
     at = {k: i for i, k in enumerate(used)}
     return dict(day=bl['day'], machine=bl['machine'], material=bl['material'], thk=bl['thk'], size=bl['size'], edge=bl['edge'], types=types,
                 sheets=[dict(runs=s['runs'], edge=s['edge'], hair=bool(_program(bl, s)), program=_program(bl, s) or '', pieces=[[at[p[0]], *p[1:4]] for p in s['pieces']],
@@ -559,6 +569,8 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         if r is None: why.append(f"{x['part']}: not in this block"); continue
         mine = shapely.orient_polygons(Polygon(swap(x['out']), [swap(h) for h in x['holes']])); now = NW._polygon(outlines, r)
         if not _alike(mine, now): why.append(f"{x['part']}: another outline today"); continue
+        mine, same = _today(mine, x.get('circles'), now, r, outlines)
+        if not same: why.append(f"{x['part']}: other holes today, cut as the drawing is now")
         ok[i] = (t, mine)
     bins = []
     for n, s in enumerate(e['sheets'], 1):
@@ -594,6 +606,23 @@ def _alike(a, b):
     return abs(A.area - B.area) <= max(5.0, 0.002 * B.area) and nest_dxf._register(A, B)[3] <= CHANGED_MM
 
 
+def _today(mine, circles, now, r, outlines):
+    """(the part as it is cut today, lying as the hand nest's piece `mine` lies; whether its holes are still the same). A window that is smaller
+    now, or gone, must not hold a piece"""
+    import types, nest_dxf
+    x0, y0, x1, y1 = now.bounds; x = nest_dxf.piece(types.SimpleNamespace(key=0, geom=now, x=x0, y=y0, w=x1 - x0, h=y1 - y0), r, outlines); P, C = x['poly'], x['circles']
+    A, B = Polygon(P.exterior), Polygon(mine.exterior); th0 = nest_dxf._register(A, B)[0]; b = B.bounds; best = None; mc = None if circles is None else [(cy, cx, q) for cx, cy, q in circles]
+    hole = lambda g: shapely.union_all([Polygon(h) for h in g.interiors]) if g.interiors else Polygon()
+    for k in range(4):
+        th = round((th0 + 90 * k) % 360, 9); c = affinity.rotate(A, th, origin=(0, 0)).bounds; dx, dy = (b[0] + b[2] - c[0] - c[2]) / 2, (b[1] + b[3] - c[1] - c[3]) / 2
+        g = affinity.translate(affinity.rotate(P, th, origin=(0, 0)), dx, dy)
+        if Polygon(g.exterior).hausdorff_distance(B) > CHANGED_MM: continue
+        off = hole(g).symmetric_difference(hole(mine)).area; tol = 1.0 + CHANGED_MM * sum(Polygon(h).length for h in mine.interiors); fit = mc is None or _circles_fit(C, mc, th, dx, dy)
+        if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g
+    if best is None: return mine, True                                  # _alike said it is
+    return (mine, True) if best[0][:2] == (False, False) else (shapely.orient_polygons(best[1]), False)
+
+
 def of_block(bk):
     """the hand nest of this day's block, or None"""
     return next((e for e in inputs()['blocks'] if (e['day'], e['machine'], e['material'], round(e['thk'], 3), e['size']) == (bk['day'], bk['machine'], bk['mat'], round(float(bk['thk']), 3), bk['size'])), None)
@@ -604,13 +633,14 @@ def apply(bk, outlines, rest):
     Says in the block's note what was kept and what fell; without a hand nest nothing changes. -> True when it changed"""
     e = of_block(bk)
     if e is None: return False
-    R = bk['rows']; bins, left, why = cover(e, R, bk['W'], bk['H'], bk['edge'], outlines)
+    R = bk['rows']; bins, left, why = cover(e, R, bk['W'], bk['H'], bk['edge'], outlines); own = len(bk['bins'])
     all_ = sum(s['runs'] for s in e['sheets'])
     if bins and left:
         try: bins = bins + rest(left)
         except Exception as x: why.append(f'the rest could not be nested ({type(x).__name__}: {str(x)[:80]})'); bins = []
+        if len(bins) > own + int(e.get('more') or 0): why.insert(0, f'with the hand nest {len(bins)} sheets, without it {own}'); bins = []          # a sheet more only on a yes (D248)
     note = f"changed by hand: version {e.get('version', '?')}" if bins and not left else f"changed by hand: {sum(1 for b in bins if getattr(b, 'hand', False))} of {all_} sheets kept, the rest nested again" if bins else 'the hand nest does not fit this block any more: nested by the engine'
-    if left or not bins: note += f" ({'; '.join(dict.fromkeys(why[:4])) or 'the pieces changed'})"; bk['hand_fell'] = True
+    if left or not bins or why: note += f" ({'; '.join(dict.fromkeys(why[:4])) or 'the pieces changed'})"; 
     bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), note]))
     if not bins: return False
     bk['bins'] = bins; bk['hand'] = True
@@ -628,7 +658,7 @@ def reuse(R, SW, SH, edge, mat, thk, size, outlines, rest):
     return [(name, bins + (rest(left) if left else [])) for _, _, name, bins, left in sorted(got, key=lambda g: g[:2])[:2]]
 
 
-if __name__ == '__main__':
+def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'doc' and len(sys.argv) == 4:
         import nesting
@@ -642,3 +672,8 @@ if __name__ == '__main__':
         with open(os.path.join(sys.argv[2], 'answer.json.tmp'), 'w', encoding='utf-8', newline='\n') as f: json.dump(A, f, default=str)
         os.replace(os.path.join(sys.argv[2], 'answer.json.tmp'), os.path.join(sys.argv[2], 'answer.json'))
     else: sys.exit('usage: hand_nest.py doc <PLAN_OUT> <doc.json> | check | save | lay <job folder>')
+
+
+if __name__ == '__main__':
+    import hand_nest                                                 # one module, whoever imports it: hand_ops raises the Fault that is caught here
+    hand_nest.main()
