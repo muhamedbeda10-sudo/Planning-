@@ -34,4 +34,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A035 | Several drawings of projects uploaded at once, and the count of each part given later, from an Excel file; a project without its counts enters no plan | 2026-12-30 | #150 |
 | A036 | Claude runs the planner through its API, with every permission the screens have | 2026-12-31 | #154 |
 | A037 | A way to delete lines, or anything else that is too much, from a drawn part | 2026-12-31 | #155 |
-| A039 | The sheets in stock against what a day needs, and a paper for each cutting program of the shift; what was cut is recorded and comes off the stock. No store of left-over pieces | 2026-12-31 | |
+| A039 | The sheets in stock against what a day needs, and a paper for each cutting program of the shift; what was cut is recorded and comes off the stock. No store of left-over pieces | 2026-12-31 | #158 |
