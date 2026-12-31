@@ -1,12 +1,13 @@
 """Lines that a person takes off a drawn part before Confirm (D247): a hole, a letter or a line of its outline, deleted, or drawn on the sheet as a
 mark that is not cut. The drawing as it was read (read.json) never changes: what was taken off is one answer of the part, `lines` =
 {the line: 'gone' or 'mark'}, with 'join': true where the two ends that a deleted stretch of the outline leaves are joined straight.
-A line is named by its place in the part, so the name holds in a later drawing that has the same part. Whatever reads a confirmed list
+A line is named by its place in the part; in a later drawing of the same part it is found by where it lies (carry). Whatever reads a confirmed list
 reads the part as it is left here."""
 import math
 from shapely.geometry import Polygon
 
 ENDS = 0.05                             # mm: two ends this close meet
+SAME = 0.05                             # mm: a line of a later drawing that lies this close to the old one is the same line
 
 
 def _flat(c):
@@ -85,11 +86,29 @@ def edit(p, lines, plain):
             out.update(outline=shape, box=[round(v, 3) for v in whole.bounds], length=round(sides[0], 3), width=round(sides[1], 3), area=round(whole.area - math.fsum(map(_area, out['inside'])), 1),
                        cut=round(out['cut'] + (_length([line]) if gaps else 0), 1))
         else: open_ = said(fine)
-    out['solid'] = p['solid'] or not (out['inside'] or out['marks'] or p['notes'] or open_) and out['area'] >= plain * out['length'] * out['width']
+    out['solid'] = p['solid'] and out['outline'] is p['outline'] and not open_ or not (out['inside'] or out['marks'] or p['notes'] or open_) and out['area'] >= plain * out['length'] * out['width']
     return out, open_
 
 
-def lost(answers, same, found):
-    """how many parts of a new drawing no longer have a line that was taken off the same part before"""
-    return sum(any(k != 'join' and k not in has for k in (answers['part:' + o].get('value') or {}).get('lines') or {}) for p in found
-               if (o := same.get(p['key'])) and answers.get('part:' + o) for has in (of(p),))
+def _spots(c, x0, y0):
+    """points of a line or a loop from the corner of its part, the same ones whichever way it is drawn"""
+    pts = [(q[k], q[k + 1]) for q in c for k in (1, 3)] if all(q[0] == 'L' for q in c) else [*_flat(c), *([e] if (e := _ends(c[-1])[1]) else [])]
+    return [(x - x0, y - y0) for x, y in pts]
+
+
+def _alike(a, b):
+    """two lines of two drawings of one part lie on each other"""
+    near = lambda some, all_: all(min(math.dist(p, q) for q in all_) <= SAME for p in some)
+    return near(a, b) and near(b, a)
+
+
+def carry(old, new, lines):
+    """what was taken off a part, for the same part of a later drawing: by where the lines lie, not by their names. None: that part does not
+    stand as it stood (turned, flipped, or a line is another one), so nothing is taken off it unasked"""
+    side = lambda p: [(k, w, _spots(c, *p['box'][:2])) for k, (w, c) in of(p).items()]
+    left, name = side(new), {}
+    for k, w, pts in side(old):
+        x = next((x for x in left if x[1] == w and _alike(pts, x[2])), None)
+        if x is None: return None
+        left.remove(x); name[k] = x[0]
+    return None if left or set(lines) - {'join'} - set(name) else {name.get(k, k): how for k, how in lines.items()}

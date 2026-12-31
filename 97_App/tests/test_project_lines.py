@@ -62,3 +62,26 @@ class Lines(Case):
         ring = [(10, 10), (110, 10), (110, 60), (10, 60)]; x = dict(exact=True, reason='', poly=Polygon(ring), circles=[], nested=(Polygon(ring), []), letters=[], marks=[[(40, 30), (60, 30), (60, 40), (40, 40)]])
         out = nest_dxf.to_dxf(dict(W=200, H=100), [(None, x)]); doc = ezdxf.read(io.StringIO(out.decode() if isinstance(out, bytes) else out))
         self.assertEqual([e.dxf.layer for e in doc.modelspace()], ['SHEET', 'MARK', 'CUT'])
+
+    def test_a_later_drawing_moved_or_flipped(self):
+        """found again by where they lie, whatever a rounded name says; nothing is taken off a part that does not stand as it stood"""
+        o = run((0, 0), (200, 0), (200, 100), (120.5, 100), (120.5, 108), (80, 108), (80, 100), (0, 100)); holes = [[['C', 30.5, 50.5, 5.]], [['C', 60., 50., 8.]], [['C', 170., 50., 5.]]]
+        def put(f, back=False):
+            c = lambda q: ['L', *(round(v, 6) for v in (*f(*q[1:3]), *f(*q[3:5])))] if q[0] == 'L' else ['C', *(round(v, 6) for v in f(*q[1:3])), q[3]]; p = shape([c(q) for q in o], [[c(q) for q in h] for h in holes]); p['box'] = [round(v, 3) for v in p['box']]; return p
+        p = put(lambda x, y: (x, y)); ids = list(project_lines.of(p)); off = dict.fromkeys((*ids[3:6], ids[8]), 'gone') | dict(join=True)
+        for dx, dy in ((1234.56743, 55.12347), (0.4996, 0.5004), (-7.00049, 3.3333)):
+            q = put(lambda x, y: (x + dx, y + dy)); now = project_lines.carry(p, q, off); r, opened = project_lines.edit(q, now, 0.9); self.assertIsNone(opened); self.assertEqual((len(r['outline']), r['holes'], r['width'], r['inside'][0][0][3]), (6, 2, 100, 8.0))
+        self.assertIsNone(project_lines.carry(p, put(lambda x, y: (200 - x, y)), off)); self.assertIsNone(project_lines.carry(p, put(lambda x, y: (-y, x)), off))
+
+    def test_a_cut_down_rectangle_is_no_saw_part(self):
+        o = run((0, 0), (200, 0), (200, 100), (0, 100)); p = dict(shape(o), solid=True); ids = list(project_lines.of(p)); q, opened = project_lines.edit(p, {ids[0]: 'gone', ids[1]: 'gone', 'join': True}, 0.9)
+        self.assertIsNone(opened); self.assertEqual((q['area'], q['solid']), (10000, False)); self.assertFalse(project_lines.edit(p, {ids[0]: 'gone'}, 0.9)[0]['solid'])
+        q, _ = project_lines.edit(p, {ids[0]: 'gone', 'join': True}, 0.9); self.assertTrue(q['solid'])
+
+    def test_the_same_drawing_moved(self):
+        """over the server: the lines go along where the part stands as it stood, and the version says so where it does not"""
+        self.new(); x = self.settle(self.one()); p = self.part(x, 200); hole = next(l['id'] for l in self.ok(f"lines?model={M}&version=1&part={p['key']}")['lines'] if l['where'] == 'inside'); self.say(x, (dict(key='part:' + p['key'], seen=p['seen']), dict(lines={hole: 'gone'})))
+        there = lambda d: [*plate(d, d), *plate(d, d - 150, 210), text('5mm', 50, 160), *plate(1000 + d, d, 220), text('3mm', 1050, 160)]
+        self.new(*there(0.4996)); y = self.one(); self.assertEqual((y['version'], len(self.part(y, 200)['erased']), 'lines taken off' in str(y)), (2, 1, False))
+        with mock.patch.object(project_lines, 'carry', return_value=None): self.new(*there(0.7))                                       # as a flipped part answers
+        y = self.one(); self.assertEqual((y['version'], self.part(y, 200)['erased'], 'lines taken off' in str(y)), (3, [], True))

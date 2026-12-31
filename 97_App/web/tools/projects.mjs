@@ -228,6 +228,12 @@ b.save(sys.argv[1])`, xlsx, pieces, `${MANY1} ${MANY2}`]);
     await button(window, "Undo").click(); await window.getByText("1 line marked and not cut", { exact: true }).waitFor(); await key(line("o")); await button(window, "Delete").click();
     await answered(page, () => button(window, "Save").click());
     await page.getByText("A deleted line leaves the outline open").waitFor(); assert.ok(await button(page, "Confirm").isDisabled());
+    await answered(page, () => button(page, "Bring the outline back").click()); await page.getByText(/: 1 line marked and not cut/).waitFor();      // the hole stays as it was said
+    await page.getByRole("button", { name: /^Lines of / }).click(); await line("o").waitFor({ state: "attached" });
+    const other = await part(); await api("answer", { model: LESS, version: 1, answers: [{ key: `part:${other.key}`, seen: other.seen, value: { machine: "laser" } }] });
+    await key(line("o")); await button(window, "Delete").click(); await button(window, "Save").click(); await window.getByRole("alert").waitFor();      // another screen was first: said, and read again
+    t.faults = t.faults.filter((f) => !f.includes("status of 409"));
+    await key(line("o")); await button(window, "Delete").click(); await answered(page, () => button(window, "Save").click());
     await answered(page, () => button(page, "Join it with a straight line").click());
     await page.getByText("Taken off the drawing").waitFor(); await page.getByText(/: 1 line deleted, 1 line marked and not cut/).waitFor();
     const now = await part(); assert.deepEqual([now.holes, now.marks.length, now.length, now.width], [0, 1, 600, 200]);

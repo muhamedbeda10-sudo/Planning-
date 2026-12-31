@@ -224,9 +224,10 @@ def _add(model, source, said, found, before):
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)                    # no version.json: what an app that ended in between left
     shutil.copyfile(os.path.join(source, 'drawing' + said['ext']), os.path.join(d, 'drawing' + said['ext']))
     old, said_before = (_load(_at(model, before, 'read.json')), _answers(model, before)) if before else (None, {})
-    same, lost, placed = _same(old, found, said_before) if before else ({}, 0, ()); lost += project_lines.lost(said_before, same, _all(found))
+    same, lost, placed = _same(old, found, said_before) if before else ({}, 0, ())
+    answers, less = _carried(said_before, old, found, same, placed) if before else ({}, 0); lost += less
     _save(os.path.join(d, 'read.json'), found)
-    _save(os.path.join(d, 'answers.json'), _carried(said_before, old, found, same, placed) if before else {})
+    _save(os.path.join(d, 'answers.json'), answers)
     _save(os.path.join(d, 'version.json'), dict(said, at=_now(), before=before, same=same, lost=lost))
     return v
 
@@ -281,18 +282,21 @@ def _same(old, new, answers):
 
 
 def _carried(answers, old, found, same, placed):
-    """an answer about a part goes with the part where the drawing says of it what it said"""
+    """(the answers of the new version, how many parts lost the lines that were taken off them): an answer about a part goes with the part
+    where the drawing says of it what it said"""
+    was, lost = {p['key']: p for p in _all(old)}, 0
     size = {g['key']: g['size'] for g in old['gaps']}
     places = {'left:' + x['key'] for x in found['left_out']} | {'gap:' + g['key'] for g in found['gaps'] if abs(size.get(g['key'], -1) - g['size']) < 0.01}
     out = {k: dict(a, rev=1) for k, a in answers.items() if k == 'title' and a.get('of') == found['model'] or k in places}
     for p in _all(found):
         a = answers.get('part:' + same.get(p['key'], ''))
         if not a or not a.get('value'): continue
-        if a['value'].get('lines'):                                                 # only the lines that this drawing has too; the version says how many parts lost one
-            has = project_lines.of(p); a = dict(a, value=dict(a['value'], lines={k: v for k, v in a['value']['lines'].items() if k == 'join' or k in has}))
+        if a['value'].get('lines'):
+            now = project_lines.carry(was[same[p['key']]], p, a['value']['lines']); lost += now is None; a = dict(a, value={k: v for k, v in a['value'].items() if k != 'lines'} | ({} if now is None else dict(lines=now)))
+            if not a['value']: continue
         if a.get('of') == [p['column'], p['nearest']]: out['part:' + p['key']] = dict(a, rev=1)
         elif stays := {k: v for k, v in a['value'].items() if k in ('machine', 'lines') or k == 'out' and p['key'] in placed}: out['part:' + p['key']] = dict(a, rev=1, value=stays, of=[p['column'], p['nearest']])      # another heading: what was said of its shape still holds
-    return out
+    return out, lost
 
 
 # ---------------------------------------------------------------- what the drawing does not say is proposed
@@ -431,7 +435,7 @@ def _look(cfg, model, version, answers=None):
     for p in parts:
         k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, near(p), set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
         done, opened = project_lines.edit(one, a.get('lines'), PLAIN)
-        if done['solid'] and not one['solid'] and not a.get('machine'): done['machine'] = 'saw'
+        if done['solid'] != one['solid'] and not a.get('machine'): done['machine'] = 'saw' if done['solid'] else 'laser'
         one = done
         if a.get('out'): out.append(one); continue
         listed.append(one)
@@ -531,7 +535,7 @@ def lines(model, version, part):
 
 def _lost(said):
     n = said.get('lost')
-    if n: yield f"{n} part{'s' if n > 1 else ''} moved so that the answers of version {said['before']} could not be given to {'them' if n > 1 else 'it'}: look at the pieces and the machine of the outlines of one size"
+    if n: yield f"{n} part{'s' if n > 1 else ''} moved so that the answers of version {said['before']} could not be given to {'them' if n > 1 else 'it'}: look at the pieces, the machine and the lines taken off in the outlines of one size"
 
 
 def file(model, version):

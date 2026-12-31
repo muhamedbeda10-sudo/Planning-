@@ -13,15 +13,15 @@ import { useApi } from "@/lib/useApi";
 interface Props { view: View; part: Part; busy: boolean; onClose: () => void; onSave: (seen: number, lines: Off) => Promise<void> }
 
 export function PartLines({ view, part, ...rest }: Props) {
-  const read = useApi(`project-lines:${view.model}:${view.version}:${part.key}`, () => projects.lines(view.model, view.version, part.key));
-  if (read.data && !read.loading) return <Lines key={read.data.seen} part={part} data={read.data} {...rest} />;
+  const [why, setWhy] = useState("");      // a refusal stands over the reading that follows it: another screen changed this part
+  const read = useApi(`project-lines:${view.model}:${view.version}:${part.key}:${part.seen}`, () => projects.lines(view.model, view.version, part.key));
+  if (read.data && !read.loading) return <Lines key={read.data.seen} part={part} data={read.data} why={why} setWhy={setWhy} {...rest} />;
   return <Dialog open wide onClose={rest.onClose} title="Lines of this part">{read.error ? <Failed title="The lines could not be read" onRetry={read.reload}>{read.error}</Failed> : <Loading rows={6} label="Reading the lines" />}</Dialog>;
 }
 
-function Lines({ part, data, busy, onClose, onSave }: Omit<Props, "view"> & { data: { seen: number; off: Off; lines: PartLine[]; box: Part["box"] } }) {
+function Lines({ part, data, why, setWhy, busy, onClose, onSave }: Omit<Props, "view"> & { data: { seen: number; off: Off; lines: PartLine[]; box: Part["box"] }; why: string; setWhy: (why: string) => void }) {
   const [steps, setSteps] = useState<Off[]>([data.off]);
   const [on, setOn] = useState<string[]>([]);
-  const [why, setWhy] = useState("");
   const [size, setSize] = useState<[number, number]>([700, 420]);
   const measure = useCallback((el: SVGSVGElement | null) => {
     if (!el) return;

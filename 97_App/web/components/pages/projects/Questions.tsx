@@ -5,7 +5,7 @@ import { LocateFixed, Save } from "lucide-react";
 import { Button, DataTable, Field, IconButton, NumberInput, Select, type Column } from "hadi-ui";
 import {
   allOf, ASSEMBLIES, bareMaterial, choiceLabel, litOf, MATERIALS, partLine, piecesAnswers, questionTitle, shareAnswers, many,
-  type Answer, type Drafts, type Draft, type Item, type Part, type Question, type Value, type View,
+  type Answer, type Drafts, type Draft, type Item, type Off, type Part, type Question, type Value, type View,
 } from "@/lib/projects";
 
 // "Needs an answer": only what is open, each question with its answers as buttons. A press on a question rings its parts in
@@ -118,7 +118,7 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
           <p className="hd-muted">{q.size} mm open.{!q.can_close && " It cannot be joined straight as the rest lies: bring a line back."}</p>
           <Answers>
             {q.can_close && button("Join it with a straight line", { lines: { ...q.lines, join: true } }, true)}
-            {button("Bring all its lines back", { lines: {} })}
+            {button("Bring the outline back", { lines: Object.fromEntries(Object.entries(q.lines ?? {}).filter(([k]) => k !== "join" && !k.startsWith("o"))) as Off })}
           </Answers>
         </>
       );
