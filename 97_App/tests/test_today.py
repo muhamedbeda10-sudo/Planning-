@@ -114,7 +114,11 @@ class Today(unittest.TestCase):
         self.assertEqual(self.c.execute('SELECT COUNT(*) FROM plate_counts').fetchone()[0], 0)
         a = self.count(5, seen=None)
         with self.assertRaisesRegex(RuntimeError, '5 now'): self.count(6, seen=None)
-        self.count(6, seen=a['seen']); self.assertEqual(T.on_hand(self.c)[('MS HR', 5.0, '1220x2440')]['have'], 6)
+        self.plan('R1', [piece(D1, 1, 1)]); x = self.done('16Dec-N01-L01', 1)       # a cut, and one taken back, change the figure too
+        with self.assertRaisesRegex(RuntimeError, '4 now'): self.count(6, seen=a['seen'])
+        a = T.stock_list(self.cfg, self.c)['stock'][0]; T.undo(self.c, x['id'])
+        with self.assertRaisesRegex(RuntimeError, '5 now'): self.count(6, seen=a['seen'])
+        a = T.stock_list(self.cfg, self.c)['stock'][0]; self.count(6, seen=a['seen']); self.assertEqual(T.on_hand(self.c)[('MS HR', 5.0, '1220x2440')]['have'], 6)
 
     # ---- done
     def test_done_takes_the_sheets_off_and_a_part_of_it_leaves_it_open(self):
@@ -140,11 +144,25 @@ class Today(unittest.TestCase):
         path = self.plan('R1', days=(D1, D2)); self.plan('R2', [piece(D1, 1, 1), piece(D1, 1, 1, layout=2, x=7)], nest_of='R1'); old = self.view()['lasers'][0]['programs']
         self.done(old[0]['id'], 1); self.done(old[1]['id'], 1)
         with self.assertRaisesRegex(T.CutAlready, '2 sheet'): T.before_nest(self.c, 'R1', None)
-        T.before_nest(self.c, 'R1', [D2[1]])           # the other day has nothing cut
+        T.before_nest(self.c, 'R1', [D2[1]])           # the day after has nothing cut
+        T.before_replan(self.c, 'R1', D1[1])           # it keeps the day that was cut
+        with self.assertRaisesRegex(T.CutAlready, D1[1]): T.before_replan(self.c, 'R1', '2026-12-15')
         self.assertIn('recorded as cut', trash._refusal(self.cfg, self.c, path)['reason'])
         self.plan('R3', [piece(D1, 1, 1), piece(D1, 1, 1, layout=2, x=99)], nest_of='R1'); v = self.view(); new = v['lasers'][0]['programs']
         self.assertEqual([p['cut'] for p in new], [1, 0]); self.assertEqual([c['program'] for c in v['other_cuts']], ['16Dec-N01-L02'])       # the same sheet keeps its cut, another does not take it
         with self.assertRaisesRegex(FileNotFoundError, 'nested again'): self.done(old[1]['id'])
+
+    def test_a_day_nested_again_can_take_pieces_of_a_later_day_that_was_cut(self):
+        self.plan('R1', days=(D1, D2)); self.plan('R2', [piece(D1, 1, 1), piece(D2, 1, 1)], nest_of='R1', days=(D1, D2)); self.done('17Dec-N01-L01', 1)
+        with self.assertRaisesRegex(T.CutAlready, D2[1]): T.before_nest(self.c, 'R1', [D1[1]])
+
+    def test_a_plan_planned_again_keeps_only_its_days_up_to_the_frozen_one(self):
+        self.plan('R1', [piece(D1, 1, 1, repeat=5), piece(D2, 1, 1, repeat=5)], days=(D1, D2)); self.accept('R1'); self.done('17Dec-N01-L01', 1); self.plan('R2', [piece(D2, 1, 1, repeat=5, x=3)], days=(D2,)); self.accept('R2'); self.count(10)
+        self.assertEqual(self.row(self.view('R2'))['short'], 4)                    # both plans hold the day until the new one took it over
+        self.c.execute("INSERT INTO plan_replans VALUES ('R1', 'R2', ?, 'x')", (D1[1],))
+        v = self.view('R2'); r = self.row(v); self.assertEqual((r['need'], r['reserved'], r['short'], r['first_short']), (5, 5, 0, None))
+        v = self.view('R1'); self.assertEqual([d['day'] for d in v['days']], [D1[1]]); self.assertEqual([(c['program'], c['sheets']) for c in v['other_cuts']], [('17Dec-N01-L01', 1)])
+        with self.assertRaises(FileNotFoundError): self.view('R1', D2[1])
 
     def test_one_name_in_two_plans(self):
         self.plan('R1', [piece(D1, 1, 1)]); self.plan('R2', [piece(D1, 1, 1, model='M2')], made='2026-12-11')

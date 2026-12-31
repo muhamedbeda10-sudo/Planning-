@@ -492,7 +492,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('days'),
                                                             **self._token_build(b), **(dict(cut_ok=True) if b.get('cut_ok') is True else {}), **(dict(may_set=True) if self.token and self._may_set() else {})))
             if u.path == '/api/plan/replan':        # ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan
-                return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn(), **self._by()))
+                return self._send(200, runner.replan_plan(CFG, (b := self._json())['path'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
             if u.path == '/api/today/stock':        # sheets counted, or come in
                 return self._send(200, today.set_stock(conn(), self._json(), **self._by()))
             if u.path == '/api/today/done':         # sheets of a program are cut: they come off the plate

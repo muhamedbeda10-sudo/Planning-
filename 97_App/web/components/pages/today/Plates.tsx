@@ -12,7 +12,7 @@ import { Drawer, NumberField, RowMenu, Table, Unread, useTable } from "../bits";
 
 /** A count typed and not saved, with the mark of the figure it was typed over. `again`: that figure was changed meanwhile and
  *  the save was refused; the new one is shown, and the next save writes over it. */
-export type TypedCounts = Record<string, { text: string; seen: number | null; again?: boolean }>;
+export type TypedCounts = Record<string, { text: string; seen: string | null; again?: boolean }>;
 const FEW = 6, MOST = 100000;
 
 /** The sheets of a day against what there is. A count is typed once; the sheets cut after it come off by themselves. */
@@ -21,7 +21,8 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
 }) {
   const toast = useToast(), table = useTable();
   const [all, setAll] = useState(false), [busy, setBusy] = useState(false), [history, setHistory] = useState(false);
-  const [coming, setComing] = useState<Plate | null>(null);
+  const [coming, setComing] = useState<string | null>(null);
+  const incoming = rows.find((r) => plateKey(r) === coming);
   const ordered = plateOrder(rows), few = ordered.filter((r, i) => i < FEW || typed[plateKey(r)]), shown = all ? ordered : few;
   const text = (r: Plate) => typed[plateKey(r)]?.text ?? (r.have === null ? "" : String(r.have));
   const put = (r: Plate, v: string) => {
@@ -54,7 +55,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
     { id: "answer", header: "Answer", width: 250, value: (r) => plateAnswer(r).text, cell: (r) => { const a = plateAnswer(r); return typed[plateKey(r)]?.again ? <Status tone="warning">{r.have === null ? "Not counted" : num(r.have)} there now: save again to write over it</Status> : typed[plateKey(r)] ? <span className="hd-muted">Not saved yet</span> : a.tone === "unknown" ? <span className="hd-muted">{a.text}</span> : <Status tone={a.tone}>{a.text}</Status>; } },
     { id: "when", header: "Counted", width: 120, value: (r) => r.counted_at, cell: (r) => (r.counted_at ? <span className="hd-muted" title={r.counted_by ?? undefined}>{stamp(r.counted_at)}</span> : "—") },
     { id: "more", header: "More", width: 96, sortable: false, filterable: false, value: () => null, cell: (r) => (
-      <RowMenu of={`${plateName(r)} ${sizeText(r.sheet)}`} items={[{ label: "Sheets came in", icon: <PackagePlus />, disabled: r.have === null, onSelect: () => setComing(r) }]} />) },
+      <RowMenu of={`${plateName(r)} ${sizeText(r.sheet)}`} items={[{ label: "Sheets came in", icon: <PackagePlus />, disabled: r.have === null, onSelect: () => setComing(plateKey(r)) }]} />) },
   ];
   return (
     <Section title={day ? `Sheets for ${isoDay(day)}` : "Sheets"}
@@ -62,7 +63,7 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
       end={<Button variant="quiet" icon={<History />} onClick={() => setHistory(true)}>Changes</Button>}>
       <div className="hd-stack">
         <Table name="today-plates" {...table} label="Sheets needed and in stock" noun={{ one: "sheet size", other: "sheet sizes" }} rows={shown} columns={columns} keep={["plate", "size", "need", "have", "answer", "more"]} rowKey={plateKey}
-          rowTone={(r) => { const t = plateAnswer(r).tone; return t === "danger" || t === "warning" ? t : undefined; }} none="This plan needs no sheets any more." phone="cards" />
+          rowTone={(r) => { const t = plateAnswer(r).tone; return t === "danger" || t === "warning" ? t : undefined; }} note="Press Done for what is cut already, then count: a count holds from the moment it is saved." none="This plan needs no sheets any more." phone="cards" />
         {few.length < rows.length && <div><Button variant="quiet" onClick={() => setAll(!all)}>{all ? `Show the first ${few.length}` : `Show all ${rows.length} sizes`}</Button></div>}
         {waiting.length > 0 && (
           <div className="hd-savebar" role="region" aria-label="Save the sheets in stock">
@@ -72,19 +73,19 @@ export function Plates({ rows, day, others, typed, onTyped, onChanged }: {
           </div>
         )}
       </div>
-      {coming && <Incoming key={plateKey(coming)} row={coming} onClose={() => setComing(null)} onDone={(n) => { setComing(null); toast(`${sheets(n)} added to ${plateName(coming)}`, "settles"); onChanged(); }} />}
+      {incoming && <Incoming key={coming} row={incoming} onClose={() => setComing(null)} onRefused={onChanged} onDone={(n) => { setComing(null); toast(`${sheets(n)} added to ${plateName(incoming)}`, "settles"); onChanged(); }} />}
       <Drawer open={history} onClose={() => setHistory(false)} title="Changes of the stock">{history && <Moves />}</Drawer>
     </Section>
   );
 }
 
-function Incoming({ row, onClose, onDone }: { row: Plate; onClose: () => void; onDone: (n: number) => void }) {
+function Incoming({ row, onClose, onRefused, onDone }: { row: Plate; onClose: () => void; onRefused: () => void; onDone: (n: number) => void }) {
   const toast = useToast();
   const [n, setN] = useState(NaN), [busy, setBusy] = useState(false);
   const good = Number.isInteger(n) && n > 0 && n <= MOST;
   const save = async () => {
     setBusy(true);
-    try { await today.received(row, n, row.seen); onDone(n); } catch (e) { toast((e as Error).message, true); setBusy(false); }
+    try { await today.received(row, n, row.seen); onDone(n); } catch (e) { toast((e as Error).message, true); setBusy(false); onRefused(); }
   };
   return (
     <Dialog open onClose={() => { if (!busy) onClose(); }} title={`Sheets came in: ${plateName(row)} ${sizeText(row.sheet)}`} actions={<>

@@ -51,7 +51,7 @@ function Today() {
               {!now.live && now.kind === "plan" && <Notice tone="info">This plan is {now.accepted ? "closed: its actual cuts are entered" : "not accepted. Its sheets are counted after those of the accepted plans"}.</Notice>}
               <Plates rows={v.stock} day={v.day} others={v.reserved_by} typed={typed} onTyped={setTyped} onChanged={read.reload} />
               {v.other_cuts.map((c) => (
-                <Notice key={c.id} tone="warning" action={<Button onClick={() => void back(c.id)}>Take back</Button>}>{sheets(c.sheets)} of {c.program} were cut ({stamp(c.at)}) before this day was nested again. They are off the stock, and the new programs lay their pieces once more.</Notice>
+                <Notice key={c.id} tone="warning" action={<Button onClick={() => void back(c.id)}>Take back</Button>}>{sheets(c.sheets)} of {c.program} ({isoDay(c.day)}) were cut ({stamp(c.at)}) and this plan has that layout no more: the day was nested or planned again. They are off the stock; their pieces can be laid once more in the new programs.</Notice>
               ))}
               {at && !at.nested
                 ? <Notice tone="info" action={now.path ? <LinkButton href={planHref(now.path, "&tab=nesting")}>Open its Nesting</LinkButton> : undefined}>{isoDay(at.day)} is not nested yet, so it has no programs. Its sheets above are the plan&apos;s own estimate.</Notice>

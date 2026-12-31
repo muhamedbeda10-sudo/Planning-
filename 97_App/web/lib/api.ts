@@ -547,7 +547,7 @@ export const api = {
   planFit: (path: string) => call<PlanFit>(`/api/plan/fit?path=${q(path)}`),
   planReplan: (path: string) => call<PlanReplan>(`/api/plan/replan?path=${q(path)}`),
   /** ADR 0072 "Re-plan from recorded production": a new plan of the accepted plan's own inputs. 400 + message when not possible. */
-  replanPlan: (path: string) => post<{ run_id: string; folder: string }>("/api/plan/replan", { path }),
+  replanPlan: (path: string, cutOk = false) => post<{ run_id: string; folder: string }>("/api/plan/replan", { path, ...(cutOk ? { cut_ok: true } : {}) }),
   drawNestPreview: (path: string) => post<{ redrawn: boolean; sheets?: number }>("/api/plan/nest_preview/draw", { path }),
   planBatch: (path: string) => call<PlanBatch>(`/api/plan/batch?path=${q(path)}`),
   /** D211 Beda's batch sizes {model: K} (0 = back to the best): the same plan is built again with them */
@@ -612,8 +612,8 @@ export const today = {
   view: (plan: string | null, day: string | null) => call<TodayView>(`/api/today?${plan ? `plan=${q(plan)}` : ""}${day ? `&day=${q(day)}` : ""}`),
   moves: () => call<{ moves: PlateMove[] }>("/api/today/stock"),
   /** count null = not followed any more; `seen` = the mark of the figure it was typed over */
-  count: (r: PlateId, count: number | null, seen: number | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, count, seen }),
-  received: (r: PlateId, received: number, seen: number | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, received, seen }),
+  count: (r: PlateId, count: number | null, seen: string | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, count, seen }),
+  received: (r: PlateId, received: number, seen: string | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, received, seen }),
   done: (plan: string, program: string, sheets: number | null, minutes: number | null, cut_before: number) =>
     post<{ id: number; sheets: number; left: number; have: number | null }>("/api/today/done", { plan, program, sheets, minutes, cut_before }),
   time: (id: number, minutes: number | null) => post<unknown>("/api/today/time", { id, minutes }),

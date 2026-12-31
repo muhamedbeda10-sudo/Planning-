@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { Shapes } from "lucide-react";
-import { Button, useConfirm } from "hadi-ui";
-import { api, cutAlready, type NestValues } from "@/lib/api";
+import { Button } from "hadi-ui";
+import { api, type NestValues } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { useToast } from "@/components/Toast";
+import { useCutAsk } from "../CutAsk";
 import { RunJob } from "../RunJob";
 
 const NEST_RUN: RunWords = {
@@ -25,18 +26,14 @@ export function Generate({ path, children, days, values = null, bad, run, onRun 
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [confirm, question] = useConfirm();
+  const [cutAsk, question] = useCutAsk("Nest days that are being cut?", "Nest again anyway");
   const [picked, setPicked] = useState<string[]>([]);          // [] = every day of the plan
   if (run) return <RunJob runId={run} words={NEST_RUN} onAgain={() => onRun(null)} />;
   const some = picked.length > 0 && picked.length < days.length;
   const go = async () => {
     setBusy(true);
     try {
-      const start = (cutOk = false) => api.nestPlan(path, values, some ? picked : null, cutOk);
-      const r = await start().catch(async (e: unknown) => {      // sheets of these days are cut: said, and asked
-        if (!cutAlready(e)) throw e;
-        return await confirm({ title: "Nest days that are being cut?", body: (e as Error).message, confirm: "Nest again anyway", cancel: "Leave them", danger: true }) ? start(true) : null;
-      });
+      const r = await cutAsk((ok) => api.nestPlan(path, values, some ? picked : null, ok));
       if (!r) { setBusy(false); return; }
       onRun(r.run_id);
       toast(`Nesting started (${r.run_id})${some ? ` for ${picked.length} day${picked.length > 1 ? "s" : ""}` : ""}. Its progress shows here.`);

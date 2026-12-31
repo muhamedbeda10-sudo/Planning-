@@ -1336,7 +1336,7 @@ def replan_check(cfg, rel, conn, today=None):
     return out
 
 
-def replan_plan(cfg, rel, conn, by=None):
+def replan_plan(cfg, rel, conn, by=None, cut_ok=False):
     """ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan: a new plan of its own inputs
     (demand file and week sheet, method and settings; the machines as they are now) from the working day after the
     day it keeps, of the units it has not cut and does not keep (start: the cuts are read first). No nesting: it is a
@@ -1345,6 +1345,9 @@ def replan_plan(cfg, rel, conn, by=None):
     if not chk['ok']:
         raise ValueError(chk['reason'])
     folder, rid = _accepted(cfg, rel, conn)
+    if not cut_ok:
+        from . import today
+        today.before_replan(conn, rid, chk['frozen_day'])
     p = _folder_json(folder, 'app_run_params.json')
     try:
         did = os.path.basename(_demand_path(p.get('demand_id') or ''))

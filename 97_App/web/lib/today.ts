@@ -18,11 +18,11 @@ export interface Plate {
   material: string; thk: number; sheet: string;
   /** This day's sheets still to cut; `estimate`: the day is not nested, so the plan's own figure. */ need: number; estimate: boolean;
   plan_need: number; /** Kept for the accepted plans. */ reserved: number; /** Null: nobody counted it. */ have: number | null;
-  counted_at: string | null; counted_by: string | null; /** The mark of the figure shown. */ seen: number | null; short: number | null; first_short: { day: string; short: number } | null;
+  counted_at: string | null; counted_by: string | null; /** The mark of the figure shown: another one after each count, cut and take-back. */ seen: string | null; short: number | null; first_short: { day: string; short: number } | null;
 }
 export interface TodayView {
   plans: TodayPlan[]; plan: string | null; day: string | null; days: TodayDay[]; lasers: Laser[]; stock: Plate[]; reserved_by: string[]; unread: string[];
-  /** Cut from a nesting of this day that another one replaced. */ other_cuts: { id: number; program: string; sheets: number; at: string }[];
+  /** Cut of a layout this plan has no more: the day was nested again, or a new plan took it over. */ other_cuts: { id: number; program: string; day: string; sheets: number; at: string }[];
 }
 export interface PlateMove { at: string; actor: string; material: string; thk: number; sheet: string; what: "count" | "received" | "cut" | "taken back"; qty: number | null; program: string }
 

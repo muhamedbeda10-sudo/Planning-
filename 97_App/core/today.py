@@ -160,7 +160,7 @@ def _groups(cfg, conn):
     """{id: dict(id, name, kind, path, made, accepted, live, _base, _nests)} of every plan that passed its release check, with its
     nestings, and every free nesting that is done; newest first"""
     out, nests = {}, {}
-    waits = {w['plan_id'] for w in backlog.pending_actuals(conn)}
+    waits = {w['plan_id'] for w in backlog.pending_actuals(conn)}; kept = {k: d.isoformat() for k, d in backlog.replanned(conn).items()}
     for p in plans.list_plans(cfg):
         if not p['app_run'] or not plans.release_ok(p['check']['verdict']): continue
         folder = os.path.join(cfg['library_root'], '90_Plans', p['folder'])
@@ -172,10 +172,11 @@ def _groups(cfg, conn):
         if not q.get('nest_of'):
             out[q['run_id']] = dict(id=q['run_id'], kind='plan', name=str(q.get('sheet') or q.get('plan_name') or p['name']), path=p['path'], made=q.get('created') or '',
                                     accepted=backlog.is_accepted(conn, q['run_id']), live=q['run_id'] in waits, _base=at)
+    for rid in out: out[rid]['_until'] = kept.get(rid)          # planned again (ADR 0072): its later days are the new plan's
     for rid, ns in nests.items():
         if rid not in out:              # its plan is gone, the nesting stands
             r, path, folder = max(ns); q = runner._folder_json(folder, 'app_run_params.json')
-            out[rid] = dict(id=rid, kind='plan', name=str(q.get('sheet') or q.get('plan_name')), path=path, made=q.get('created') or '', accepted=backlog.is_accepted(conn, rid), live=rid in waits, _base=None)
+            out[rid] = dict(id=rid, kind='plan', name=str(q.get('sheet') or q.get('plan_name')), path=path, made=q.get('created') or '', accepted=backlog.is_accepted(conn, rid), live=rid in waits, _base=None, _until=kept.get(rid))
         out[rid]['_nests'] = sorted(ns)
     for j in free_nest.jobs()['jobs']:
         if j['state'] == 'done': out[j['id']] = dict(id=j['id'], kind='free', name=j['what'], path=None, made=j['created'] or '', accepted=False, live=False)
@@ -196,7 +197,7 @@ def _days(cfg, g):
     if g['kind'] == 'free': return _free(cfg, g)
     out = dict(_estimate(cfg, *g['_base'][1:])) if g['_base'] else {}
     for _, path, folder in g.get('_nests', []): out.update(_plan_nest(cfg, path, folder))
-    return dict(sorted(out.items()))
+    return {d: x for d, x in sorted(out.items()) if not g.get('_until') or d <= g['_until']}
 
 
 # ---------------- what was cut, what there is ----------------
@@ -213,16 +214,19 @@ def _done(cuts):
 
 def on_hand(conn):
     """{(material, thickness, sheet): dict(have, at, actor, seen)} of the sheets somebody counted. have can go under 0: more was
-    cut than there was, so the count was wrong. seen = the mark of the figure, for a screen that changes it"""
+    cut than there was, so the count was wrong. seen = the mark of the figure, for a screen that changes it: another one after every
+    count, cut and take-back of that sheet"""
     last = {}
     for r in conn.execute('SELECT * FROM plate_counts ORDER BY id'):
         k = (r['material'], r['thk_mm'], r['sheet'])
         if r['kind'] == 'count': last[k] = dict(have=r['qty'], at=r['at'], actor=r['actor'], after=r['after_cut'], seen=r['id'])
         elif last.get(k, {}).get('have') is not None: last[k].update(have=last[k]['have'] + r['qty'], at=r['at'], actor=r['actor'], seen=r['id'])
     out = {k: v for k, v in last.items() if v['have'] is not None}
-    for c in conn.execute('SELECT id, material, thk_mm, sheet, sheets FROM program_cuts WHERE undone_at IS NULL'):
-        x = out.get((c['material'], c['thk_mm'], c['sheet']))
-        if x and c['id'] > x['after']: x['have'] -= c['sheets']
+    moved = {}
+    for c in conn.execute('SELECT id, material, thk_mm, sheet, sheets, undone_at FROM program_cuts'):
+        k = (c['material'], c['thk_mm'], c['sheet']); m = moved.setdefault(k, [0, 0]); m[0] += 1; m[1] += bool(c['undone_at']); x = out.get(k)
+        if x and c['id'] > x['after'] and not c['undone_at']: x['have'] -= c['sheets']
+    for k, x in out.items(): x['seen'] = '.'.join(map(str, [x['seen']] + moved.get(k, [0, 0])))
     return out
 
 
@@ -245,7 +249,7 @@ def _stock(cfg, conn, groups, g, days, day, cuts):
     for o in groups.values():
         if o['live'] and (not g or o['id'] != g['id']):
             try: others += [(iso, k, n, e, o['name']) for iso, k, n, e in _left(o, _days(cfg, o), done)]
-            except (OSError, ValueError, KeyError) as e: unread.append(f"{o['name']}: {e}")
+            except Exception as e: unread.append(f"{o['name']}: {e}")
     rows = []
     for k in sorted({x[1] for x in mine} | set(have)):
         my = {iso: (n, e) for iso, kk, n, e in mine if kk == k}; h = have.get(k); first = None; taken = held = 0
@@ -307,8 +311,8 @@ def view(cfg, conn, plan=None, day=None):
                 else: L['_min'] += need
             q['next'] = bool(q['left']) and not L['_full']; L['programs'].append(q)
         out['lasers'] = [{k: v for k, v in L.items() if not k.startswith('_')} for L in sorted(out['lasers'], key=lambda x: x['machine'])]
-        here = {(p['name'], p['mark']) for p in days[day]}
-        out['other_cuts'] = [dict(id=c['id'], program=c['program'], sheets=c['sheets'], at=c['at']) for c in mine if c['day'] == day and (c['program'], c['mark']) not in here]
+    laid = {(d, p['name'], p['mark']) for d, x in days.items() if not isinstance(x, dict) for p in x}      # cut of a layout the plan has no more
+    out['other_cuts'] = [dict(id=c['id'], program=c['program'], day=c['day'], sheets=c['sheets'], at=c['at']) for c in mine if (c['day'] == day or c['day'] not in days) and (c['day'], c['program'], c['mark']) not in laid]
     out['stock'], out['reserved_by'], out['unread'] = _stock(cfg, conn, groups, g, days, day, cuts)
     return out
 
@@ -328,7 +332,7 @@ def find(cfg, conn, name, plan=None):
     groups = _groups(cfg, conn); said = _spoken(name); stem = re.sub(r'\.dxf$', '', str(name or '').strip(), flags=re.I).lower(); hit, unread = [], []
     for g in [_pick(groups, plan)] if plan else groups.values():
         try: days = _days(cfg, g)
-        except (OSError, ValueError, KeyError) as e: unread.append(f"{g['name']}: {e}"); continue
+        except Exception as e: unread.append(f"{g['name']}: {e}"); continue
         for ps in days.values():
             for p in [] if isinstance(ps, dict) else ps:
                 if said and p['name'].upper() == said[0] and said[1] in (None, p['mark']) or p['file'] and os.path.splitext(p['file'])[0].lower() == stem: hit.append((g, p))
@@ -349,7 +353,7 @@ def papers(cfg, conn, names, plan=None):
     from . import sheet_paper
     names = [x for x in (names.split(',') if isinstance(names, str) else names or []) if x.strip()]
     if not names: raise ValueError('Pick at least one program')
-    if len(names) > 200: raise ValueError('At most 200 papers at a time')
+    if len(names) > 100: raise ValueError('At most 100 papers at a time')
     done = {}; got = []
     for n in names:
         g, p = find(cfg, conn, n, plan)
@@ -468,18 +472,25 @@ def cuts(conn, plan=None):
 
 
 # ---------------- before a nesting is made again or deleted ----------------
-def cut_sheets(conn, plan, days=None):
+def cut_sheets(conn, plan):
     """{ISO day: sheets recorded as cut} of a plan"""
     out = {}
-    for c in _cuts(conn, plan):
-        if not days or c['day'] in days: out[c['day']] = out.get(c['day'], 0) + c['sheets']
+    for c in _cuts(conn, plan): out[c['day']] = out.get(c['day'], 0) + c['sheets']
     return out
 
 
+def _refuse(got, what):
+    if got: raise CutAlready(f"{sum(got.values())} sheet(s) of {', '.join(sorted(got))} are recorded as cut on Today. {what} their pieces again, so they would be cut twice")
+
+
 def before_nest(conn, plan, days):
-    """a day with something cut is not nested again unsaid: the new nesting lays the pieces that are cut already once more"""
-    got = cut_sheets(conn, plan, days)
-    if got: raise CutAlready(f"{sum(got.values())} sheet(s) of {', '.join(got)} are recorded as cut. A new nesting of the day lays their pieces again, so they would be cut twice")
+    """days with something cut are not nested again unsaid. A day takes pieces of the days after it too (D184), so those count"""
+    _refuse({d: n for d, n in cut_sheets(conn, plan).items() if not days or d >= min(days)}, 'A new nesting can lay')
+
+
+def before_replan(conn, plan, frozen):
+    """nor are the days after the one a plan keeps planned again: Done is no actual cut, so the new plan would take those units"""
+    _refuse({d: n for d, n in cut_sheets(conn, plan).items() if d > frozen}, 'A new plan of those days takes')
 
 
 def why_kept(conn, ids):
