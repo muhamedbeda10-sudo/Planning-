@@ -27,6 +27,12 @@ test("only a warning known as 'left out' leaves the rest; an unknown one is neve
   assert.deepEqual(s.other, warnings.slice(3));
 });
 
+test("a sheet that was not read whole is told apart from what a plan leaves out", () => {
+  const lost = ["The rows read do not add up to WEEK-52's Total row: units 612 in the sheet, 482 read", "row 25 PF01/MO/1: 40 units left out, the row has no BOM"];
+  const s = sortWarnings(["row 23 A1: a balance remark not understood: 'x'", ...lost]);
+  assert.deepEqual(s.notRead, lost); assert.equal(s.other.length, 1); assert.equal(s.leftOut.length, 0);
+});
+
 test("the orders left out, each with its reason", () => {
   const weekly = { sheet: "WEEK-49", sheets: [], week: 49, oven_days: [], orders: 0, balances: 0,
     undated: [{ model: "C3", mo: "M1", row: 9 }], not_in_library: [{ model: "A1", mo: "M2", row: 4 }] };

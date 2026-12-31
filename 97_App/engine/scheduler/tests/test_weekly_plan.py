@@ -12,7 +12,7 @@ def book(tmp_path, merge):
     ws.append(['12006E19M15', 'S01328-26', 'MO/1', 300, '33/0.4', 50, None, None, None, None, '44 TN & TC BLNC FRM WK-51'])
     ws.append([None, 'S01328-26', 'MO/2', None, None, 40, None, None, None, 17, '40 CF ,TN TC BLNC FRM WK-51'])
     ws.append(['14005E15M13', 'S01185-3', 'MO/3', 1000, '13.8/0.4', 11, None, 1, 1, 10])
-    ws.append([None, None, None, None, None, 101])                      # the total row
+    ws.append([None, None, None, None, None, 101, 0, 1, 1, 27])         # the total row
     if merge: ws.merge_cells('A5:A6')
     f = str(tmp_path / 'w.xlsx'); wb.save(f); return f
 
@@ -28,4 +28,5 @@ def test_a_merged_bom_covers_each_of_its_mo_rows(tmp_path):
 def test_a_row_with_no_bom_is_named_not_dropped_unseen(tmp_path):
     w = W.read_weekly_plan(book(tmp_path, False))
     assert {o['mo'] for o in w['orders']} == {'MO/1', 'MO/3'}
-    assert w['warnings'] == ['row 6 MO/2: 40 units left out, the row has no BOM']
+    assert w['warnings'] == ["The rows read do not add up to WEEK-52's Total row: units 101 in the sheet, 61 read; CB 27 in the sheet, 10 read",
+                             'row 6 MO/2: 40 units left out, the row has no BOM']

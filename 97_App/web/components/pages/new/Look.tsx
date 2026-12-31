@@ -39,6 +39,8 @@ export function Look({ preview, cap, onDay }: {
   const [open, setOpen] = useState<"over" | "outside" | "left" | null>(null);
   const c = cap?.data ?? null;
   const alerts: Alert[] = [];
+  const said = sortWarnings(preview?.warnings ?? []), out = preview ? leftOutRows(preview) : [];
+  if (said.notRead.length) alerts.push({ key: "read", tone: "danger", title: "The file was not read whole", sub: said.notRead.join(". ") });
   const over = machinesOver(c);
   if (over.length) {
     const m = over[0], hours = m.unit === "h";
@@ -51,7 +53,6 @@ export function Look({ preview, cap, onDay }: {
   const orders = new Set((c?.overflow ?? []).map((r) => `${r.model}|${r.so}|${r.mo}`)).size;
   if (orders) alerts.push({ key: "outside", tone: "warning", see: () => setOpen("outside"), sub: "What is left stays open demand",
     title: orders === 1 ? "One order does not fit whole in the week" : `${num(orders)} orders do not fit whole in the week` });
-  const said = sortWarnings(preview?.warnings ?? []), out = preview ? leftOutRows(preview) : [];
   if (out.length || said.leftOut.length) alerts.push({ key: "left", tone: "warning", see: () => setOpen("left"),
     title: !out.length ? "The file leaves orders out" : out.length === 1 ? "One order is left out" : `${num(out.length)} orders are left out`,
     sub: out.length ? leftOutWhy(out) : said.leftOut[0] });
