@@ -1,5 +1,5 @@
 import type { Layout, ManualDay, ManualLine } from "./manual";
-import type { Answer, Drawing, List, Reading, View } from "./projects";
+import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -587,6 +587,7 @@ export const api = {
 export const projects = {
   list: () => call<List>("/api/projects/list"),
   one: (model: string, version: number | null) => call<View>(`/api/projects/one?model=${q(model)}${version ? `&version=${version}` : ""}`),
+  lines: (model: string, version: number, part: string) => call<{ seen: number; off: Off; box: Part["box"]; lines: PartLine[] }>(`/api/projects/lines?model=${q(model)}&version=${version}&part=${q(part)}`),
   reading: (id: string) => call<Reading>(`/api/projects/reading?id=${q(id)}`),
   upload: (f: File) => upload<{ id: string }>("/api/projects/upload", f),
   keep: (id: string, model: string) => post<{ model: string; version: number; same: boolean }>("/api/projects/keep", { id, model }),

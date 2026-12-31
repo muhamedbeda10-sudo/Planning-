@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, FilePen, Focus, Maximize } from "lucide-react";
+import { Check, FilePen, Focus, Maximize, Spline } from "lucide-react";
 import { Button, Failed, Fold, Loading, Notice, Section, Select, Status, useConfirm } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import { ApiError, projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
 import {
-  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, many, noCount, oneOf, onMachine, partKey, partLine, questionOf, litOf, settled, waits,
+  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, lessLines, many, noCount, offText, partName, oneOf, onMachine, partKey, partLine, questionOf, litOf, settled, waits,
   type Answer, type Draft, type Drafts, type Question, type View,
 } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
 import { Drawing, Legend } from "./Drawing";
+import { PartLines } from "./PartLines";
 import { Differences, hasDifferences, LeftOut, Settled, Versions } from "./Lists";
 import { Questions } from "./Questions";
 
@@ -55,6 +56,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   const [drafts, setDrafts] = useState<Drafts>({});
   const [sel, setSel] = useState<{ ids: string[]; q?: string }>({ ids: [] });
   const [closer, setCloser] = useState(false);
+  const [lines, setLines] = useState<string | null>(null);      // the part whose lines are open
   const draw = useRef<HTMLDivElement>(null);
 
   const dirty = view.questions.some((q) => [q.id, ...q.items.map((i) => i.key)].some((k) => drafts[k] && typedIn(drafts[k])));
@@ -111,6 +113,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
       </span>
       {lit.length > 0 && <Button variant="quiet" icon={closer ? <Maximize /> : <Focus />} onClick={() => setCloser((c) => !c)}>{closer ? "Whole drawing" : "Closer"}</Button>}
       {part && !view.confirmed && <span className="pg-machine"><Select aria-label="Machine of this part" value={part.machine} disabled={busy} onChange={(e) => say(oneOf(partKey(part), { machine: e.target.value }))} options={MACHINES} /></span>}
+      {part && !view.confirmed && <Button variant="quiet" icon={<Spline />} disabled={busy} onClick={() => setLines(part.key)}>Lines</Button>}
       {part && !view.confirmed && <Button variant="quiet" disabled={busy} onClick={() => say(oneOf(partKey(part), { out: true }))}>Not a part</Button>}
     </div>
   );
@@ -118,6 +121,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   // ------------------------------------------------------------ the whole
   const open = view.questions.length, done = settled(view).length, newest = view.versions[0].version, now = view.versions.find((v) => v.version === version)!;
   const saw = onMachine(view, "saw"), byNeighbours = led(view), blank = noCount(view);
+  const less = lessLines(view), edited = view.parts.find((p) => p.key === lines);
   const out = leftOut(view).length + view.out.length, remarks = drawingRemarks(view);
   const body = (
     <div className="pg-project">
@@ -165,12 +169,28 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
           <Settled view={view} busy={busy} send={send} say={say} lit={lit} onShow={lookAt} />
         </Fold>
       )}
+      {less.length > 0 && (
+        <Section title="Taken off the drawing" level={3} note="The drawing as it was uploaded is kept">
+          <ul className="pg-rows">
+            {less.map((p) => (
+              <li key={p.key}>
+                <span>{partName(p)}: {offText(p.erased!)}</span>
+                <span className="pg-q-answers">
+                  <Button variant="quiet" onClick={() => lookAt(p.key)} aria-label={`Show in the drawing: ${partName(p)}`}>Show</Button>
+                  {!view.confirmed && <Button disabled={busy} onClick={() => setLines(p.key)} aria-label={`Lines of ${partName(p)}`}>Lines</Button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {hasDifferences(view) && <Section title="Different from today's data" level={3}><Differences view={view} /></Section>}
       {out > 0 && <Fold title="Left out of the drawing" count={out}><LeftOut view={view} busy={busy} send={send} say={say} onShow={lookAt} /></Fold>}
       <Fold title={view.versions.length > 1 ? "Earlier versions" : "The drawing file"} count={view.versions.length > 1 ? view.versions.length - 1 : undefined}>
         <Versions view={view} busy={busy} onOpen={(v) => void mayLeave().then((yes) => yes && onVersion(v))}
           onUse={(v) => quietly(async () => { await projects.use(model, v, view.use); toast(v ? `Version ${v} is picked` : "Today's data again"); return projects.one(model, version); })} />
       </Fold>
+      {edited && !view.confirmed && <PartLines view={view} part={edited} busy={busy} onClose={() => setLines(null)} onSave={(seen, off) => answer([{ key: `part:${edited.key}`, seen, value: { lines: off } }], [], false)} />}
       {asks}
     </div>
   );

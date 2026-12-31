@@ -274,6 +274,25 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 [data-aside][data-open] > .pg-d-left { stroke: var(--hd-warning); stroke-width: 1.6; opacity: 1; }
 [data-aside][data-lit] > .pg-d-left { stroke: var(--hd-text); stroke-width: 2; opacity: 1; }
 .pg-d-out[data-lit] { stroke: var(--hd-text); stroke-width: 2; }
+.pg-d-erased { fill: none; stroke: var(--hd-danger); stroke-width: 1.4; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.pg-d-erased[data-how="mark"] { stroke: var(--viz-2); stroke-dasharray: none; }
+.pg-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-3); container-type: inline-size; --pg-lines-box: clamp(220px, 50dvh, 520px); }
+.pg-lines .pg-picked-part > .hd-grow { flex-basis: 100%; }
+.pg-part-lines { display: block; inline-size: calc(100cqw - 2px); block-size: var(--pg-lines-box); }
+.pg-part-lines [data-line] { cursor: pointer; outline: none; }
+.pg-l-hit { fill: none; stroke: transparent; }
+.pg-l-hit[data-closed] { fill: transparent; }
+.pg-l-line { fill: none; stroke: var(--hd-text); stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-state="gone"] > .pg-l-line { stroke: var(--hd-danger); stroke-dasharray: 3 3; }
+[data-state="mark"] > .pg-l-line { stroke: var(--viz-2); }
+[data-line]:hover > .pg-l-line, [data-line]:focus-visible > .pg-l-line { stroke-width: 3; }
+[data-line][data-on] > .pg-l-line { stroke: var(--hd-brand); stroke-width: 4; }
+.pg-part-lines[data-boxing] { touch-action: none; }
+.pg-part-lines[data-boxing], .pg-part-lines[data-boxing] [data-line] { cursor: crosshair; }
+.pg-l-box { fill: color-mix(in srgb, var(--hd-brand) 12%, transparent); stroke: var(--hd-brand); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.pg-l-key { display: inline-block; inline-size: 18px; block-size: 0; margin-inline-end: 6px; vertical-align: middle; border-block-start: 2px solid var(--hd-text); }
+.pg-l-key[data-state="mark"] { border-color: var(--viz-2); }
+.pg-l-key[data-state="gone"] { border-color: var(--hd-danger); border-block-start-style: dashed; }
 .pg-d-label { fill: var(--hd-text); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .pg-d-heading { fill: var(--hd-muted); pointer-events: none; }
 .pg-d-gap { fill: none; stroke: var(--hd-danger); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; }
