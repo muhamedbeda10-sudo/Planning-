@@ -4,7 +4,7 @@ change, written once into <folder>/library, which the engine reads in place of t
 For a model with a confirmed project in use the drawing is the whole of its sheet parts: every laser row of today's data, and every sheet
 that the saw cuts there, goes out, and the confirmed parts come in with their own shape, thickness, material and count. Its profiles and fins
 stay today's data's. 10_TX_Library itself is only read. With no project in use nothing is written and every build is as before."""
-import csv, json, math, os, shutil
+import csv, json, math, os, re, shutil
 from . import projects
 from .common import read_csv
 
@@ -15,6 +15,7 @@ NAMES = 'names.json'                                # there: how a part was call
 PARTS, MODELS, SHAPES, INDEX = 'tx_cut_parts.csv', 'tx_models.csv', 'geometry/tx_geometry.json', 'geometry/tx_part_geometry_index.csv'
 KIND = 'Drawn part'                                 # parts_source.DRAWN
 STOCK = dict(MS='MS HR', SS='SS', GI='GI', AL='Aluminium', ALUZINC='Aluzinc')          # a drawing's material -> the plan's
+ESTIMATED = re.compile(r'PARTIAL - \d+ item\(s\) estimated/to confirm')
 MISSING = 'PARTIAL - part list missing for some assemblies'
 ONLY_DRAWN = 'DRAWING ONLY - its profiles and fins are not planned'
 SAG = 0.01                                          # mm: R16
@@ -30,7 +31,13 @@ def in_use():
 
 def model_ids(rows, folder=None):
     """library.model_ids with the models that only a confirmed project names: those in use now, or those that the plan in `folder` was made from"""
-    return {**{m: dict(model_id=m, status=ONLY_DRAWN) for m in (in_use() if folder is None else sources(folder))}, **rows}
+    drawn = in_use() if folder is None else sources(folder)
+    return {**{m: dict(model_id=m, status=ONLY_DRAWN) for m in drawn}, **{m: dict(r, status=_status(r['status'])) if m in drawn else r for m, r in rows.items()}}
+
+
+def _status(s):
+    """a drawn model's status: the sizes that the library estimates are its sheet parts', which come from the drawing; a part list that is missing stays missing (profiles)"""
+    return 'COMPLETE' if ESTIMATED.fullmatch(s) else s
 
 
 def stamp():
@@ -96,7 +103,7 @@ def write(cfg, folder, like=None):
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
         if m not in known: models.append(dict(model_id=m, status=ONLY_DRAWN))
-        elif undrawn[m]: next(r for r in models if r['model_id'] == m)['status'] = MISSING
+        else: r = next(r for r in models if r['model_id'] == m); r['status'] = MISSING if undrawn[m] else _status(r['status'])
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
     with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)

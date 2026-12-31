@@ -234,6 +234,7 @@ class FromOutputs(unittest.TestCase):
     def test_day_label_is_the_builds(self):
         self.assertEqual(X.day_label('03-Dec Thu'), 'Thu 03-Dec-2026')
         self.assertEqual(X.day_label('Tue 01-Dec'), 'Tue 01-Dec-2026')         # build_xlsx3.py's own DL (W48 build)
+        self.assertEqual([X.day_label(d) for d in ('31-Dec Thu', '02-Jan Sat', 'Sat 02-Jan', '29-Feb Tue')], ['Thu 31-Dec-2026', 'Sat 02-Jan-2027', 'Sat 02-Jan-2027', 'Tue 29-Feb-2028'])      # the year turns inside a plan
         self.assertEqual(X.day_label('D1'), 'D1')
 
     def test_an_older_nesting_is_refused_plainly(self):

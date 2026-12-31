@@ -189,6 +189,9 @@ def reading(cfg, id):
     return out
 
 
+def named(id): x = _IN.get(id) if isinstance(id, str) else None; return (x or {}).get('file') or str(id)
+
+
 def drop(cfg, id):
     with _L:
         if _READ['id'] == id: end_tree(_READ['proc'])

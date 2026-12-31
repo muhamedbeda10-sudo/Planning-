@@ -390,10 +390,10 @@ def _order_lines(orders):
     return list(out.values())
 
 
-def _gaps(rows, own):
-    """what the plan does not know of the demand's models. A model read from its confirmed drawing has no estimated sizes, whatever the library's row says"""
-    drawn = project_library.in_use() if own is None else project_library.sources(own); has = {r['model']: r['status'] for r in rows if r['status']}
-    partial = [m for m, s in has.items() if m not in drawn and not s.startswith('COMPLETE')]; alone = [m for m, s in has.items() if s == project_library.ONLY_DRAWN]
+def _gaps(rows):
+    """what the plan does not know of the demand's models"""
+    has = {r['model']: r['status'] for r in rows if r['status']}
+    partial = [m for m, s in has.items() if s != project_library.ONLY_DRAWN and not s.startswith('COMPLETE')]; alone = [m for m, s in has.items() if s == project_library.ONLY_DRAWN]
     return ([f'{len(partial)} models are PARTIAL in the library (some part sizes estimated; listed in the plan flags)'] if partial else []) + (
         [f"Known from the drawing alone, so their profiles and fins are not planned: {', '.join(alone)}"] if alone else [])
 
@@ -418,7 +418,7 @@ def preview_weekly(cfg, did, lead_days=4, sheet=None, path=None, own=None):
         warns.append(f"{len(wp['undated'])} rows left out, no oven day and no balance remark: " +
                      ', '.join(f"{x['model']} ({x['mo']})" for x in wp['undated']))
     bal = [o for o in wp['orders'] if o['kind'] != 'day']
-    warns += _gaps(rows, own)
+    warns += _gaps(rows)
     return dict(ok=bool(rows), errors=[] if rows else ['No plannable rows in the weekly plan'], warnings=warns, rows=rows,
                 total_sets=sum(r['sets'] for r in rows), totals={a: sum(r[a] or 0 for r in rows) for a in ASSY}, lines=_order_lines(wp['orders']),
                 default_first=[], kind='weekly_plan', weekly=dict(sheet=wp['sheet'], sheets=wp['sheets'], week=wp['week'], oven_days=wp['oven_days'],
@@ -468,7 +468,7 @@ def preview(cfg, did, sheet=None, path=None, own=None):
     empty = [r['model'] for r in rows if r['sets'] == 0]
     if empty:
         warns.append('Models with every cell blank (finished), left out of the plan: ' + ', '.join(empty))
-    warns += _gaps(rows, own)
+    warns += _gaps(rows)
     total = sum(r['sets'] for r in rows)
     return dict(ok=not errors, errors=errors, warnings=warns, rows=rows, total_sets=total,
                 totals={a: sum(r[a] or 0 for r in rows) for a in ASSY},
