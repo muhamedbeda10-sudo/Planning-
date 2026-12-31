@@ -51,15 +51,18 @@ MAX_COPIES = 10000
 VERSION = 'D168'
 
 
-def timed_out(rep, limit):
+def timed_out(rep, limit, took=0.0):
     """D168: the Nestbolt report shows the safety limit was reached (elapsed >= limit, or not repeatable: Nestbolt reports
-    a run as repeatable unless the real-time limit was reached)."""
-    return rep is not None and (rep.get('elapsed_s', 0) >= limit - 0.5 or rep.get('repeatable') is False)
+    a run as repeatable unless the real-time limit was reached). No report: the run itself took as long (it writes none when the clock
+    ends a search that must place every piece)."""
+    if rep is None: return took >= limit - 0.5
+    return (rep.get('elapsed_s', 0) >= limit - 0.5 or rep.get('repeatable') is False)
 
 
 class Cfg:
     def __init__(self, gap=2.5, edge=2.5, seed=1, seconds=30.0, rect_fill=0.85, rect_min_frac=0.02, big_frac=0.15,
-                 s1=True, s3_tries=2, s2_reduce=3, pip=True, work=None, s1_min_fill=0.6):
+                 s1=True, s3_tries=2, s2_reduce=3, pip=True, work=None, s1_min_fill=0.6, clock=None):
+        self.clock = float(clock or seconds)  # the safety limit is this x NR35: a smaller budget (seconds) does not shorten it
         self.gap, self.edge, self.seed, self.seconds = float(gap), float(edge), int(seed), float(seconds)
         self.rect_fill, self.rect_min_frac, self.big_frac = rect_fill, rect_min_frac, big_frac
         self.s1, self.s3_tries, self.s2_reduce, self.pip, self.work = s1, s3_tries, s2_reduce, pip, work
@@ -208,7 +211,7 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
     (placed = dict filled with the pieces placed per key). -> [(entry index, [(key, placed polygon)])] in layout order
     (composites expanded)."""
     seconds = seconds or cfg.seconds
-    limit = max(seconds, cfg.seconds * TL_X)     # D168: one safety limit per call (NR22 x NR35), also for the longer retries
+    limit = max(seconds, cfg.clock * TL_X)     # D168: one safety limit per call (NR22 x NR35), also for the longer retries
     if sum(parts.values()) > MAX_COPIES: raise RuntimeError('over Nestbolt copy limit')
     os.makedirs(cfg.work, exist_ok=True); d = tempfile.mkdtemp(prefix=tag + '_', dir=cfg.work)
     try:
@@ -237,11 +240,12 @@ def nestbolt(parts, sheets, cfg, seconds=None, tag='nb', mode='all', placed=None
         req = dict(parts=[dict(id=i, quantity=int(parts[k]), rotations=rot) for i, k in sorted(ids.items())],
                    sheets=sh, spacing_mm=cfg.gap, edge_spacing_mm=cfg.edge, mode=mode)
         json.dump(req, open(os.path.join(d, 'request.json'), 'w', newline='\n'))
+        t0 = time.monotonic()
         r = subprocess.run([EXE, 'nest', '--library', 'library.json', '--request', 'request.json', '--out-dir', 'out',
                             '--seconds', f'{seconds:g}', '--seed', str(cfg.seed), '--repeatable', '--time-limit', f'{limit:g}'],
                            cwd=d, capture_output=True, text=True)
         rp = os.path.join(d, 'out', 'report.json'); rep = json.load(open(rp)) if os.path.exists(rp) else None
-        if timed_out(rep, limit): raise NestTimeout(f'Nestbolt hit the safety time limit {limit:g} s (NR35)')   # first (D168)
+        if timed_out(rep, limit, time.monotonic() - t0): raise NestTimeout(f'Nestbolt hit the safety time limit {limit:g} s (NR35)')   # first (D168)
         if r.returncode or rep is None: raise RuntimeError('nest: ' + r.stderr.strip()[-160:])
         m = rep['validation']['metrics']
         if not rep.get('repeatable'): raise RuntimeError('not repeatable')

@@ -66,7 +66,7 @@ if ENGINE == 'hybrid':
         if _NBPIN and _NBPIN not in _NBV: raise RuntimeError(f'Nestbolt {_NBV} is not the pinned {_NBPIN} (NR25)')
         _NSCFG = _nhy.Cfg(gap=ne.GAP, edge=ne.MARGIN, seed=int(float(_NRP.get('hybrid_seed', 1))),
                           seconds=min(float(_NRP.get('nestbolt_seconds', 30)), NW.BESIDE_ROWS if NW.rows_on() else math.inf), rect_fill=0.85,
-                          s1_min_fill=float(_NRP.get('hybrid_s1_min_fill', 0.85)))
+                          s1_min_fill=float(_NRP.get('hybrid_s1_min_fill', 0.85)), clock=float(_NRP.get('nestbolt_seconds', 30)))
         _NSCFG.engine = 'hybrid'
     except Exception as _e:                      # Nestbolt missing / other version -> rectangles, flagged in Review
         ENGINE = 'maxrects'; _NS_ERR = f'hybrid engine unavailable ({type(_e).__name__}: {str(_e)[:80]}): drawn with rectangles'

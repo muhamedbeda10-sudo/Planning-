@@ -63,7 +63,7 @@ without holes; and `Rectangles` gave up when one piece had no place on a given n
 windows of big ones, blocks, and their places in the largest free rectangles, or the same blocks laid by Nestbolt. `arranged` (S8) decides which sheets are made
 and how often each is cut: several passes follow several orders of doing it, each pass starts with another first sheet; the sheets of the other ways are laid
 again in rows too, where they fit. Then the last two sheets that are cut once are laid again, one pressed to one end, and every sheet is laid 3,600 times over
-for the tidiest. Tries are counted, never timed. Free nesting asks for it (`nest_ways.rows_on`); a plan build only with NEST_ROWS set. NEST_ROWS is how many passes it makes at most: 6 in free nesting, 2 for a week plan, 0 = not laid so.
+for the tidiest. Tries are counted, never timed. Free nesting asks for it (`nest_ways.rows_on`); a plan's nesting too (the runner sets NEST_ROWS). NEST_ROWS is how many passes it makes at most: 6 in free nesting, 2 for a week plan, 0 = not laid so.
 
 ## S9: the free room of a larger sheet first (D250)
 `room.py`. Some parts of a thickness lie only on the larger sheet, and beside them there is often room for what would open smaller sheets. For each program of
