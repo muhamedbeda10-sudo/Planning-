@@ -1,6 +1,6 @@
 # A free nesting stops at the sheets that are there (D261, rule S3 of the shop-floor plan): it never uses more of a size than was counted
 # and is not kept for an accepted plan. Whole units first, the earliest order first, then single sheets of the next unit, as far as the plate
-# goes. What does not fit goes to another counted size of the same material and thickness; then it is left out and named with its order.
+# goes. What does not fit goes to another counted size of the same material and thickness (not a piece whose sheet a person chose); then it is left out and named with its order.
 # Never another material or thickness, never silently. A size nobody counted is not held (S1).
 # Every sheet is laid as always (nest_wishes._lay); this file only chooses which rows are laid together.
 import collections, itertools
@@ -108,7 +108,7 @@ def hold(W, blocks, wishes, day, mix, there, told=()):
                 for a in sorted((a for a in have if a != z and a not in rest), key=lambda a: -_area(a) * have[a]):
                     T = rest[z]
                     if not len(T): break
-                    ok = [NWi.nesting_holds(a, r) for r in T.to_dict('records')]; go = on(T[ok], a); go['rid'] = [next(rids) for _ in range(len(go))]; stay = T[[not x for x in ok]]; room = have[a] - NWi.count(laid.get(a, []))
+                    ok = [not r['chosen'] and NWi.nesting_holds(a, r) for r in T.to_dict('records')]; go = on(T[ok], a); go['rid'] = [next(rids) for _ in range(len(go))]; stay = T[[not x for x in ok]]; room = have[a] - NWi.count(laid.get(a, []))
                     if room <= 0 or not len(go): continue
                     nesting.progress(f'{st[0]} {st[1]:g} mm: what {z} does not hold, on {a}')
                     base = rows.get(a); got, back = fit(go, have[a], lay, rids, base); n = int(go.qty.sum() - back.qty.sum())
@@ -131,9 +131,18 @@ def _sum(T):
     return n
 
 
-def short(left, day):
-    """{(material, thickness, sheet): sheets it would take to lay what was left out}: what to ask the store for"""
-    n = collections.Counter()
-    if len(left):
-        for b in NWi._nest(left, day): n[b['mat'], round(float(b['thk']), 3), b['size']] += len(b['bins'])
+def may_fill(left, blocks, wishes, mix):
+    """for each row left out, whether it may go beside the others in their free room: not where orders never share a sheet, not a part wished
+    alone or by the unit, and one whose sheet a person chose only where its material and thickness lies on that sheet alone"""
+    apart = {int(r) for w in wishes if w['want'] in ('alone', 'per_sheet') for r in NWi._of(w, left).rid} if len(left) else set(); on = {}
+    for b in blocks: on.setdefault((b['mat'], round(float(b['thk']), 3)), set()).add(b['size'])
+    return [mix != 'never' and int(r.rid) not in apart and (not r.chosen or on.get(NWi.stock(r), set()) <= {r.size}) for r in left.itertuples()]
+
+
+def short(left, wishes, day, mix):
+    """{(material, thickness, sheet): sheets it would take to lay what was left out, by the same request}: what to ask the store for"""
+    n = collections.Counter(); rids = itertools.count(int(left.rid.max()) + 1000 if len(left) else 0)
+    for st in sorted({NWi.stock(r) for r in left.itertuples()}):
+        S = left[[NWi.stock(r) == st for r in left.itertuples()]]
+        for b in NWi._lay(S, [w for w in wishes if w['want'] != 'clean_end' and len(NWi._of(w, S))], day, [], rids, mix): n[(*st, b['size'])] += len(b['bins'])
     return n

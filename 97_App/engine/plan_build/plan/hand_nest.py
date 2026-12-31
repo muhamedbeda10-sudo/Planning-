@@ -457,6 +457,7 @@ def save(job):
             if os.path.exists(p) and not os.path.exists(q): os.makedirs(os.path.dirname(q), exist_ok=True); shutil.copyfile(p, q)
     R['dxf_error'] = free_nest._read(os.path.join(dd, 'ERROR.txt'))
     R['totals'].update(sheets=sum(b['sheets'] for b in R['blocks']), layouts=sum(b.get('programs', len(b['layouts'])) for b in R['blocks']), **free_nest.figures(blocks, O))
+    for x in R.get('stock') or []: x['used'] = sum(b['sheets'] for b in R['blocks'] if (b['material'], round(float(b['thk']), 3), b['size']) == (x['mat'], round(float(x['thk']), 3), x['sheet']))          # a hand may have put a sheet more (D261)
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(R, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))

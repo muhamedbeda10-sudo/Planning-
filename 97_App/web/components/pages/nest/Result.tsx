@@ -133,7 +133,7 @@ function WishCost({ R }: { R: FreeResult }) {
     { id: "sheets", header: "Sheets with it", kind: "number", width: 124, value: (w) => w.sheets },
     { id: "without", header: "Without it", kind: "number", width: 110, value: (w) => w.without },
     { id: "cost", header: "Cost", kind: "number", width: 140, value: (w) => w.cost, cell: (w) => <b data-tone={w.cost > 0 ? "warning" : undefined}>{w.cost > 0 ? `${w.cost} sheet${w.cost === 1 ? "" : "s"} more` : w.cost < 0 ? `${-w.cost} fewer` : "Nothing"}</b> },
-    { id: "said", header: "Not done", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
+    { id: "said", header: "Note", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
   ];
   return <DataTable name="trial-wishes" {...table} label="What the wishes cost" noun={{ one: "wish", other: "wishes" }} rows={R.wishes!} columns={columns} rowKey={(w) => wishText(w)} phone="cards" zoom={false} />;
 }

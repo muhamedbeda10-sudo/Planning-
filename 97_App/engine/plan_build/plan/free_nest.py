@@ -190,7 +190,9 @@ def nest(job):
         W = nest_wishes.rows_now(blocks, W)
         if len(left):                                # what the plate is too little for still goes where there is room, before the other orders
             nesting.progress('what was left out, into the free room')
-            blocks, left, took = _into_room(blocks, left); left = nest_wishes._part(left, [int(r.qty) - took[int(r.rid)] for r in left.itertuples()])
+            may = pd.Series(nest_stock.may_fill(left, blocks, J.get('wishes') or [], J.get('mix') or 'always'), index=left.index, dtype=bool); stay = left[~may]
+            if may.any():
+                blocks, some, took = _into_room(blocks, left[may]); left = pd.concat([nest_wishes._part(some, [int(r.qty) - took[int(r.rid)] for r in some.itertuples()]), stay], ignore_index=True)
         if len(F):
             nesting.progress('other orders into the free room')
             blocks, F, got = _into_room(blocks, F)
@@ -203,7 +205,7 @@ def nest(job):
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
-    if len(left): nesting.progress('the sheets that are missing'); lack = nest_stock.short(left, DAY)
+    if len(left): nesting.progress('the sheets that are missing'); lack = nest_stock.short(left, J.get('wishes') or [], DAY, J.get('mix') or 'always')
     O = nesting.library().O if blocks else {}
     for bk in blocks:
         nest_wishes.colours(bk, orders, order_mo)
