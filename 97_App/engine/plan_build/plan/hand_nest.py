@@ -611,13 +611,13 @@ def _today(mine, circles, now, r, outlines):
     now, or gone, must not hold a piece"""
     import types, nest_dxf
     x0, y0, x1, y1 = now.bounds; x = nest_dxf.piece(types.SimpleNamespace(key=0, geom=now, x=x0, y=y0, w=x1 - x0, h=y1 - y0), r, outlines); P, C = x['poly'], x['circles']
-    A, B = Polygon(P.exterior), Polygon(mine.exterior); th0 = nest_dxf._register(A, B)[0]; b = B.bounds; best = None; mc = None if circles is None else [(cy, cx, q) for cx, cy, q in circles]
+    A, B = Polygon(P.exterior), Polygon(mine.exterior); th0 = nest_dxf._register(A, B)[0]; b = B.bounds; best = None; mc = None if circles is None or not x['exact'] else [(cy, cx, q) for cx, cy, q in circles]
     hole = lambda g: shapely.union_all([Polygon(h) for h in g.interiors]) if g.interiors else Polygon()
     for k in range(4):
         th = round((th0 + 90 * k) % 360, 9); c = affinity.rotate(A, th, origin=(0, 0)).bounds; dx, dy = (b[0] + b[2] - c[0] - c[2]) / 2, (b[1] + b[3] - c[1] - c[3]) / 2
         g = affinity.translate(affinity.rotate(P, th, origin=(0, 0)), dx, dy)
         if Polygon(g.exterior).hausdorff_distance(B) > CHANGED_MM: continue
-        off = hole(g).symmetric_difference(hole(mine)).area; tol = 1.0 + CHANGED_MM * sum(Polygon(h).length for h in mine.interiors); fit = mc is None or _circles_fit(C, mc, th, dx, dy)
+        off = hole(g).symmetric_difference(hole(mine)).buffer(-CHANGED_MM, join_style='mitre').area; tol = 0.01; fit = mc is None or _circles_fit(C, mc, th, dx, dy)
         if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g
     if best is None: return mine, True                                  # _alike said it is
     return (mine, True) if best[0][:2] == (False, False) else (shapely.orient_polygons(best[1]), False)
@@ -638,7 +638,7 @@ def apply(bk, outlines, rest):
     if bins and left:
         try: bins = bins + rest(left)
         except Exception as x: why.append(f'the rest could not be nested ({type(x).__name__}: {str(x)[:80]})'); bins = []
-        if len(bins) > own + int(e.get('more') or 0): why.insert(0, f'with the hand nest {len(bins)} sheets, without it {own}'); bins = []          # a sheet more only on a yes (D248)
+    if bins and len(bins) > own + int(e.get('more') or 0): why.insert(0, f'with the hand nest {len(bins)} sheets, without it {own}'); bins = []          # a sheet more only on a yes (D248)
     note = f"changed by hand: version {e.get('version', '?')}" if bins and not left else f"changed by hand: {sum(1 for b in bins if getattr(b, 'hand', False))} of {all_} sheets kept, the rest nested again" if bins else 'the hand nest does not fit this block any more: nested by the engine'
     if left or not bins or why: note += f" ({'; '.join(dict.fromkeys(why[:4])) or 'the pieces changed'})"; 
     bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), note]))

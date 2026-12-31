@@ -251,7 +251,7 @@ def save(cfg, b, conn):
         if f['programs'] > o['programs']: asks.append(dict(code='programs', text=f"{f['programs']} programs, {o['programs']} before"))
         if A['warnings']: asks.append(dict(code='near', text='Two cuts lie a hair apart: ' + '; '.join(w['text'] for w in A['warnings'][:4]) + (f" and {len(A['warnings']) - 4} more" if len(A['warnings']) > 4 else '')))
         if (ask := [a for a in asks if a['code'] not in yes]): return dict(saved=False, asks=ask, figures=f)
-        same = _places(A['blocks'][tab]) == _places(B['sheets'])                # with its rules: a rule alone is a change too
+        same = _places(A['blocks'][tab], B['edge']) == _places(B['sheets'], B['edge'])                # with its rules: a rule alone is a change too
         if N.free:
             W = _ask(N, 'save', job)
             if not W['ok']: return dict(saved=False, faults=W['faults'])
@@ -266,8 +266,8 @@ def _by_hand(N, B):
     return not N.free and any(_spot(e) == _spot(B) for e in (runner._folder_json(N.folder, INPUT) or {}).get('blocks', []))
 
 
-def _places(S):
-    own = lambda s: [s.get('gap') or 0, s.get('least') or 0, s.get('most') or 0]
+def _places(S, edge):
+    own = lambda s: [s.get('gap') or 0, s.get('sep', 5), s.get('edge', edge), s.get('least') or 0, s.get('most') or 0]
     return [(s['runs'], own(s), [[*(round(v, 4) for v in p[:4]), *(k for k in ('apart', 'set') if len(p) > 4 and p[4].get(k))] for p in s['pieces']]) for s in S]
 
 

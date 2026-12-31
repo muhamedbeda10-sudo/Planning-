@@ -168,6 +168,8 @@ class Again(unittest.TestCase):
     def test_a_sheet_more_than_the_planner_needs_only_on_a_yes(self):
         from unittest import mock
         R = self.rows(5); own = lambda n: dict(day='Free', machine='Bodor', mat='MS', thk=4.0, size='1220x2440', W=1220, H=2440, edge=3.0, rows=R, bins=[None] * n); more = lambda left: HN.cover(dict(self.e, sheets=[dict(self.e['sheets'][0], runs=1, pieces=self.e['sheets'][0]['pieces'][:1])]), self.rows(1), 1220, 2440, 3.0, {})[0]
+        bk = dict(own(1), rows=self.rows(4))
+        with mock.patch.object(HN, 'inputs', return_value=dict(blocks=[self.e], keep=[])): self.assertFalse(HN.apply(bk, {}, more)); self.assertIn('2 sheets, without it 1', bk['engine_note'])      # it covers all, but the planner needs a sheet less today
         for n, extra, ok in ((2, 0, False), (2, 1, True), (3, 0, True)):
             bk = own(n)
             with mock.patch.object(HN, 'inputs', return_value=dict(blocks=[dict(self.e, more=extra)], keep=[])): self.assertEqual(HN.apply(bk, {}, more), ok, (n, extra))
@@ -179,7 +181,7 @@ class Again(unittest.TestCase):
         e = HN.entry(D, HN.clean(D, D['sheets'])); R = pd.DataFrame([dict(rid=1, no=1, qty=2, outline='geo:F', L=500.0, W=500.0, part='frame'), dict(rid=2, no=2, qty=2, outline='geo:T', L=300.0, W=300.0, part='triangle')])
         ring = lambda q: [list(map(float, p)) for p in [*q, q[0]]]; O = lambda *holes: {'geo:F': dict(bbox=[500.0, 500.0], outer=ring(SQ(500, 500)), holes=[ring(h) for h in holes], circles=[]), 'geo:T': dict(bbox=[300.0, 300.0], outer=ring([(0, 0), (300, 0), (0, 300)]), holes=[], circles=[])}
         bins, _, why = HN.cover(e, R, 1220, 2440, 3.0, O(SQ(320, 320, 90, 90))); self.assertEqual((len(bins), why), (2, []))
-        for holes in ((SQ(100, 100, 200, 200),), ()):
+        for holes in ((SQ(100, 100, 200, 200),), (), ([(90, 109), (109, 109), (109, 90), (410, 90), (410, 410), (90, 410)],)):
             bins, left, why = HN.cover(e, R, 1220, 2440, 3.0, O(*holes)); self.assertEqual((bins, left), ([], {1: 2, 2: 2}), holes); self.assertIn('other holes today', why[0]); self.assertIn('overlaps', why[1])
 
     def test_a_part_that_is_another_today_falls(self):

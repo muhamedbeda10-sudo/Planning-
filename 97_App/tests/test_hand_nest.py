@@ -60,6 +60,9 @@ class Hand(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'has not saved it'): self.do(ops=[dict(op='unlock', id=i)])
             self.assertTrue(self.do(rev=r['rev'], ops=[dict(op='unlock', id=i)])['said'][0]['ok'])
 
+    def test_a_rule_alone_is_kept_too(self):
+        r = self.do(ops=[dict(op='rules', sep=9)]); self.assertTrue(self.save(rev=r['rev'], yes=['near'])['saved']); o = self.open(); self.assertEqual((o['versions'][0]['original'], o['sheets'][0]['sep']), (False, 9))
+
     def test_a_rev_is_never_used_twice(self):
         i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; a = self.do(ops=[dict(op='lock', id=i)]); self.do(rev=a['rev'], go='drop'); b = self.do(ops=[dict(op='off', id=i)]); self.assertNotEqual(a['rev'], b['rev'])
         with self.assertRaisesRegex(RuntimeError, 'meanwhile'): self.save(rev=a['rev'])
