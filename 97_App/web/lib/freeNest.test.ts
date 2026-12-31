@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -94,4 +94,9 @@ test("a wish goes when its part or its thickness is nested no more", () => {
   const l = { model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR", size: "1220x2440", qty: 1, units: 1 };
   const alone = { want: "alone" as const, parts: [{ model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR" }] }, end = { want: "clean_end" as const, mat: "MS HR", thk: 5, n: 1000 };
   assert.deepEqual(wishesLeft([alone, end], [l]), [alone]); assert.equal(wishText(alone), "M1 Lid: alone on its sheets"); assert.equal(wishText(end), "5 mm MS HR: 1000 mm of the last sheet left whole");
+});
+test("the operator's programs: every one of a file, and a model of two trials once", () => {
+  const p = (runs: number) => ({ model: "M1", file: "f", thickness: 3, material: "MS", sheet: "1220x2440", runs, pieces: 5, utilisation: 0.8 });
+  assert.equal(programsOf([[p(1), p(2), p(2)]]).length, 3);
+  assert.equal(programsOf([[p(1), p(2), p(2)], [p(1), p(2), p(2)], [p(4)]]).length, 4);
 });

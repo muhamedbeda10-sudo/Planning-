@@ -149,6 +149,27 @@ class Builds(unittest.TestCase):
         with mock.patch.object(runner, '_free_running', return_value=True): self.finish()
         self.assertEqual(self.row(rid)['status'], 'done'); self.assertRegex(self.row(rid)['error'], 'its nesting did not start: A free nesting is running')
 
+    def test_a_release_waits_until_the_nesting_has_started(self):
+        rid = self.then(); seen = []; real = runner.finish_status, runner.nest_existing
+        look = lambda f: lambda *a, **k: (seen.append((runner._alive(runner._STATE['proc']), runner.busy()['busy'])), f(*a, **k))[1]
+        with mock.patch.object(runner, 'finish_status', look(real[0])), mock.patch.object(runner, 'nest_existing', look(real[1])): self.finish()
+        self.assertEqual(seen[:2], [(False, True)] * 2); self.assertEqual(self.last()['nest_of'], rid)
+        n = self.last()['run_id']
+        with self.assertRaisesRegex(RuntimeError, 'nesting of this plan is running'): trash.delete_run(self.cfg, rid, self.c)
+        runner.cancel(self.cfg, n, self.c); trash.delete_run(self.cfg, rid, self.c)
+
+    def test_the_app_ends_before_the_nesting_has_started(self):
+        rid = self.then()
+        with mock.patch.object(runner, '_CLOSING', threading.Event()) as end: end.set(); self.finish()
+        self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('done', ''))
+        with mock.patch.dict(runner._STATE, run_id=None): self.assertEqual(runner.close_cut_builds(self.cfg), [rid]); self.assertEqual(runner.close_cut_builds(self.cfg), [])
+        self.assertRegex(self.row(rid)['error'], 'its nesting did not start: the planner was stopped')
+
+    def test_a_token_that_brought_settings_nests_with_them(self):
+        for vals, want in (({'max_split': 1}, True), (None, False)):
+            with mock.patch.object(runner, 'nest_existing') as go: self.then(nest_vals=vals, by='claude'); self.finish()
+            self.assertEqual((go.call_args.kwargs['by'], go.call_args.kwargs['may_set']), ('claude', want))
+
     def test_the_tick_goes_through_the_address(self):
         with mock.patch.object(runner, 'start', return_value=dict(run_id='R1')) as go:
             for b, want in ((dict(then_nest=True), True), ({}, False)):
@@ -225,6 +246,7 @@ class Builds(unittest.TestCase):
 
     def test_the_app_ends_its_build_when_it_ends(self):
         with mock.patch.object(app.ThreadingHTTPServer, 'serve_forever', side_effect=SystemExit), mock.patch.object(runner, 'close') as end, \
+                mock.patch.object(app.projects, 'close'), mock.patch.object(app.nest_lab, 'close'), \
                 mock.patch.object(app.signal, 'signal'), mock.patch.object(sys, 'argv', ['app.py', '--no-browser']), mock.patch.dict(os.environ, ATC_PORT='0'):
             with self.assertRaises(SystemExit): app.main()
         end.assert_called_once_with()

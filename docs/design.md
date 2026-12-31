@@ -99,7 +99,3 @@ One page in place of Free nesting and the Nesting lab. Over everything the first
 
 ## Settings (`/settings/`)
 Light, dark or as the computer; the size of the text and the room between the rows; whether the planner runs and its version, with What is new. Gone (D237): the addresses of the page and the API, the versions of the parts, the sentences on how the planner is made. All of it is kept in this browser.
-
-## Agreed, not in use before its release (the sheet laser, `docs/tasks/README.md`)
-- **Nest** (release 2): a project that is not confirmed laid as a trial, marked so, without cutting files (R23).
-- Until then, the lines above it in this file stay in force.

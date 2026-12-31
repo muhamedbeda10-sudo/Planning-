@@ -1,6 +1,6 @@
 // #378 Nest (ADR 0039): the list of parts to nest, as the page keeps it. The server takes the same lines and adds
 // a part given twice the same way (core/free_nest.lines_value); the engine reads every figure.
-import type { FreeFirst, FreeJob, FreeLine, FreeMix, FreeOrder, FreePart, FreePartRef, FreeTotals, FreeWish, OrderLine } from "./api.ts";
+import type { FreeFirst, FreeJob, FreeLine, FreeMix, FreeOrder, FreePart, FreePartRef, FreeTotals, FreeWish, OperatorProgram, OrderLine } from "./api.ts";
 
 /** A part's identity: model, plan group, part name, thickness, material, sheet size. */
 export const lineKey = (l: Pick<FreeLine, "model" | "assy" | "part" | "thk" | "mat" | "size">) => [l.model, l.assy, l.part, l.thk, l.mat, l.size].join("|");
@@ -108,6 +108,15 @@ export const COMPARED: { id: Figure; name: string; better: "less" | "more"; digi
   { id: "cut_m", name: "Cut (m)", better: "less", digits: 1 },
   { id: "pierces", name: "Pierces", better: "less", digits: 0 },
 ];
+/** the operator's programs of several trials, those of a model that more than one trial names once: two alike inside one answer are two programs */
+export function programsOf(answers: OperatorProgram[][]): OperatorProgram[] {
+  const all = new Map<string, OperatorProgram>();
+  for (const programs of answers) {
+    const nth = new Map<string, number>();
+    for (const p of programs) { const k = JSON.stringify(p), n = (nth.get(k) ?? 0) + 1; nth.set(k, n); all.set(`${k}${n}`, p); }
+  }
+  return [...all.values()];
+}
 /** the plate a trial takes in square metres, and the sheet sizes of its thicknesses in one word */
 export const plateOf = (r: { blocks: { block?: string; material: string; thk: number; size: string; sheets: number }[] }) => ({
   area: r.blocks.reduce((a, b) => { const [w, l] = b.size.split("x").map(Number); return a + (b.sheets * w * l) / 1e6; }, 0),

@@ -130,7 +130,7 @@ export default function NewPlan() {
   // the nesting of the plan that is shown, running or ended
   const nesting = done ? status?.runs.find((r) => r.nest_of === done.run_id) : undefined, nestingNow = !!live && nesting?.run_id === live.run_id;
   const busy = shown.is === "starting" || shown.is === "running", other = !!live && !ours && !nestingNow;
-  const notNested = done?.error?.startsWith(NOT_NESTED) ? done.error : null;
+  const notNested = !nesting && done?.error?.startsWith(NOT_NESTED) ? done.error : null;
   const wait = !!started?.nest && !!done && !nesting && !notNested && done.status === "done";
   if (wait !== awaited) setAwaited(wait);
   const capacity = useApi(path ? `cap:${path}` : null, () => api.planCapacity(path!));      // the same answer as the plan's page reads

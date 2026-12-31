@@ -47,11 +47,12 @@ export default function Nest() {
   const side = (jobs.data?.jobs ?? []).filter((j) => picked.includes(j.id) && j.state === "done");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [read, setRead] = useState(0);      // a start that is refused may mean that a drawing was answered meanwhile: the parts are read again
   const runs = useRef<HTMLDivElement>(null), below = useRef<HTMLDivElement>(null);   // a long list of parts pushes the trials below the screen: a start goes to them
   const start = async () => {
     setBusy(true); setErr(null);
     try { const r = await api.freeStart(lines, asked); setOpen(r.id); setComparing(false); jobs.reload(); runs.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    catch (e) { setErr((e as Error).message); setRead((n) => n + 1); } finally { setBusy(false); }
   };
 
   // what an earlier trial nested goes into the list, over what stands there: that is asked first
@@ -88,7 +89,7 @@ export default function Nest() {
         </Button>}>
         <div className="hd-stack">
           {err && <Notice tone="danger">{err}</Notice>}
-          <AddParts onAdd={add} onOrder={(o) => { setOrders(addOrder(orders, o)); toast(`${o.model}: ${unitsOf(o)} unit${o.units === 1 ? "" : "s"} in the orders`); }} end={<WeekOrders orders={orders} onAdd={(more) => setOrders(more.reduce(addOrder, orders))} />} />
+          <AddParts onAdd={add} again={read} onOrder={(o) => { setOrders(addOrder(orders, o)); toast(`${o.model}: ${unitsOf(o)} unit${o.units === 1 ? "" : "s"} in the orders`); }} end={<WeekOrders orders={orders} onAdd={(more) => setOrders(more.reduce(addOrder, orders))} />} />
           {parts.error && <Notice tone="warning" action={<Button onClick={parts.reload}>Try again</Button>}>The parts of the orders could not be read, so no sheet or wish can be picked for them: {parts.error}</Notice>}
           <Orders orders={orders} onChange={setOrders} />
           {(lines.length > 0 || !orders.length) && <Lines lines={lines} onChange={setLines} />}
