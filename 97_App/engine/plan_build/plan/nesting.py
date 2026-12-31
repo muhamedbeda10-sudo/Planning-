@@ -190,9 +190,13 @@ class Library:
     def _sure(self, x, a, b): return str(x.geometry_confidence).startswith('High') and size_ok(self.O[f'geo:{x.geom_id}'], a, b)
 
     def _serves(self, x, a, b, thk):
-        """the shape of an uploaded drawing was given to one part of today's data: it serves that part alone, by its thickness and size there"""
+        """the shape of an uploaded drawing was given to one part of today's data: it serves that part alone, known by its name and size there.
+        D023 cuts a part at the ERP's thickness, so another thickness is still that part, unless the model has two of the name and size"""
         if not self.O[f'geo:{x.geom_id}'].get('read'): return True
-        return abs(x.thk_mm - thk) < 1e-6 and abs(max(x.lib_L_mm, x.lib_W_mm) - a) < 0.05 and abs(min(x.lib_L_mm, x.lib_W_mm) - b) < 0.05
+        near = lambda L, W: abs(max(L, W) - a) < 0.05 and abs(min(L, W) - b) < 0.05
+        if not near(x.lib_L_mm, x.lib_W_mm): return False
+        P = self.P; own = {q.thk_mm for q in P[(P.model_id == x.model_id) & (P.n == x.n)].itertuples() if near(q.L_mm, q.W_mm)}
+        return abs(x.thk_mm - thk) < 1e-6 or len(own) == 1
 
     def _shape(self, r, g, sized):
         S = self.S

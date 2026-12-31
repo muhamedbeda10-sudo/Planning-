@@ -156,6 +156,8 @@ class Outlines(Case):
         """two parts of one name in a model: of one size in another thickness, and of a size 1 mm off with a drawing of its own"""
         lug = '40015E11M11'; self.upload(lug, part(1, 100, 100, 16, inside=[[['C', 50, 50, 10]]])); f = self.folder('lug'); L.write(self.cfg, f)
         own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t); self.assertIn('CF-001-O', own(16.)[0]); self.assertNotIn('CF-001-O', own(10.)[0]); self.assertNotEqual(own(10.)[1], 'High')
+        r = next(r for r in rows(self.home) if r['part_id'] == '44002E17M14-TN-009'); one = '44002E17M14'; self.upload(one, part(1, 140, 90, 10)); f = self.folder('erp'); L.write(self.cfg, f)
+        self.assertIn('TN-009-O', self.shape_of(f, one, r['part_name'], (140., 90.), 16.)[0])          # D023: it is cut at the ERP's 16 mm and is the same part, the only one of its name and size
         m = '14005E18M15'; a, b = (next(r for r in rows(self.home) if r['part_id'] == f'{m}-{k}') for k in ('TN-021', 'TN-022')); size = lambda r: (float(r['L_mm']), float(r['W_mm']))
         self.upload(m, part(1, size(b)[0] + .2, size(b)[1], float(b['thk_mm']))); g = self.folder('cover'); L.write(self.cfg, g); self.assertEqual([r['part_id'] for r in self.got(g) if r['model_id'] == m], [b['part_id']])
         at = lambda r: self.shape_of(g, m, r['part_name'], size(r), float(r['thk_mm'])); self.assertIn('TN-022-O', at(b)[0]); self.assertNotIn('TN-022-O', at(a)[0]); self.assertEqual(at(a)[1], 'High')
