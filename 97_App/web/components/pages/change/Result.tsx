@@ -81,7 +81,7 @@ export function Result({ is, r }: { is: ChangeStatus; r: ChangeResult }) {
       </Part>
       {byHand.length > 0 && <Notice tone={hand.length ? "warning" : "info"}><b>{byHand.length} {byHand.length === 1 ? "nest" : "nests"} changed by hand.</b> {hand.length
         ? <>On these days the orders change, so only the sheets whose pieces are still there are kept: {hand.map(handText).join("; ")}.{hand.length < byHand.length && " The others are on days that stay as they are."}</>
-        : "Their days stay as they are, so they should go into the new plan as they are."} The new planThe new plan&apos;s nesting says what was kept of eachapos;s page says what was kept of each, once it is nested.</Notice>}
+        : "Their days stay as they are, so they should go into the new plan as they are."} The new plan&apos;s page says what was kept of each, once it is nested.</Notice>}
       <div className="hd-row pg-build">
         <Button variant="main" icon={<Hammer />} busy={busy} disabled={!w.ok || r.stale} onClick={() => void build()}>Build this plan</Button>
         <label className="hd-row"><input type="checkbox" className="pg-check" checked={nest} onChange={(e) => setNest(e.target.checked)} />Nest it too</label>
