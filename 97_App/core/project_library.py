@@ -66,9 +66,9 @@ def _undrawn(x):
 def _home(cfg, name): return os.path.join(cfg['library_root'], '10_TX_Library', name)
 
 
-def _rows(cfg, use):
+def _rows(cfg, use, drafts=None):
     """-> the columns and the rows of the cut parts with the drawn models' sheet parts in place of today's, and the confirmed lists"""
-    cols, rows = read_csv(_home(cfg, PARTS)); lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
+    cols, rows = read_csv(_home(cfg, PARTS)); lists = {m: (drafts or {}).get(m) or projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
     rows = [r for r in rows if r['model_id'] not in use or not projects.sheet_part(r)]
     for m, x in lists.items():
         for p in x['parts']:
@@ -116,15 +116,16 @@ def drawings(folder, models):
     return [dict(model=m, version=was.get(m), use=now.get(m), undrawn=not_drawn.get(m, []), loose=loose.get(m, 0)) for m in models] if any(m in was or m in now or m in loose for m in models) else []
 
 
-def write(cfg, folder, like=None):
-    """-> <folder>/library for the projects in use now, None when there is none. like: the plan folder whose sources it keeps (its nesting)"""
+def write(cfg, folder, like=None, drafts=None):
+    """-> <folder>/library for the projects in use now, None when there is none. like: the plan folder whose sources it keeps (its nesting).
+    drafts: {model: projects.draft} laid as they stand, for a trial alone (R23): no plan is ever written with them"""
     out = os.path.join(folder, NAME); home = functools.partial(_home, cfg)
     if like is not None:
         if not of_plan(like): return None
         shutil.copytree(of_plan(like), out); return out
-    use = in_use()
+    use = in_use() | {m: x['version'] for m, x in (drafts or {}).items()}
     if not use: return None
-    cols, rows, lists = _rows(cfg, use)
+    cols, rows, lists = _rows(cfg, use, drafts)
     os.makedirs(os.path.join(out, 'geometry'))
     undrawn = {m: _undrawn(x) for m, x in lists.items()}
     icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
@@ -140,9 +141,9 @@ def write(cfg, folder, like=None):
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
-    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
+    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: f.write(json.dumps(shapes))          # dumps: many times quicker than dump
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
-    with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(_names(use), f, ensure_ascii=False)
+    with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(_names({m: v for m, v in use.items() if m not in (drafts or {})}), f, ensure_ascii=False)
     with open(os.path.join(out, UNDRAWN), 'w', encoding='utf-8', newline='\n') as f: json.dump({m: g for m, g in undrawn.items() if g}, f)
     return out
 
@@ -157,7 +158,7 @@ def _names(use):
     of the plan that cut them. The same part has the same thickness, material, assembly and shape, holes and all, and is one alone on
     either side. The names of today's data are left out on purpose: its plan may have cut a row in the thickness or material of the ERP, so
     the plan says how many pieces it may cut again (`loose`), and a person decides."""
-    out = []; same = lambda p: (p['thickness'], p['material'], p['group'], projects._shape(p['key']))
+    out = []; same = lambda p: (p['thickness'], p['material'], p['group'], projects._shape(p['key']), sorted((e['id'], e['how']) for e in p.get('erased', ())))
     side = lambda p: dict(group=p['group'], name=_called(p), L=p['length'], W=p['width'], laser=p['machine'] == 'laser')
     for m, target in use.items():
         lists = {v: [p for p in x['parts'] if p['machine'] != 'none'] for v in projects._versions(m) if (x := projects._load(projects._at(m, v, 'confirmed.json')))}; now = lists.pop(target)
@@ -182,7 +183,7 @@ def shape(p):
     turn = _turn(outer, p['length'], p['width']); cos, sin = math.cos(turn), math.sin(turn); f = lambda q: (q[0] * cos - q[1] * sin, q[0] * sin + q[1] * cos)
     outer = [f(q) for q in outer]; x0, y0 = min(q[0] for q in outer), min(q[1] for q in outer); g = lambda q: [round(q[0] - x0, 3), round(q[1] - y0, 3)]      # to the box's own 0.001 mm: two frames laid edge to edge by their boxes touch
     outer = [g(q) for q in outer]; w, h = max(q[0] for q in outer), max(q[1] for q in outer)
-    return dict(drawn=True, bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], letters=[[g(f(q)) for q in _points(c)] for c in p.get('letters', [])], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
+    return dict(drawn=True, bbox=[round(w, 3), round(h, 3)], outer=outer, holes=[[g(f(q)) for q in c] for c in holes], letters=[[g(f(q)) for q in _points(c)] for c in p.get('letters', [])], marks=[[g(f(q)) for q in _points(c)] for c in p.get('marks', [])], circles=[[*g(f((x, y))), r] for x, y, r in circles], net_area_mm2=p['area'], gross_area_mm2=round(w * h, 1), used_by_parts=1)
 
 
 def _points(contour):

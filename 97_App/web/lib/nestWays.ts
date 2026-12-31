@@ -1,4 +1,4 @@
-// The words of a way of laying pieces, one place for the Nesting lab and a plan's nesting. Nobody picks a way: every way that
+// The words of a way of laying pieces, one place for a trial and a plan's nesting. Nobody picks a way: every way that
 // fits is laid and one is taken by its figures (engine/nestlab/produce/strategy.py).
 
 export interface WayFigures { way: string; sheets: number; programs: number }

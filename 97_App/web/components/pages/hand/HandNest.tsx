@@ -13,12 +13,13 @@ import { colours, handHref, pathOf, placed, unready, VECTOR, type Way } from "@/
 import { useApi, useStored } from "@/lib/useApi";
 import { useHand } from "@/lib/useHand";
 import { LinkButton } from "../bits";
+import { useCutAsk } from "../CutAsk";
 import { Save } from "./Save";
 import { Sheet, type Fresh, type Tool } from "./Sheet";
 import { Side } from "./Side";
 import { Strip } from "./Strip";
 
-// A nest changed by hand (D248): one block of a finished nesting, a sheet at a time. The page draws, drags and snaps; every change is a call to the
+// A nest changed by hand (D253): one block of a finished nesting, a sheet at a time. The page draws, drags and snaps; every change is a call to the
 // server, which judges it with the engine's own check and keeps the draft, so the same can be done by Claude over the API while the page is open.
 
 const HINT: Record<Tool, string> = {
@@ -35,7 +36,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
   const list = useApi(`hand-list:${nest}`, () => api.handList(nest));
   const [n, setN] = useState(0), [ids, setIds] = useState<ReadonlySet<number>>(new Set()), [tool, setTool] = useState<Tool>("move"), [many, setMany] = useState(false), [step, setStep] = useState("0"), [fresh, setFresh] = useState<Fresh | null>(null);
   const [magnet, setMagnet] = useStored("hand-magnet", true), [saving, setSaving] = useState<number | null>(null), [keys, setKeys] = useState(false), [saved, setSaved] = useState<number | null>(null), [building, setBuilding] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
+  const [cutAsk, question] = useCutAsk("Nest days that are being cut?", "Nest again anyway"), top = useRef<HTMLDivElement>(null);
   const geo = useMemo(() => open && new Geometry(open.block.parts, { W: open.block.W, H: open.block.H }), [open]);
   const looks = useMemo(() => open && { paths: open.block.parts.map((p) => pathOf(p)), outlines: open.block.parts.map((p) => pathOf(p, false)), fills: colours(open.block) }, [open]);
   const cur = now ? Math.min(n, now.sheets.length - 1) : 0, sheet = now?.sheets[cur], pieces = placed(sheet, hand.moves);
@@ -45,7 +46,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
   if (!open || !now || !geo || !looks || !sheet) {
     return <Page><PageHead title="Change a nest" />{hand.error ? <Failed title="The nest could not be opened" onRetry={() => void hand.load()}>{hand.error}</Failed> : <Loading rows={12} label="Reading the nest" />}</Page>;
   }
-  const b = open.block, still = !!open.locked, why = unready(now), back = open.plan ? planHref(nest, `&tab=nesting&day=${encodeURIComponent(b.day)}`) : "/free-nest/";
+  const b = open.block, still = !!open.locked, why = unready(now), back = open.plan ? planHref(nest, `&tab=nesting&day=${encodeURIComponent(b.day)}`) : "/nest/";
   const changed = now.undo > 0 || now.draft, many_ = picked.map((p) => p[4].id);
   const go = async (ops: HandOp[], moves?: Map<number, Point>, whole = false) => {
     const was = new Set(now.sheets[cur].pieces.map((p) => p[4].id)), r = await act({ ops, whole }, moves);
@@ -90,7 +91,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
   };
   const again = async () => {
     setBuilding(true);
-    try { await api.handNest(nest); toast("The plan's nesting is being made again with your changes"); router.push("/new/"); }
+    try { if (!await cutAsk((ok) => api.handNest(nest, ok))) { setBuilding(false); return; } toast("The plan's nesting is being made again with your changes"); router.push("/new/"); }
     catch (e) { toast((e as Error).message, true); setBuilding(false); }
   };
   const giveBack = async () => {
@@ -118,7 +119,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
       {open.locked && <Notice tone="warning">{open.locked}. It can be looked at, not changed.</Notice>}
       {saved !== null && !changed && (open.plan
         ? <Notice tone="success" action={<Button variant="main" busy={building} onClick={() => void again()}>Nest the plan again</Button>}><b>Version {saved} is saved.</b> The plan&apos;s own drawings and DXF files are still the old ones: nest the plan again when you have changed all you want to.</Notice>
-        : <Notice tone="success" action={<LinkButton main href="/free-nest/">Drawings and DXF files</LinkButton>}><b>Version {saved} is saved.</b> The drawings and the DXF files are made again from it.</Notice>)}
+        : <Notice tone="success" action={<LinkButton main href="/nest/">Drawings and DXF files</LinkButton>}><b>Version {saved} is saved.</b> The drawings and the DXF files are made again from it.</Notice>)}
       <div className="pg-hand">
         <div className="pg-hand-main">
           <div className="pg-hand-tools">
@@ -148,6 +149,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
       </div>
       {saving !== null && <Save open={open} now={now} before={before} rev={saving} onClose={() => setSaving(null)} onSaved={(v) => void done(v)} />}
       <Dialog open={keys} onClose={() => setKeys(false)} title="Keys on the sheet" actions={<Button onClick={() => setKeys(false)}>Close</Button>}><table className="pg-cmp"><tbody>{KEYS.map(([k, what]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{what}</td></tr>)}</tbody></table></Dialog>
+      {question}
     </Page>
   );
 }

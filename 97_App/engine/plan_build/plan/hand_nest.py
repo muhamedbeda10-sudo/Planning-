@@ -1,4 +1,4 @@
-# A nest changed by hand (A038, D248): the person moves pieces on the sheets of a finished nesting; what is cut never changes.
+# A nest changed by hand (A042, D253): the person moves pieces on the sheets of a finished nesting; what is cut never changes.
 #   - A finished nesting (nest_blocks.csv + nest_placements.csv) is read as a DOC for the screen: every shape once, every sheet with its
 #     pieces as (shape, x, y, angle). The doc is kept beside the nesting; the screen sends back places only, never a shape or a count.
 #   - `laid` makes the sheets of a block from places, `judge` is the one check of them: the plan's own (nest_sparrow_adapter.check), the
@@ -635,7 +635,7 @@ def apply(bk, outlines, rest):
     if bins and left:
         try: bins = bins + rest(left)
         except Exception as x: why.append(f'the rest could not be nested ({type(x).__name__}: {str(x)[:80]})'); bins = []
-    if bins and len(bins) > own + int(e.get('more') or 0): why.insert(0, f'with the hand nest {len(bins)} sheets, without it {own}'); bins = []          # a sheet more only on a yes (D248)
+    if bins and len(bins) > own + int(e.get('more') or 0): why.insert(0, f'with the hand nest {len(bins)} sheets, without it {own}'); bins = []          # a sheet more only on a yes (D253)
     note = f"changed by hand: version {e.get('version', '?')}" if bins and not left else f"changed by hand: {sum(1 for b in bins if getattr(b, 'hand', False))} of {all_} sheets kept, the rest nested again" if bins else 'the hand nest does not fit this block any more: nested by the engine'
     if left or not bins or why: note += f" ({'; '.join(dict.fromkeys(why[:4])) or 'the pieces changed'})"; 
     bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), note]))

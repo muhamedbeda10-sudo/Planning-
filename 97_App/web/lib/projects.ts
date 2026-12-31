@@ -5,16 +5,22 @@ export type Curve = ["L", number, number, number, number] | ["A", number, number
 export type Box = [number, number, number, number];
 export type Group = "TN" | "TC" | "CF" | "CB";
 export type Machine = "laser" | "saw" | "none";
-export type Kind = "title" | "gap" | "defect" | "mark" | "thickness" | "no_heading" | "material" | "row" | "pieces" | "share";
+export type Kind = "title" | "gap" | "defect" | "mark" | "thickness" | "no_heading" | "material" | "row" | "pieces" | "share" | "opened";
 export type Value = Record<string, unknown>;
 
 export interface Part {
   key: string; box: Box; length: number; width: number; holes: number; solid: boolean; outline: Curve[]; inside: Curve[][]; /** the insides of letters */ letters?: Curve[][];
   thickness: number | null; material: string | null; pieces: number | null; group: Group | null; assembly: string; machine: Machine;
   name: string; row: string | null; basis: "" | "model" | "others" | "typed"; models?: number; /** thickness and material of the row of today's data it is */ data?: [number | null, string]; /** its thickness comes from the parts beside it: another heading stands nearer */ led?: boolean; answered: string[]; open?: Kind; seen: number;
+  /** lines that a person deleted (gone), or has marked and not cut */ erased?: { id: string; how: "gone" | "mark"; where: Where; curves: Curve[] }[];
   /** given when the list is confirmed: thickness, number and name */
   label?: string;
 }
+export type Where = "outline" | "inside" | "letters";
+/** one line of a part as the drawing has it: a hole, the inside of a letter, or one stretch of the outline */
+export interface PartLine { id: string; where: Where; curves: Curve[] }
+/** what is taken off a part: {line: how}; join: the opening it left in the outline is joined straight */
+export type Off = Record<string, "gone" | "mark"> & { join?: true };
 /** what the drawing left out: a gap, a picture, a frame… `lines` are only to be looked at, [x1, y1, x2, y2, …] each */
 export interface Aside {
   id: string; key: string; kind: string; box: Box; lines: number[][]; seen: number; can: boolean; taken: boolean;
@@ -24,7 +30,7 @@ export interface Choice { thickness?: number; material?: string; name?: string; 
 export interface Item { key: string; seen: number; part?: string; box?: Box; at?: [number, number] }
 export interface Question {
   id: string; kind: Kind; items: Item[]; choices?: Choice[];
-  named?: string; material?: string; size?: number; hole?: boolean; can_close?: boolean; why?: string; total?: number; whole?: number; /** pieces that outlines of the size have already */ given?: number; outlines?: number; each?: number | null;
+  named?: string; material?: string; size?: number; hole?: boolean; can_close?: boolean; lines?: Off; why?: string; total?: number; whole?: number; /** pieces that outlines of the size have already */ given?: number; outlines?: number; each?: number | null;
 }
 export interface Version { version: number; file: string; at: string; confirmed: string | null; parts: number; open: number }
 export interface Project { model: string; use: number | null; latest: Version; file: string; versions: number }
@@ -90,6 +96,7 @@ export function questionTitle(q: Question, v: View): string {
     case "no_heading": return "Which thickness? No heading stands near it";
     case "material": return `${q.material ?? bareMaterial(v)}: which thickness?`;
     case "row": return "Which part of today's data is it?";
+    case "opened": return "A deleted line leaves the outline open";
     case "pieces": return q.choices?.length ? "How many pieces for one unit?" : `Type the pieces for one unit and the assembly of ${many(q.items.length, "part")}`;
     case "share": return q.given ? `${many(q.outlines ?? q.items.length, "outline")} of a size with ${many(q.whole ?? 0, "piece")}, ${q.total} not given yet: how many is ${q.items.length > 1 ? "each" : "it"}?`
       : `${many(q.outlines ?? q.items.length, "outline")} of one size share ${many(q.total ?? 0, "piece")}: how many is each?`;
@@ -114,6 +121,19 @@ export interface Draft { pieces?: number | null; group?: string; thickness?: num
 export type Drafts = Record<string, Draft>;
 
 export const allOf = (q: Question, value: Value): Answer[] => q.items.map((i) => ({ key: i.key, seen: i.seen, value }));
+/** questions that ask the same of many places, three or more, and may be answered in one press: lines that are only marks, and outlines that
+ *  cannot be cut for the same reason. Each place stays in the list of what was left out and can be taken back there */
+export function alike(v: View): { id: string; text: string; press: string; questions: Question[] }[] {
+  const by = new Map<string, Question[]>();
+  for (const q of v.questions) if (q.kind === "mark" || q.kind === "defect") { const id = `${q.kind}:${q.why ?? ""}`; by.set(id, [...(by.get(id) ?? []), q]); }
+  return [...by].filter(([, all]) => all.length > 2).map(([id, questions]) => {
+    const n = questions.length, marks = questions[0].kind === "mark";
+    return {
+      id, questions, press: marks ? `All ${n} are only marks` : `Leave all ${n} out`,
+      text: marks ? `Lines that close no outline, on ${n} parts` : `${n} outlines cannot be cut: ${DEFECTS[questions[0].why ?? ""] ?? "as they are drawn"}`,
+    };
+  });
+}
 export const oneOf = (i: { key: string; seen: number }, value: Value | null): Answer[] => [{ key: i.key, seen: i.seen, value }];
 export const partKey = (p: Part) => ({ key: `part:${p.key}`, seen: p.seen });
 
@@ -181,13 +201,21 @@ export const drawingRemarks = (v: View) =>
 export const litOf = (q: Question) => q.items.flatMap((i) => (i.part ? [i.part, ...(i.key.startsWith("left:") ? [i.key] : [])] : i.key === "title" ? [] : [i.key]));
 export const questionOf = (v: View, id: string) => v.questions.find((q) => litOf(q).includes(id));
 
+/** "3 deleted, 1 marked and not cut" */
+export const offText = (off: Off | { how: string }[]) => {
+  const all = Array.isArray(off) ? off.map((e) => e.how) : Object.entries(off).flatMap(([k, how]) => (k === "join" ? [] : [String(how)])), n = (how: string) => all.filter((x) => x === how).length;
+  return [n("gone") ? `${many(n("gone"), "line")} deleted` : "", n("mark") ? `${many(n("mark"), "line")} marked and not cut` : ""].filter(Boolean).join(", ");
+};
+/** the parts that a person took lines off */
+export const lessLines = (v: View) => v.parts.filter((p) => p.erased?.length);
+
 // ---------------------------------------------------------------- the drawing (DXF: y goes up; SVG: down)
 
 const at = (cx: number, cy: number, r: number, deg: number): [number, number] => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
 const p = (x: number, y: number) => `${+x.toFixed(2)} ${+(0 - y).toFixed(2)}`;
 
 /** one contour as an SVG path */
-export function loopPath(curves: Curve[]): string {
+export function loopPath(curves: Curve[], shut = true): string {
   let out = "", end: [number, number] | null = null;
   const go = (x: number, y: number) => { if (!end || Math.hypot(end[0] - x, end[1] - y) > 0.05) out += `M${p(x, y)}`; };
   const arc = (r: number, large: boolean, cw: boolean, to: [number, number]) => { out += `A${+r.toFixed(3)} ${+r.toFixed(3)} 0 ${large ? 1 : 0} ${cw ? 1 : 0} ${p(...to)}`; end = to; };
@@ -205,9 +233,10 @@ export function loopPath(curves: Curve[]): string {
       arc(r, sweep > 180 && sweep <= 359.9, !!back, at(cx, cy, r, b));
     }
   }
-  return out && `${out}Z`;
+  return out && (shut ? `${out}Z` : out);
 }
-export const partPath = (x: Pick<Part, "outline" | "inside" | "letters">) => [x.outline, ...x.inside, ...(x.letters ?? [])].map(loopPath).join("");
+export const curvePath = (l: PartLine) => loopPath(l.curves, l.where !== "outline");
+export const partPath = (x: Pick<Part, "outline" | "inside" | "letters">) => [x.outline, ...x.inside, ...(x.letters ?? [])].map((c) => loopPath(c)).join("");
 export const linePath = (l: number[]) => l.reduce((out, _, i) => (i % 2 ? out : `${out}${i ? "L" : "M"}${p(l[i], l[i + 1])}`), "");
 
 /** the box round all of them, with room, as an SVG viewBox [x, y, width, height]; `least`: no narrower than this */

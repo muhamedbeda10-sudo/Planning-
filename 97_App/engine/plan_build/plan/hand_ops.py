@@ -1,4 +1,4 @@
-# What a hand does to a nest, as calls (A038, D248): move, turn, lay against, push, turn to fit, lock, group, set apart, take off, put on, another
+# What a hand does to a nest, as calls (A042, D253): move, turn, lay against, push, turn to fit, lock, group, set apart, take off, put on, another
 # program, in rows, fill, complete the rest, press together, gap / edge / common line, split, measure. The screen does the same with the mouse; here a program
 # (/api/v1/hand_nest/do) says it by the names of the pieces. Every op leaves the sheets right or changes nothing and says why.
 # The screen's frame: x along the sheet from its left end, y across it downward, mm; an angle turns as the screen draws it. A piece = [shape, x, y,

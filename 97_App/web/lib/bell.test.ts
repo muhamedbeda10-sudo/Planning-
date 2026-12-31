@@ -25,9 +25,11 @@ test("the bell: a build stopped on request is no news", () => {
   assert.deepEqual(bellNotes([run("A", "2026-12-29T12:00:00", { nesting: "yes", status: "cancelled", excel: "" })], [], []), []);
 });
 
-test("the bell: free nestings, and a first visit begins with everything read", () => {
+test("the bell: trials, and a first visit begins with everything read", () => {
   const jobs = [{ id: "F1", created: "2026-12-29T09:00:00", method: "", lines: 1, pieces: 6, models: ["M"], state: "done", seconds: 5 }, { id: "F2", created: "2026-12-29T09:30:00", method: "", lines: 1, pieces: 6, models: ["M"], state: "running" }] as FreeJob[];
   assert.deepEqual(bellNotes([], jobs, null).map((x) => [x.id, x.read, x.body]), [["F1:done", true, "6 pieces of M"]]);
+  assert.equal(bellNotes([], jobs, null)[0].href, "/nest/");
+  assert.equal(bellNotes([run("N", "2026-12-29T09:00:00", { nest_of: "P", nesting: "yes", status: "running" }), run("P", "2026-12-29T08:00:00")], [], null)[0].body, "Its nesting is running");
 });
 
 test("what was read is kept once each, the newest last, and never without end", () => {

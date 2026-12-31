@@ -14,12 +14,14 @@ import numpy as np
 import shapely
 from shapely import affinity
 
-NEAR, WIDE = 0.02, 2.0                   # mm: closer than NEAR is one line; from WIDE on there is room for two cuts
+NEAR, WIDE = 0.02, 2.0                   # mm: NEAR = the fault of the numbers; from WIDE on there is room for two cuts
+ONE = 0.101                              # mm: two edges nowhere further apart than this are cut as one line (nest_lines.SHARED_MM): 0.1 and what the numbers are off by
 ROUND = 0.2                              # a part with this share of its outline in curves is a round one: a move leaves it its distance
 LEAST = 12.0                             # mm: a shorter strip is a corner
 CLEAR = 5.0, 2.1                         # mm: what is moved apart is moved so far, or just far enough
 ROUNDS = 120
 _ALONG = 0.9985                          # cosine: edges up to 3 degrees apart run along each other
+_READ = 1e-3                             # mm: the numbers are off by less
 _AREA = 0.005                            # mm2: two pieces that touch may share this much by the numbers
 
 
@@ -56,7 +58,7 @@ def _between(one: np.ndarray, two: np.ndarray) -> list[tuple[float, float, float
         if hi - lo < LEAST: continue
         at = lambda t: s1 + (s2 - s1) * (t - t1) / (t2 - t1)
         g, h = sorted((at(lo), at(hi)))
-        if g > -NEAR and NEAR < (g + h) / 2 < WIDE: out.append((float(hi - lo), float(g), float(h), right))
+        if g > -NEAR and h > ONE and (g + h) / 2 < WIDE - _READ: out.append((float(hi - lo), float(g), float(h), right))
     return out
 
 
@@ -109,52 +111,65 @@ def _along(P, E, tree, idx: list[int], d, not_: int) -> list[int] | None:
     return sorted(own) if len(own) > len(idx) else None
 
 
+def _ways(n: np.ndarray, by: float) -> list[np.ndarray]:
+    """The moves that open a strip with the direction n by so much: along n, and where it is a slanted one along the sheet, so that
+    what stands in rows slides in its row."""
+    return [n * by, *(np.array([by / n[0], 0.0] if k == 0 else [0.0, by / n[1]]) for k in (0, 1) if abs(n[k]) > 0.1 and abs(n[1 - k]) > 1e-3)]
+
+
 def close(polygons: Sequence[shapely.Polygon], size: tuple[float, float], margin: float, fixed: Collection[int] = ()) -> list | None:
     """fixed: pieces that stay where they are."""
     P, held = list(polygons), set(fixed)
     room = shapely.box(margin - 1e-6, margin - 1e-6, size[0] - margin + 1e-6, size[1] - margin + 1e-6)
     done = [[0.0, 0.0, False] for _ in P]; stuck = set(); round_ = [curved(p) > ROUND for p in P]
+    if not (found := strips(P)): return None
+    E = [_edges(p) for p in P]
 
-    def tried(idx, change):
+    def tried(idx, change, shift):
+        """(the moved pieces, their edges, the strips then), None where they do not fit"""
         if held.intersection(idx): return None
-        Q = list(P); inside = set(idx)
+        inside = set(idx); Q = {i: change(P[i]) for i in idx}
+        if not all(room.covers(q) for q in Q.values()): return None
+        new = [s for s in found if (s[4] in inside) == (s[5] in inside)] if shift is not None else [s for s in found if s[4] not in inside and s[5] not in inside]
+        F = {i: E[i] + shift if shift is not None else _edges(Q[i]) for i in idx}
         for i in idx:
-            Q[i] = change(P[i])
-            if not room.covers(Q[i]): return None
-        tree = shapely.STRtree(Q)
-        for i in idx:
-            for j in tree.query(Q[i], predicate='dwithin', distance=WIDE):
-                if j != i and (round_[i] or round_[j]) and Q[i].distance(Q[j]) < min(WIDE, P[i].distance(P[j])) - 1e-3: return None
-            for j in tree.query(Q[i]):
-                if (j not in inside or len(idx) == 1) and j != i and shapely.area(shapely.intersection(Q[i], Q[j])) > _AREA: return None
-        return Q
+            q = Q[i]
+            for j in tree.query(q, predicate='dwithin', distance=WIDE):
+                if j in inside: continue
+                if (round_[i] or round_[j]) and q.distance(P[j]) < min(WIDE, P[i].distance(P[j])) - 1e-3: return None
+                if shapely.area(shapely.intersection(q, P[j])) > _AREA: return None
+                a, b = (i, int(j)) if i < j else (int(j), i)
+                new += [(*s, a, b) for s in _between(*((F[i], E[j]) if i < j else (E[j], F[i])))]
+        return Q, F, new
 
-    found = strips(P)
+    order = lambda s: (-round(s[0], 3), s[4], s[5])
     for _ in range(ROUNDS):
         now = sum(s[0] for s in found); best = None
         s = next((s for s in found if (s[4], s[5]) not in stuck), None)
         if s is None: break
         _, near, wide, n, a, b = s
-        offers = []; E = [_edges(p) for p in P]; tree = shapely.STRtree(P)
+        offers = []; tree = shapely.STRtree(P); together = [-near] if wide - near < ONE else []
         for k, way in ((b, n), (a, -n)):                                       # n points from a to b: b goes away along n, a against it
-            for idx in _groups(P, k, way):
-                if wide - near < NEAR: offers.append((idx, -way * near, False))
-                offers += [(idx, way * (c - near), False) for c in CLEAR]
-            for d in ([-way * near] if wide - near < NEAR else []) + [way * (c - near) for c in CLEAR]:
-                if idx := _along(P, E, tree, _carried(P, k), d, a if k == b else b): offers.append((idx, d, False))
+            for by in [*together, *(c - near for c in CLEAR)]:
+                for d in _ways(way, by):
+                    offers += [(idx, d, False) for idx in _groups(P, k, d if by > 0 else -d)]
+                    if idx := _along(P, E, tree, _carried(P, k), d, a if k == b else b): offers.append((idx, d, False))
             if len(_carried(P, k)) == 1: offers.append(([k], None, True))
         for idx, d, turn in offers:
-            if turn: x1, y1, x2, y2 = P[idx[0]].bounds; Q = tried(idx, lambda p: affinity.rotate(p, 180, origin=((x1 + x2) / 2, (y1 + y2) / 2)))
-            else: Q = tried(idx, lambda p: affinity.translate(p, *d))
-            if Q is None: continue
-            left = strips(Q); total = sum(x[0] for x in left)
+            if turn: x1, y1, x2, y2 = P[idx[0]].bounds; got = tried(idx, lambda p: affinity.rotate(p, 180, origin=((x1 + x2) / 2, (y1 + y2) / 2)), None)
+            else: got = tried(idx, lambda p: affinity.translate(p, *d), np.array([*d, *d]))
+            if got is None: continue
+            total = sum(x[0] for x in got[2])
             if total > now - 1.0: continue
+            Q = list(P)
+            for i, q in got[0].items(): Q[i] = q
             rank = round(total, 1), _lines(Q), turn, len(idx)
-            if best is None or rank < best[0]: best = rank, idx, d, turn, Q, left
+            if best is None or rank < best[0]: best = rank, idx, d, turn, Q, got
         if best is None: stuck.add((a, b)); continue
-        _, idx, d, turn, Q, found = best
+        _, idx, d, turn, P, got = best; found = sorted(got[2], key=order)
         for i in idx:
+            E[i] = got[1][i]
             if turn: done[i][2] = not done[i][2]
             else: done[i][0] += float(d[0]); done[i][1] += float(d[1])
-        P = Q; stuck.clear()
+        stuck.clear()
     return [None if m == [0.0, 0.0, False] else tuple(m) for m in done] if any(m != [0.0, 0.0, False] for m in done) else None

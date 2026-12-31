@@ -12,7 +12,7 @@ from .plans import parse_check, release_ok
 
 RUNS_CSV = os.path.join(DATA_DIR, 'app_runs.csv')
 RUN_COLS = ['run_id', 'created_at', 'demand_file', 'mode', 'per_day', 'start_date', 'priority_first', 'nesting',
-            'folder', 'status', 'exit_code', 'seconds', 'excel', 'release', 'error']
+            'folder', 'status', 'exit_code', 'seconds', 'excel', 'release', 'error', 'nest_of']      # nest_of: the plan this build nests
 ASSY = ['CF', 'TC', 'TN', 'CB']
 _STATE = dict(run_id=None, proc=None, log=None, started=None, folder=None, waiter=None)
 _LOCK = threading.Lock()
@@ -58,7 +58,7 @@ def end_excel_helper(cfg):
     Never raises."""
     try:
         now = busy()
-        if os.name != 'nt' or now['run'] or now['day_sheet']: return 0
+        if os.name != 'nt' or _alive(_STATE['proc']) or now['day_sheet']: return 0          # not now['run']: this is called from the thread it counts
         return _engine_module(cfg['engine_dir'], 'office').end_helpers(EXCEL_PIDS)
     except Exception as e:
         print('Could not close the helper Excel:', e); return 0
@@ -74,6 +74,9 @@ def warm_excel(cfg):
     except Exception as e:
         print('Could not warm Excel up:', e)
     return end_excel_helper(cfg)
+
+
+PLAN_ROWS = '2'          # D250: a plan's nesting lays its blocks in the operator's rows too, looked at twice at most (nest_ways.rows_on)
 
 
 def engine_env(folder=None, **extra):
@@ -773,11 +776,17 @@ def _alive(p):
 def busy():
     """what runs now (the stop / update scripts check this before they end the app): build, simulation, compare, redraw,
     one-day sheet, free nesting, a trial of the Nesting lab, the reading of a project's drawing"""
-    out = dict(run=_alive(_STATE['proc']), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
+    out = dict(run=_alive(_STATE['proc']) or _ending(), sim=_alive(_SIM['proc']), compare=any(_alive(p) for p in list(_CMP['procs'].values())),
                redraw=_REDRAW.locked(), day_sheet=_DAY_RUNS > 0, manual=_manual_running(), dxf=_dxf_running(),
                free_nest=_free_running(), nest_lab=_lab_running(), project=_project_running())
     out['busy'] = any(out.values())
     return out
+
+
+def _ending():
+    """a build's process has ended and its release check, or the start of the nesting it goes on into, has not: the app is not ended now"""
+    w = _STATE['waiter']
+    return w is not None and w.is_alive()
 
 
 def _dxf_running():
@@ -825,21 +834,23 @@ def progress(log):
 def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
           nest_vals=None, db_conn=None, lead_days=4, sheet=None, per_day_units=None, snapshot_from=None,
           plan_method=None, build_days=None, manual_days=None, batch_picks=None, nest_of=None, fit=None,
-          replan=None, by=None):
+          replan=None, by=None, then_nest=False):
     """One build: the scheduler decides the days by the plan method (ADR 0073; the fixed split per day of the demand-file
     runner is gone). snapshot_from = the preview folder whose backlog files and pinned scheduler this build reuses
     (Generate nesting). nest_of (#429) = the run id of the plan this build nests (Generate nesting): when that plan is
     accepted, a done nesting is linked to it.
     replan (ADR 0072, replan_plan) = dict(of, frozen): the build is a re-plan of the accepted plan `of`. by = the name of
-    the token that asked for it (core/api_token), kept in its parameters."""
+    the token that asked for it (core/api_token), kept in its parameters. then_nest = the build goes on into the nesting of
+    its plan by itself, once its release check is passed."""
+    if then_nest and nesting: raise ValueError('This build nests already: then_nest is for a plan built without its nesting')
     with _LOCK:
         p = _STATE['proc']
         if _alive(p):
             raise RuntimeError('A plan is being built now; wait until it finishes')
         if _free_running():          # #378 the 2-core server nests one thing at a time
-            raise RuntimeError('A free nesting is running (Planning > Free nesting); wait until it finishes')
+            raise RuntimeError('A free nesting is running (Planning > Nest); wait until it finishes, or stop it there')
         if _lab_running():
-            raise RuntimeError('A trial of the Nesting lab is running: stop it there, or wait until it finishes')
+            raise RuntimeError('A trial of the Nesting lab is running (started through the API): stop it there, or wait until it finishes')
         try: reap_excel(cfg)
         except Exception as e: print('Excel cleanup failed (the build goes on):', e)
         if not snapshot_from:
@@ -909,12 +920,13 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 ('_replan' if replan else '') + ('_nest' if nesting else ''))
         project_library.write(cfg, folder, like=snapshot_from)         # T022: the nesting of a preview reads what the preview read
         env = engine_env(folder, PLAN_NAME=name, PLAN_ISSUE=f'{now:%d-%b-%Y}', NEST='1' if nesting else '0')   # the day text: run_thu.py, from the schedule
+        if nesting: env.setdefault('NEST_ROWS', PLAN_ROWS)
         if nesting and not os.environ.get('NEST_CACHE'):
             os.makedirs(NEST_CACHE_DIR, exist_ok=True); env['NEST_CACHE'] = NEST_CACHE_DIR   # D082 shared by every build
         env.update(_batch_setup(folder, snapshot_from, batch_picks))    # D211 batch per model
         if nesting:
             from . import hand_nest
-            hand = hand_nest.write_input(cfg, folder, nest_of or '', db_conn)            # D248: what a hand changed in this plan's nesting
+            hand = hand_nest.write_input(cfg, folder, nest_of or '', db_conn)            # D253: what a hand changed in this plan's nesting
             if hand: env['HAND_NESTS'] = hand
         if machines:
             env['PLAN_MACHINES'] = json.dumps(machines, sort_keys=True)
@@ -928,6 +940,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                        manual_days=SP.get('manual_days'), batch_picks=batch_picks or None,
                        **({'fit': fit} if fit else {}),               # ADR 0067: kept for a rebuild (Generate nesting, batch picks)
                        **({'by': by} if by else {}),
+                       **({'then_nest': True} if then_nest else {}),
                        **({'replan': replan} if replan else {}),      # ADR 0072: the accepted plan it plans again and the day that plan keeps
                        snapshot_from=os.path.relpath(snapshot_from, cfg['library_root']) if snapshot_from else None,
                        backlog_as_of=as_of and as_of.isoformat(), machines=machines, nest_of=nest_of),
@@ -949,7 +962,7 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
         _STATE.update(run_id=run_id, proc=proc, log=log, started=now.isoformat(timespec='seconds'), folder=folder)
         row = dict(run_id=run_id, created_at=now.isoformat(timespec='seconds'), demand_file=orig,
                    mode='auto', per_day=0, start_date=start_date, priority_first=' '.join(first), nesting='yes' if nesting else 'no',
-                   folder=os.path.relpath(folder, cfg['library_root']), status='running', exit_code='', seconds='', excel='')
+                   folder=os.path.relpath(folder, cfg['library_root']), status='running', exit_code='', seconds='', excel='', nest_of=nest_of or '')
         append_row(RUNS_CSV, RUN_COLS, row)
         xl = os.path.join(folder, f'Cutting_Plan_TX_{name}_v1.xlsx')
 
@@ -974,6 +987,9 @@ def start(cfg, did, start_date, first, nesting, tracker_id=None, scenario=None,
                 except Exception as e:
                     update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(error=f'nested, but its pieces cut ahead are not recorded on plan {nest_of}: {e}'))
             end_excel_helper(cfg)
+            if then_nest and st == 'done' and run_id not in _CANCEL and not _CLOSING.is_set():      # a stop that came as it ended still means: no more
+                try: nest_existing(cfg, os.path.relpath(xl, cfg['library_root']), by=by, may_set=bool(nest_vals))      # settings a token was let bring with this build are its nesting's too
+                except Exception as e: update_row(RUNS_CSV, RUN_COLS, 'run_id', run_id, dict(error=f'{NOT_NESTED}: {e}'))
         _STATE['waiter'] = threading.Thread(target=wait, daemon=True); _STATE['waiter'].start()
         return dict(run_id=run_id, folder=row['folder'])
 
@@ -1014,6 +1030,7 @@ def close():
     _CLOSING.set(); end_tree(_STATE['proc'])
 
 
+NOT_NESTED = 'The plan is built, but its nesting did not start'
 CUT_BUILD = 'Build it again: the planner was stopped while this build ran (an update or a restart)'
 
 
@@ -1035,6 +1052,10 @@ def close_cut_builds(cfg):
         update_row(RUNS_CSV, RUN_COLS, 'run_id', r['run_id'],
                    dict(status='failed', error=CUT_BUILD, excel=os.path.relpath(max(xl, key=os.path.getmtime), cfg['library_root']) if xl else ''))
         out.append(r['run_id'])
+    rows = [r for r in read_csv(RUNS_CSV)[1] if r.get('folder')]
+    if rows and rows[-1].get('status') == 'done' and rows[-1]['run_id'] != _STATE['run_id'] and not rows[-1].get('error'):       # the app ended between a build and the nesting it goes on into: only the last one can be it
+        if (_folder_json(os.path.join(cfg['library_root'], rows[-1]['folder']), 'app_run_params.json') or {}).get('then_nest'):
+            update_row(RUNS_CSV, RUN_COLS, 'run_id', rows[-1]['run_id'], dict(error=f'{NOT_NESTED}: the planner was stopped (an update or a restart)')); out.append(rows[-1]['run_id'])
     return out
 
 
@@ -1254,19 +1275,23 @@ def save_actuals(cfg, rel, cuts, conn, seen, by='Beda'):
     return dict(backlog.set_actuals(conn, rid, cuts or [], by, seen), now=plan_actuals(cfg, rel, conn))
 
 
-def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None, may_set=False):
+def nest_existing(cfg, rel, db_conn=None, nest_vals=None, days=None, by=None, may_set=False, cut_ok=False):
     """Beda 03-12 two-step flow: the plan is built first without nesting (scheduler only, fast); 'Generate nesting'
     builds the same plan again with nesting, from the same inputs (app_run_params.json). Same inputs = same days.
     It is a full rebuild with NEST=1 (the one build: there is no nesting-only script). days (D082) = ISO dates of the plan to
     nest (default: every day the preview built). D184: each of them is that day of the preview's plan (the week): it takes
     pieces of any later day of the week and has lost what the earlier days take, nested or not. by = a token's name: its
-    nesting saves no settings (but with may_set), so a plan that holds other ones than those in force is nested on the screen."""
+    nesting saves no settings (but with may_set), so a plan that holds other ones than those in force is nested on the screen.
+    cut_ok: a day with sheets recorded as cut (page Today) is nested again on purpose; without it that is refused."""
     xl = plan_file(cfg, rel)
     folder = os.path.dirname(xl); p = _built_params(folder)
     if db_conn is not None:              # #429: an accepted plan is nested while it is cut, not once the next plan took its backlog
         from . import backlog
         if backlog.taken_by_later(db_conn, p['run_id']):
             raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
+        if not cut_ok:
+            from . import today
+            today.before_nest(db_conn, p['run_id'], days)
     own = nest_vals or p.get('nest_vals')
     if by and own and not may_set:
         from . import nest_settings
@@ -1337,7 +1362,7 @@ def replan_check(cfg, rel, conn, today=None):
     return out
 
 
-def replan_plan(cfg, rel, conn, by=None):
+def replan_plan(cfg, rel, conn, by=None, cut_ok=False):
     """ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan: a new plan of its own inputs
     (demand file and week sheet, method and settings; the machines as they are now) from the working day after the
     day it keeps, of the units it has not cut and does not keep (start: the cuts are read first). No nesting: it is a
@@ -1346,6 +1371,9 @@ def replan_plan(cfg, rel, conn, by=None):
     if not chk['ok']:
         raise ValueError(chk['reason'])
     folder, rid = _accepted(cfg, rel, conn)
+    if not cut_ok:
+        from . import today
+        today.before_replan(conn, rid, chk['frozen_day'])
     p = _folder_json(folder, 'app_run_params.json')
     try:
         did = os.path.basename(_demand_path(p.get('demand_id') or ''))

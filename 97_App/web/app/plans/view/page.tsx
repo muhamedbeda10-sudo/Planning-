@@ -12,7 +12,7 @@ function Inner() {
   const path = sp.get("path");
   if (!path) return <Page><PageHead title="Plan" /><Empty title="No plan selected" action={<LinkButton main href="/">Plans</LinkButton>}>Pick a plan from the list of plans.</Empty></Page>;
   // another plan opens anew
-  return <PlanView key={path} path={path} at={sp.get("tab") ?? undefined} day={sp.get("day") ?? undefined} />;
+  return <PlanView key={path} path={path} at={sp.get("tab") ?? undefined} day={sp.get("day") ?? undefined} files={!!sp.get("files")} />;
 }
 
 export default function PlanViewPage() {

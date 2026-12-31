@@ -20,13 +20,13 @@ const base = address.replace(/\/$/, ""), dir = mkdtempSync(join(tmpdir(), "proje
 // ---------------------------------------------------------------- made-up today's data: a model for each test, new at every run
 
 const run = String(1000 + Math.floor(Math.random() * 9000));
-const [UP, NONE, TWO, TWICE, RELOAD, ALL, OTHER, OTHER2, SAW, USE, TYPED, BARE, MANY1, MANY2, MANY3] = Array.from({ length: 15 }, (_, i) => `9${String(i).padStart(2, "0")}${run.slice(0, 2)}E${run.slice(2)}M11`);
+const [UP, NONE, TWO, TWICE, RELOAD, ALL, OTHER, OTHER2, SAW, USE, TYPED, BARE, MANY1, MANY2, MANY3, LESS] = Array.from({ length: 16 }, (_, i) => `9${String(i).padStart(2, "0")}${run.slice(0, 2)}E${run.slice(2)}M11`);
 const row = (id, m, thk, L, W, pieces, name, group = "TN") => [`${m}-${id}`, m, group, `${group} Tank`, name, thk, L, W, "MS", pieces, "Sheet part", "Bodor laser", "Yes"];
 const pair = (m) => [row("L", m, 3, 500, 100, 2, "Bar left"), row("R", m, 3, 500, 100, 2, "Bar right")];
 const walls = (m) => [row("W1", m, 5, 600, 200, 1, "Side wall"), row("W2", m, 5, 640, 200, 2, "End wall")];
 const rows = [
   row("W1", UP, 5, 600, 200, 1, "Side wall"), ...pair(UP), row("N1", UP, 3, 900, 80, 2, "Strip"),
-  ...walls(NONE), ...pair(TWO), ...walls(TWICE), ...walls(RELOAD), ...walls(USE),
+  ...walls(NONE), ...pair(TWO), ...walls(TWICE), ...walls(RELOAD), ...walls(USE), ...walls(LESS),
   row("W1", ALL, 5, 600, 200, 1, "Side wall"), row("W2", ALL, 5, 620, 200, 2, "End wall"), ...pair(ALL), row("D", ALL, 10, 400, 180, 1, "Flange", "TC"),
   row("K", ALL, 4, 250, 250, 1, "Logo plate", "TC"), row("S", ALL, 6, 300, 160, 4, "Gusset", "CF"), row("N1", ALL, 3, 900, 80, 2, "Strip"), row("N2", ALL, 3, 900, 100, 2, "Long strip"),
   row("O", OTHER, 5, 700, 250, 3, "Cover", "TC"), row("O", OTHER2, 5, 700, 250, 6, "Cover", "TC"),
@@ -214,6 +214,31 @@ b.save(sys.argv[1])`, xlsx, pieces, `${MANY1} ${MANY2}`]);
     await button(page, "Confirm").click();
     await confirmed(page);
     assert.ok(page.url().includes("version=1"), page.url());
+  },
+
+  async "lines off a part"(t) {
+    await kept(twoWalls(LESS), LESS);
+    const page = await screen(t, `?model=${LESS}`), part = async () => (await one(LESS)).parts.find((p) => p.length === 600), whole = await part();
+    const open = async () => { await page.locator(`[data-part="${whole.key}"]`).click(); await panel(page).getByRole("button", { name: "Lines", exact: true }).first().click(); };
+    const window = page.getByRole("dialog", { name: /^Lines of / }), line = (where) => window.locator(`[data-line^="${where}"]`).first(), key = async (l) => { await l.focus(); await page.keyboard.press("Enter"); };
+    await open(); await key(line("i"));
+    await button(window, "Mark, do not cut").click(); await key(line("o"));
+    assert.ok(await button(window, "Mark, do not cut").isDisabled());      // an outline is cut or gone
+    await button(window, "Delete").click(); await window.getByText("1 line deleted, 1 line marked and not cut").waitFor();
+    await button(window, "Undo").click(); await window.getByText("1 line marked and not cut", { exact: true }).waitFor(); await key(line("o")); await button(window, "Delete").click();
+    await answered(page, () => button(window, "Save").click());
+    await page.getByText("A deleted line leaves the outline open").waitFor(); assert.ok(await button(page, "Confirm").isDisabled());
+    await answered(page, () => button(page, "Bring the outline back").click()); await page.getByText(/: 1 line marked and not cut/).waitFor();      // the hole stays as it was said
+    await page.getByRole("button", { name: /^Lines of / }).click(); await line("o").waitFor({ state: "attached" });
+    const other = await part(); await api("answer", { model: LESS, version: 1, answers: [{ key: `part:${other.key}`, seen: other.seen, value: { machine: "laser" } }] });
+    await key(line("o")); await button(window, "Delete").click(); await button(window, "Save").click(); await window.getByRole("alert").waitFor();      // another screen was first: said, and read again
+    t.faults = t.faults.filter((f) => !f.includes("status of 409"));
+    await key(line("o")); await button(window, "Delete").click(); await answered(page, () => button(window, "Save").click());
+    await answered(page, () => button(page, "Join it with a straight line").click());
+    await page.getByText("Taken off the drawing").waitFor(); await page.getByText(/: 1 line deleted, 1 line marked and not cut/).waitFor();
+    const now = await part(); assert.deepEqual([now.holes, now.marks.length, now.length, now.width], [0, 1, 600, 200]);
+    await page.getByRole("button", { name: /^Lines of / }).click(); await button(window, "Bring all back").click(); await answered(page, () => button(window, "Save").click());
+    assert.deepEqual([(await part()).holes, (await part()).erased], [whole.holes, []]);
   },
 
   async "refused file"(t) {

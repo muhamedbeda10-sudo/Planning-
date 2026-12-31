@@ -1,0 +1,138 @@
+"use client";
+
+import { memo, useMemo, useState } from "react";
+import { FileDown } from "lucide-react";
+import { Beside, Button, DataTable, Empty, Failed, Figure as Total, Figures, Loading, Notice, Section, Segmented, SidePanel, type Column } from "hadi-ui";
+import { Code, exportAs, LinkButton, useTable } from "@/components/pages/bits";
+import { ByHand } from "@/components/pages/hand/Entry";
+import { api, urls, type FreeBlock, type FreeResult } from "@/lib/api";
+import { durationText, num, pct } from "@/lib/format";
+import { nestTitle } from "@/lib/planInputs";
+import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
+import { useApi } from "@/lib/useApi";
+import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "./Drawings";
+import { DraftNotice } from "./Draft";
+import { Operators } from "./Operators";
+import { WaysTried } from "./Ways";
+
+// ---------------------------------------------------------------- a result
+
+const blockNo = (b: FreeBlock) => `N${String(b.i).padStart(2, "0")}`;
+type PartRow = FreeBlock["parts"][number] & { blk: string };
+const PARTS: Column<PartRow>[] = [
+  { id: "blk", header: "Block", pinned: true, width: 90, value: (p) => p.blk },
+  { id: "model", header: "Model", width: 150, value: (p) => p.model, cell: (p) => <b>{p.model}</b> },
+  { id: "assy", header: "Assembly", width: 110, value: (p) => p.assy },
+  { id: "part", header: "Part", width: 300, value: (p) => p.part },
+  { id: "size", header: "Length × width (mm)", width: 170, value: (p) => (p.L && p.W ? `${num(p.L, 1)} × ${num(p.W, 1)}` : "—") },
+  { id: "qty", header: "Pieces", kind: "number", width: 90, value: (p) => p.qty },
+  { id: "placed", header: "Placed", kind: "number", width: 90, value: (p) => p.placed, cell: (p) => (p.placed < p.qty ? <b data-tone="warning">{p.placed}</b> : p.placed) },
+  { id: "mo", header: "Filler for", width: 190, value: (p) => p.mo || "", cell: (p) => (p.mo ? <>{p.mo} <span className="hd-muted">due {p.due}</span></> : "—"), about: { counts: "The MO of this week's plan a filler part is cut for" } },
+  { id: "shape", header: "Shape from", width: 180, value: (p) => p.shape },
+];
+
+// memo: the trials list is polled every 3 s while a nesting runs; the shown result does not change meanwhile
+export const Result = memo(function Result({ id }: { id: string }) {
+  const r = useApi(`free-result:${id}`, () => api.freeResult(id));
+  if (r.error) return <Failed title="This trial could not be read" onRetry={r.reload}>{r.error}</Failed>;
+  if (!r.data) return <Loading rows={6} label="Reading the result" />;
+  return <Shown R={r.data} />;
+});
+
+function Shown({ R }: { R: FreeResult }) {
+  const [list, setList] = useState("blocks");
+  const [open, setOpen] = useState<string | null>(null);
+  const [keys, setKeys] = useState<string[]>([]);
+  const [large, setLarge] = useState<string | null>(null);
+  const blockTable = useTable(), partTable = useTable();
+  const t = R.totals;
+  const shots = useMemo<Shot[]>(() => R.blocks.flatMap((b) => b.layouts.map((layout) => ({ block: b.block, words: `${blockNo(b)} · ${b.material} ${b.thk} mm · ${b.size}`, layout, review: b.note || undefined }))), [R]);
+  const parts = useMemo<PartRow[]>(() => R.blocks.flatMap((b) => b.parts.map((p) => ({ ...p, blk: blockNo(b) }))), [R]);
+  const row = R.blocks.find((b) => b.block === open);
+  const columns: Column<FreeBlock>[] = [
+    { id: "i", header: "Block", pinned: true, width: 90, value: (b) => b.i, cell: (b) => <b>{blockNo(b)}</b> },
+    { id: "material", header: "Material", width: 110, value: (b) => b.material },
+    { id: "thk", header: "Thickness (mm)", kind: "number", width: 130, value: (b) => b.thk },
+    { id: "size", header: "Sheet", width: 120, value: (b) => b.size },
+    { id: "sheets", header: "Sheets", kind: "number", width: 85, value: (b) => b.sheets },
+    { id: "util_pct", header: "Use %", kind: "number", width: 140, value: (b) => b.util_pct, bar: { to: 100 } },
+    { id: "pieces", header: "Placed", kind: "number", width: 110, value: (b) => b.pieces, cell: (b) => (b.placed < b.pieces ? <b data-tone="warning">{b.placed} / {b.pieces}</b> : `${b.placed} / ${b.pieces}`) },
+    { id: "img", header: "Drawings", kind: "number", width: 95, filterable: false, value: (b) => b.layouts.length },
+    { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <DxfCount layouts={b.layouts} />, about: DXF_MEANS },
+    { id: "note", header: "Note", width: 260, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
+  ];
+  return (
+    <Section title={`Result ${R.id}`} note={`${R.lines.length} line${R.lines.length === 1 ? "" : "s"} · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
+      end={R.all_dxf ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="Every layout as a cut-ready DXF + index.csv">All DXF (ZIP)</LinkButton> : undefined}>
+      <div className="hd-stack">
+        <Figures label="Trial totals">
+          <Total value={num(t.sheets)} label="Sheets" />
+          <Total value={num(t.layouts)} label="Layouts" note="Cutting programs" />
+          <Total value={num(R.blocks.length)} label="Blocks" note="Material, thickness, sheet" />
+          <Total value={`${num(t.placed)} of ${num(t.pieces)}`} label="Pieces placed" tone={t.placed < t.pieces ? "warning" : undefined} />
+          {R.fill && R.fill.horizon !== "none" && <Total value={num(t.filler ?? 0)} label="Filler pieces" note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
+        </Figures>
+        {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
+        {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
+        {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
+        {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
+        <div className="hd-row pg-lists">
+          <Segmented label="What to list" value={list} onChange={setList} options={[
+            { value: "blocks", label: `Blocks (${R.blocks.length})` }, { value: "drawings", label: `All drawings (${shots.length})` }, { value: "parts", label: `Parts placed (${parts.length})` },
+          ]} />
+        </div>
+        {list === "blocks" && (
+          <Beside name="nest-block" width={460} panel={row && (
+            <SidePanel panelKey={row.block} title={`${blockNo(row)} · ${row.material} ${row.thk} mm`} sub={row.size} onClose={() => setOpen(null)} steps={{ keys, now: row.block, onGo: setOpen }}>
+              <OneBlock key={row.block} nest={R.id} b={row} shots={shots.filter((s) => s.block === row.block)} />
+            </SidePanel>
+          )}>
+            <DataTable name="free-blocks" {...blockTable} label="Trial blocks" noun={{ one: "block", other: "blocks" }} rows={R.blocks} columns={columns} rowKey={(b) => b.block} phone="cards"
+              openKey={open} onOpen={(b) => setOpen(b.block)} onShown={setKeys} onExport={exportAs(`trial_blocks_${R.id}`, columns)}
+              note="A block is a material, a thickness and a sheet size, every model together. It opens with its drawings and DXF files." />
+          </Beside>
+        )}
+        {list === "drawings" && (shots.length ? <AllDrawings shots={shots} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
+        {list === "parts" && <DataTable name="free-parts" {...partTable} label="Parts placed" noun={{ one: "part", other: "parts" }} rows={parts} columns={PARTS} rowKey={(p) => `${p.blk}:${p.no}`} phone="cards" pageSize={100}
+          onExport={exportAs(`trial_parts_${R.id}`, PARTS)} note="Each part, its block and the pieces placed; a filler part names the MO it is cut for." />}
+        <DrawingWindow shots={shots} at={large} onAt={setLarge} />
+        <Operators ids={[R.id]} />
+      </div>
+    </Section>
+  );
+}
+
+/** A block beside the list: its figures, the ways that were tried and its drawings. A way that was not taken and has drawings
+ *  shows them in place of the taken one's, without cutting files. */
+function OneBlock({ nest, b, shots }: { nest: string; b: FreeBlock; shots: Shot[] }) {
+  const [other, setOther] = useState<number | null>(null);
+  const [large, setLarge] = useState<string | null>(null);
+  const ways = shownWays(parseWays(b.ways ?? ""), b.way ?? "", b.way_programs);
+  const way = other === null ? undefined : b.others?.[other];
+  const words = `${blockNo(b)} · ${b.material} ${b.thk} mm · ${b.size}`;
+  const shown: Shot[] = way ? way.layouts.map((layout) => ({ block: `${b.block}~${other}`, words: `${words} · not taken: ${wayTitle(way.name)}`, layout })) : shots;
+  return (
+    <div className="hd-stack">
+      {b.note && <Notice tone="warning">{b.note}</Notice>}
+      <p>{num(b.sheets)} sheets · {pct(b.util_pct, 0)} used · {num(b.placed)} of {num(b.pieces)} pieces placed</p>
+      <ByHand nest={nest} block={b.block} />
+      {b.choice && ways.length > 0 && <p className="hd-muted"><Code>{reasonWords(b.choice)}</Code></p>}
+      {ways.length > 0 && (
+        <Section level={3} title="The ways that were tried">
+          <WaysTried ways={ways} />
+        </Section>
+      )}
+      {!!b.others?.length && (
+        <div className="hd-row" role="group" aria-label="Which way to draw">
+          <Button aria-pressed={other === null} onClick={() => setOther(null)}>Taken</Button>
+          {b.others.map((o, i) => <Button key={i} aria-pressed={other === i} onClick={() => setOther(i)}>{wayTitle(o.name)}: {num(o.sheets)} sheets, {num(o.programs)} programs</Button>)}
+        </div>
+      )}
+      {way && <Notice tone="warning"><b>Not taken.</b> {wayTitle(way.name)}, as it would have been laid. No DXF files.</Notice>}
+      <Section level={3} title={`${way ? "Drawings" : "Drawings and DXF files"} (${shown.length})`}>
+        {shown.length ? <Drawings shots={shown} large onOpen={setLarge} /> : <p className="hd-muted">No drawings for this block.</p>}
+      </Section>
+      <DrawingWindow shots={shown} at={large} onAt={setLarge} />
+    </div>
+  );
+}

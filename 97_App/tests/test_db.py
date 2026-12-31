@@ -25,7 +25,7 @@ class DbTest(unittest.TestCase):
 
     def test_migrations(self):
         self.assertEqual(db.migrate(self.conn), [])          # nothing pending on the second run
-        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql', '0004_app_runs_error.sql', '0005_csv_superseded.sql', '0006_drop_decisions.sql', '0007_carried_units.sql', '0008_drop_unused_library.sql', '0009_paper_pieces.sql', '0010_plan_replans.sql', '0011_library_unused.sql', '0012_machines_plan_columns.sql', '0013_hand_nests.sql'])
+        self.assertEqual([r[0] for r in self.conn.execute('SELECT name FROM schema_migrations')], ['0001_init.sql', '0002_open_demand.sql', '0003_actual_cuts.sql', '0004_app_runs_error.sql', '0005_csv_superseded.sql', '0006_drop_decisions.sql', '0007_carried_units.sql', '0008_drop_unused_library.sql', '0009_paper_pieces.sql', '0010_plan_replans.sql', '0011_library_unused.sql', '0012_machines_plan_columns.sql', '0014_plate_stock.sql', '0015_hand_nests.sql'])
         # schema.sql = all migrations applied
         def norm(sql):      # same statement, ignoring comments and layout
             sql = re.sub(r'\s+', ' ', re.sub(r'--[^\n]*', '', sql or '')).strip()

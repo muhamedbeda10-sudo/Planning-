@@ -57,13 +57,20 @@ the free layout from 85 % to 91 % on the same sheets. That took 160 to 280 s for
 Two faults of stage 3 were found and corrected on the way: Nestbolt takes the hole of a zone for a part of the zone, so a zone is now cut into pieces
 without holes; and `Rectangles` gave up when one piece had no place on a given number of sheets, instead of leaving only that piece out.
 
-## S7 and S8: the operator's way in straight rows (D247)
+## S7 and S8: the operator's way in straight rows (D250)
 
 `Rows` (S7) knows the parts and lays one sheet: the tiles a row is made of (one part, two that face each other, a chain with shorter steps), small parts in the
 windows of big ones, blocks, and their places in the largest free rectangles, or the same blocks laid by Nestbolt. `arranged` (S8) decides which sheets are made
 and how often each is cut: several passes follow several orders of doing it, each pass starts with another first sheet; the sheets of the other ways are laid
 again in rows too, where they fit. Then the last two sheets that are cut once are laid again, one pressed to one end, and every sheet is laid 3,600 times over
-for the tidiest. Tries are counted, never timed. Free nesting asks for it (`nest_ways.rows_on`); a plan build only with NEST_ROWS set. NEST_ROWS is how many passes it makes at most: 6 in free nesting, 2 for a week plan, 0 = not laid so.
+for the tidiest. Tries are counted, never timed. Free nesting asks for it (`nest_ways.rows_on`); a plan's nesting too (the runner sets NEST_ROWS). NEST_ROWS is how many passes it makes at most: 6 in free nesting, 2 for a week plan, 0 = not laid so.
+
+## S9: the free room of a larger sheet first (D251)
+`room.py`. Some parts of a thickness lie only on the larger sheet, and beside them there is often room for what would open smaller sheets. For each program of
+the larger sheets, the pieces that wait for a smaller one are offered, as many as every run can have; the fullest of 1,600 sheets in rows and 12 of the engine that
+still holds the program's own pieces says what goes along. Free nesting then lays both blocks again and keeps them only where fewer sheets are cut in all and not one
+more of the larger. A piece whose sheet a person chose stays on it. 23 units of one model, 16 mm: 69 sheets / 3 programs before, 46 / 2 after. Plans do not ask for it:
+their pull-ahead fills the larger sheets already (week 49: 88 to 98 % on every block with two sizes).
 
 ## Remaining limitations
 

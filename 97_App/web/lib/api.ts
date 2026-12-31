@@ -1,6 +1,8 @@
+import { startBody } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
-import type { Answer, Drawing, List, Reading, View } from "./projects";
-import type { Part, Piece } from "./handGeo";
+import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
+import type { PlateMove, TodayView } from "./today";
+import type { Part as HandPart, Piece } from "./handGeo";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -117,7 +119,7 @@ export type Nesting =
       dxf_running?: boolean;
     };
 
-// ---------------------------------------------------------------- a nest changed by hand (D248, core/hand_nest.py)
+// ---------------------------------------------------------------- a nest changed by hand (D253, core/hand_nest.py)
 /** One cutting program of the block being changed: what is on it, and the rules a person set for it. */
 export interface HandSheet { runs: number; gap: number; sep: number; edge: number; least: number; most: number; pieces: Piece[]; program?: string }
 /** What the server found of a program: `wrong` = the pieces that cannot stay where they are, `fault` = why. */
@@ -125,7 +127,7 @@ export interface HandProgram { program: number; runs: number; count: number; cle
 export interface HandFigures { sheets: number; programs: number; use_pct: number; cut_m: number; pierces: number; before?: HandFigures }
 export interface HandBlock {
   tab: string; day: string; machine: string; material: string; thk: number; size: string; W: number; H: number; edge: number;
-  rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: Part[];
+  rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[];
 }
 export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }
 export interface HandOpen { nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; draft: { rev: number; by: string; at: string } | null }
@@ -164,6 +166,8 @@ export interface RunRow {
   status: "running" | "done" | "release_failed" | "failed" | "cancelled" | string; exit_code: string; seconds: string; excel: string; release: string;
   /** why the build is not done (stopped, or the release check failed / gave no verdict) */
   error?: string;
+  /** the run whose plan this build nests; "" (or none, on old rows) otherwise */
+  nest_of?: string;
 }
 export interface RunStatus {
   running: boolean; run_id: string | null; started: string | null; log: string; runs: RunRow[];
@@ -205,7 +209,9 @@ export interface FitSettings { sheets_per_day: number; change_min: number; order
 /** A model's Bodor part of one unit, as a plan makes it (material, thickness and sheet size per ERP). */
 export interface FreePart { model: string; assy: string; part: string; thk: number; mat: string; size: string; per_unit: number; L: number | null; W: number | null }
 /** A line to nest: a part (its key) and its pieces; units = the whole units it is part of (a quick add), 0 = loose pieces. */
-export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number }
+export interface FreeLine { model: string; assy: string; part: string; thk: number; mat: string; size: string; qty: number; units: number; /** the sheet chosen in place of the plan's `size` */ sheet?: string; /** counted from a drawing that is not confirmed: the sign of its list, kept by the page, sent beside the lines */ draft?: string }
+/** A project laid as it stands, not confirmed (R23): what was taken for it and what cannot be laid. */
+export interface FreeDraft { version: number; sign: string; /** parts whose count is open, taken for 1 */ guessed: string[]; /** parts that stand under the tank until their assembly is known */ no_assembly: string[]; left: { key: string; kind: string; length: number; width: number }[]; missing: string[]; questions: number }
 /** #392 a TR plan order still to cut (one plan row of an MO, `key` the row's; a pick is by MO): its components at Cutting, whole units planned / cut / left. */
 /** #392 what one MO + component + part # gave: needed / cut / left (pieces, or whole units with no parts map), the pieces it
  *  adds, its state (added; cut in full; none added) and, when none, why. */
@@ -214,19 +220,30 @@ export interface FreeJob {
   progress?: string; elapsed_s?: number; totals?: FreeTotals; seconds?: number; missing?: number; error?: string;
   /** what it nests, in words; the project versions its parts come from; the same parts and numbers have one key */
   what: string; versions: Record<string, number>; same: string;
+  /** what it has beside its parts, in words: "3 mm MS HR on 1250x2500" ("" = nothing) */
+  settings?: string;
+  /** its models laid from a drawing that is not confirmed: such a trial has no cutting files */
+  draft?: Record<string, FreeDraft>;
 }
+/** A way of a block that was not taken, drawn: its layouts have no DXF. */
+export interface FreeOther { name: string; sheets: number; programs: number; layouts: NestLayout[] }
+/** A cutting program the operator made for a model: how many units it was made for is not known. */
+export interface OperatorProgram { model: string; file: string; thickness: number; material: string; sheet: string; runs: number; pieces: number; utilisation: number }
 export interface FreeTotals { sheets: number; pieces: number; placed: number; layouts: number; filler?: number; /** plate used, metres to cut, pierces: from 12-30 on */ use_pct?: number; cut_m?: number; pierces?: number }
 /** #398 where the free space of the job's sheets is filled from: this week's plan (nearest due date first) or nowhere */
 export type FreeFill = "week" | "none";
 export interface FreeBlock {
   block: string; i: number; material: string; thk: number; size: string; sheets: number; util_pct: number;
   pieces: number; placed: number; note: string;
+  /** as a plan's nest_blocks.csv has them: the way taken and every way tried; "others" are the ways not taken, drawn */
+  ways?: string; way?: string; way_programs?: number; choice?: string; others?: FreeOther[];
   /** as a plan's Nesting tab has them: sheets = times the layout is cut, image and dxf paths from the library root */
   layouts: NestLayout[];
   /** mo + due (#398): a filler part of that MO of this week's plan, due that oven day; both empty = the job's own part */
   parts: { no: number; model: string; assy: string; part: string; L: number | null; W: number | null; qty: number; placed: number; shape: string; mo?: string; due?: string }[];
 }
 export interface FreeResult {
+  draft?: Record<string, FreeDraft>;
   id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
   blocks: FreeBlock[]; lines: FreeLine[]; missing: (FreeLine & { reason: string })[];
   /** #398 the filler: its horizon, the plan week, the lines offered and what came of it (a job before #398 has none) */
@@ -320,6 +337,8 @@ export interface RunStartBody {
   demand_id: string; start_date: string; first: string[];
   per_day_units?: DayUnits | null;
   nesting: boolean; tracker_id?: string | null; scenario?: Scenario | null;
+  /** after a good release check the server starts the nesting of this plan by itself */
+  then_nest?: boolean;
   /** nesting choices of this run, written to nest_settings.json before the build starts */
   nest_settings?: NestValues | null;
   /** D067: cutting due = weekly plan date minus this many days */
@@ -479,7 +498,8 @@ export interface DeleteCheck { ok: boolean; reason: string | null; actuals: stri
 
 // ---------------------------------------------------------------- the calls
 export class ApiError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  /** `body`: the whole answer, where it says more than its words */
+  constructor(message: string, public status: number, public body: unknown = null) { super(message); }
 }
 
 /** D084: the pages and the API live under this prefix (/planning); "" = served at the root */
@@ -498,7 +518,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   try { j = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!r.ok) {
     const msg = j && typeof j === "object" && "error" in j ? String((j as { error: unknown }).error) : r.statusText || `HTTP ${r.status}`;
-    throw new ApiError(msg, r.status);
+    throw new ApiError(msg, r.status, j);
   }
   if (j === null && text) throw new ApiError("Unreadable response from the app server", r.status);
   return j as T;
@@ -530,12 +550,13 @@ export const api = {
   plan: (path: string) => call<Plan>(`/api/plan?path=${q(path)}`),
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
   freeModels: () => call<string[]>("/api/free_nest/models"),
-  freeParts: (model: string) => call<{ model: string; parts: FreePart[] }>(`/api/free_nest/parts?model=${q(model)}`),
+  freeParts: (model: string, draft = false) => call<{ model: string; parts: FreePart[]; draft?: FreeDraft }>(`/api/free_nest/parts?model=${q(model)}${draft ? "&draft=1" : ""}`),
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
-  freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", { lines }),
+  freeStart: (lines: FreeLine[]) => post<{ id: string }>("/api/free_nest/start", startBody(lines)),
   /** What a free nesting nested, as it was given. */
-  freeLines: (id: string) => call<{ lines: FreeLine[] }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string> }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeOperator: (id: string) => call<{ programs: OperatorProgram[] }>(`/api/free_nest/operator?id=${q(id)}`),
   freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
   freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
   /** a nest changed by hand; `nest` = a free nesting's id or a nested plan's path */
@@ -544,7 +565,7 @@ export const api = {
   handOpen: (nest: string, block: string) => call<HandOpen>(`/api/hand_nest/open?nest=${q(nest)}&block=${q(block)}`),
   handDo: (b: HandDo & { nest: string; block: string; rev?: number; version?: number; only?: number[]; before?: boolean }) => post<HandNow>("/api/hand_nest/do", b),
   handSave: (b: { nest: string; block: string; rev?: number; yes?: string[]; keep?: boolean; note?: string; again?: boolean }) => post<HandSaved>("/api/hand_nest/save", b),
-  handNest: (nest: string) => post<{ run_id: string; folder: string }>("/api/hand_nest/nest", { nest }),
+  handNest: (nest: string, cutOk = false) => post<{ run_id: string; folder: string }>("/api/hand_nest/nest", { nest, ...(cutOk ? { cut_ok: true } : {}) }),
   openFolder: (path: string) => post<{ ok: boolean }>("/api/open_folder", { path }),
   demand: () => call<DemandFile[]>("/api/demand"),
   demandPreview: (id: string, sheet?: string) => call<DemandPreview>(`/api/demand/preview?id=${q(id)}${sheet ? `&sheet=${q(sheet)}` : ""}`),
@@ -566,15 +587,16 @@ export const api = {
   deleteRun: (run_id: string) => post<{ runs: string[] }>("/api/run/delete", { run_id }),
   deleteUpload: (kind: "demand" | "tracker", id: string) => post<{ moved_to: string[] }>("/api/upload/delete", { kind, id }),
   /** Beda 03-12 two-step flow: the plan first (scheduler only), then nesting on it. 400 + message when not possible. */
-  nestPlan: (path: string, nest_settings?: NestValues | null, days?: string[] | null) =>
-    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, days: days ?? null }),
+  /** `cutOk`: also where sheets of those days are recorded as cut (refused otherwise, `cutAlready`) */
+  nestPlan: (path: string, nest_settings?: NestValues | null, days?: string[] | null, cutOk = false) =>
+    post<{ run_id: string; folder: string }>("/api/plan/nest", { path, nest_settings: nest_settings ?? null, days: days ?? null, ...(cutOk ? { cut_ok: true } : {}) }),
   /** #376 the DXF files of a plan nested before the DXF export (or whose export failed), from its own nesting files */
   makeDxf: (path: string) => post<{ started: boolean }>("/api/plan/dxf", { path }),
   planNestPreview: (path: string) => call<NestPreview>(`/api/plan/nest_preview?path=${q(path)}`),
   planFit: (path: string) => call<PlanFit>(`/api/plan/fit?path=${q(path)}`),
   planReplan: (path: string) => call<PlanReplan>(`/api/plan/replan?path=${q(path)}`),
   /** ADR 0072 "Re-plan from recorded production": a new plan of the accepted plan's own inputs. 400 + message when not possible. */
-  replanPlan: (path: string) => post<{ run_id: string; folder: string }>("/api/plan/replan", { path }),
+  replanPlan: (path: string, cutOk = false) => post<{ run_id: string; folder: string }>("/api/plan/replan", { path, ...(cutOk ? { cut_ok: true } : {}) }),
   drawNestPreview: (path: string) => post<{ redrawn: boolean; sheets?: number }>("/api/plan/nest_preview/draw", { path }),
   planBatch: (path: string) => call<PlanBatch>(`/api/plan/batch?path=${q(path)}`),
   /** D211 Beda's batch sizes {model: K} (0 = back to the best): the same plan is built again with them */
@@ -617,6 +639,7 @@ export const api = {
 export const projects = {
   list: () => call<List>("/api/projects/list"),
   one: (model: string, version: number | null) => call<View>(`/api/projects/one?model=${q(model)}${version ? `&version=${version}` : ""}`),
+  lines: (model: string, version: number, part: string) => call<{ seen: number; off: Off; box: Part["box"]; lines: PartLine[] }>(`/api/projects/lines?model=${q(model)}&version=${version}&part=${q(part)}`),
   reading: (id: string) => call<Reading>(`/api/projects/reading?id=${q(id)}`),
   upload: (f: File) => upload<{ id: string }>("/api/projects/upload", f),
   keep: (id: string, model: string) => post<{ model: string; version: number; same: boolean }>("/api/projects/keep", { id, model }),
@@ -631,6 +654,23 @@ export const projects = {
   change: (model: string, version: number, newest: number) => post<{ model: string; version: number }>("/api/projects/change", { model, version, newest }),
   file: (model: string, version: number) => `${BASE}/api/projects/file?model=${q(model)}&version=${version}`,
 };
+
+type PlateId = { material: string; thk: number; sheet: string };
+/** Today: the plate, and the programs of a plan's day (core/today.py) */
+export const today = {
+  view: (plan: string | null, day: string | null) => call<TodayView>(`/api/today?${plan ? `plan=${q(plan)}` : ""}${day ? `&day=${q(day)}` : ""}`),
+  moves: () => call<{ moves: PlateMove[] }>("/api/today/stock"),
+  /** count null = not followed any more; `seen` = the mark of the figure it was typed over */
+  count: (r: PlateId, count: number | null, seen: string | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, count, seen }),
+  received: (r: PlateId, received: number, seen: string | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, received, seen }),
+  done: (plan: string, program: string, sheets: number | null, minutes: number | null, cut_before: number) =>
+    post<{ id: number; sheets: number; left: number; have: number | null }>("/api/today/done", { plan, program, sheets, minutes, cut_before }),
+  time: (id: number, minutes: number | null) => post<unknown>("/api/today/time", { id, minutes }),
+  undo: (id: number) => post<{ program: string; sheets: number }>("/api/today/undo", { id }),
+  papers: (plan: string, programs: string[]) => `${BASE}/api/today/papers?plan=${q(plan)}&names=${programs.map(q).join(",")}`,
+};
+/** The server asks first: sheets of that day are cut already. */
+export const cutAlready = (e: unknown) => e instanceof ApiError && !!(e.body as { cut_already?: boolean } | null)?.cut_already;
 
 /** URLs the browser opens itself (downloads, images). */
 export const urls = {

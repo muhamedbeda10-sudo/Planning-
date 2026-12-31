@@ -6,7 +6,7 @@ import { Button, Dialog, Notice, Status, Zoomable } from "hadi-ui";
 import { urls, type NestLayout } from "@/lib/api";
 import { Code } from "../bits";
 
-// The nest drawings of a plan's Nesting view and of Free nesting (#378), shown the same way on both: every layout with its
+// The nest drawings of a plan's Nesting view and of Nest (#378), shown the same way on both: every layout with its
 // drawing, its cut-ready DXF and what must be put right in it before cutting, and the drawing over the whole window.
 
 /** One layout of a block. `block` is the key of its block, `words` name it where the block is not in sight; review = why the

@@ -9,7 +9,7 @@ import { HandNest } from "@/components/pages/hand/HandNest";
 
 function Inner() {
   const sp = useSearchParams(), nest = sp.get("nest"), block = sp.get("block");
-  if (!nest || !block) return <Page><PageHead title="Change a nest" /><Empty title="No nest selected" action={<LinkButton main href="/free-nest/">Free nesting</LinkButton>}>Open a block of a free nesting or of a plan&apos;s nesting, and press Change by hand.</Empty></Page>;
+  if (!nest || !block) return <Page><PageHead title="Change a nest" /><Empty title="No nest selected" action={<LinkButton main href="/nest/">Nest</LinkButton>}>Open a block of a free nesting or of a plan&apos;s nesting, and press Change by hand.</Empty></Page>;
   return <HandNest key={`${nest}|${block}`} nest={nest} block={block} />;
 }
 

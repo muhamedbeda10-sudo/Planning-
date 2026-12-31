@@ -1,4 +1,4 @@
-# A nest changed by hand (D248): the moves, the one check, a free nesting's files made again, and a plan's block that a hand laid. Parts are made up.
+# A nest changed by hand (D253): the moves, the one check, a free nesting's files made again, and a plan's block that a hand laid. Parts are made up.
 import copy, json, os, random, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
 import hand_nest as HN

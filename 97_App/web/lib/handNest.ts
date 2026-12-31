@@ -1,7 +1,7 @@
 import type { HandBlock, HandNow, HandSheet } from "./api";
 import type { Part, Piece, Point, Ring } from "./handGeo";
 
-// Changing a nest by hand (D248): what the page works out of the server's answer. Every change itself is a call (api.handDo).
+// Changing a nest by hand (D253): what the page works out of the server's answer. Every change itself is a call (api.handDo).
 
 export const handHref = (nest: string, block: string) => `/nest-sheet/?nest=${encodeURIComponent(nest)}&block=${encodeURIComponent(block)}`;
 

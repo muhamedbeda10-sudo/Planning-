@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  allOf, asideName, batchModel, batchSaid, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
+  alike, allOf, asideName, batchModel, batchSaid, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
   shapeLabel, shareAnswers, stocksOf, viewOf, waits, type Part, type Question, type Version, type View,
 } from "./projects.ts";
 
@@ -107,4 +107,12 @@ test("several drawings at once: the title names the model, anything else is aske
   assert.deepEqual([batchModel(null, "12345e11m13 - 4U.dwg", []).model, batchModel(null, "Drawing3.dwg", []).model, batchModel(null, "9912345E11M13.dwg", []).model], ["12345E11M13", "", ""]);
   assert.ok(batchModel(null, "12345E11M13.dwg", []).ask);
   assert.deepEqual([batchSaid(kept), batchSaid({ ...kept, same: true }), batchSaid({ ...kept, state: "refused", why: "No" })], ["Kept, version 2", "Kept already, version 2", "No"]);
+});
+
+test("three questions alike have one answer, two or other reasons have none", () => {
+  const q = (id: string, kind: Question["kind"], why?: string) => ({ id, kind, why, items: [{ key: id, seen: 0 }] }) as Question;
+  const v = view({ questions: [q("a", "defect", "overlap"), q("b", "defect", "overlap"), q("c", "defect", "overlap"), q("d", "defect", "oversize"), q("e", "mark"), q("f", "mark"), q("g", "thickness"), q("h", "thickness"), q("i", "thickness")] });
+  const all = alike(v);
+  assert.deepEqual(all.map((a) => [a.press, a.questions.map((x) => x.id)]), [["Leave all 3 out", ["a", "b", "c"]]]);
+  assert.match(all[0].text, /^3 outlines cannot be cut: it lies over/);
 });

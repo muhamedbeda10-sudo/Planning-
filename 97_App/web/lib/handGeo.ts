@@ -1,4 +1,4 @@
-// The geometry of the sheet a person works on (D248): only what the hand needs while a piece is moving. It says where a piece would snap and
+// The geometry of the sheet a person works on (D253): only what the hand needs while a piece is moving. It says where a piece would snap and
 // whether it would lie on another one; the server judges every change with the engine's own check (hand_ops.py), and its answer is what stands.
 // X runs along the sheet to the right, Y downward, mm; an angle is SVG's rotate(a); rings run so that the material is on the left of each side.
 

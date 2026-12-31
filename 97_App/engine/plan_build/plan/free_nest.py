@@ -8,6 +8,7 @@
 #   python free_nest.py nest <job folder>                         -> nests <job>/job.json ({method, lines}) into <job>/out/
 # A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
 # whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
+# sheet in a line = the sheet a person chose for it in place of the plan's own size.
 # #398 (ADR 0039 amendment): job.json's fill = {lines, note, week, horizon}: filler lines of the rest of the plan (a line + its
 # so, mo and due date) put into the free space of the job's own sheets by nesting.fill_free (its due date in `due`), nearest due date first; never a
 # new sheet. The result marks each filler part with its MO and due date, so the cutting papers record it on that MO.
@@ -20,6 +21,7 @@ DAY = 'Free'                                     # the one 'day' of a free nesti
 ASSYS = parts_source.PLAN_GROUPS                 # plan.py's plan groups
 KEY = ('model', 'assy', 'part', 'thk', 'mat', 'size')
 MACHINE = 'Bodor'
+OTHER_WAYS = 3                                   # the ways not taken that a block's drawings show too, the best first
 
 
 def unit_rows(models, work):
@@ -70,12 +72,26 @@ def rows_of(lines, U):
         r = unit.get(_key(ln))
         if r is None:
             missing.append(dict(ln, reason='not a Bodor part of this model in the library today')); continue
-        q = int(ln['qty']); per = float(r['sheets']) / max(int(r['qty']), 1)
-        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q,
-                         units=int(ln.get('units') or 0), sheets=max(0.01, round(per * q, 2)), pull_from='', due=ln.get('due') or ''))
+        q = int(ln['qty']); per = float(r['sheets']) / max(int(r['qty']), 1); size = str(ln.get('sheet') or r['size'])
+        if not _holds(size, r): missing.append(dict(ln, reason=f'it does not fit a sheet of {size}')); continue       # one such part would stop them all
+        if size != r['size']:                      # the sheet a person chose
+            per *= _area(r['size']) / _area(size)
+        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q, size=size,
+                         chosen=bool(ln.get('sheet')), units=int(ln.get('units') or 0), sheets=max(0.01, round(per * q, 2)), pull_from='', due=ln.get('due') or ''))
     W = pd.DataFrame(rows)
     if len(W): W['rid'] = range(len(W))
     return W, missing
+
+
+def _area(size):
+    a, b = map(int, size.split('x')); return a * b
+
+
+def _holds(size, r):
+    """with the smallest sheet edge there is; a part without a size is left to the nest"""
+    import nesting
+    a, b = sorted(map(int, size.split('x'))); L, W = float(r['L']), float(r['W']); e = 2 * nesting.EDGE_MIN - 1e-6
+    return L != L or W != W or min(L, W) <= a - e and max(L, W) <= b - e
 
 
 def _filler(fill, work):
@@ -95,8 +111,55 @@ def nesting_order(mat):
     return nesting.ORDER_M.get(mat, 9)                             # the build's material order (build_xlsx3, nest_preview)
 
 
-def _png(bk, k):
-    return f'nest_img/N{bk["i"]:02d}_L{k:02d}.png'
+GROUP = ['machine', 'o', 'mat', 'thk', 'size']
+
+
+def _said(nesting, bk, e):
+    why = f"the free room of these sheets was not offered to the smaller ones ({type(e).__name__}: {str(e)[:80]})"
+    nesting.progress(why); bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), why]))
+
+
+def _larger_first(W, blocks):
+    """A material and thickness on sheets of more than one size: the free room of the larger sheets takes pieces of the smaller ones, where
+    that opens fewer sheets and not one more of the larger. The pieces taken are rows of their own. A piece whose sheet a person chose
+    stays on it. -> (rows, blocks)"""
+    import pandas as pd
+    import nesting, nest_ways
+    if not nest_ways.rows_on() or nesting.ne.GAP or not nesting.TRUE_SHAPES: return W, blocks
+    lib = nesting.library(); stocks = {}
+    for bk in blocks: stocks.setdefault((bk['mat'], float(bk['thk'])), []).append(bk)
+    for stock, own in stocks.items():
+        for size in sorted({bk['size'] for bk in own}, key=_area, reverse=True)[:-1]:
+            now = {bk['size']: bk for bk in blocks if (bk['mat'], float(bk['thk'])) == stock}
+            if size not in now: continue
+            R = W[(W.mat == stock[0]) & (W.thk.astype(float) == stock[1])]; big = now[size]
+            small = R[[_area(z) < _area(size) and not c for z, c in zip(R['size'], R.chosen)]]
+            if not len(small): continue
+            nesting.progress(f'{stock[0]} {stock[1]:g} mm: the free room of the {size} sheets')
+            SW, SH = map(int, size.split('x'))
+            shaped = pd.DataFrame([nesting._row(lib, r, stock[1]) for r in small.itertuples()])
+            try: got = nest_ways.beside(big['rows'], big['bins'], shaped, SW, SH, lib.O, big.get('edge') or nesting.ne.MARGIN)
+            except Exception as e: _said(nesting, big, e); continue
+            if not got: continue
+            T = W.copy(); moved = T[T.rid.isin(got)].copy(); take = moved.rid.map(got)
+            for F, q in ((T, T.qty - T.rid.map(got).fillna(0).astype(int)), (moved, take)):
+                F['sheets'] = [max(0.01, round(float(s) * int(n) / max(int(o), 1), 2)) for s, n, o in zip(F.sheets, q, F.qty)]; F['qty'] = q.astype(int)
+            moved['sheets'] = [max(0.01, round(s * _area(z) / _area(size), 2)) for s, z in zip(moved.sheets, moved['size'])]
+            moved['size'] = size; moved['rid'] = range(int(W.rid.max()) + 1, int(W.rid.max()) + 1 + len(moved))
+            T = pd.concat([T[T.qty > 0], moved], ignore_index=True); touched = {size, *small['size'][small.rid.isin(got)]}
+            groups = [g for g in T.groupby(GROUP, sort=True) if (g[0][2], float(g[0][3])) == stock and g[0][4] in touched]
+            try: new = nesting.nest_groups(lib, DAY, groups)
+            except Exception as e: _said(nesting, big, e); continue
+            count = lambda B, z=None: sum(len(b['bins']) for b in B if z in (None, b['size']))
+            old = [now[z] for z in touched]
+            if any(b.get('bad') for b in new) or count(new, size) > count(old, size) or count(new) >= count(old): continue
+            W, blocks = T, [b for b in blocks if not any(b is x for x in old)] + new
+    order = {k: i for i, (k, _) in enumerate(W.groupby(GROUP, sort=True))}
+    return W, sorted(blocks, key=lambda b: next(i for k, i in order.items() if (k[0], k[2], float(k[3]), k[4]) == (b['machine'], b['mat'], float(b['thk']), b['size'])))
+
+
+def _png(bk, k, way=0):
+    return f'nest_img/N{bk["i"]:02d}{f"_W{way}" if way else ""}_L{k:02d}.png'
 
 
 def nest(job):
@@ -107,7 +170,7 @@ def nest(job):
     os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
     import pandas as pd
     import nesting, nest_dxf
-    nesting.PROGRESS = True
+    nesting.PROGRESS = True; nesting.KEEP_WAYS = OTHER_WAYS
     nesting.progress('reading the parts')
     lines = J['lines']; fill = dict(J.get('fill') or {})
     U = unit_rows(sorted({str(x['model']) for x in lines}), os.path.join(job, 'work'))
@@ -116,18 +179,18 @@ def nest(job):
     out = os.path.join(job, 'out'); img = os.path.join(out, 'nest_img'); os.makedirs(img, exist_ok=True)
     blocks = []
     if len(W):
-        groups = list(W.groupby(['machine', 'o', 'mat', 'thk', 'size'], sort=True))
+        groups = list(W.groupby(GROUP, sort=True))
         nesting.progress(f'{len(groups)} blocks')
-        blocks = nesting.nest_groups(nesting.library(), DAY, groups)
+        W, blocks = _larger_first(W, nesting.nest_groups(nesting.library(), DAY, groups))
         if len(F):
             nesting.progress('filling the free space')
-            F['rid'] = range(len(W), len(W) + len(F))
+            first = int(W.rid.max()) + 1; F['rid'] = range(first, first + len(F))
             got = nesting.fill_free(nesting.library(), blocks, F)
             F = F[F.rid.isin(got.rid)].assign(qty=F.rid.map(dict(zip(got.rid, got.qty))), size=F.rid.map(dict(zip(got.rid, got['size'])))) if len(got) else F.iloc[0:0]
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
         Lf = pd.concat([W, F], ignore_index=True) if len(F) else W
         blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'due', 'model', 'assy', 'part']).reset_index(drop=True))
-        nesting.progress('drawings and DXF files')
+        nesting.progress('drawings' if J.get('draft') else 'drawings and DXF files')
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
@@ -135,9 +198,10 @@ def nest(job):
     for bk in blocks:
         for k, (b, n) in enumerate(bk['lay'], 1):
             nesting.draw(bk, k, b, n, os.path.join(out, _png(bk, k)), O, DAY)
+        draw_others(nesting, bk, out, O)
     dxf = {}
     try:
-        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks else []:
+        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks and not J.get('draft') else []:      # R23: a project that nobody confirmed gives no cutting files
             dxf[(r['block'], int(r['layout']))] = r
     except Exception as e:                                         # the drawings and figures stand without the DXF files
         nest_dxf.write_error(os.path.join(out, 'nest_dxf'), nest_dxf.failed(e))
@@ -151,6 +215,20 @@ def nest(job):
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
     return res
+
+
+def draw_others(nesting, bk, out, O):
+    """the ways of the block that were not taken, drawn as they were laid: before later units filled their free room. No cutting file"""
+    no = dict(zip(bk['rows'].rid.astype(int), bk['rows'].no))
+    for w, x in enumerate((bk.get('nest_choice') or {}).get('others') or [], 1):
+        for b in x['bins']:
+            for p in b.placed: p.key = no[int(p.key)]
+        seen = {}
+        for b in x['bins']: seen.setdefault(b.signature(), [b, 0])[1] += 1
+        o = dict(bk, lay=list(seen.values()), rem={}); x['layouts'] = []
+        for k, (b, n) in enumerate(o['lay'], 1):
+            nesting.draw(o, k, b, n, os.path.join(out, _png(bk, k, w)), O, DAY)
+            x['layouts'].append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k, w)))
 
 
 def figures(blocks, O):
@@ -189,10 +267,11 @@ def result_block(bk, dxf):
     (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
     import collections
     got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
-    R = bk['rows']
+    R = bk['rows']; c = bk.get('nest_choice') or {}
     return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
                 util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
-                layouts=layouts_of(bk, dxf),
+                layouts=layouts_of(bk, dxf), ways=c.get('cands', ''), way=c.get('layout', ''), way_programs=c.get('programs'), choice=c.get('note', ''),
+                others=[{k: x[k] for k in ('name', 'sheets', 'programs', 'layouts')} for x in c.get('others') or []],
                 parts=[dict(no=int(r.no), model=r.model, assy=r.assy, part=r.part, L=_mm(r.L), W=_mm(r.W), qty=int(r.qty), placed=got[int(r.no)],
                             shape=r.src, mo='' if r.mo == 'FREE' else r.mo, due=r.due if isinstance(getattr(r, 'due', None), str) else '') for r in R.itertuples()])
 

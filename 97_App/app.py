@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.common import APP_DIR, load_config, inside
-from core import hand_nest, plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts
+from core import hand_nest, plans, runner, nesting, db, nest_settings, trash, access_key, api_token, manual_plan, free_nest, nest_lab, library, cut_import, projects, project_counts, today
 
 CFG = load_config()
 _TL = threading.local()
@@ -326,6 +326,17 @@ class H(BaseHTTPRequestHandler):
                 return self._file(nest_lab.picture(q.get('id'), q.get('name')))
             if u.path.startswith('/api/nest_lab/'):
                 return self._send(200, nest_lab.get(CFG, u.path[len('/api/nest_lab/'):], q))
+            if u.path == '/api/today':                   # what each laser cuts next, and the plate for it
+                return self._send(200, today.view(CFG, conn(), q.get('plan'), q.get('day')))
+            if u.path == '/api/today/stock':
+                return self._send(200, today.stock_list(CFG, conn()))
+            if u.path == '/api/today/program':           # one program by the name on its paper
+                return self._send(200, today.program(CFG, conn(), q['name'], q.get('plan')))
+            if u.path == '/api/today/cuts':
+                return self._send(200, dict(cuts=today.cuts(conn(), q.get('plan'))))
+            if u.path == '/api/today/papers':            # shown in the browser, to print; names = the programs, with commas between
+                data, name = today.papers(CFG, conn(), q['names'], q.get('plan'))
+                return self._send(200, data, 'application/pdf', {'Content-Disposition': f'inline; filename="{name}"'})
             if u.path == '/api/projects/file':           # a project's drawing as it was uploaded
                 p, name = projects.file(q['model'], q['version'])
                 return self._file(p, name)
@@ -337,14 +348,16 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/free_nest/models':   # #378 free nesting: the models to pick from
                 return self._send(200, free_nest.models(CFG))
             if u.path == '/api/free_nest/parts':    # #378 a model's Bodor parts of one unit, as a plan makes them
-                return self._send(200, free_nest.parts(CFG, q.get('model')))
+                return self._send(200, free_nest.parts(CFG, q.get('model'), q.get('draft') == '1'))
             if u.path == '/api/free_nest/jobs':
                 return self._send(200, free_nest.jobs())
             if u.path == '/api/free_nest/lines':
                 return self._send(200, free_nest.lines(q.get('id')))
+            if u.path == '/api/free_nest/operator': # the operator's own programs of a trial's models
+                return self._send(200, free_nest.operator(CFG, q.get('id')))
             if u.path == '/api/free_nest/result':
                 return self._send(200, free_nest.result(CFG, q.get('id')))
-            if u.path == '/api/hand_nest/list':     # A038 a nest changed by hand: the blocks of a nesting
+            if u.path == '/api/hand_nest/list':     # A042 a nest changed by hand: the blocks of a nesting
                 return self._send(200, hand_nest.overview(CFG, q['nest'], conn()))
             if u.path == '/api/hand_nest/state':
                 return self._send(200, hand_nest.state(CFG, q['nest'], conn()))
@@ -444,7 +457,8 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'),
-                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit'), **self._token_build(b)))
+                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit'),
+                                                    then_nest=bool(b.get('then_nest')), **self._token_build(b)))
             if u.path == '/api/run/cancel':         # stop the build that runs now (run_id: the one meant, never the next one)
                 return self._send(200, runner.cancel(CFG, self._json()['run_id'], conn()))
             if u.path == '/api/nest_settings':
@@ -485,20 +499,30 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/plan/nest':          # Beda 03-12: plan first, then 'Generate nesting' on it
                 b = self._nest_body()
                 return self._send(200, runner.nest_existing(CFG, b['path'], conn(), b.get('nest_settings'), b.get('days'),
-                                                            **self._token_build(b), **(dict(may_set=True) if self.token and self._may_set() else {})))
+                                                            **self._token_build(b), **(dict(cut_ok=True) if b.get('cut_ok') is True else {}), **(dict(may_set=True) if self.token and self._may_set() else {})))
             if u.path == '/api/plan/replan':        # ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan
-                return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn(), **self._by()))
+                return self._send(200, runner.replan_plan(CFG, (b := self._json())['path'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
+            if u.path == '/api/today/stock':        # sheets counted, or come in
+                return self._send(200, today.set_stock(conn(), self._json(), **self._by()))
+            if u.path == '/api/today/done':         # sheets of a program are cut: they come off the plate
+                b = self._json()
+                return self._send(200, today.set_done(CFG, conn(), b['program'], b.get('sheets'), b.get('minutes'), b.get('plan'), b.get('cut_before'), **self._by()))
+            if u.path == '/api/today/time':         # what a recorded cut took, said later
+                b = self._json()
+                return self._send(200, today.set_time(conn(), b['id'], b['minutes'], **self._by()))
+            if u.path == '/api/today/undo':
+                return self._send(200, today.undo(conn(), self._json()['id'], **self._by()))
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
                 b = self._nest_body('method')
-                return self._send(200, free_nest.start(CFG, b.get('lines')))
+                return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft')))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
-            if u.path.startswith('/api/hand_nest/'):       # A038
+            if u.path.startswith('/api/hand_nest/'):       # A042
                 b = self._json(); what = u.path[len('/api/hand_nest/'):]
                 if what == 'do': return self._send(200, hand_nest.do(CFG, b, conn()))
                 if what == 'lay': return self._send(200, hand_nest.lay(CFG, b))
                 if what == 'save': return self._send(200, hand_nest.save(CFG, b, conn()))
-                if what == 'nest': return self._send(200, hand_nest.nest_again(CFG, b['nest'], conn(), **self._by()))
+                if what == 'nest': return self._send(200, hand_nest.nest_again(CFG, b['nest'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
             if u.path == '/api/free_nest/delete':
                 return self._send(200, trash.delete_free_nest(CFG, self._json()['id'], conn()))
             if u.path == '/api/nest_lab/delete':
@@ -551,7 +575,7 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith('/api/projects/'):
                 what, b = u.path[len('/api/projects/'):], self._json(); gone = projects.named(b['id']) if what == 'drop' else None
                 r = projects.post(CFG, what, b)
-                if what != 'drop' or gone: self._said(what, gone or r.get('model') or b.get('model') or '', (r if what in ('keep', 'change') else b).get('version'), {k: v for k, v in b.items() if k in ('id', 'answers')})
+                if what != 'drop' or gone: self._said(what, gone or r.get('model') or b.get('model') or '', (r if what in ('keep', 'change') else b).get('version'), {k: v for k, v in b.items() if k in ('id', 'answers')} | ({'lines taken off': off} if what == 'confirm' and (off := {p['label']: {e['id']: e['how'] for e in p['erased']} for p in r['parts'] if p.get('erased')}) else {}))
                 return self._send(200, r)
             if u.path == '/api/open_folder':
                 if not open_folder_here():
@@ -574,7 +598,7 @@ class H(BaseHTTPRequestHandler):
         if code == 500:
             traceback.print_exc()
         try:
-            self._send(code, dict(error=str(e) or e.__class__.__name__))
+            self._send(code, dict(error=str(e) or e.__class__.__name__, **({'cut_already': True} if isinstance(e, today.CutAlready) else {})))
         except Exception:
             self.close_connection = True
 

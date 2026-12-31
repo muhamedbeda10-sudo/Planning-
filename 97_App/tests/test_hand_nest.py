@@ -1,4 +1,4 @@
-"""A038, D248: a nest changed by hand (core/hand_nest.py), over a small free nesting that the engine really makes: the draft and its rev, undo, versions,
+"""A042, D253: a nest changed by hand (core/hand_nest.py), over a small free nesting that the engine really makes: the draft and its rev, undo, versions,
 what is asked before a save, the files made again, and what a build of the plan is given."""
 import json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
@@ -62,6 +62,17 @@ class Hand(unittest.TestCase):
 
     def test_a_rule_alone_is_kept_too(self):
         r = self.do(ops=[dict(op='rules', sep=9)]); self.assertTrue(self.save(rev=r['rev'], yes=['near'])['saved']); o = self.open(); self.assertEqual((o['versions'][0]['original'], o['sheets'][0]['sep']), (False, 9))
+
+    def test_what_is_cut_already_is_asked_and_the_papers_follow_the_hand(self):
+        from core import today
+        B = H.overview(self.cfg, JOB, self.c)['blocks'][0]; g = dict(id=JOB, kind='free', made='2026-12-31T00:00:00')
+        programs = lambda: [p for d in today._days(self.cfg, g).values() for p in d]
+        was = programs(); self.c.execute("INSERT INTO program_cuts (at, actor, plan, day, program, mark, file, machine, material, thk_mm, sheet, sheets, pieces_json) VALUES ('x', 'x', ?, '2026-12-31', ?, ?, '', 'Bodor', ?, ?, ?, 1, '[]')",
+                                         (JOB, was[0]['name'], was[0]['mark'], B['material'], B['thk'], was[0]['sheet']))
+        i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; r = self.do(ops=[dict(op='new'), dict(op='off', id=i), dict(op='finish', new=1)])
+        a = self.save(rev=r['rev'], yes=['programs', 'sheets', 'near']); self.assertEqual([x['code'] for x in a['asks']], ['cut']); self.assertIn('1 sheet', a['asks'][0]['text'])
+        self.assertTrue(self.save(rev=r['rev'], yes=['programs', 'sheets', 'near', 'cut'])['saved'])
+        now = programs(); self.assertNotEqual([p['mark'] for p in now], [p['mark'] for p in was]); self.assertTrue(all('/hand/v0001/' in p['dxf'].replace(chr(92), '/') for p in now)); self.assertEqual(sum(p['runs'] * p['pieces'] for p in now), sum(p['runs'] * p['pieces'] for p in was))
 
     def test_a_rev_is_never_used_twice(self):
         i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; a = self.do(ops=[dict(op='lock', id=i)]); self.do(rev=a['rev'], go='drop'); b = self.do(ops=[dict(op='off', id=i)]); self.assertNotEqual(a['rev'], b['rev'])

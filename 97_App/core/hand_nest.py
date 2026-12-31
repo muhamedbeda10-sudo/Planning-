@@ -1,4 +1,4 @@
-"""A nest changed by hand (A038, D248): the drafts, the saved versions, and the way of both to a cutting file. The engine reads the finished nesting
+"""A nest changed by hand (A042, D253): the drafts, the saved versions, and the way of both to a cutting file. The engine reads the finished nesting
 and judges every change (engine/plan_build/plan/hand_nest.py, hand_ops.py); here is what is kept, who may change what, and what a build is given.
 A nesting is named by `nest`: a free nesting's id (F...), or the path of a nested plan's Excel file.
   - one draft per block, in the database: the page and a program (/api/v1/hand_nest/do) work on the same one; a change says the draft it saw (rev)
@@ -249,6 +249,7 @@ def save(cfg, b, conn):
         f = A['figures'][tab]; o = f['before']; asks = []
         if f['sheets'] > o['sheets']: asks.append(dict(code='sheets', text=f"{f['sheets']} sheets, {o['sheets']} before"))
         if f['programs'] > o['programs']: asks.append(dict(code='programs', text=f"{f['programs']} programs, {o['programs']} before"))
+        if N.free and (cut := _cut(conn, N, B)): asks.append(dict(code='cut', text=f"{cut} sheet{'s' if cut > 1 else ''} of this block {'are' if cut > 1 else 'is'} recorded as cut on Today: a program that changes is another one there, and would be cut whole"))
         if A['warnings']: asks.append(dict(code='near', text='Two cuts lie a hair apart: ' + '; '.join(w['text'] for w in A['warnings'][:4]) + (f" and {len(A['warnings']) - 4} more" if len(A['warnings']) > 4 else '')))
         if (ask := [a for a in asks if a['code'] not in yes]): return dict(saved=False, asks=ask, figures=f)
         same = _places(A['blocks'][tab], B['edge']) == _places(B['sheets'], B['edge'])                # with its rules: a rule alone is a change too
@@ -259,6 +260,12 @@ def save(cfg, b, conn):
         if e: e['more'] = max(0, f['sheets'] - o['sheets'])                    # sheets more that were said yes to
         out = _keep(conn, N, B, ver, None if same else A['blocks'][tab], None if same and not _by_hand(N, B) and not b.get('keep') else e, f, bool(b.get('keep')), str(b.get('note') or '')[:200], job.get('out'))
         return dict(out, figures=f)
+
+
+def _cut(conn, N, B):
+    """sheets of a free nesting's block that page Today has as cut: they would be cut twice (D249)"""
+    a, b = sorted(int(x) for x in str(B['size']).split('x')[:2])
+    return conn.execute('SELECT COALESCE(SUM(sheets), 0) FROM program_cuts WHERE undone_at IS NULL AND plan=? AND material=? AND abs(thk_mm - ?) < 0.001 AND sheet=?', (N.key, B['material'], float(B['thk']), f'{a}x{b}')).fetchone()[0]
 
 
 def _by_hand(N, B):
@@ -328,11 +335,14 @@ def write_input(cfg, folder, plan, conn=None):
     return p
 
 
-def nest_again(cfg, nest, conn, by=None):
-    """a plan's nesting made again with the hand nests: the same plan, the same days"""
+def nest_again(cfg, nest, conn, by=None, cut_ok=False):
+    """a plan's nesting made again with the hand nests: the same plan, the same days. cut_ok: as runner.nest_existing"""
     N = Nest(cfg, nest)
     if N.free: raise ValueError('A free nesting has its files already')
     from . import backlog
     if backlog.taken_by_later(conn, N.plan): raise ValueError('A later plan already took the backlog of this plan: it is cut, there is nothing left to nest')
+    if not cut_ok:
+        from . import today
+        today.before_nest(conn, N.plan, N.params.get('build_days'))
     folder = os.path.join(cfg['library_root'], N.params['snapshot_from']); p = runner._built_params(folder)
     return runner._rebuild(cfg, folder, p, True, by=by, nest_vals=N.params.get('nest_vals'), db_conn=conn, build_days=N.params.get('build_days'), batch_picks=p.get('batch_picks'), nest_of=N.plan)
