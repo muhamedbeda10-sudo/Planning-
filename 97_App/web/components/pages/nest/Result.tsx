@@ -61,7 +61,7 @@ function Shown({ R }: { R: FreeResult }) {
     { id: "note", header: "Note", width: 260, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
   ];
   return (
-    <Section title={`Result ${R.id}`} note={`${R.lines.length} lines · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
+    <Section title={`Result ${R.id}`} note={`${R.lines.length} line${R.lines.length === 1 ? "" : "s"} · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
       end={R.all_dxf ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="Every layout as a cut-ready DXF + index.csv">All DXF (ZIP)</LinkButton> : undefined}>
       <div className="hd-stack">
         <Figures label="Trial totals">

@@ -67,7 +67,7 @@ export default function Nest() {
       <PageHead named title="Nest" sub="Nest any Bodor parts and quantities, get the drawings and DXF files, and hold trials side by side. No plan" />
       <PageBar label="Nest: the trials side by side" actions={side.length > 1 ? <Button variant="main" icon={<Scale />} onClick={() => { setComparing(true); below.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>Compare {side.length} trials</Button> : undefined} />
       <div ref={top} className="pg-at" />
-      <Section title="Parts to nest" note="Material and thickness are the plan's: the ERP's, or the drawing's for a confirmed project. So is the sheet, unless you choose another. Nothing is written to a plan or to the machines."
+      <Section title="Parts to nest" note="Material, thickness and sheet are the plan's; another sheet can be chosen. Nothing goes to a plan or to the machines."
         end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A trial is running; wait until it finishes" : undefined}>
           Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
         </Button>}>

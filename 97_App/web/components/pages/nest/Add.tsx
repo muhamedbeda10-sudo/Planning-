@@ -43,7 +43,7 @@ export function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
         </Field></div>
         <Field label="Units" error={n === null ? `1 to ${num(MAX_UNITS)}` : undefined}><NumberInput value={units} onChange={setUnits} /></Field>
         <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => give(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>
-        {list.length > 0 && <span className="hd-muted">{taken.length === list.length ? `${list.length} Bodor parts per unit` : `${taken.length} of ${list.length} Bodor parts per unit`}</span>}
+        {list.length > 0 && <span className="hd-muted">{taken.length === list.length ? `${list.length} Bodor part${list.length === 1 ? "" : "s"} per unit` : `${taken.length} of ${list.length} Bodor parts per unit`}</span>}
       </div>
       {waits && known && <Checkbox label={`From its new drawing, version ${waits.latest.version}, not confirmed`} checked={asDrawn} onChange={(e) => { setAsDrawn(e.target.checked); setPick(null); }} />}
       {parts.data?.draft && <DraftNotice model={model!} d={parts.data.draft} />}

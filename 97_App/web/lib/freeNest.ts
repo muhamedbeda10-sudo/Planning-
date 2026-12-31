@@ -59,7 +59,9 @@ export type Figure = "sheets" | "layouts" | "use_pct" | "cut_m" | "pierces";
 export function isBest(j: FreeJob, all: FreeJob[], k: Figure): boolean {
   const whole = (x: FreeJob): x is FreeJob & { totals: FreeTotals } => x.state === "done" && !!x.totals && !x.missing && x.totals.placed >= x.totals.pieces;
   if (!whole(j) || j.totals[k] == null) return false;
-  const of = all.filter((x) => x.same === j.same).filter(whole).map((x) => x.totals[k]).filter((v): v is number => v != null);
+  const rivals = all.filter((x) => x.same === j.same).filter(whole);
+  if (k === "sheets" && new Set(rivals.map((x) => x.settings ?? "")).size > 1) return false;      // sheets of other sizes: their number says little
+  const of = rivals.map((x) => x.totals[k]).filter((v): v is number => v != null);
   return new Set(of).size > 1 && j.totals[k] === (k === "use_pct" ? Math.max(...of) : Math.min(...of));
 }
 
@@ -106,6 +108,11 @@ export const COMPARED: { id: Figure; name: string; better: "less" | "more"; digi
   { id: "cut_m", name: "Cut (m)", better: "less", digits: 1 },
   { id: "pierces", name: "Pierces", better: "less", digits: 0 },
 ];
+/** the plate a trial takes in square metres, and the sheet sizes of its thicknesses in one word */
+export const plateOf = (r: { blocks: { block?: string; material: string; thk: number; size: string; sheets: number }[] }) => ({
+  area: r.blocks.reduce((a, b) => { const [w, l] = b.size.split("x").map(Number); return a + (b.sheets * w * l) / 1e6; }, 0),
+  sizes: [...new Set(r.blocks.map((b) => `${b.thk}|${b.material}|${b.size}`))].sort().join(),
+});
 /** which of these values are the best; none where they are all the same, one that is not known is never best */
 export function bestOf(values: (number | null | undefined)[], better: "less" | "more"): boolean[] {
   const known = values.filter((v): v is number => v != null);

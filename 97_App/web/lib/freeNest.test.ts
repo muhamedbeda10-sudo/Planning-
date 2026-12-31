@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
+import { plateOf, otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -64,4 +64,11 @@ test("a drawing that is not confirmed: its sign goes beside the lines, and one m
   assert.equal("draft" in startBody([l]), false);
   assert.deepEqual(otherList([l, other], lines).map((x) => x.model), ["M1"]);
   assert.deepEqual(otherList(lines, lines), []);
+});
+
+test("the plate a trial takes, for trials on sheets of other sizes", () => {
+  const b = (thk: number, size: string, sheets: number) => ({ material: "MS", thk, size, sheets });
+  const a = plateOf({ blocks: [b(4, "1220x2440", 1), b(3, "1500x3000", 5)] });
+  assert.equal(a.area.toFixed(2), "25.48");
+  assert.notEqual(a.sizes, plateOf({ blocks: [b(3, "1220x2440", 7), b(4, "1220x2440", 1)] }).sizes);
 });

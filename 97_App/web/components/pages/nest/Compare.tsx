@@ -6,7 +6,7 @@ import { DataTable, Facing, Failed, IconButton, Loading, Notice, Section, type C
 import { Code, exportAs, useTable } from "@/components/pages/bits";
 import { api, type FreeJob, type FreeResult } from "@/lib/api";
 import { num, stamp } from "@/lib/format";
-import { bestOf, COMPARED, stocksOf, stockKey, stockName } from "@/lib/freeNest";
+import { bestOf, COMPARED, plateOf, stocksOf, stockKey, stockName } from "@/lib/freeNest";
 import { useApi } from "@/lib/useApi";
 import { AllDrawings, DrawingWindow, type Shot } from "./Drawings";
 import { Operators } from "./Operators";
@@ -24,12 +24,15 @@ export function Compare({ jobs, onClose }: { jobs: FreeJob[]; onClose: () => voi
   });
   const [a, b, more] = rows;
   const differ = new Set(jobs.map((j) => j.same)).size > 1, short = rows.filter((r) => r.missing || (r.totals && r.totals.placed < r.totals.pieces));
+  // on sheets of other sizes the number of sheets says little: the plate they take is said
+  const areas = results.data && new Set(results.data.map((r) => plateOf(r).sizes)).size > 1 ? results.data.map((r) => plateOf(r).area) : null;
   const columns: Column<Row>[] = [
     { id: "trial", header: "Trial", pinned: true, width: 260, value: (r) => r.name, cell: (r) => <b className="pg-wrap">{r.name}</b> },
     { id: "what", header: "Parts", width: 200, value: (r) => r.what },
     ...COMPARED.map((c): Column<Row> => {
       const best = bestOf(rows.map((r) => r.totals?.[c.id]), c.better);
-      return { id: c.id, header: c.name, kind: "number", width: 120, value: (r) => r.totals?.[c.id] ?? null, cell: (r) => { const v = r.totals?.[c.id]; return v == null ? "—" : best[rows.indexOf(r)] ? <span className="pg-best">{num(v, c.digits)}</span> : num(v, c.digits); } };
+      const marked = !differ && !short.length && !(c.id === "sheets" && areas);
+      return { id: c.id, header: c.name, kind: "number", width: 120, value: (r) => r.totals?.[c.id] ?? null, cell: (r) => { const v = r.totals?.[c.id]; return v == null ? "—" : marked && best[rows.indexOf(r)] ? <span className="pg-best">{num(v, c.digits)}</span> : num(v, c.digits); } };
     }),
   ];
   return (
@@ -37,10 +40,11 @@ export function Compare({ jobs, onClose }: { jobs: FreeJob[]; onClose: () => voi
       <div className="hd-stack">
         {differ && <Notice tone="warning">These trials do not have the same parts in the same numbers, so their figures cannot be held against each other.</Notice>}
         {short.map((r) => <Notice key={r.id} tone="warning">{r.name}: not every piece was nested, so fewer sheets mean nothing.</Notice>)}
+        {areas && !differ && <Notice tone="info">The sheets are not of the same size, so their number says little. Plate taken: {rows.map((r, i) => `${num(areas[i], 1)} m² (${r.settings || "usual settings"})`).join(", ")}.</Notice>}
         {!more ? (
           <Facing label="Two trials held against each other" verdict={differ ? "The parts are not the same" : "The better figure is ticked. You decide."} a={{ name: a.name }} b={{ name: b.name }}
             facts={COMPARED.map((c) => ({ name: c.name, a: a.totals?.[c.id] == null ? null : num(a.totals[c.id]!, c.digits), b: b.totals?.[c.id] == null ? null : num(b.totals[c.id]!, c.digits),
-              n: [a.totals?.[c.id] ?? null, b.totals?.[c.id] ?? null], better: differ || short.length ? undefined : c.better }))} />
+              n: [a.totals?.[c.id] ?? null, b.totals?.[c.id] ?? null], better: differ || short.length || (c.id === "sheets" && areas) ? undefined : c.better }))} />
         ) : <DataTable {...table} label="Trials side by side" noun={{ one: "trial", other: "trials" }} rows={rows} columns={columns} rowKey={(r) => r.id} zoom={false} phone="cards" onExport={exportAs("trials_compared", columns)} />}
         {results.error && <Failed title="The drawings of these trials could not be read" onRetry={results.reload}>{results.error}</Failed>}
         {!results.data && !results.error && <Loading rows={4} label="Reading the drawings" />}
