@@ -337,7 +337,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/today/papers':            # shown in the browser, to print; names = the programs, with commas between
                 data, name = today.papers(CFG, conn(), q['names'], q.get('plan'))
                 return self._send(200, data, 'application/pdf', {'Content-Disposition': f'inline; filename="{name}"'})
-            if u.path == '/api/change':                  # D252 a plan that something changes in: its orders, the first day that can change
+            if u.path == '/api/change':                  # D253 a plan that something changes in: its orders, the first day that can change
                 return self._send(200, plan_change.view(CFG, conn(), q['path']))
             if u.path == '/api/change/status':
                 return self._send(200, plan_change.status(CFG, conn(), q['id']))
@@ -500,7 +500,7 @@ class H(BaseHTTPRequestHandler):
                                                             **self._token_build(b), **(dict(cut_ok=True) if b.get('cut_ok') is True else {}), **(dict(may_set=True) if self.token and self._may_set() else {})))
             if u.path == '/api/plan/replan':        # ADR 0072 "Re-plan from recorded production" on an accepted Fit-the-nesting plan
                 return self._send(200, runner.replan_plan(CFG, (b := self._json())['path'], conn(), cut_ok=b.get('cut_ok') is True, **self._by()))
-            if u.path == '/api/change/start':       # D252 a laser down, an urgent order: worked out on the side
+            if u.path == '/api/change/start':       # D253 a laser down, an urgent order: worked out on the side
                 return self._send(200, plan_change.start(CFG, conn(), self._json(), **self._by()))
             if u.path == '/api/change/build':       # ... and the way picked becomes a plan, which still waits to be accepted
                 b = self._json()

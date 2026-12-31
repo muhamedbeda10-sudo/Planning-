@@ -460,7 +460,10 @@ def undo(conn, cid, by='Beda (app)'):
     """a recorded cut was not so: its sheets are to cut again, and back in the plate, unless it was counted since (the count was true
     when it was made)"""
     with backlog.Tx(conn):
-        r = _cut_row(conn, cid); k = (r['material'], r['thk_mm'], r['sheet']); a = on_hand(conn).get(k)
+        r = _cut_row(conn, cid)
+        from . import plan_change
+        if plan_change.settled(conn, r['plan']): raise RuntimeError(f"A plan that was accepted since counts with what was cut of {r['plan']}, so it cannot be taken back: its pieces would be in no plan. Nest or plan the missing pieces instead")
+        k = (r['material'], r['thk_mm'], r['sheet']); a = on_hand(conn).get(k)
         conn.execute('UPDATE program_cuts SET undone_at=?, undone_by=? WHERE id=?', (db.now_utc(), by, r['id']))
         b = on_hand(conn).get(k); db._audit(conn, by, 'program_cuts', str(r['id']), 'update', dict(undone=False), dict(undone=True), 'app')
     return dict(id=r['id'], program=r['program'], sheets=r['sheets'], have=b and b['have'], given_back=bool(a and b['have'] != a['have']))

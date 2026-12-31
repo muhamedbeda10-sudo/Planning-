@@ -1,4 +1,4 @@
-# D252: a running plan with a laser down or an urgent order in it, changed as little as it can be (keep_plan.py). The days here are
+# D253: a running plan with a laser down or an urgent order in it, changed as little as it can be (keep_plan.py). The days here are
 # plain: 30 units of each assembly, Fridays off, every model cut by the first laser alone unless a test says so.
 import datetime as dt, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))

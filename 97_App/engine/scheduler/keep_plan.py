@@ -1,4 +1,4 @@
-# A plan that runs, with a laser down or an urgent order in it, changed as little as it can be (rules M1 - M3, U1, D252).
+# A plan that runs, with a laser down or an urgent order in it, changed as little as it can be (rules M1 - M3, U1, D253).
 #
 # The plan's own days are the start: every unit stays on its day but
 #   urgent    the units of an order a person marked: they go on their day before every other order, the overdue ones too

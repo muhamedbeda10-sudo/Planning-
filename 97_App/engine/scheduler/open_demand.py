@@ -183,7 +183,7 @@ def _replan(orders, rows, others, key):
 
 def backlog(here, orders, start):
     """-> (backlog orders + orders, cut_ahead, info). orders = the week's own demand (workbook)."""
-    # D252: units a person adds to a plan that runs are new: no row of the backlog holds them and none is cut down to them
+    # D253: units a person adds to a plan that runs are new: no row of the backlog holds them and none is cut down to them
     added = [o for o in orders if o.get('added')]; orders = [o for o in orders if not o.get('added')]
     B = _rows(os.path.join(here, 'backlog_in.csv'))
     line = same_line(B, orders)                                      # rule 0

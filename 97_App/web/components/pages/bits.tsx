@@ -45,9 +45,10 @@ export function LinkButton({ href, main, quiet, icon, children, download, title 
 }
 
 /** The rows on screen to the planner's own CSV file: its name, its headings and their order are those people's sheets read, so
- *  they stay as they were whatever the table calls its columns. `own`: where the file holds another value than the table. */
-export function exportAs<T>(file: string, columns: Column<T>[], own: Record<string, (r: T) => unknown> = {}) {
-  const out = columns.map((c) => [c.id, own[c.id] ?? c.value] as const);
+ *  they stay as they were whatever the table calls its columns. `own`: where the file holds another value than the table;
+ *  `order`: the file's own order of columns, where the table shows them in another. */
+export function exportAs<T>(file: string, columns: Column<T>[], own: Record<string, (r: T) => unknown> = {}, order?: string[]) {
+  const out = (order ? [...columns].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : columns).map((c) => [c.id, own[c.id] ?? c.value] as const);
   return (rows: T[]) => downloadCsv(rows.map((r) => Object.fromEntries(out.map(([id, v]) => [id, v(r)]))), out.map(([id]) => id), `${file}.csv`);
 }
 

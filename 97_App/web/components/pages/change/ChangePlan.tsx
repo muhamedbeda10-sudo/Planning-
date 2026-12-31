@@ -22,16 +22,17 @@ export function ChangePlan({ path }: { path: string }) {
   const st = useApi(id ? `change-is:${id}` : null, () => change.status(id!));
   const going = !!st.data?.running;
   usePoll(async () => { st.reload(); }, 2000, going);
-  const [typed, setTyped] = useState<Asked | null>(null);
+  const [typed, setTyped] = useState<Asked | null>(null), [sent, setSent] = useState<Asked | null>(null);      // sent: what stands until its answer is read
   const [busy, setBusy] = useState(false);
   const [cutAsk, question] = useCutAsk("Were those sheets cut?", "They were not cut: plan them again");
-  const v = read.data, asked = typed ?? st.data?.asked ?? nothing();
+  const v = read.data, asked = typed ?? st.data?.asked ?? sent ?? nothing();
   const bad = v ? changeProblems(asked, v.first_day) : [];
-  const old = !!st.data && typed !== null && JSON.stringify(typed) !== JSON.stringify(st.data.asked);
+  const old = !!st.data && typed !== null;
   const go = async () => {
     setBusy(true);
     try {
       const r = await cutAsk((ok) => change.start(path, asked, ok));
+      if (r) { setSent(asked); setTyped(null); }
       if (r) window.history.replaceState(null, "", `${BASE}/change/?path=${encodeURIComponent(path)}&id=${r.id}`);
     } catch (e) { toast((e as Error).message, true); read.reload(); }
     setBusy(false);
@@ -49,7 +50,7 @@ export function ChangePlan({ path }: { path: string }) {
               <What v={v} value={asked} onChange={setTyped} />
               {bad.length > 0 && <Notice tone="info">{bad.join(". ")}.</Notice>}
               {st.error && !st.data && <Notice tone="danger" action={<Button onClick={st.reload}>Try again</Button>}>{st.error}</Notice>}
-              {going && <Loading rows={6} label="Working out both ways: about half a minute" />}
+              {going && <><p className="hd-muted">Working out both ways: about half a minute.</p><Loading rows={6} label="Working out both ways" /></>}
               {st.data?.error && <Notice tone="danger">It could not be worked out: {st.data.error}</Notice>}
               {st.data?.result && !going && (old ? <Notice tone="info">What you typed has changed: press Work it out.</Notice> : <Result key={st.data.id} is={st.data} r={st.data.result} />)}
             </>

@@ -1,4 +1,4 @@
-# A plan with something new in it (D252): a laser down, an urgent order. No Excel, nothing written but the answer:
+# A plan with something new in it (D253): a laser down, an urgent order. No Excel, nothing written but the answer:
 #   python change_plan.py <folder>        <folder> = a what-if folder (sched_params.json with the scenario, input/, backlog_in.csv) and
 #                                         running.json {layout {ISO day: rows}, first_day}: the plan as it stands (core/plan_change.py)
 #   -> <folder>/change.json: two ways, each with its day layout, the orders whose last day changes, its numbers and each laser's day
@@ -23,7 +23,9 @@ def run(W):
     for k in ('plan_method', 'manual_days', 'urgent', 'fit', 'batch'): CAP.pop(k, None)
     marked = S.urgent_of(P); units = M.unit_sets(S.make_sets(orders, need, pf, ld, CAP['cb_own']), mo_of)
     lines = {M.line_of(u) for u in units}; urgent = [(ln, marked[S.plain_line(ln)]) for ln in sorted(lines) if S.plain_line(ln) in marked]
-    gone = [m for m in marked if m not in {S.plain_line(ln) for ln in lines}]
+    # an order marked in an earlier change that is cut by now is over; one marked now must have something left
+    here = {S.plain_line(ln) for ln in lines}; gone = [m for m in marked if m not in here and m in {S.plain_line(x) for x in R.get('asked') or marked}]
+    marked = {m: d for m, d in marked.items() if m in here}
     if gone: raise SystemExit('Nothing is left to cut of ' + ', '.join(f'{m} {mo or so}' for m, so, mo in gone))
     Q = S.Problem(units, S.set_vectors(units, rate), start, cap, short, per_day_units=CAP['per_day_units'], week_end=CAP['week_end'], week_priority=CAP['week_priority'], laser=laser)
     layouts = dict(keep=K.change(Q, units, R['layout'], dt.date.fromisoformat(R['first_day']), urgent))
@@ -42,12 +44,13 @@ def run(W):
         out['ways'][k] = dict(ok=r['ok'], errors=[i['text'] for i in BAD(r['issues'])], layout=lay, summary=summary(r), per_day=r['per_day'], last_day=r['kpis'].get('last_day') or max(lay),
                               orders=ch, later=sum(1 for x in ch if (x['days'] or 0) > 0), sooner=sum(1 for x in ch if (x['days'] or 0) < 0), late_orders=sum(1 for x in ch if x['late']))
         scheds[k] = r
-    # the lasers' days as the plan stands, to set the two ways against: its own units, no laser down, nothing marked
+    # the lasers' days as the plan stands, to set the two ways against: its own units, the lasers that were down in it, nothing marked now
     had = {K._line(r) for rows in now.values() for r in rows}; old = [u for u in units if M.line_of(u) in had]
+    had_down = S.laser_of(dict(P, scenario=dict(P.get('scenario') or {}, laser_down=R.get('down') or [])), PLAN, start)
     if old:
-        was = S.Problem(old, S.set_vectors(old, rate), start, cap, short, per_day_units=CAP['per_day_units'], week_end=CAP['week_end'], week_priority=CAP['week_priority'])
-        scheds = dict(now=M.evaluate(old, rate, start, K.change(was, old, R['layout'], dt.date.fromisoformat(first)), cap, short, CAP['per_day_units'], CAP['week_end'], CAP['week_priority'], mo_of), **scheds)
-    out['lasers'] = lasers(P, PLAN, laser, scheds)
+        was = S.Problem(old, S.set_vectors(old, rate), start, cap, short, per_day_units=CAP['per_day_units'], week_end=CAP['week_end'], week_priority=CAP['week_priority'], laser=had_down)
+        scheds = dict(now=M.evaluate(old, rate, start, K.change(was, old, R['layout'], dt.date.fromisoformat(first)), cap, short, CAP['per_day_units'], CAP['week_end'], CAP['week_priority'], mo_of, had_down), **scheds)
+    out['lasers'] = lasers(P, PLAN, dict.fromkeys(layouts, laser) | dict(now=had_down), scheds)
     shutil.rmtree(os.path.join(W, '_sim'), ignore_errors=True)
     out['seconds'] = round(time.time() - T0, 1)
     tmp = os.path.join(W, 'change.json.tmp')
@@ -63,7 +66,7 @@ def lasers(P, PLAN, laser, reps):
             L = pd.read_pickle(os.path.join(PLAN, 'L.pkl')); out = {}
             for k, r in reps.items():
                 date = {x['day']: str(x['date']) for x in r['per_day']}
-                _, rows, nocut, _ = LY.share(NV.day_rows(L, r['sched']), LD.plant(P), LD.down_by_day(laser.wins, date) if laser and k != 'now' else None)
+                _, rows, nocut, _ = LY.share(NV.day_rows(L, r['sched']), LD.plant(P), LD.down_by_day(laser[k].wins, date) if laser[k] else None)
                 out[k] = dict(days=[dict(x, date=date[x['day']]) for x in rows], not_cut=nocut)
             return out
         except Exception as e:          # noqa: BLE001 - the days stand without the hours; the page says what failed

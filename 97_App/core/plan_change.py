@@ -1,4 +1,4 @@
-"""A plan with something new in it (D252): a laser is down, or an order is urgent.
+"""A plan with something new in it (D253): a laser is down, or an order is urgent.
 
 start    works it out on the side (engine scheduler/change_plan.py, about 20 seconds): the plan with as few orders as possible ending
          later (keep), and the rest of the plan made again (again), each with the orders that change by name and each laser's day
@@ -8,7 +8,7 @@ An accepted plan keeps its days up to yesterday; the new plan takes over from to
 moves or waits like the rest. What was cut is read from page Today, piece by piece (sync): the complete units come off, and the pieces
 beyond them are not cut again. A plan that is not accepted is only a proposal: its change is a second one beside it."""
 import datetime as dt, hashlib, json, os, shutil, threading
-from . import backlog, capacity, plans, runner, today
+from . import backlog, capacity, db, plans, runner, today
 from .common import DATA_DIR
 from .plans import ASSY
 
@@ -24,75 +24,117 @@ _JOB, _LOCK = {}, threading.Lock()
 def _mo(v): return '' if str(v or '').strip() == '-' else str(v or '').strip()
 
 
-def _per_unit(cfg, ids):
-    """{(model, assembly): {laser part: pieces a unit}} as these plans cut them"""
-    out = {}
-    for rid in ids:
-        rel = runner.excel_of_run(cfg, rid)
-        if not rel: continue
-        got = {}
-        for r in plans.read_plan(cfg, rel)['bodor']:
-            g = got.setdefault((r['Model (BOM)'], r['Assy'], today._part(r['Part']), r['Day'], _mo(r['MO'])), {}).setdefault(str(r.get('Part size (mm)')), [0, 0])
-            g[0] += int(r['Qty (pcs)'] or 0) + int(r.get('Cut already (pcs)') or 0); g[1] += int(r['Units'] or 0)
-        for (m, a, p, _, _), sizes in got.items():
-            q = sum(round(n / u) for n, u in sizes.values() if u)
-            if q: at = out.setdefault((m, a), {}); at[p] = max(at.get(p, 0), q)
+def _per_unit(cfg, rid):
+    """{(model, assembly): {laser part: pieces a unit}} as the plan cuts them; ValueError when its file cannot be read"""
+    rel = runner.excel_of_run(cfg, rid)
+    if not rel: raise ValueError(f'The file of plan {rid} is gone, so what was cut of it cannot be worked out')
+    try: rows = plans.read_plan(cfg, rel)['bodor']
+    except Exception as e: raise ValueError(f'The file of plan {rid} cannot be read ({type(e).__name__}: {e}), so what was cut of it cannot be worked out')
+    got, out = {}, {}
+    for r in rows:
+        g = got.setdefault((r['Model (BOM)'], r['Assy'], today._part(r['Part']), r['Day'], _mo(r['MO'])), {}).setdefault(str(r.get('Part size (mm)')), [0, 0])
+        g[0] += int(r['Qty (pcs)'] or 0) + int(r.get('Cut already (pcs)') or 0); g[1] += int(r['Units'] or 0)
+    for (m, a, p, _, _), sizes in got.items():
+        q = sum(round(n / u) for n, u in sizes.values() if u)
+        if q: at = out.setdefault((m, a), {}); at[p] = max(at.get(p, 0), q)
     return out
 
 
-def sync(cfg, conn, of=None):
+def _before(cfg, chain):
+    """the pieces the plans of a chain left out because they were cut before them (the build's cut_already.csv): of a plan outside the
+    chain, all of them; of a plan of the chain, those no program tells of (its nesting's, backlog_pieces_in.csv qty_sure)"""
+    out = {}
+    def add(r, n): k = (r['model'], _mo(r['mo']), r['assy'], today._part(r['part_id'])); out[k] = out.get(k, 0) + int(float(n or 0))
+    for rid in chain:
+        folder = runner._folder_of_run(cfg, rid)
+        if not folder: continue
+        for r in runner.read_csv(os.path.join(folder, 'cut_already.csv'))[1]:
+            if r.get('kind') != 'profile' and r.get('source_plan') not in chain: add(r, r['qty'])
+        for r in runner.read_csv(os.path.join(folder, 'backlog_pieces_in.csv'))[1]:
+            if r.get('source_plan') in chain and r.get('qty_sure'): add(r, r['qty_sure'])
+    return out
+
+
+def sync(cfg, conn, of=None, as_of=None):
     """the pieces of the programs recorded as cut on Today, beyond the complete units, as the pieces the next build leaves out
     (open_demand_paper_pieces, ADR 0071). of = the accepted plan being changed: its rows get their complete units as well (a unit is complete
-    when all its laser parts are cut; a count entered by a person that says more stands). Of any other plan only when its days are over:
-    what a running plan cuts belongs to its own days. Written again from the programs at every read; the caller holds the transaction"""
-    cut = {}
+    when all its laser parts are cut). Of any other plan only when its days are over (as_of, today): what a running plan cuts belongs to its
+    own days, and its units are the count a person entered. Written again from the programs at every read; the caller holds the transaction.
+    -> the day up to which the actual cuts entered by a person tell what `of` cut ('' = none entered)"""
+    cut, told = {}, ''
     for c in today._cuts(conn):
         for p in json.loads(c['pieces_json']):
             k = (p['model'], _mo(p['mo']), p['assy'], today._part(p['part'])); at = cut.setdefault(c['plan'], {}); at[k] = at.get(k, 0) + c['sheets'] * p['qty']
-    now, kept, seen, n = dt.date.today(), backlog.replanned(conn), set(), 0
+    now, kept = as_of or dt.date.today(), backlog.replanned(conn)
     # the newest plan of a chain first: what its older plans cut counts for the same units
-    heads = [r[0] for r in conn.execute("SELECT DISTINCT plan_id FROM open_demand WHERE plan_id NOT IN (SELECT plan_id FROM plan_replans) ORDER BY plan_id DESC")]
-    for pid in heads:
-        chain = backlog.replan_chain(conn, pid); mine = pid == of
-        if not mine and not any(p in cut for p in chain): continue
-        for p in chain: conn.execute('DELETE FROM open_demand_paper_pieces WHERE plan_id=?', (p,))
-        folder = runner._folder_of_run(cfg, pid)
-        if not mine and folder and backlog.future_units(folder, now, kept.get(pid)): continue
-        done = {}
+    for pid in [r[0] for r in conn.execute("SELECT DISTINCT plan_id FROM open_demand WHERE plan_id NOT IN (SELECT plan_id FROM plan_replans) ORDER BY plan_id DESC")]:
+        chain, mine = backlog.replan_chain(conn, pid), pid == of
+        if not mine:
+            if not any(p in cut for p in chain): continue
+            folder = runner._folder_of_run(cfg, pid)
+            if folder and backlog.future_units(folder, now, kept.get(pid)): continue
+        try:
+            per = {}
+            for p in chain:
+                for k, parts in _per_unit(cfg, p).items():
+                    for part, q in parts.items(): at = per.setdefault(k, {}); at[part] = max(at.get(part, 0), q)
+            done = _before(cfg, chain)
+        except ValueError as e:                     # an old plan stops no build of another: its pieces stay as they were read last
+            if mine: raise
+            print(f'WARNING {e}', flush=True); continue
         for p in chain:
+            conn.execute('DELETE FROM open_demand_paper_pieces WHERE plan_id=?', (p,))
             for k, q in cut.get(p, {}).items(): done[k] = done.get(k, 0) + q
-        per = _per_unit(cfg, chain); rows = {}
+        rows, old = {}, {}
         for r in map(dict, conn.execute('SELECT * FROM open_demand WHERE plan_id=?', (pid,))): rows.setdefault((r['model'], _mo(r['mo']), r['assy']), []).append(r)
-        old = {}
+        if mine: told = _told(conn, pid)
         for p in chain[1:]:
             for r in conn.execute('SELECT model, mo, assy, cut_units FROM open_demand WHERE plan_id=?', (p,)): k = (r['model'], _mo(r['mo']), r['assy']); old[k] = old.get(k, 0) + r['cut_units']
         for (m, mo, a), rs in rows.items():
-            need = per.get((m, a)) or {}
+            need = per.get((m, a)) or {}; rs.sort(key=backlog._queue)
             left = {p: max(0, done.get((m, mo, a, p), 0) - q * old.get((m, mo, a), 0)) for p, q in need.items()}
-            whole = min((left[p] // q for p, q in need.items()), default=0); units = 0
-            for r in sorted(rs, key=backlog._queue):
-                if mine and backlog._editable(r):
-                    was = r['cut_units']; take = max(was, min(backlog._kept(r), whole - units)); k = (pid, r['model'], r['so'], r['mo'], r['assy'])
-                    r.update(cut_units=take, open_units=backlog._kept(r) - take); r['status'] = 'open' if r['open_units'] else 'closed'
-                    conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, actual_at=COALESCE(actual_at, ?), updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
-                                 (take, r['open_units'], r['status'], backlog._now(), backlog._now(), *k))
-                    if take != was: backlog._audit(conn, k, 'update', dict(cut_units=was), dict(cut_units=take), NOTE)
-                units += r['cut_units']
-            open_ = [r for r in sorted(rs, key=backlog._queue) if r['open_units'] > 0 and r['status'] == 'open']
+            whole = min((left[p] // q for p, q in need.items()), default=0); units = sum(r['cut_units'] for r in rs)
+            if mine and units < min(whole, sum(r['planned_units'] for r in rs)) and any(r['actual_at'] for r in rs):
+                raise ValueError(f'{m} {mo or rs[0]["so"]} {a}: the actual cuts say {units} units, the programs recorded on Today make {whole}. Correct the actual cuts, or take back on Today what was not cut')
+            if mine:
+                units = 0
+                for r in rs:
+                    if backlog._editable(r):
+                        was = r['cut_units']; take = max(was, min(backlog._kept(r), whole - units)); k = (pid, r['model'], r['so'], r['mo'], r['assy'])
+                        r.update(cut_units=take, open_units=backlog._kept(r) - take); r['status'] = 'open' if r['open_units'] else 'closed'
+                        conn.execute('UPDATE open_demand SET cut_units=?, open_units=?, status=?, actual_at=COALESCE(actual_at, ?), updated_at=? WHERE plan_id=? AND model=? AND so=? AND mo=? AND assy=?',
+                                     (take, r['open_units'], r['status'], backlog._now(), backlog._now(), *k))
+                        if take != was: backlog._audit(conn, k, 'update', dict(cut_units=was), dict(cut_units=take), NOTE)
+                    units += r['cut_units']
+            open_ = [r for r in rs if r['open_units'] > 0 and r['status'] == 'open']
             for p, q in need.items():
-                more = left[p] - q * units
+                more = left[p] - q * max(units, whole)                # fewer units counted than the programs make = scrap: it is cut again whole
                 for r in open_:                                       # a row takes no more of a part than its open units ask
                     give = min(more, q * r['open_units'])
                     if give <= 0: continue
-                    conn.execute('INSERT INTO open_demand_paper_pieces (plan_id, model, so, mo, assy, part_id, qty, read_at) VALUES (?,?,?,?,?,?,?,?)', (pid, m, r['so'], r['mo'], a, p, give, backlog._now())); more -= give; n += 1
-    return n
+                    conn.execute('INSERT INTO open_demand_paper_pieces (plan_id, model, so, mo, assy, part_id, qty, read_at) VALUES (?,?,?,?,?,?,?,?)', (pid, m, r['so'], r['mo'], a, p, give, backlog._now())); more -= give
+        for p in chain:                             # kept with an accept only: what it settled is not taken back after it (today.undo)
+            if p in cut and not settled(conn, p): db._audit(conn, 'Beda (app)', 'program_cuts', p, 'update', None, dict(settled=True), 'app', SETTLED)
+    return told
+
+
+SETTLED = 'an accepted plan counts with these cuts'
+
+
+def settled(conn, plan):
+    return conn.execute("SELECT 1 FROM audit_log WHERE table_name='program_cuts' AND row_key=? AND note=? LIMIT 1", (plan, SETTLED)).fetchone() is not None
+
+
+def _told(conn, rid):
+    """the day a person entered the plan's actual cuts, '' while some of it waits for them: they tell what was cut on the days before"""
+    at = [r[0] for r in conn.execute("SELECT actual_at FROM open_demand WHERE plan_id=? AND status!='carried'", (rid,))]
+    return max(at)[:10] if at and all(at) else ''
 
 
 def not_told(cfg, conn, rid, before):
     """{ISO day: sheets} of the accepted plan's days before `before` nobody recorded as cut, while its actual cuts were not entered either:
     whether they are cut is not known. A day never nested counts with the plan's own figure"""
-    told = [r[0] for r in conn.execute("SELECT actual_at FROM open_demand WHERE plan_id=? AND status!='carried'", (rid,))]
-    since = max(told)[:10] if told and all(told) else ''                  # the actual cuts entered say it of the days before
+    since = _told(conn, rid)
     g = today._pick(today._groups(cfg, conn), rid); out = {}
     for iso, _, n, _ in today._left(g, today._days(cfg, g), today._done(today._cuts(conn, rid))):
         if since <= iso < before and n: out[iso] = out.get(iso, 0) + n
@@ -137,6 +179,8 @@ def asked(b, lines, models, first_day):
         hit = [ln for ln in lines if ln[0] == k[0] and _mo(ln[2]) == _mo(k[2]) and (not k[1] or ln[1] == k[1])]
         if len(hit) != 1: raise ValueError(f'{w}: {k[0]} {k[2] or k[1]} is ' + ('not in what the plan has still to cut' if not hit else 'more than one order: say its SO too'))
         out['first'].append(dict(zip(('model', 'so', 'mo'), hit[0]), due=max(_date(x.get('due'), w), first_day)))
+    keys = [(x['model'], x['so'], x['mo']) for x in out['first']]
+    if len(set(keys)) < len(keys): raise ValueError('An order is picked twice: give it one day')
     if not any(out.values()): raise ValueError('Say what changed: a laser down, or an urgent order')
     return out
 
@@ -151,7 +195,7 @@ def _running(folder):
 
 def _plan(cfg, rel, conn, now=None):
     """the plan a page shows, or the one its nesting was made on -> dict(id, folder, p, accepted, first_day, frozen, why = it cannot be changed)"""
-    folder, rid = os.path.dirname(runner.plan_file(cfg, rel)), None; p = runner._folder_json(folder, 'app_run_params.json')
+    folder = os.path.dirname(runner.plan_file(cfg, str(rel or ''))); p = runner._folder_json(folder, 'app_run_params.json')
     if p is None: raise ValueError('Only a plan built by the app can be changed')
     if p.get('nest_of'):
         base = runner._folder_of_run(cfg, p['nest_of'])
@@ -216,9 +260,9 @@ def start(cfg, conn, b, by=None):
         while os.path.exists(W): now += dt.timedelta(seconds=1); cid = 'P' + now.strftime('%Y%m%d-%H%M%S'); W = os.path.join(ROOT, cid)
         try:
             runner._sim_folder(cfg, did, pv, W, x['first_day'] if x['accepted'] else p['start_date'], p.get('priority_first') or [], p.get('tracker'), sc, p.get('lead_days', 4), p.get('per_day_units'), 'by_model', machines=machines, replan=replan)
-            with open(os.path.join(W, 'running.json'), 'w', encoding='utf-8') as f: json.dump(dict(layout=_running(folder), first_day=x['first_day'] if x['accepted'] else p['start_date']), f, ensure_ascii=False)
+            with open(os.path.join(W, 'running.json'), 'w', encoding='utf-8') as f: json.dump(dict(layout=_running(folder), first_day=x['first_day'] if x['accepted'] else p['start_date'], down=(p.get('scenario') or {}).get('laser_down') or [], asked=[[u['model'], u['so'], u.get('mo', '')] for u in change['urgent'] + change['first']]), f, ensure_ascii=False)
             with open(os.path.join(W, 'asked.json'), 'w', encoding='utf-8') as f:
-                json.dump(dict(plan=x['id'], path=os.path.relpath(runner.plan_file(cfg, b['path']), cfg['library_root']).replace(os.sep, '/'), accepted=x['accepted'], change=change, scenario=sc, replan=replan, demand_id=did, sheet=sheet, cuts=_cut_mark(conn, x['id'])), f, ensure_ascii=False)
+                json.dump(dict(plan=x['id'], path=os.path.relpath(runner.plan_file(cfg, b['path']), cfg['library_root']).replace(os.sep, '/'), accepted=x['accepted'], change=change, scenario=sc, replan=replan, demand_id=did, sheet=sheet, all_days=(p.get('build_days') or {}).get('mode') == 'all', cuts=_cut_mark(conn, x['id'])), f, ensure_ascii=False)
         except Exception: shutil.rmtree(W, ignore_errors=True); raise
         _JOB.update(id=cid, proc=runner._sim_proc(cfg, W, 'change_plan.py', log='change.log'))
         for old in sorted(os.listdir(ROOT), reverse=True)[KEEP:]: shutil.rmtree(os.path.join(ROOT, old), ignore_errors=True)
@@ -248,7 +292,7 @@ def status(cfg, conn, cid):
     if os.path.exists(os.path.join(W, 'change.json')):
         r = _json(W, 'change.json')
         for w in r['ways'].values(): w.pop('layout')
-        m = capacity.library(cfg)['machines']; out['result'] = dict(r, best=best(r), laser_hours={c: capacity._f(m.get(c, {}).get('hours_per_day')) for c in LASERS}, stale=a['cuts'] != _cut_mark(conn, a['plan']))
+        m = capacity.library(cfg)['machines']; out['result'] = dict(r, best=best(r), laser_hours={c: capacity._f(m.get(c, {}).get('hours_per_day')) for c in LASERS}, all_days=a.get('all_days'), stale=a['cuts'] != _cut_mark(conn, a['plan']))
     else:
         lg = os.path.join(W, 'change.log'); out['error'] = (open(lg, encoding='utf-8', errors='replace').read().strip().splitlines() or ['It stopped before it was finished'])[-1][-400:] if os.path.exists(lg) else 'It stopped before it was finished'
     return out

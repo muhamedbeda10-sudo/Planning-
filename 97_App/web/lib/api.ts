@@ -294,8 +294,8 @@ export interface PlanReplan {
   frozen_day?: string | null; first_day?: string | null; units?: Partial<Record<Assy, number>> | null;
   replaced_by?: string; replaced_by_path?: string | null; kept_until?: string;
   of: ReplanOf | null;
-  /** D252: what changed in the plan it was made from */
-  change?: { plan: string; path: string; way: WayId; change: Asked } | null;
+  /** D253: what changed in the plan it was made from */
+  change?: { plan: string; path: string; way: WayId; change: Asked; /** Not accepted yet: the last day it can be */ accept_by?: string | null } | null;
 }
 /** a line of the plan's own inputs as the plan cut it: its units per assembly, its first and last cutting day, and its
  *  units cut after their cutting due (a typed oven day: after that day's cutting due) */

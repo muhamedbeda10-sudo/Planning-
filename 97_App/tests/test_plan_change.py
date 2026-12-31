@@ -1,4 +1,4 @@
-"""D252 a laser down or an urgent order in a running plan (core/plan_change.py): what was cut is read piece by piece from page Today, the
+"""D253 a laser down or an urgent order in a running plan (core/plan_change.py): what was cut is read piece by piece from page Today, the
 accepted plan is taken over from its next day, and nothing changes before Accept. Store and runner; the engine that works the days out has
 its own tests (engine/scheduler/tests/test_keep_plan.py)."""
 import datetime as dt, json, os, sys, unittest
@@ -20,7 +20,7 @@ class _Day(dt.date):
 
 
 class Change(unittest.TestCase):
-    folder, rows = TR.Replan.folder, TR.Replan.rows
+    folder, rows, nest = TR.Replan.folder, TR.Replan.rows, TR.Replan.nest
 
     def plan(self, name, units, days=(), **kw):
         out = TR.Replan.plan(self, name, units, days, **kw)
@@ -63,12 +63,34 @@ class Change(unittest.TestCase):
         self.c.execute('UPDATE program_cuts SET undone_at=1 WHERE day=?', (SUN,)); self.sync(); self.assertEqual(self.pieces(), {('M1', 'Side'): 2})          # taken back: the units an accept has kept stay
 
     def test_a_count_a_person_entered_that_says_more_stands(self):
-        self.done(SAT, 1, M1=(2, 1), M5=(3, 1)); backlog.set_actuals(self.c, 'R_A', [dict(zip(('model', 'so', 'mo', 'assy'), (m, *LINES[m])), cut=4 if m == 'M1' else 0) for m in PLAN])
+        self.done(SAT, 1, M1=(2, 1), M5=(3, 1)); backlog.set_actuals(self.c, 'R_A', [dict(zip(('model', 'so', 'mo', 'assy'), (m, *LINES[m])), cut=dict(M1=4, M5=1).get(m, 0)) for m in PLAN])
         got = self.sync(); self.assertEqual((got['M1'], got['M5']), ((4, 6), (1, 0))); self.assertEqual(self.pieces(), {})      # M5's side over: no unit of it is open
 
     def test_another_plans_cuts_wait_until_its_days_are_over(self):
         self.done(SAT, 1, M1=(3, 1)); self.sync(None); self.assertEqual(self.pieces(), {}); self.assertEqual(self.sync(None)['M1'], (0, 10))
-        _Day.now = dt.date(2026, 12, 20); self.sync(None); self.assertEqual(self.pieces(), {('M1', 'Side'): 3, ('M1', 'Top'): 1})        # its count is a person's: only the pieces
+        _Day.now = dt.date(2026, 12, 20); self.sync(None); self.assertEqual(self.pieces(), {('M1', 'Side'): 1})        # its count is a person's: only the pieces of no whole unit
+
+    def count(self, **n): backlog.set_actuals(self.c, 'R_A', [dict(zip(('model', 'so', 'mo', 'assy'), (m, *LINES[m])), cut=n.get(m, 0)) for m in PLAN])
+
+    def test_a_persons_lower_count_is_never_raised(self):
+        self.done(SAT, 1, M1=(13, 6)); self.count(M1=4)                 # 6 units recorded, 2 were scrapped
+        with self.assertRaisesRegex(ValueError, 'the actual cuts say 4 units.*make 6'): self.sync()
+        _Day.now = dt.date(2026, 12, 20); self.sync(None); self.assertEqual(self.pieces(), {('M1', 'Side'): 1})         # the scrapped units are cut again whole
+
+    def test_pieces_an_earlier_plan_cut_make_units_whole(self):
+        _w(os.path.join(self.folder('A'), 'cut_already.csv'), 'day,model,so,mo,assy,part_id,qty,kind,source_plan\n12-12,M4,S4,MO4,TC,Side (500×400),2,sheet,R_OLD\n12-12,M4,S4,MO4,TC,Side (500×400),9,sheet,R_A\n12-12,M4,S4,MO4,TC,Rod,9,profile,R_OLD\n')
+        self.done(SUN, 1, M4=(2, 2)); self.assertEqual(self.sync()['M4'], (2, 0)); self.assertEqual(self.pieces(), {})
+
+    def test_an_old_plan_that_cannot_be_read_stops_nobody_else(self):
+        self.done(SAT, 1, M1=(3, 1)); _Day.now = dt.date(2026, 12, 20); self.sync(None); was = self.pieces()
+        with mock.patch.object(plans, 'read_plan', side_effect=KeyError('bodor')):
+            self.sync(None); self.assertEqual(self.pieces(), was)
+            with self.assertRaisesRegex(ValueError, 'plan R_A cannot be read'): self.sync()
+
+    def test_pieces_pulled_ahead_count_only_where_somebody_said_they_were_cut(self):
+        self.nest('N', [SAT], [f'M3,S3,MO3,CB,Side (500×400),4,6,{SAT},{MON}']); rp = dict(of='R_A', frozen=SAT, whole=True)
+        self.assertEqual(runner._replan_ctx(self.cfg, self.c, rp)['sure'], {}); self.assertEqual(list(runner._replan_ctx(self.cfg, self.c, rp, SUN)['sure'].values()), [4])
+        self.done(SAT, 1, M1=(2, 1)); self.assertEqual(runner._replan_ctx(self.cfg, self.c, rp, SUN)['sure'], {})         # the programs tell of that day
 
     # ---- a new plan in its place
     def make(self, name='B'):
@@ -87,12 +109,14 @@ class Change(unittest.TestCase):
         self.assertEqual((rows['M1']['cut_units'], rows['M1']['open_units'], rows['M2']['status']), (3, 7, 'carried'))
         self.assertEqual(self.c.execute("SELECT SUM(open_units) FROM open_demand WHERE plan_id='R_B'").fetchone()[0], 16)
         self.assertEqual(self.c.execute("SELECT replaced_by FROM plan_replans WHERE plan_id='R_A'").fetchone()[0], 'R_B')
+        with self.assertRaisesRegex(RuntimeError, 'in no plan'): today.undo(self.c, 1)          # the new plan counts with it
         # cut in the new plan: the units its older plan cut are not counted again
         self.done(SUN, 1, plan='R_B', M1=(2, 1)); self.assertEqual(self.sync('R_B')['M1'], (3, 7)); self.assertEqual(self.c.execute("SELECT cut_units FROM open_demand WHERE plan_id='R_B' AND model='M1'").fetchone()[0], 1)
 
     def test_a_sheet_cut_after_it_was_built_refuses_the_accept(self):
         rp, got = self.make()
         b = self.plan('B', [f'{m},{",".join(LINES[m])},{n},x,2026-12-13,replan R_A' for m, n in got.items() if n], [(SUN, dict(M1=10, M2=4)), (MON, dict(M3=3, M4=2, M5=1))], method='manual', as_of=SUN, replan=rp)
+        _Day.now = dt.date(2026, 12, 14); self.assertIn('that day is over', runner.accept_check(self.cfg, b, self.c)['reason']); _Day.now = dt.date(2026, 12, 13); self.assertTrue(runner.accept_check(self.cfg, b, self.c)['ok'])
         self.done(SUN, 1, M1=(2, 1)); self.assertFalse(runner.accept_check(self.cfg, b, self.c)['ok'])
         with self.assertRaises(Exception): runner.accept_plan(self.cfg, b, self.c)
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM plan_replans").fetchone()[0], 0); self.assertEqual(self.sync(None)['M1'], (0, 10))        # the refused accept left nothing
@@ -109,7 +133,7 @@ class Change(unittest.TestCase):
         for b, why in ((dict(), 'Say what changed'), (dict(laser_down=[dict(machine='X', **{'from': SUN})]), 'which laser'), (dict(laser_down=[{'machine': 'BOD1', 'from': '2026-12-18'}]), 'Friday'),
                        (dict(laser_down=[{'machine': 'BOD1', 'from': MON, 'to': SUN}]), 'before the first'), (dict(laser_down=[{'machine': 'BOD1', 'from': SAT}]), 'can still change'), (dict(laser_down='x'), 'a list'),
                        (dict(urgent=[dict(model='M7', CF=1, due=MON)]), 'not a model'), (dict(urgent=[dict(model='M1', due=MON)]), 'how many'), (dict(urgent=[dict(model='M1', CF=-1, due=MON)]), 'CF'), (dict(urgent=[dict(model='M1', CF=1)]), 'a day is needed'),
-                       (dict(urgent=[dict(model='M1', so='S1', mo='MO1', CF=1, due=MON)]), 'in the plan already'), (dict(first=[dict(model='M1', mo='MO1', due=MON)]), 'say its SO'), (dict(first=[dict(model='M2', mo='MO1', due=MON)]), 'still to cut')):
+                       (dict(urgent=[dict(model='M1', so='S1', mo='MO1', CF=1, due=MON)]), 'in the plan already'), (dict(first=[dict(model='M1', mo='MO1', due=MON)]), 'say its SO'), (dict(first=[dict(model='M2', mo='MO1', due=MON)]), 'still to cut'), (dict(first=[dict(model='M1', so='S1', mo='MO1', due=d) for d in (SUN, MON)]), 'picked twice')):
             with self.assertRaisesRegex(ValueError, why): ask(**b)
         got = ask(laser_down=[{'machine': 'bod1', 'from': SAT, 'to': MON}], urgent=[dict(model='m2', CF=2, TC='1', due=SAT)], first=[dict(model='M1', so='S9', mo='MO1', due=MON)])
         self.assertEqual(got['laser_down'], [{'machine': 'BOD1', 'from': SAT, 'to': MON}]); self.assertEqual(got['urgent'], [dict(model='M2', so='URGENT', CF=2, TC=1, TN=0, CB=0, due=SUN, added=True)]); self.assertEqual(got['first'][0]['so'], 'S9')

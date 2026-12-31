@@ -2,10 +2,11 @@
 
 import { Table } from "../bits";
 import { useMemo, useState, type CSSProperties } from "react";
-import { Combobox, Section, type Column } from "hadi-ui";
+import { Combobox, type Column } from "hadi-ui";
 import type { Plan } from "@/lib/api";
 import { dayStats } from "@/lib/plan";
 import { Drawings } from "./Drawings";
+import { Part } from "../PartSign";
 import { SetsPerDay, SheetsPerDay } from "../PerDay";
 
 /** A figure in a cell, tinted by how much of the largest it is; a press opens its day. */
@@ -41,13 +42,13 @@ export function Overview({ plan, onDay }: { plan: Plan; onDay: (day: string) => 
   return (
     <>
       <Drawings all={plan.drawings} />
-      <div className="pg-pair">
+      {plan.days.length > 1 && <div className="pg-pair">
         <SheetsPerDay stats={all} height={230} onDay={onDay} />
         <SetsPerDay stats={stats} height={230} onDay={onDay} model={model ?? undefined} />
-      </div>
-      <Section title="Complete sets of each model, day by day" note={model ? "One model is shown, in the drawing of the sets too." : "A press on a figure or on a bar opens that day."} end={pick}>
+      </div>}
+      <Part sign="transformer" title="Complete sets of each model" note={model && plan.days.length > 1 ? "One model is shown, in the drawing of the sets too." : "A press on a figure opens that day."} end={pick}>
         <Table label="Complete sets per model per day" noun={{ one: "model", other: "models" }} rows={rows} columns={columns} rowKey={(r) => r.model} />
-      </Section>
+      </Part>
     </>
   );
 }

@@ -11,6 +11,7 @@ import { nestValuesBad } from "@/lib/nestValues";
 import { nestingOf } from "@/lib/planBuild";
 import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
+import { BigFigure, Part } from "../PartSign";
 import { DayPicker } from "../DayPicker";
 import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
@@ -44,8 +45,7 @@ export function Nesting({ path, nest, preview, runs, onRuns, files }: {
   return (
     <>
       {stale}
-      <FirstNesting path={path} reason={n.reason} preview={preview} runs={runs} onRuns={onRuns} />
-      {batch}
+      <div className="pg-nest-first"><FirstNesting path={path} reason={n.reason} preview={preview} runs={runs} onRuns={onRuns} />{batch}</div>
       <Rough path={path} preview={preview} />
     </>
   );
@@ -60,15 +60,15 @@ function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; r
   const going = nestingOf(status.data?.runs, path);
   useEffect(() => { if (going && runs.nest !== going) onRuns({ ...runs, nest: going }); }, [going, runs, onRuns]);
   return (
-    <>
+    <div className="hd-stack">
       {going ? <Notice tone="info">This plan is being nested now; it goes on if you leave the page.</Notice> : <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>}
-      <Section title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
+      <Part sign="laser" title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
         <Generate path={path} days={preview.data?.days ?? []} values={runs.settings ?? null} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
           onRun={(id) => { onRuns({ ...runs, nest: id }); settings.reload(); status.reload(); }}>
           <NestSettings settings={settings} value={values} onChange={(v) => onRuns({ ...runs, settings: v })} running={!!status.data?.running} />
         </Generate>
-      </Section>
-    </>
+      </Part>
+    </div>
   );
 }
 
@@ -89,30 +89,29 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
         <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
-      <div ref={head} className="pg-at" />
-      <Section title="Nesting of the whole plan" end={<span className="hd-row">
+      <div ref={head} className="pg-at"><Part sign="sheet" title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
         {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}
       </span>}>
         <div className="hd-stack">
-          <Figures label="Nesting totals">
-            <Figure value={num(t.issue_sheets)} label="Sheets issued" note={`Net ${num(t.net_sheets, 1)}`} />
-            {t.drawn_sheets !== t.expected_sheets && <Figure value={num(t.drawn_sheets)} label="Sheets drawn" note={`${num(t.expected_sheets)} expected`} />}
-            <Figure value={pct(t.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(t.util_issued_pct)} of the issued`} tone={t.util_drawn_pct !== null && t.util_drawn_pct < 70 ? "warning" : undefined} />
-            <Figure value={num(t.layouts)} label="Cutting programs" note={`In ${num(t.blocks)} blocks`} />
-            <Figure value={num(t.pieces)} label="Pieces" note={`${num(t.pull_pieces)} pulled ahead, ${num(t.pull_sheets)} sheets`} />
-            <Figure value={num(t.review)} label="Needs review" tone={t.review ? "warning" : undefined} />
-            <Figure value={num(t.remnant_sheets)} label="Remnants" note={`${num(t.offcuts)} offcuts`} />
-          </Figures>
+          <ul className="pg-bigs" aria-label="Nesting totals">
+            <BigFigure value={num(t.issue_sheets)} label="Sheets issued" note={`Net ${num(t.net_sheets, 1)}`} />
+            {t.drawn_sheets !== t.expected_sheets && <BigFigure hue={1} value={num(t.drawn_sheets)} label="Sheets drawn" note={`${num(t.expected_sheets)} expected`} />}
+            <BigFigure hue={2} value={pct(t.util_drawn_pct)} label="Plate use" share={t.util_drawn_pct === null ? null : t.util_drawn_pct / 100} note={`Of the drawn sheets. ${pct(t.util_issued_pct)} of the issued`} tone={t.util_drawn_pct !== null && t.util_drawn_pct < 70 ? "warning" : undefined} />
+            <BigFigure hue={3} value={num(t.layouts)} label="Cutting programs" note={`In ${num(t.blocks)} blocks`} />
+            <BigFigure hue={4} value={num(t.pieces)} label="Pieces" note={`${num(t.pull_pieces)} pulled ahead, ${num(t.pull_sheets)} sheets`} />
+            <BigFigure hue={5} value={num(t.review)} label="Needs review" tone={t.review ? "warning" : undefined} />
+            <BigFigure hue={1} value={num(t.remnant_sheets)} label="Remnants" note={`${num(t.offcuts)} offcuts`} />
+          </ul>
         </div>
-      </Section>
+      </Part></div>
       {cur && (
-        <Section title={`Nested on ${cur.day}`} end={cur.dxf_zip ? <LinkButton download icon={<FileDown />} href={urls.download(cur.dxf_zip)} title="Every layout of this day as a cut-ready DXF + index.csv">DXF of the day (ZIP)</LinkButton> : undefined}>
+        <Part sign="laser" hue={1} title={`Nested on ${cur.day}`} end={cur.dxf_zip ? <LinkButton download icon={<FileDown />} href={urls.download(cur.dxf_zip)} title="Every layout of this day as a cut-ready DXF + index.csv">DXF of the day (ZIP)</LinkButton> : undefined}>
           <div className="hd-stack">
             {n.days.length > 1 && <DayPicker days={n.days.map((d) => d.day)} value={cur.day} onChange={setDay} sub={(d) => { const x = n.days.find((y) => y.day === d)!.summary; return `${x.issue_sheets} sheets · ${pct(x.util_drawn_pct, 0)}`; }} />}
             <Day key={cur.day} d={cur} only={n.days.length === 1} list={list} onList={setList} tables={tables} />
           </div>
-        </Section>
+        </Part>
       )}
       <Use rows={n.kpis ?? []} />
       {children}
@@ -145,7 +144,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
   const parts = rows.filter((r) => r !== all), held = parts.filter((r) => r.operator_pct !== null), under = held.filter((r) => (r.diff_pts ?? 0) < 0).length;
   const some = all.compared_sheets > 0 && all.compared_sheets < all.sheets;      // the operator nested some of the sheets only
   return (
-    <Section title="Use against the operator" note={<>
+    <Part sign="transformer" hue={2} title="Use against the operator" note={<>
       Use is the parts&apos; area over the drawn sheets&apos; area. The operator&apos;s is that of his own CypNest nests of the same material, thickness and sheet.
       {some && <> Use, operator and difference cover the {all.compared_sheets} of {all.sheets} sheets he has nested; the use of all sheets is the plate use above.</>} {all.note}.
     </>}>
@@ -162,7 +161,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
           <Table {...table} label="Use per thickness" noun={{ one: "sheet size", other: "sheet sizes" }} rows={parts} columns={USE} rowKey={size} phone="cards" onExport={exportAs("nest_use_per_thickness", USE)} />
         </Fold>
       </div>
-    </Section>
+    </Part>
   );
 }
 
@@ -200,7 +199,7 @@ const BLOCKS: Column<NestBlock>[] = [
   { id: "remnant_sheets", header: "Remnants", kind: "number", width: 105, value: (b) => b.remnant_sheets, cell: (b) => `${b.remnant_sheets || "—"}${b.offcuts ? ` +${b.offcuts} off` : ""}` },
   { id: "review", header: "Review", width: 95, value: (b) => (b.review ? b.review_text || "review" : ""), cell: (b) => (b.review ? <Status tone="warning">Review</Status> : <Status tone="success">OK</Status>) },
   { id: "img", header: "Drawings", kind: "number", width: 95, hidden: true, filterable: false, value: (b) => b.images.length },
-  { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <DxfCount layouts={b.layout_list} />, about: DXF_MEANS },
+  { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layout_list} /></span>, about: DXF_MEANS },
 ];
 // on the page what wants a look, and the files, stand first; a layout is a drawing, so their count starts hidden
 const FIRST = ["machine", "material", "thk_mm", "sheet", "review", "dxf", "issue_sheets"];
@@ -232,14 +231,14 @@ function Day({ d, only, list, onList, tables }: { d: NestDay; only: boolean; lis
   const row = d.blocks.find((b) => b.tab === open);
   return (
     <>
-      {!only && <Figures label={`Nesting ${d.day}`}>
-        <Figure value={num(s.issue_sheets)} label="Sheets issued" note={`Net ${num(s.net_sheets, 1)}`} />
-        {s.drawn_sheets !== s.expected_sheets && <Figure value={num(s.drawn_sheets)} label="Sheets drawn" note={`${num(s.expected_sheets)} expected`} />}
-        <Figure value={pct(s.util_drawn_pct)} label="Plate use" note={`Of the drawn sheets. ${pct(s.util_issued_pct)} of the issued`} />
-        <Figure value={num(s.pieces)} label="Pieces" note={`In ${num(s.blocks)} blocks`} />
-        <Figure value={num(s.review)} label="Needs review" tone={s.review ? "warning" : undefined} />
-        <Figure value={num(s.remnant_sheets)} label="Remnants" note={`${num(s.offcuts)} offcuts`} />
-      </Figures>}
+      {!only && <ul className="pg-bigs" aria-label={`Nesting ${d.day}`}>
+        <BigFigure value={num(s.issue_sheets)} label="Sheets issued" note={`Net ${num(s.net_sheets, 1)}`} />
+        {s.drawn_sheets !== s.expected_sheets && <BigFigure hue={1} value={num(s.drawn_sheets)} label="Sheets drawn" note={`${num(s.expected_sheets)} expected`} />}
+        <BigFigure hue={2} value={pct(s.util_drawn_pct)} label="Plate use" share={s.util_drawn_pct === null ? null : s.util_drawn_pct / 100} note={`Of the drawn sheets. ${pct(s.util_issued_pct)} of the issued`} />
+        <BigFigure hue={3} value={num(s.pieces)} label="Pieces" note={`In ${num(s.blocks)} blocks`} />
+        <BigFigure hue={4} value={num(s.review)} label="Needs review" tone={s.review ? "warning" : undefined} />
+        <BigFigure hue={5} value={num(s.remnant_sheets)} label="Remnants" note={`${num(s.offcuts)} offcuts`} />
+      </ul>}
       {d.images_overwritten && <Notice tone="warning">The drawings for this day were overwritten by another day with the same first 3 letters (build naming), so they are not shown.</Notice>}
       <div className="hd-row pg-lists">
         <Segmented label="What to list" value={list} onChange={onList} options={[

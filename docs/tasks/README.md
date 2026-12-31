@@ -182,7 +182,7 @@ Later releases, agreed with it: learned cutting times; a nesting that stops at t
 
 ## T028 · A laser down, an urgent order, in a plan that runs
 How: the engine works the days out (`engine/scheduler/keep_plan.py`, `change_plan.py`), the server asks it on the side and builds the way picked with the one build (`core/plan_change.py`; the plan method `manual` with the days worked out; `replan` with `whole`). The page `web/app/change/`, the same calls on `/api/v1/`. No migration.
-Rules: D252. Everything recorded as cut on Today is read again at the build and at the accept, in one transaction; a sheet recorded in between refuses the accept.
+Rules: D253. Everything recorded as cut on Today is read again at the build and at the accept, in one transaction; a sheet recorded in between refuses the accept.
 Done when: `test_keep_plan.py`, `test_plan_change.py`, `lib/change.test.ts`; on a week's plan that was accepted and partly cut: pieces cut + pieces of the new plan = pieces of the old one, part by part, and the new plan is changed once more.
 
 ## Going back

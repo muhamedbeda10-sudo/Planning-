@@ -1,7 +1,7 @@
 import type { Assy, LaserDown, LineRef, UrgentOrder } from "./api";
 import { isFriday, isoDay, shortMo } from "./format.ts";
 
-// A plan with something new in it (core/plan_change.py, D252): a laser is down, or an order is urgent.
+// A plan with something new in it (core/plan_change.py, D253): a laser is down, or an order is urgent.
 
 type Units = Partial<Record<Assy, number>>;
 export interface ChangeOrder extends LineRef { units: Units; /** null: past the plan's week */ last_day: string | null }
@@ -21,7 +21,7 @@ export interface LaserDay { date: string; day: string; laser: string; name: stri
 type LaserWays = Partial<Record<WayId | "now", { days: LaserDay[]; not_cut: unknown[] }>>;
 export interface ChangeResult {
   first_day: string; orders: number; urgent: (LineRef & { day: string })[]; laser_down: { windows: { machine: string; start: string; end: string }[]; closed: Record<string, number[]> } | null;
-  ways: Record<WayId, Way>; lasers: LaserWays | { error: string }; laser_hours: Record<string, number | null>; best: WayId | null; /** Something was cut since. */ stale: boolean;
+  ways: Record<WayId, Way>; lasers: LaserWays | { error: string }; laser_hours: Record<string, number | null>; best: WayId | null; week_end: string | null; /** Every day is built, also those past the week. */ all_days: boolean; /** Something was cut since. */ stale: boolean;
 }
 export interface ChangeStatus { id: string; running: boolean; error: string | null; plan: string; path: string; accepted: boolean; asked: Asked; result: ChangeResult | null }
 
