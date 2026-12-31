@@ -230,11 +230,12 @@ def choices_value(b):
     if not isinstance(first, list) or len(set(map(str, first))) != len(first): raise ValueError('first: a list, each once')
     for f in first: _one_of(f, 'first', FIRST)
     first = [*first, *(f for f in FIRST if f not in first)] if first else []
-    return dict(mix=_one_of(b.get('mix') or 'saves', 'mix', MIX), first=first, sheets=[dict(mat=m, thk=t, sheet=s) for (m, t), s in sheets_value(b.get('sheets')).items()], wishes=wishes_value(b.get('wishes')))
+    if not isinstance(b.get('stock', True), bool): raise ValueError('stock: true (stop at the sheets that are there) or false')
+    return dict(stock=b.get('stock', True), mix=_one_of(b.get('mix') or 'saves', 'mix', MIX), first=first, sheets=[dict(mat=m, thk=t, sheet=s) for (m, t), s in sheets_value(b.get('sheets')).items()], wishes=wishes_value(b.get('wishes')))
 
 
 def request_value(cfg, b):
-    """{lines?, orders?, mix, first, sheets, wishes, variants?} -> [job]: one for each variant (its name and what it chooses otherwise)"""
+    """{lines?, orders?, mix, first, sheets, wishes, stock, variants?} -> [job]: one for each variant (its name and what it chooses otherwise)"""
     if not isinstance(b, dict): raise ValueError('Not a nesting request')
     orders, mine, fill = orders_value(cfg, b.get('orders') or [])
     loose = lines_value(b['lines']) if b.get('lines') or not orders else []
@@ -245,13 +246,27 @@ def request_value(cfg, b):
     if not isinstance(vs, list) or len(vs) > MAX_VARIANTS or not all(isinstance(v, dict) for v in vs): raise ValueError(f'variants: a list of at most {MAX_VARIANTS}')
     out = []
     for i, v in enumerate(vs, 1):
-        if set(v) - {'name', 'mix', 'first', 'sheets', 'wishes'}: raise ValueError(f'Variant {i}: only name, mix, first, sheets and wishes may differ')
+        if set(v) - {'name', 'mix', 'first', 'sheets', 'wishes', 'stock'}: raise ValueError(f'Variant {i}: only name, mix, first, sheets, wishes and stock may differ')
         c = choices_value({**b, **v}); on = {(x['mat'], x['thk']): x['sheet'] for x in c['sheets']}; own = 'sheets' in v
         if gone := sorted(set(on) - here): raise ValueError(f'sheets: nothing of {gone[0][1]:g} mm {gone[0][0]} is nested here')
         def put(ls):                     # a line's own sheet stands, except where a variant is about the sheets
             s = lambda ln: (on.get((ln['mat'], ln['thk'])) or ln.get('sheet')) if own else (ln.get('sheet') or on.get((ln['mat'], ln['thk'])))
             return [{**ln, **({'sheet': z} if (z := s(ln)) else {})} for ln in ls]
         out.append(dict(name=_text(v.get('name') or (f'Variant {i}' if len(vs) > 1 else ''), f'Variant {i} name'), lines=put([*loose, *mine]), orders=orders, fill=dict(lines=put(fill)), **c))
+    return out
+
+
+def _there(cfg, wanted):
+    """the requests with the counted sheets of their materials beside them (D261); one that is not to stop at them, or of which nobody counted a sheet, as it was"""
+    if not any(J.get('stock') for J in wanted): return wanted
+    from . import today
+    conn = db.connect()
+    try: rows, unread = today.free(cfg, conn)
+    finally: conn.close()
+    out = []
+    for J in wanted:
+        here = {(x['mat'], x['thk']) for x in J['lines']}; mine = [x for x in rows if (x['mat'], x['thk']) in here] if J.get('stock') else []
+        out.append(dict(J, there=mine, there_unread=unread) if mine else J)
     return out
 
 
@@ -279,6 +294,7 @@ def start(cfg, b, draft=None):
         if any(o['model'] == m for o in wanted[0]['orders']): raise ValueError(f'{m}: its drawing is not confirmed, so it cannot be an order; put its parts in as lines')
     if drafts: wanted = [dict(J, draft={m: _told(x) for m, x in drafts.items()}) for J in wanted]
     _refuse_if_busy()
+    wanted = _there(cfg, wanted)
     with runner._LOCK:                           # runner.start checks a running free nesting under the same lock
         _refuse_if_busy()
         ids = []
@@ -341,7 +357,7 @@ def lines(jid):
     """what a job nested, as it was given: to nest it again"""
     _, f = _folder(jid)
     with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
-    return dict(lines=[{k: v for k, v in x.items() if k != 'order'} for x in J['lines'] if x.get('order') is None], **{k: J.get(k) or [] for k in ('orders', 'first', 'sheets', 'wishes')}, mix=J.get('mix') or 'always', draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
+    return dict(lines=[{k: v for k, v in x.items() if k != 'order'} for x in J['lines'] if x.get('order') is None], **{k: J.get(k) or [] for k in ('orders', 'first', 'sheets', 'wishes')}, mix=J.get('mix') or 'always', stock=J.get('stock', True), draft={m: x['sign'] for m, x in (J.get('draft') or {}).items()})
 
 
 def _kind(mat):
@@ -369,7 +385,7 @@ WISH_SAID = dict(alone='alone', together='together', per_sheet='units a sheet', 
 
 def _asked(J):
     """the name of a trial and what it was asked beside its sheets, in words"""
-    said = [J.get('name'), None if J.get('name') else {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
+    said = [J.get('name'), 'as if every sheet were there' if J.get('stock') is False else None, None if J.get('name') else {'never': 'orders never mixed', 'always': 'orders mixed'}.get(J.get('mix') if J.get('orders') else None), J.get('first') and f"{FIRST_SAID[J['first'][0]]} first", ', '.join(dict.fromkeys(WISH_SAID[w['want']] for w in J.get('wishes') or []))]
     return '; '.join(x for x in said if x)
 
 
@@ -499,5 +515,5 @@ def result(cfg, jid):
             if l['dxf']: l['dxf'] = f"{base}/{l['dxf']}"
         for l in (l for x in b.get('others') or [] for l in x['layouts']): l['image'] = f"{base}/{l['image']}"
     R.update(id=jid, draft=J.get('draft') or {}, base=base, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
-             lines=J['lines'], name=J.get('name') or '', mix=J.get('mix') or 'always', first=J.get('first') or [], sheets=J.get('sheets') or [])
+             lines=J['lines'], name=J.get('name') or '', mix=J.get('mix') or 'always', first=J.get('first') or [], sheets=J.get('sheets') or [], stop_at_stock=J.get('stock', False), there_unread=J.get('there_unread') or [])
     return R

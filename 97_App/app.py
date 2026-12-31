@@ -353,6 +353,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, free_nest.models(CFG))
             if u.path == '/api/free_nest/parts':    # #378 a model's Bodor parts of one unit, as a plan makes them
                 return self._send(200, free_nest.parts(CFG, q.get('model'), q.get('draft') == '1'))
+            if u.path == '/api/free_nest/stock':    # D261 the counted sheets, less what the accepted plans still cut
+                sheets, unread = today.free(CFG, conn()); return self._send(200, dict(sheets=sheets, unread=unread))
             if u.path == '/api/free_nest/jobs':
                 return self._send(200, free_nest.jobs())
             if u.path == '/api/free_nest/lines':

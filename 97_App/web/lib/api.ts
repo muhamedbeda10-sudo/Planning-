@@ -257,9 +257,14 @@ export interface FreeBlock {
   /** mo + due (#398): a filler part of that MO of this week's plan, due that oven day; both empty = the job's own part */
   parts: { no: number; model: string; assy: string; part: string; L: number | null; W: number | null; qty: number; placed: number; shape: string; mo?: string; due?: string; /** its place in the orders of the trial, null = loose */ order?: number | null }[];
 }
+/** a sheet somebody counted on Today: have = counted less cut, kept = what the accepted plans still cut of it, free = what is left for a new nest */
+export interface CountedSheet { mat: string; thk: number; sheet: string; have: number; kept: number; free: number }
 export interface FreeResult {
   draft?: Record<string, FreeDraft>;
   id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
+  /** D261: each counted sheet of its materials: needed, there and used, and the pieces that went to another sheet; what the plate was too little for */
+  stock?: (CountedSheet & { need: number; used: number; moved: Record<string, number> })[]; there_unread?: string[];
+  left?: { mat: string; thk: number; sheet: string; sheets: number; qty: number; parts: { model: string; mo: string; order: number | null; assy: string; part: string; qty: number }[] }[];
   blocks: FreeBlock[]; lines: FreeLine[]; missing: (FreeLine & { reason: string })[];
   /** #398 the filler: its horizon, the plan week, the lines offered and what came of it (a job before #398 has none) */
   fill?: { horizon: FreeFill; week: number | null; note: string; offered: number };
@@ -571,11 +576,12 @@ export const api = {
   nesting: (path: string) => call<Nesting>(`/api/nesting?path=${q(path)}`),
   freeModels: () => call<string[]>("/api/free_nest/models"),
   freeParts: (model: string, draft = false) => call<{ model: string; parts: FreePart[]; draft?: FreeDraft }>(`/api/free_nest/parts?model=${q(model)}${draft ? "&draft=1" : ""}`),
+  freeStock: () => call<{ sheets: CountedSheet[]; unread: string[] }>("/api/free_nest/stock"),
   freeJobs: () => call<{ running: boolean; jobs: FreeJob[] }>("/api/free_nest/jobs"),
   freeResult: (id: string) => call<FreeResult>(`/api/free_nest/result?id=${q(id)}`),
   freeStart: (lines: FreeLine[], asked?: NestAsked) => post<{ id: string; ids: string[] }>("/api/free_nest/start", startBody(lines, asked)),
   /** What a free nesting nested, as it was given. */
-  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string>; orders?: FreeOrder[]; mix?: FreeMix; first?: FreeFirst[]; sheets?: { mat: string; thk: number; sheet: string }[]; wishes?: FreeWish[] }>(`/api/free_nest/lines?id=${q(id)}`),
+  freeLines: (id: string) => call<{ lines: FreeLine[]; draft?: Record<string, string>; orders?: FreeOrder[]; mix?: FreeMix; first?: FreeFirst[]; sheets?: { mat: string; thk: number; sheet: string }[]; wishes?: FreeWish[]; stock?: boolean }>(`/api/free_nest/lines?id=${q(id)}`),
   freeOperator: (id: string) => call<{ programs: OperatorProgram[] }>(`/api/free_nest/operator?id=${q(id)}`),
   freeStop: (id: string) => post<{ ok: boolean }>("/api/free_nest/stop", { id }),
   freeDelete: (id: string) => post<{ moved_to: string[] }>("/api/free_nest/delete", { id }),
