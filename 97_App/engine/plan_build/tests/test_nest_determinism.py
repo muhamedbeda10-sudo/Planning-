@@ -52,7 +52,9 @@ class Determinism(unittest.TestCase):
         self.assertFalse(NH.timed_out(dict(elapsed_s=30, repeatable=True), 600))      # a normal run
         self.assertTrue(NH.timed_out(dict(elapsed_s=600, repeatable=True), 600))
         self.assertTrue(NH.timed_out(dict(elapsed_s=10, repeatable=False), 600))     # Nestbolt: not repeatable = limit hit
-        self.assertFalse(NH.timed_out(None, 600))                                      # no report: an ordinary failure
+        self.assertFalse(NH.timed_out(None, 600, 3))                                   # no report: an ordinary failure
+        self.assertTrue(NH.timed_out(None, 600, 600))                                  # no report after the whole time: the clock ended it
+        self.assertEqual((NH.Cfg(seconds=2, clock=30).clock, NH.Cfg(seconds=30).clock), (30, 30))      # a small budget keeps the limit
 
     def test_kit_timeout_keeps_hybrid(self):
         # a kit solve that times out voids the kit search: the hybrid layout is kept and the block says why (Review)
