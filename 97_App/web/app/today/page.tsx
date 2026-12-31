@@ -14,6 +14,7 @@ import { isoDay, planHref, planTitle, stamp } from "@/lib/format";
 import { askBeforeLeaving } from "@/lib/leave";
 import { dayLabel, sheets, type TodayPlan } from "@/lib/today";
 import { useApi } from "@/lib/useApi";
+import { CalendarClock } from "lucide-react";
 
 // Today: of one plan's day, whether the plate is there, and what each laser cuts next: its papers to print, and what was cut of
 // it. The plan and the day are in the address (?plan=&day=); none = the plan that is being cut and its first day still to cut.
@@ -38,7 +39,8 @@ function Today() {
       <PageHead title="Today" />
       {v && v.plans.length > 0 && (
         <PageBar label="Today: the plan and its day" filters={
-          <Combobox look="filter" label="Plan" value={v.plan} onChange={(p) => go(p)} options={v.plans.map((p) => ({ value: p.id, label: planName(p) }))} />} />
+          <Combobox look="filter" label="Plan" value={v.plan} onChange={(p) => go(p)} options={v.plans.map((p) => ({ value: p.id, label: planName(p) }))} />}
+          actions={now?.kind === "plan" && now.path && <LinkButton icon={<CalendarClock />} href={`/change/?path=${encodeURIComponent(now.path)}`} title="A laser is down, or an order is urgent">Change the plan</LinkButton>} />
       )}
       {!v ? (read.error ? <Failed title="The day could not be read" onRetry={read.reload}>{read.error}{(plan || day) && <> <Button variant="quiet" onClick={() => go(null)}>Open the newest plan</Button></>}</Failed> : <Loading rows={10} label="Reading the day" />) : (
         <>

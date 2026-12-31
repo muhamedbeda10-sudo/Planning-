@@ -178,6 +178,17 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-kind { display: grid; gap: 4px; padding-block-end: var(--hd-space-4); border-block-end: 1px solid var(--hd-border); }
 .pg-kind .hd-form-grid { display: flex; flex-wrap: wrap; align-items: end; gap: var(--hd-space-2) var(--hd-space-3); }
 .pg-kind .hd-field { inline-size: 128px; }
+/* Change the plan: what changed, the two ways, the build */
+.pg-asks .pg-kind { align-content: start; }
+@media (min-width: 1200px) { .pg-asks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pg-asks .pg-kind { border-block-end: 0; } }
+.pg-order { inline-size: min(100%, 340px); }
+.pg-way { display: grid; align-content: start; gap: var(--hd-space-3); padding: var(--hd-space-4); border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-block); background: var(--hd-surface); cursor: pointer; }
+.pg-way .pg-bigs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) { .pg-way .pg-bigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pg-way[data-on] { border-color: var(--hd-brand); box-shadow: inset 0 3px 0 var(--hd-brand); }
+.pg-way input { inline-size: 18px; block-size: 18px; accent-color: var(--hd-brand); }
+.pg-build { flex-wrap: wrap; }
+.pg-end { justify-content: flex-end; }
 .pg-kind .hd-field:has(.pg-wider) { inline-size: 168px; }
 .pg-kind .hd-field:has(.hd-input-num) { inline-size: 74px; }
 .pg-kind .hd-field:has(.hd-unit) { inline-size: 96px; }

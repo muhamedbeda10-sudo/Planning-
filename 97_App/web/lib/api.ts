@@ -2,6 +2,7 @@ import { startBody } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
 import type { PlateMove, TodayView } from "./today";
+import type { Asked, ChangeStatus, ChangeView, WayId } from "./change";
 import { parseLate } from "./late";
 import { tooLarge } from "./upload";
 // Typed client for the local Python server (97_App/app.py). Every call is a
@@ -296,6 +297,8 @@ export interface PlanReplan {
   frozen_day?: string | null; first_day?: string | null; units?: Partial<Record<Assy, number>> | null;
   replaced_by?: string; replaced_by_path?: string | null; kept_until?: string;
   of: ReplanOf | null;
+  /** D253: what changed in the plan it was made from */
+  change?: { plan: string; path: string; way: WayId; change: Asked; /** Not accepted yet: the last day it can be */ accept_by?: string | null } | null;
 }
 /** a line of the plan's own inputs as the plan cut it: its units per assembly, its first and last cutting day, and its
  *  units cut after their cutting due (a typed oven day: after that day's cutting due) */
@@ -641,6 +644,13 @@ export const today = {
   time: (id: number, minutes: number | null) => post<unknown>("/api/today/time", { id, minutes }),
   undo: (id: number) => post<{ program: string; sheets: number }>("/api/today/undo", { id }),
   papers: (plan: string, programs: string[]) => `${BASE}/api/today/papers?plan=${q(plan)}&names=${programs.map(q).join(",")}`,
+};
+/** A plan that something changes in: a laser down, an urgent order (core/plan_change.py) */
+export const change = {
+  view: (path: string) => call<ChangeView>(`/api/change?path=${q(path)}`),
+  start: (path: string, asked: Asked, cutOk: boolean) => post<{ id: string }>("/api/change/start", { path, ...asked, ...(cutOk ? { cut_ok: true } : {}) }),
+  status: (id: string) => call<ChangeStatus>(`/api/change/status?id=${q(id)}`),
+  build: (id: string, way: WayId, thenNest: boolean) => post<{ run_id: string }>("/api/change/build", { id, way, then_nest: thenNest }),
 };
 /** The server asks first: sheets of that day are cut already. */
 export const cutAlready = (e: unknown) => e instanceof ApiError && !!(e.body as { cut_already?: boolean } | null)?.cut_already;
