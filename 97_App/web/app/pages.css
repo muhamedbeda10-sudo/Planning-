@@ -382,4 +382,8 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-part-name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 .pg-part-name > :last-child:not(:first-child) { flex: none; white-space: nowrap; }
 @media (max-width: 1679px) { .pg-named > span:has(.pg-part-name), .pg-part-name, .pg-part-name > :first-child { white-space: normal; } .pg-part-name { display: block; line-height: 1.3; padding-block: 2px; } }
-.pg-nest-list .pg-cut { inline-size: 64px; }
+.pg-nest-list .pg-cut.hd-input { inline-size: 64px; }
+/* Today: a program's tick, and what was cut of it */
+.pg-check { inline-size: 20px; block-size: 20px; accent-color: var(--hd-brand); cursor: pointer; }
+@media (pointer: coarse) { .pg-check { inline-size: 28px; block-size: 28px; } }
+.pg-checks > .pg-cutline { grid-template-columns: 110px minmax(0, 1fr); }
