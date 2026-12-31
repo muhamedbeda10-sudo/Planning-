@@ -129,7 +129,7 @@ One page in place of Free nesting and the Nesting lab. Over everything the first
 | The lab's drawing export | The cutting files of a trial come from the plan's one export |
 
 ## Change a nest (`/nest-sheet/?nest=...&block=...`, D255)
-One block of a finished nesting, opened with "Change by hand" from a block's panel on Nest and on a plan's Nesting tab. It is in no menu.
+One block of a finished nesting, opened with "Change by hand" from a block's panel on Nest and on a plan's Nesting tab, and beside DXF on every drawing there and in its large window, which opens that very program. A way that was not taken has none. It is in no menu.
 - **The first line:** the block (another one of the same nesting is picked there), whether it is a draft, a version, or not ready to save and why; Versions, Back, Save.
 - **The sheet** takes the width and the height of the window, long side to the right (on a phone it stands on its end), a small drawing of each program under it. Over it: move, fill, measure; undo and redo; snapping; the four pushes; press together. Under it one line says what was just done or why it was refused.
 - **Beside it** (under it on a narrow screen): the whole block's sheets, programs, use and metres, as made and now; the program; the picked piece with what can be done to it; the pieces off the sheets; the rules of the cut, folded.

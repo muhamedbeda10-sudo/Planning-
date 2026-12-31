@@ -98,10 +98,10 @@ function Shown({ R }: { R: FreeResult }) {
               note="A block opens with its drawings and DXF files." />
           </Beside>
         )}
-        {list === "drawings" && (shots.length ? <AllDrawings first={8} shots={shots} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
+        {list === "drawings" && (shots.length ? <AllDrawings first={8} shots={shots} nest={R.id} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
         {list === "parts" && <DataTable name="free-parts" {...partTable} label="Parts placed" noun={{ one: "part", other: "parts" }} rows={parts} columns={PARTS} rowKey={(p) => `${p.blk}:${p.no}`} phone="cards" pageSize={100}
           onExport={exportAs(`trial_parts_${R.id}`, PARTS)} note="Each part, its block, the pieces placed and the order they are cut for." />}
-        <DrawingWindow shots={shots} at={large} onAt={setLarge} />
+        <DrawingWindow shots={shots} nest={R.id} at={large} onAt={setLarge} />
         <Operators ids={[R.id]} />
       </div>
     </Part>
@@ -166,9 +166,9 @@ function OneBlock({ nest, b, shots }: { nest: string; b: FreeBlock; shots: Shot[
       )}
       {way && <Notice tone="warning"><b>Not taken.</b> {wayTitle(way.name)}, as it would have been laid. No DXF files.</Notice>}
       <Section level={3} title={`${way ? "Drawings" : "Drawings and DXF files"} (${shown.length})`}>
-        {shown.length ? <Drawings shots={shown} large onOpen={setLarge} /> : <p className="hd-muted">No drawings for this block.</p>}
+        {shown.length ? <Drawings shots={shown} nest={way ? undefined : nest} large onOpen={setLarge} /> : <p className="hd-muted">No drawings for this block.</p>}
       </Section>
-      <DrawingWindow shots={shown} at={large} onAt={setLarge} />
+      <DrawingWindow shots={shown} nest={way ? undefined : nest} at={large} onAt={setLarge} />
     </div>
   );
 }

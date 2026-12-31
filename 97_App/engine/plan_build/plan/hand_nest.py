@@ -451,7 +451,9 @@ def save(job):
     for b in R['blocks']:
         bk = new[b['block']]
         b.update(sheets=len(bk['bins']), util_pct=round(bk['util'] * 100, 1), programs=len(set(map(nesting._gsig(bk['rows']), bk['bins']))), layouts=free_nest.layouts_of(bk, dxf))
-        if b['block'] in made: b.update(hand=True, way='hand', way_programs=len(bk['lay']), choice='changed by hand')
+        if b['block'] in made:
+            b.update(hand=True, way='hand', way_programs=len(bk['lay']), choice='changed by hand')
+            for l, n in zip(b['layouts'], [n for n, lays in enumerate(made[b['block']][1], 1) for _ in lays]): l['program'] = n          # the drawing's sheet in the saved nest
         for f in {l['image'] for x in b.get('others') or [] for l in x['layouts']}:          # the ways not taken keep their drawings
             p, q = os.path.join(src, f), os.path.join(out, f)
             if os.path.exists(p) and not os.path.exists(q): os.makedirs(os.path.dirname(q), exist_ok=True); shutil.copyfile(p, q)

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, FileDown } from "lucide-react"
 import { Button, Dialog, Notice, Status, Zoomable } from "hadi-ui";
 import { urls, type NestLayout } from "@/lib/api";
 import { Code } from "../bits";
+import { HandLink, useByHand } from "../hand/Entry";
 
 // The nest drawings of a plan's Nesting view and of Nest (#378), shown the same way on both: every layout with its
 // drawing, its cut-ready DXF and what must be put right in it before cutting, and the drawing over the whole window.
@@ -32,8 +33,10 @@ const Check = ({ l }: { l: NestLayout }) => <>
   {near(l) > 0 && <Notice tone="danger"><b>DXF: {places(near(l))} {NEAR}.</b> Join the two lines or move the part in CypCut before cutting. <Code>{l.dxf_near_text}</Code></Notice>}
 </>;
 
-/** The drawings: `large` with the reasons in full, for the block beside the list; else a small one each. */
-export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: boolean; onOpen: (id: string) => void }) {
+/** The drawings: `large` with the reasons in full, for the block beside the list; else a small one each. `nest`: the nesting they
+ *  are of, whose sheets can be changed by hand; none for a way that was not taken. */
+export function Drawings({ shots, nest, large, onOpen }: { shots: Shot[]; nest?: string; large?: boolean; onOpen: (id: string) => void }) {
+  const byHand = useByHand(nest);
   return (
     <div className="pg-drawings" data-large={large || undefined}>
       {shots.map((s) => {
@@ -49,6 +52,7 @@ export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: bool
               <span className="pg-drawing-line">
                 <b className="hd-grow"><Code>{pieces(l)}</Code></b>
                 <Dxf l={l} />
+                {nest && byHand && <HandLink nest={nest} block={s.block} drawn={l} />}
                 {large && l.image && <a className="hd-btn hd-btn-quiet hd-btn-icon" href={urls.image(l.image)} target="_blank" rel="noreferrer" aria-label="Open the image on its own" title="Open the image on its own"><ExternalLink aria-hidden /></a>}
               </span>
               {!large && s.review && <Status tone="warning">Review</Status>}
@@ -76,11 +80,11 @@ export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout: tr
 /** How many pictures are shown at once. */
 export const PAGE = 60;
 /** Every drawing of a day or a result, a page at a time. */
-export function AllDrawings({ shots, onOpen, first = PAGE }: { shots: Shot[]; onOpen: (id: string) => void; /** how many to begin with */ first?: number }) {
+export function AllDrawings({ shots, nest, onOpen, first = PAGE }: { shots: Shot[]; nest?: string; onOpen: (id: string) => void; /** how many to begin with */ first?: number }) {
   const [n, setN] = useState(first);
   return (
     <div className="hd-stack">
-      <Drawings shots={shots.slice(0, n)} onOpen={onOpen} />
+      <Drawings shots={shots.slice(0, n)} nest={nest} onOpen={onOpen} />
       <More shown={n} of={shots.length} onMore={setN} />
     </div>
   );
@@ -127,9 +131,10 @@ export function PictureWindow({ pictures, at, onAt }: { pictures: Picture[]; at:
 
 /** The drawing of a layout over the whole window. What must be known before cutting it stands under it in full: its pieces are
  *  numbered on the drawing. */
-export function DrawingWindow({ shots, at, onAt }: { shots: Shot[]; at: string | null; onAt: (id: string | null) => void }) {
+export function DrawingWindow({ shots, nest, at, onAt }: { shots: Shot[]; nest?: string; at: string | null; onAt: (id: string | null) => void }) {
+  const byHand = useByHand(nest);
   return <PictureWindow at={at} onAt={onAt} pictures={shots.flatMap((s) => (s.layout.image ? [{
-    id: shotId(s), src: urls.image(s.layout.image), name: `${s.words} · ${pieces(s.layout)}`, action: <Dxf l={s.layout} main />,
+    id: shotId(s), src: urls.image(s.layout.image), name: `${s.words} · ${pieces(s.layout)}`, action: <>{nest && byHand && <HandLink nest={nest} block={s.block} drawn={s.layout} />}<Dxf l={s.layout} main /></>,
     under: <>{s.review && <Notice tone="warning"><b>Review.</b> <Code>{s.review}</Code></Notice>}<Check l={s.layout} /></>,
   }] : []))} />;
 }

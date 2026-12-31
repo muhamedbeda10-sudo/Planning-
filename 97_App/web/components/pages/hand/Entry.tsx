@@ -8,14 +8,20 @@ import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { handText } from "@/lib/change";
-import { handHref } from "@/lib/handNest";
+import { handHref, type Drawn } from "@/lib/handNest";
 import { useApi } from "@/lib/useApi";
 import { LinkButton } from "../bits";
 import { useCutAsk } from "../CutAsk";
 
 // The ways into changing a nest by hand (D255), from a block of a free nesting and of a plan's nesting.
 
-const useHandState = (nest: string) => useApi(`hand-state:${nest}`, () => api.handState(nest));
+const useHandState = (nest?: string) => useApi(nest ? `hand-state:${nest}` : null, () => api.handState(nest ?? ""));
+
+/** Whether the sheets of a nesting can be changed by hand (no nesting: they cannot). */
+export const useByHand = (nest?: string) => !!useHandState(nest).data;
+/** The way from one drawing to its own sheet. */
+export const HandLink = ({ nest, block, drawn }: { nest: string; block: string; drawn: Drawn }) =>
+  <LinkButton icon={<Move />} href={handHref(nest, block, drawn)} title="Move, turn and snap the pieces of this sheet yourself">Change by hand</LinkButton>;
 
 /** A block's button, and what a hand did to it. A nesting that cannot be changed by hand has none. */
 export function ByHand({ nest, block }: { nest: string; block: string }) {

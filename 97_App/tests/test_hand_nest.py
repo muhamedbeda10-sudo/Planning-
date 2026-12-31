@@ -49,6 +49,8 @@ class Hand(unittest.TestCase):
         self.assertTrue(b['saved'], b); self.assertEqual(b['version'], 1)
         if not a['saved']: self.assertIn(a['asks'][0]['code'], ('programs', 'sheets', 'near'))
         self.assertIsNone(self.open()['draft']); self.assertEqual(F.out_of(self.job), os.path.join(self.job, 'hand', 'v0001')); self.assertGreaterEqual(len(self.open()['sheets']), n)
+        L = next(x for x in F.result(self.cfg, JOB)['blocks'] if x['block'] == self.tab)['layouts']; S = self.open()['sheets']          # each drawing names its program of the saved nest
+        self.assertEqual({l['program'] for l in L}, set(range(1, len(S) + 1))); self.assertTrue(all(l['pieces'] == len(S[l['program'] - 1]['pieces']) for l in L))
         with self.assertRaisesRegex(ValueError, 'Nothing was changed'): self.save(rev=0)
         # back to the nest as it was made: a new version, the very same files
         r = self.do(rev=0, go='version', to=0); b = self.save(rev=r['rev']); self.assertEqual((b['saved'], b['version']), (True, 2)); self.assertEqual(self.dxf(os.path.join(self.job, 'hand', 'v0002')), self.dxf(os.path.join(self.job, 'out')))

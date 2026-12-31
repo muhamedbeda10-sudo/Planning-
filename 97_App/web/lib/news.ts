@@ -5,6 +5,7 @@ export interface NewsLine { id: string; date: string; title: string; body: strin
 /** Who opens the planner for the first time is told nothing that is older than this. */
 export const SINCE = "2026-12-28";
 export const NEWS: NewsLine[] = [
+  { id: "by-hand-here", date: "2026-12-31", page: "/nest/", title: "Change by hand, from the drawing itself", body: "Beside DXF, on every drawing and in its large window, Change by hand opens that very sheet: on Nest and on a plan's Nesting tab." },
   { id: "whole-first", date: "2026-12-31", page: "/today/", title: "Today: cut first what makes assemblies whole", body: "The programs of a day stand in the order that finishes whole tanks, covers and core frames soonest, the nearest delivery first. Each paper says its turn and what it makes whole. Under the lasers, every assembly still open is listed with the parts it lacks. Under Cut first you can go back to plate by plate." },
   { id: "tidy-small", date: "2026-12-31", page: "/", title: "Small parts lie together, also those pulled ahead", body: "A sheet that took pieces of a later day is laid again as a whole: lugs and hooks face each other in rows, and the free room stays in one piece. The same pieces and the same number of sheets. Plans nested before keep their drawings." },
   { id: "ask-nest", date: "2026-12-31", page: "/nest/", title: "Say what the nesting must do", body: "On Nest, take orders of a week with the units you need now, let others fill the free room, choose what matters first, and add wishes on parts. The answer says what each wish costs in sheets." },
