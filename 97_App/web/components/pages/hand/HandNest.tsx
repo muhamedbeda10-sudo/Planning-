@@ -93,9 +93,13 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
     try { await api.handNest(nest); toast("The plan's nesting is being made again with your changes"); router.push("/new/"); }
     catch (e) { toast((e as Error).message, true); setBuilding(false); }
   };
+  const giveBack = async () => {
+    try { const r = await api.handSave({ nest, block, again: true }); if (r.saved) await done(r.version); say("The planner nests this block itself again, once the plan is nested again"); } catch (e) { say((e as Error).message, true); }
+  };
   const versions = [
     ...open.versions.filter((v) => !v.original).map((v) => ({ label: `Version ${v.version}, ${v.by}, ${stamp(v.at)}${v.note ? `: ${v.note}` : ""}`, onSelect: () => void step_("version", v.version), disabled: still })),
     { label: "The nest as it was made", onSelect: () => void step_("version", 0), disabled: still },
+    ...(open.given ? ["line" as const, { label: "Give the block back to the planner", onSelect: () => void giveBack(), disabled: still }] : []),
     ...(now.draft ? ["line" as const, { label: "Forget what is not saved", onSelect: () => void step_("drop"), danger: true, disabled: still }] : []),
   ];
   const blocks = list.data?.blocks ?? [];

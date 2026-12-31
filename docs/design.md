@@ -73,6 +73,14 @@ The parts to nest (whole units of a model, or one part of it), the free nestings
 
 **The trials** (release 2) stand one line each, those of the same parts in the same numbers together under what they nest ("model · 7 units"): sheets, programs, plate used, metres to cut, pierces, and whether the parts came from a project's drawing. The best figure of a group is green, where they differ; a trial that failed or left pieces out is not compared.
 
+## Change a nest (`/nest-sheet/?nest=...&block=...`, D248)
+One block of a finished nesting, opened with "Change by hand" from a block's panel on Free nesting and on a plan's Nesting tab. It is in no menu.
+- **The first line:** the block (another one of the same nesting is picked there), whether it is a draft, a version, or not ready to save and why; Versions, Back, Save.
+- **The sheet** takes the width, long side to the right (on a phone it stands on its end), a small drawing of each program under it. Over it: move, fill, measure; undo and redo; snapping; the four pushes; press together. Under it one line says what was just done or why it was refused.
+- **Beside it** (under it on a narrow screen): the whole block's sheets, programs, use and metres, as made and now; the program; the picked piece with what can be done to it; the pieces off the sheets; the rules of the cut, folded.
+- **Drags are only shown by the page.** Every change is a call to `hand_nest/do`; the server judges it and keeps the draft, so leaving loses nothing and Claude can work on the same draft. The page asks every five seconds whether somebody else changed it.
+- **Saving** shows the figures before and after, and asks for more sheets, more programs and near cuts by name. On a plan it then offers to make the nesting again; until then the Nesting tab says how many blocks wait.
+
 ## Nesting lab (`/nesting-lab/`)
 - **The first line:** Trials, Parts and sheets (with the number that waits for an answer), Copilot (only where it is on, or a proposal waits); the model at the end, kept in this browser.
 - **Trials:** what holds a trial back, then the settings of a new one (units, thicknesses, assemblies; the sheet size, the search time and the later units under "More settings"), then the list. How the pieces are laid is not picked: every way that fits is laid and the best one taken. A trial is told apart by its units and its settings in a line. It opens under the list with its figures, each thickness with the way taken, the ways that were tried with their sheets and programs, and its drawings. Stop, Again and Delete stand beside its state. Two trials ticked stand beside each other, each figure with its bar and the better one in green; three or more stand in a table. The goals that count, in their order, and the CSV files are as before.

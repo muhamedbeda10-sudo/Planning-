@@ -65,7 +65,10 @@ export class Geometry {
   private rings: Ring[][];
   /** Where a piece's number stands on it, and how large it may be: the middle of its box where there is room, else its widest place. */
   readonly labels: [number, number, number][];
-  constructor(readonly parts: Part[], readonly plate: Plate) {
+  readonly parts: Part[];
+  readonly plate: Plate;
+  constructor(parts: Part[], plate: Plate) {
+    this.parts = parts; this.plate = plate;
     this.rings = parts.map((p) => [simple(p.out), ...p.holes.map((h) => simple(h)).filter((h) => { const b = boxOf(h); return Math.min(b[2] - b[0], b[3] - b[1]) > LEAST_HOST; })]);
     this.labels = parts.map((p) => {
       const b = boxOf(p.out), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, rings = [p.out, ...p.holes];

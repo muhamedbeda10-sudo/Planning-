@@ -42,8 +42,9 @@ export function useHand(nest: string, block: string, say: (text: string, bad?: b
         else if (b.go && b.go !== "drop") told.current({ undo: "one change back", redo: "forward again", version: b.to ? `version ${b.to} is on the sheet` : "the nest as it was made is on the sheet" }[b.go]);
         return n.ok ? n : null;
       } catch (e) {
-        told.current((e as Error).message, true);
-        if ((e as { status?: number }).status === 409) await load();
+        const behind = (e as { status?: number }).status === 409;
+        if (behind) await load();
+        told.current(behind ? "This nest was changed on another page or by Claude meanwhile. It is shown as it stands now: do that once more" : (e as Error).message, true);
         return null;
       } finally {
         a.busy--;

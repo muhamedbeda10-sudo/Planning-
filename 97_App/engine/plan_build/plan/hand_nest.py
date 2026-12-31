@@ -383,7 +383,7 @@ def check(job):
     for tab, sheets in job['blocks'].items():
         if tab not in D: raise Fault(f'there is no block {tab!r} in this nesting')
         s = clean(D[tab], sheets); bins = laid(D[tab], s, base.get(tab)); f, w = judge(D[tab], s, bins); faults += f; warns += w; made[tab] = (s, bins)
-        o = clean(D[tab], D[tab]['sheets']); figs[tab] = dict(figures(D[tab], s, bins), before=figures(D[tab], o, laid(D[tab], o, base.get(tab))))
+        o = clean(D[tab], D[tab]['sheets']); figs[tab] = dict(figures(D[tab], s, laid(D[tab], s)), before=figures(D[tab], o, laid(D[tab], o)))          # both by the drawings' own outlines, as the page counts them
     return dict(ok=not faults, faults=faults, warnings=warns, figures=figs, blocks={t: s for t, (s, _) in made.items()}, inputs=[entry(D[t], s) for t, (s, _) in made.items()] if not faults else []), made
 
 

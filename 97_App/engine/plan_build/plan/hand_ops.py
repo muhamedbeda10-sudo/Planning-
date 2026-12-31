@@ -15,6 +15,7 @@ import hand_nest as HN
 WAYS = dict(right=(1, 0), left=(-1, 0), down=(0, 1), up=(0, -1))
 ALIGN = {'left', 'right', 'top', 'bottom', 'middle'}
 HELD = 0.02                      # mm: pieces that lie against each other are this near
+CLOSE = 2.0                      # mm: what was laid this near to a neighbour is brought against it
 MAX_OPS = 200
 
 
@@ -354,7 +355,18 @@ class Board:
             for p in pcs: self.top += 1; t['pieces'].append([*p, dict(id=self.top)]); got += 1
             if i: self.S.append(t)
             t.pop('new', None) if t['pieces'] else None
+            self._close(n if i == 0 else len(self.S) - 1, len(pcs))
         return got
+
+    def _close(self, n, last):
+        """the last pieces of program n that stand a hair from a neighbour go against it, so the two share one cut"""
+        s = self.S[n]['pieces']
+        for k in range(len(s) - last, len(s)):
+            for u in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+                d = self.reach(n, [k], u)
+                if 0.005 < d <= CLOSE:
+                    was = s[k][1:3]; self.shift(n, [k], d * u[0], d * u[1])
+                    if self.fault(n, [k]): s[k][1:3] = was
 
     def op_fill(self, op):
         """{program, area: [x0, y0, x1, y1] | at: [x, y] = the free place round that point (none: the whole sheet), parts: {#: n} (none: all that is off the sheets)}: pieces off the sheets into a free place"""
@@ -420,13 +432,14 @@ class Board:
             if have: self._lay(n, have, None)
         new = int(HN._num(op.get('new', 0), 0, 50, 'new')); T = {no: c for no, c in self.tray().items() if c > 0}
         if T and new:
-            self.S.append(dict(runs=1, gap=0.0, sep=self.S[0]['sep'], edge=max(s['edge'] for s in self.S), least=0.0, most=0, pieces=[], new=1)); self._lay(len(self.S) - 1, {self._shape(no): c for no, c in T.items()}, None, new - 1); self.S = _same_together([s for s in self.S if s['pieces']])
+            self.S.append(dict(runs=1, gap=min(s['gap'] for s in self.S), sep=self.S[0]['sep'], edge=max(s['edge'] for s in self.S), least=0.0, most=0, pieces=[], new=1)); self._lay(len(self.S) - 1, {self._shape(no): c for no, c in T.items()}, None, new - 1); self.S = _same_together([s for s in self.S if s['pieces']])
         left = sum(c for c in self.tray().values() if c > 0)
         if left == all_: raise No(f'none of the {all_} pieces off the sheets finds a place' + ('' if new else ' (new: 1 allows one sheet more)'))
         return f'{all_ - left} of {all_} pieces laid' + (f', {left} still off the sheets' if left else '')
 
     def op_press(self, op):
         """{program, way: left (default) | right | up | down}: all its pieces pushed together to that end; locked ones stay"""
+        if not self.S[self.program(op['program'])]['pieces']: raise No('nothing lies on this program yet')
         n = self.program(op['program']); s = self.S[n]['pieces']; w = op.get('way') or 'left'; u = self._way(w); v = (0, -1) if u[0] else (-1, 0); before = self.bounds(n, range(len(s))); units, seen = [], set()
         for i in range(len(s)):
             if i in seen: continue
@@ -485,11 +498,16 @@ class Board:
         """one piece after another, those with the least x (first: y) before the others, each at the nearest place with room -> how many found none"""
         s = self.S[n]; P = s['pieces']; units = _merged([self.along(n, [i]) for i in range(len(P))]); lock = [G for G in units if any(P[i][4].get('lock') for i in G)]; off = 0; stay = [P[i] for G in lock for i in G]
         for G in sorted((G for G in units if G not in lock), key=lambda G: (lambda b: (b[first], b[1 - first]))(self.bounds(n, G))):
-            mine = [P[i] for i in G]; s['pieces'] = stay + mine; I = list(range(len(stay), len(stay) + len(mine)))
-            if self.fault(n, I):
-                try: self.shift(n, I, *self.home(n, I))
-                except No: s['pieces'] = stay; off += len(mine); continue
-            stay = s['pieces']
+            big = max(G, key=lambda i: self.D['parts'][P[i][0]]['area']); s['pieces'] = P; outer = [i for i in self.along(n, [big], True) if i in G]; went = (0.0, 0.0)
+            for I in (outer, *([i] for i in G if i not in outer)):          # what lies in a window goes with its frame, then finds its own room there
+                mine = [P[i] for i in I]; s['pieces'] = stay + mine; J = list(range(len(stay), len(s['pieces'])))
+                if I is not outer: self.shift(n, J, *went)
+                if self.fault(n, J):
+                    try: v = self.home(n, J)
+                    except No: s['pieces'] = stay; off += len(mine); continue
+                    self.shift(n, J, *v)
+                    if I is outer: went = v
+                stay = s['pieces']
         s['pieces'] = stay
         return off
 
@@ -510,7 +528,7 @@ class Board:
 
     def op_new(self, op):
         """{runs}: an empty sheet"""
-        self.S.append(dict(runs=int(HN._num(op.get('runs', 1), 1, HN.MAX_RUNS, 'runs')), gap=0.0, sep=5.0, edge=self.D['edge'], least=0.0, most=0, pieces=[], new=1)); return f'program {len(self.S)} is a new empty sheet'
+        self.S.append(dict(runs=int(HN._num(op.get('runs', 1), 1, HN.MAX_RUNS, 'runs')), gap=min((s['gap'] for s in self.S), default=0.0), sep=5.0, edge=self.D['edge'], least=0.0, most=0, pieces=[], new=1)); return f'program {len(self.S)} is a new empty sheet'
 
     def op_drop(self, op):
         """{program}: the whole program away, its pieces off the sheets"""

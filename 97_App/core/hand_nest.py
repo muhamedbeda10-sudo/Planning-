@@ -139,7 +139,13 @@ def opened(cfg, nest, tab, conn):
     V = [dict(version=r[0], by=r[1], at=r[2], note=r[3], figures=json.loads(r[4] or 'null'), keep=bool(r[5]), original=r[6] is None) for r in
          conn.execute('SELECT version, by, at, note, figures, keep, sheets FROM hand_nests WHERE nest=? AND block=? ORDER BY version DESC', (N.key, tab))]
     return dict(nest=nest, block=b, version=s['version'] if s else 0, sheets=_now(b, s), keep=bool(s and s['keep']), versions=V, plan=N.plan or None,
-                draft=d and dict(rev=d['rev'], version=d['version'], sheets=d['steps'][d['at_step']]['sheets'], by=d['by'], at=d['at'], step=d['at_step'], steps=len(d['steps']) - 1), locked=locked(N, b, conn))
+                draft=d and dict(rev=d['rev'], version=d['version'], sheets=d['steps'][d['at_step']]['sheets'], by=d['by'], at=d['at'], step=d['at_step'], steps=len(d['steps']) - 1), locked=locked(N, b, conn), given=given(N, b, conn))
+
+
+def given(N, b, conn):
+    """the next nesting of this plan lays this block as a hand did: it can be given back to the planner (save with again: true)"""
+    r = None if N.free else conn.execute('SELECT entry FROM hand_nests WHERE plan=? AND spot=? ORDER BY id DESC LIMIT 1', (N.plan, _spot(b))).fetchone()
+    return bool(r and r[0])
 
 
 def locked(N, b, conn):
@@ -232,8 +238,13 @@ def save(cfg, b, conn):
             if not W['ok']: return dict(saved=False, faults=W['faults'])
         e = A['inputs'][0] if A['inputs'] else None
         if e: e['shut'] = sorted(yes & {a['code'] for a in asks})
-        out = _keep(conn, N, B, ver, None if same else A['blocks'][tab], None if same else e, f, bool(b.get('keep')) and not same, str(b.get('note') or '')[:200], job.get('out'))
+        out = _keep(conn, N, B, ver, None if same else A['blocks'][tab], None if same and not _by_hand(N, B) else e, f, bool(b.get('keep')) and not same, str(b.get('note') or '')[:200], job.get('out'))
         return dict(out, figures=f)
+
+
+def _by_hand(N, B):
+    """this plan's nesting was already made with a hand nest of block B: the nest as it was made is the hand's own"""
+    return not N.free and any(_spot(e) == _spot(B) for e in (runner._folder_json(N.folder, INPUT) or {}).get('blocks', []))
 
 
 def _places(S): return [(s['runs'], [[round(v, 4) for v in p[:4]] for p in s['pieces']]) for s in S]

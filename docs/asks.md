@@ -34,3 +34,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A035 | Several drawings of projects uploaded at once, and the count of each part given later, from an Excel file; a project without its counts enters no plan | 2026-12-30 | #150 |
 | A036 | Claude runs the planner through its API, with every permission the screens have | 2026-12-31 | #154 |
 | A037 | Nest the way the operator does, for every model: like parts facing in straight rows, small parts in the windows of big ones, one sheet repeated, the last sheet pressed to one end, no two cuts a hair apart | 2026-12-30 | this pull request, tried on a copy first |
+| A038 | Change a nest by hand with the helps of a nesting program: pieces that snap and share a cut, push, turn, fill, rows, rules of the cut, undo, versions; in free nesting and on a plan, and all of it through the API too | 2026-12-31 | this pull request, tried on a copy first |

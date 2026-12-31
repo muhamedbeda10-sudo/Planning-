@@ -1,0 +1,78 @@
+"""A038, D248: a nest changed by hand (core/hand_nest.py), over a small free nesting that the engine really makes: the draft and its rev, undo, versions,
+what is asked before a save, the files made again, and what a build of the plan is given."""
+import json, os, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core import db, free_nest as F, hand_nest as H, runner
+
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PLAN = os.path.join(APP, 'engine', 'plan_build', 'plan'); MODEL, JOB = '14002E13M13', 'F20261231-000000'
+
+
+class Hand(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.made = tempfile.mkdtemp(prefix='hand_'); go = lambda *a: subprocess.run([sys.executable, os.path.join(PLAN, 'free_nest.py'), *a], cwd=cls.made, check=True, capture_output=True, timeout=900, env=dict(os.environ, PYTHONHASHSEED='0'))
+        go('parts', os.path.join(cls.made, 'w'), MODEL)
+        with open(os.path.join(cls.made, 'w', 'parts.json'), encoding='utf-8') as f: P = json.load(f)[MODEL]
+        lines = [{k: v for k, v in dict(p, qty=p['per_unit'] * 2, units=2).items() if k not in ('per_unit', 'L', 'W')} for p in P if p['size'] == '1500x3000' and p['thk'] == 3.0]
+        job = os.path.join(cls.made, JOB); os.makedirs(job)
+        with open(os.path.join(job, 'job.json'), 'w', encoding='utf-8') as f: json.dump(dict(method='repeat_fill', lines=lines), f)
+        go('nest', job)
+
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.made, ignore_errors=True)
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d, True); free = os.path.join(self.d, 'free'); shutil.copytree(os.path.join(self.made, JOB), os.path.join(free, JOB)); self.job = os.path.join(free, JOB)
+        for p in (mock.patch.object(F, 'ROOT', free), mock.patch.object(H, 'ROOT', os.path.join(self.d, 'hand')), mock.patch.dict(os.environ, ATC_DB_PATH=os.path.join(self.d, 'p.db'))): p.start(); self.addCleanup(p.stop)
+        self.cfg = dict(python=sys.executable, engine_dir=os.path.join(APP, 'engine'), library_root=os.path.dirname(APP)); self.c = db.open_db(); self.addCleanup(self.c.close)
+        self.tab = H.overview(self.cfg, JOB, self.c)['blocks'][0]['block']
+
+    def do(self, **k): return H.do(self.cfg, dict(nest=JOB, block=self.tab, **k), self.c)
+    def save(self, **k): return H.save(self.cfg, dict(nest=JOB, block=self.tab, **k), self.c)
+    def open(self): return H.opened(self.cfg, JOB, self.tab, self.c)
+    def dxf(self, base): d = os.path.join(base, 'nest_dxf'); return {n: open(os.path.join(d, n), 'rb').read() for n in sorted(os.listdir(d)) if n.endswith('.dxf')}
+
+    def test_from_the_first_move_to_the_file(self):
+        o = self.open(); self.assertEqual((o['version'], o['draft'], o['versions'], o['locked']), (0, None, [], None)); n = len(o['sheets'])
+        r = self.do(rev=0, only=[1]); self.assertEqual((r['rev'], r['draft'], r['undo'], r['off']), (0, False, 0, [])); i = r['programs'][0]['pieces'][0]['id']           # looking keeps nothing
+        # a move that cannot be is said, and nothing is kept of it
+        r = self.do(rev=0, ops=[dict(op='move', id=i, to=[99999, 0])]); self.assertFalse(r['said'][0]['ok'])
+        r = self.do(rev=r['rev'], ops=[dict(op='off', id=i)]); rev = r['rev']; self.assertTrue(r['said'][0]['ok']); self.assertTrue(r['off'])
+        self.assertEqual(H.state(self.cfg, JOB, self.c)['drafts'][self.tab]['rev'], rev)
+        with self.assertRaisesRegex(RuntimeError, 'meanwhile'): self.do(rev=rev - 1, go='undo')                       # another page is behind
+        a = self.save(rev=rev); self.assertEqual((a['saved'], a['faults'][0]['code']), (False, 'count')); self.assertEqual(self.open()['version'], 0)        # a piece is missing: never saved
+        r = self.do(rev=rev, go='undo'); self.assertEqual((r['off'], r['undo'], r['redo']), ([], r['undo'], 1)); r = self.do(rev=r['rev'], go='redo'); self.assertTrue(r['off']); r = self.do(rev=r['rev'], go='undo')
+        # one more program is asked first, by its name
+        r = self.do(rev=r['rev'], ops=[dict(op='new'), dict(op='off', id=i), dict(op='finish', new=1)])
+        a = self.save(rev=r['rev']); b = a if a['saved'] else self.save(rev=r['rev'], yes=['programs', 'sheets', 'near'], note='mine')
+        self.assertTrue(b['saved'], b); self.assertEqual(b['version'], 1)
+        if not a['saved']: self.assertIn(a['asks'][0]['code'], ('programs', 'sheets', 'near'))
+        self.assertIsNone(self.open()['draft']); self.assertEqual(F.out_of(self.job), os.path.join(self.job, 'hand', 'v0001')); self.assertGreaterEqual(len(self.open()['sheets']), n)
+        with self.assertRaisesRegex(ValueError, 'Nothing was changed'): self.save(rev=0)
+        # back to the nest as it was made: a new version, the very same files
+        r = self.do(rev=0, go='version', to=0); b = self.save(rev=r['rev']); self.assertEqual((b['saved'], b['version']), (True, 2)); self.assertEqual(self.dxf(os.path.join(self.job, 'hand', 'v0002')), self.dxf(os.path.join(self.job, 'out')))
+        self.assertEqual([v['original'] for v in self.open()['versions']], [True, False])
+
+    def test_a_draft_of_another_is_not_gone_on_with_unseen(self):
+        i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; r = self.do(ops=[dict(op='lock', id=i)])
+        with mock.patch.object(H, '_who', return_value='claude'):
+            with self.assertRaisesRegex(RuntimeError, 'has not saved it'): self.do(ops=[dict(op='unlock', id=i)])
+            self.assertTrue(self.do(rev=r['rev'], ops=[dict(op='unlock', id=i)])['said'][0]['ok'])
+
+    def test_what_a_build_is_given(self):
+        put = lambda nest, plan, spot, entry, keep=0: (self.c.execute("INSERT INTO hand_nests (nest, block, version, plan, spot, sheets, entry, figures, keep, note, by, at) VALUES (?,?,(SELECT COALESCE(MAX(version),0)+1 FROM hand_nests WHERE nest=? AND block=?),?,?,'[]',?,NULL,?,'','x','t')",
+                                                      (nest, spot, nest, spot, plan, spot, entry and json.dumps(entry), keep)), self.c.commit())
+        self.assertIsNone(H.write_input(self.d, 'PLAN1', self.c))                                                    # nothing by hand: the build is as it was
+        e = lambda w: dict(material='MS', thk=3, size='1500x3000', sheets=[w]); put('R1', 'PLAN1', 'A', e(1)); put('R1', 'PLAN1', 'A', e(2)); put('R1', 'PLAN1', 'B', e(3), 1); put('R9', 'PLAN2', 'A', e(4)); put('R1', 'PLAN1', 'C', e(5)); put('R1', 'PLAN1', 'C', None)
+        with open(H.write_input(self.d, 'PLAN1', self.c), encoding='utf-8') as f: x = json.load(f)
+        self.assertEqual([b['sheets'] for b in x['blocks']], [[2], [3]]); self.assertEqual([k['sheets'] for k in x['keep']], [[3]])      # the last of each place, no other plan's, not the one given back
+        with open(H.write_input(self.d, '', self.c), encoding='utf-8') as f: x = json.load(f)
+        self.assertEqual((x['blocks'], len(x['keep'])), ([], 1))
+
+    def test_what_is_not_there_is_said(self):
+        for f in (lambda: H.opened(self.cfg, JOB, 'nix', self.c), lambda: H.opened(self.cfg, 'F../x', self.tab, self.c), lambda: self.do(go='jump'), lambda: self.do(go='undo'), lambda: self.do(go='version', to=7), lambda: self.save(rev=0)):
+            with self.assertRaises((ValueError, RuntimeError, FileNotFoundError)): f()
+
+
+if __name__ == '__main__': unittest.main()
