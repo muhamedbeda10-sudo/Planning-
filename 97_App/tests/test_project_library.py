@@ -155,7 +155,9 @@ class Outlines(Case):
     def test_it_serves_its_own_part_alone(self):
         """two parts of one name in a model: of one size in another thickness, and of a size 1 mm off with a drawing of its own"""
         lug = '40015E11M11'; self.upload(lug, part(1, 100, 100, 16, inside=[[['C', 50, 50, 10]]])); f = self.folder('lug'); L.write(self.cfg, f)
-        own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t); self.assertIn('CF-001-O', own(16.)[0]); self.assertNotIn('CF-001-O', own(10.)[0]); self.assertNotEqual(own(10.)[1], 'High')
+        own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t)
+        for t in (16., 10.): self.assertNotIn('CF-001-O', own(t)[0])          # the ERP may have the 10 mm one cut at 16 mm too: neither is told from the other
+        self.assertNotEqual(own(10.)[1], 'High')
         r = next(r for r in rows(self.home) if r['part_id'] == '44002E17M14-TN-009'); one = '44002E17M14'; self.upload(one, part(1, 140, 90, 10)); f = self.folder('erp'); L.write(self.cfg, f)
         self.assertIn('TN-009-O', self.shape_of(f, one, r['part_name'], (140., 90.), 16.)[0])          # D023: it is cut at the ERP's 16 mm and is the same part, the only one of its name and size
         m = '14005E18M15'; a, b = (next(r for r in rows(self.home) if r['part_id'] == f'{m}-{k}') for k in ('TN-021', 'TN-022')); size = lambda r: (float(r['L_mm']), float(r['W_mm']))

@@ -189,14 +189,14 @@ class Library:
 
     def _sure(self, x, a, b): return str(x.geometry_confidence).startswith('High') and size_ok(self.O[f'geo:{x.geom_id}'], a, b)
 
-    def _serves(self, x, a, b, thk):
+    def _serves(self, x, a, b):
         """the shape of an uploaded drawing was given to one part of today's data: it serves that part alone, known by its name and size there.
-        D023 cuts a part at the ERP's thickness, so another thickness is still that part, unless the model has two of the name and size"""
+        D023 cuts a part at the ERP's thickness, so its thickness does not tell it: where the model has that name and size in two thicknesses neither is served, and the file is not ready"""
         if not self.O[f'geo:{x.geom_id}'].get('read'): return True
         near = lambda L, W: abs(max(L, W) - a) < 0.05 and abs(min(L, W) - b) < 0.05
         if not near(x.lib_L_mm, x.lib_W_mm): return False
         P = self.P; own = {q.thk_mm for q in P[(P.model_id == x.model_id) & (P.n == x.n)].itertuples() if near(q.L_mm, q.W_mm)}
-        return abs(x.thk_mm - thk) < 1e-6 or len(own) == 1
+        return len(own) == 1
 
     def _shape(self, r, g, sized):
         S = self.S
@@ -212,7 +212,7 @@ class Library:
         if sized:                                                   # D042: this part's own drawing geometry, bbox = plan size
             a, b = max(r.L, r.W), min(r.L, r.W); G = self.G
             g_ = G[(G.model_id == r.model) & (G.n == nm) & ((G.a - a).abs() <= max(3.0, 0.02 * a)) & ((G.b - b).abs() <= max(3.0, 0.02 * b))]
-            g_ = [x for x in g_.itertuples() if self._serves(x, a, b, r.thk)]
+            g_ = [x for x in g_.itertuples() if self._serves(x, a, b)]
             if g_:                                                  # of two parts of one name: its own thickness, then a sure drawing, then the library's, then the nearest size
                 x = min(g_, key=lambda x: (abs(x.thk_mm - r.thk) > 1e-6, not self._sure(x, a, b), bool(self.O[f'geo:{x.geom_id}'].get('read')), abs(x.a - a) + abs(x.b - b))); k = f'geo:{x.geom_id}'; o = self.O[k]; L_, W_ = cut_size(o, r.L, r.W)
                 area = float(o['true_area_mm2'] or L_ * W_) * (L_ * W_) / max(o['bbox'][0] * o['bbox'][1], 1)
