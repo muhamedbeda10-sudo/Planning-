@@ -66,8 +66,8 @@ export const DXF_MEANS = { counts: "Cut-ready DXF files, one for each layout: tr
 /** How many pictures are shown at once. */
 export const PAGE = 60;
 /** Every drawing of a day or a result, a page at a time. */
-export function AllDrawings({ shots, onOpen }: { shots: Shot[]; onOpen: (id: string) => void }) {
-  const [n, setN] = useState(PAGE);
+export function AllDrawings({ shots, onOpen, first = PAGE }: { shots: Shot[]; onOpen: (id: string) => void; /** how many to begin with */ first?: number }) {
+  const [n, setN] = useState(first);
   return (
     <div className="hd-stack">
       <Drawings shots={shots.slice(0, n)} onOpen={onOpen} />

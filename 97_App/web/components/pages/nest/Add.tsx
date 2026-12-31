@@ -29,25 +29,32 @@ export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void;
   const [off, setOff] = useState<{ stocks: string[]; assy: string[] }>({ stocks: [], assy: [] });
   const list = useMemo(() => parts.data?.parts ?? [], [parts.data]);
   const options = useMemo(() => list.map((p) => ({ value: lineKey(p), label: `${p.assy} · ${p.part} · ${p.mat} ${p.thk} mm · ${p.size} · ${p.per_unit}/unit` })), [list]);
-  const part = list.find((p) => lineKey(p) === pick) ?? list[0];
+  const part = list.find((p) => lineKey(p) === pick);      // none picked: whole units
   const n = countValue(String(units ?? ""), MAX_UNITS), q = countValue(String(pcs ?? ""));
   const taken = pickedParts(list, off.stocks, off.assy), stocks = stocksOf(list), assy = assembliesOf(list);
+  const whole = !list.length ? "Whole units" : taken.length === list.length ? `Whole units, ${list.length} part${list.length === 1 ? "" : "s"} each` : `Whole units, ${taken.length} of ${list.length} parts`;
   return (
     <div className="hd-stack">
       {models.error && <Notice tone="warning" action={<Button onClick={models.reload}>Try again</Button>}>The models could not be read: {models.error}</Notice>}
       {parts.error && <Notice tone="warning" action={<Button onClick={parts.reload}>Try again</Button>}>The parts of {model} could not be read: {parts.error}</Notice>}
       {parts.data && !list.length && <Notice tone="warning">{model} has no laser parts in the library, so there is nothing of it to nest.</Notice>}
-      <div className="pg-form">
-        <div className="pg-model"><Field label="Model">
+      <div className="pg-nest-form">
+        <div><Field label="Model">
           <Combobox label="Model" placeholder={models.data ? "Such as 14002E13M13" : "Reading the models"} value={model} onChange={(m) => { setModel(m); setPick(null); setAsDrawn(false); setOff({ stocks: [], assy: [] }); }} options={names.map((m) => ({ value: m, label: m }))} />
         </Field></div>
-        <Field label="Units" error={n === null ? `1 to ${num(MAX_UNITS)}` : undefined}><NumberInput value={units} onChange={setUnits} /></Field>
-        <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => give(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>
-        {list.length > 0 && <span className="hd-muted">{taken.length === list.length ? `${list.length} Bodor part${list.length === 1 ? "" : "s"} per unit` : `${taken.length} of ${list.length} Bodor parts per unit`}</span>}
+        <div><Field label="What of it">
+          <Combobox label="What of it" all={whole} placeholder={whole} disabled={!list.length} value={part ? lineKey(part) : null} onChange={setPick} options={options} />
+        </Field></div>
+        {part
+          ? <Field label="Pieces" error={q === null ? `1 to ${num(MAX_QTY)}` : undefined}><NumberInput value={pcs} onChange={setPcs} /></Field>
+          : <Field label="Units" error={n === null ? `1 to ${num(MAX_UNITS)}` : undefined}><NumberInput value={units} onChange={setUnits} /></Field>}
+        {part
+          ? <Button icon={<Plus />} disabled={q === null} onClick={() => give([partLine(part, q!)])}>Add part</Button>
+          : <Button icon={<PackagePlus />} disabled={!taken.length || n === null} busy={!!model && parts.loading} onClick={() => give(unitLines(taken, n!))}>Add {n ?? "?"} unit{n === 1 ? "" : "s"}</Button>}
       </div>
       {waits && known && <Checkbox label={`From its new drawing, version ${waits.latest.version}, not confirmed`} checked={asDrawn} onChange={(e) => { setAsDrawn(e.target.checked); setPick(null); }} />}
       {parts.data?.draft && <DraftNotice model={model!} d={parts.data.draft} />}
-      {list.length > 0 && (
+      {list.length > 0 && !part && (
         <Fold title="More settings: what the units bring">
           <div className="hd-stack">
             <Picks label="Thickness and material" off={off.stocks} onChange={(x) => setOff({ ...off, stocks: x })} items={stocks.map((s) => ({ id: s, text: <Code>{stockName(s)}</Code> }))} />
@@ -56,13 +63,6 @@ export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void;
           </div>
         </Fold>
       )}
-      <div className="pg-form">
-        <div className="pg-wide"><Field label="Or one part of it">
-          <Combobox label="Part" placeholder="Pick a model first" disabled={!list.length} value={part ? lineKey(part) : null} onChange={setPick} options={options} />
-        </Field></div>
-        <Field label="Pieces" error={q === null ? `1 to ${num(MAX_QTY)}` : undefined}><NumberInput value={pcs} onChange={setPcs} /></Field>
-        <Button icon={<Plus />} disabled={!part || q === null} onClick={() => give([partLine(part!, q!)])}>Add part</Button>
-      </div>
     </div>
   );
 }

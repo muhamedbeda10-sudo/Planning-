@@ -132,7 +132,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-steps > li[data-state="on"] { border-image: linear-gradient(90deg, var(--hd-brand) 50%, var(--hd-border) 50%) 1; color: var(--hd-text); font-weight: 700; }
 @media (max-width: 640px) { .pg-steps { grid-template-columns: minmax(0, 1fr); } }
 /* a card for each day: the row scrolls when there are many, a card is never squeezed */
-.pg-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(126px, 1fr); gap: var(--hd-space-3); overflow-x: auto; padding: 2px 2px 6px; }
+.pg-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(126px, 220px); gap: var(--hd-space-3); overflow-x: auto; padding: 2px 2px 6px; }
 .pg-cards > li { display: grid; }
 .pg-day { display: grid; gap: 4px; align-content: start; padding: var(--hd-space-3); border: 1px solid var(--hd-border); border-radius: var(--hd-radius-block); background: var(--hd-surface); color: var(--hd-text); text-align: start; cursor: pointer; }
 .pg-day:hover { border-color: var(--hd-brand); }
@@ -140,6 +140,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-day strong { font-size: var(--hd-fs-heading); }
 .pg-day-bar { display: flex; align-items: flex-end; block-size: 88px; }
 .pg-day-bar > i { inline-size: 100%; border-radius: 4px 4px 0 0; background: var(--hd-success-fill); }
+.pg-cards > li:only-child .pg-day-bar { display: none; }      /* one day has nothing to be held against */
 .pg-day[data-over] .pg-day-laser { color: var(--hd-danger); font-weight: 700; }
 .pg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--hd-space-4); align-items: start; }
 .pg-two-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--hd-space-3); align-items: start; }
@@ -312,3 +313,65 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* trials side by side: a column each, under one another on a phone */
 .pg-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--hd-space-5); align-items: start; }
 .pg-side > * { min-inline-size: 0; align-content: start; }
+
+/* ---------------------------------------------------------------- a page in parts, as Production Control has it */
+/* one cell of the picture of the factory's parts, six across and four down */
+.part-sign { display: inline-block; flex: none; inline-size: var(--size); block-size: var(--size); background: url("./parts.webp") calc(var(--column) * 20%) calc(var(--row) * 33.3333%) / 600% 400% no-repeat; print-color-adjust: exact; }
+.part-none { flex: none; inline-size: 26px; }
+.pg-named { display: flex; align-items: center; gap: var(--hd-space-2); min-inline-size: 0; }
+.pg-named > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-part { --accent: var(--hd-brand); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-3); align-content: start; min-inline-size: 0; padding-block-start: var(--hd-space-2); border-block-start: 2px solid var(--accent); }
+.pg-part > header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hd-space-2); min-block-size: 36px; }
+.pg-part > header > h2 { font-size: var(--hd-fs-heading); font-weight: 700; }
+.pg-part > header > p { flex: 1 1 200px; min-inline-size: 0; margin-inline-start: var(--hd-space-1); color: var(--hd-muted); font-size: var(--hd-fs-note); }
+.pg-part > header > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2); margin-inline-start: auto; }
+.pg-part > .hd-stack { gap: var(--hd-space-3); }
+.pg-part .hd-table thead tr:last-child > th { border-block-end: 2px solid var(--accent); }
+.pg-bigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--hd-space-3); }
+.pg-big { --accent: var(--hd-brand); display: grid; align-content: start; gap: 4px; padding: var(--hd-space-3) var(--hd-space-4); border: var(--hd-frame) solid var(--hd-card-line, var(--hd-border)); border-block-start: 4px solid var(--accent); border-radius: var(--hd-radius-block); background: var(--hd-surface); }
+.pg-big > b { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pg-big[data-tone="warning"] > b { color: var(--hd-warning); }
+.pg-big[data-tone="danger"] > b { color: var(--hd-danger); }
+.pg-big > small { color: var(--hd-muted); font-size: 12px; }
+.pg-big > i { block-size: 8px; border-radius: 99px; background: var(--hd-track); overflow: hidden; }
+.pg-big > i > u { display: block; block-size: 100%; border-radius: inherit; background: var(--accent); }
+.pg-big[data-tone="warning"] > i > u { background: var(--hd-warning-fill); }
+
+/* Nest: what is chosen at the left, what came out at the right; one under the other where there is no room */
+.pg-nest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
+.pg-nest-in, .pg-nest-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4); align-content: start; min-inline-size: 0; }
+.pg-nest-form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 72px 128px; gap: var(--hd-space-2) var(--hd-space-2); align-items: end; }
+.pg-nest-form > .hd-btn { inline-size: 100%; justify-content: center; }
+.pg-nest-form .hd-field { min-inline-size: 0; }
+.pg-nest-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: var(--hd-space-2); }
+.pg-nest-sheets .hd-field { min-inline-size: 0; }
+@media (min-width: 1280px) {
+  .pg-nest { grid-template-columns: clamp(440px, 36vw, 680px) minmax(0, 1fr); align-items: start; }
+  .pg-nest-in { position: sticky; inset-block-start: 58px; block-size: calc(100dvh - 74px); grid-template-rows: minmax(0, 1fr); }
+  .pg-nest-in > .pg-part { grid-template-rows: auto auto minmax(0, 1fr); block-size: 100%; }
+  .pg-nest-list { min-block-size: 0; }
+}
+@media (max-width: 1279px) { .pg-nest-list { max-block-size: 62dvh; overflow-y: auto; } }
+@media (max-width: 480px) { .pg-nest-form { grid-template-columns: 84px minmax(0, 1fr); } .pg-nest-form > div:not(.hd-field) { grid-column: 1 / -1; } .pg-bigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* New plan: the choices on one line, each word before its field where there is room */
+@media (min-width: 1600px) {
+  .pg-ask { flex-wrap: nowrap; align-items: center; }
+  .pg-ask > .hd-field, .pg-ask > .pg-field { display: flex; align-items: center; gap: var(--hd-space-2); inline-size: auto; }
+  .pg-ask > .hd-field > :first-child, .pg-ask > .pg-field > .hd-label { flex: none; white-space: nowrap; }
+  .pg-ask > .hd-field > :nth-child(2), .pg-ask .pg-week { inline-size: 180px; }
+}
+/* the weeks on hand, a card each */
+.pg-week-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--hd-space-3); }
+.pg-week-cards > li { display: grid; }
+.pg-week-cards button { display: grid; gap: var(--hd-space-2); align-content: start; padding: var(--hd-space-3) var(--hd-space-4); border: var(--hd-frame) solid var(--hd-card-line, var(--hd-border)); border-block-start: 4px solid var(--hd-brand); border-radius: var(--hd-radius-block); background: var(--hd-surface); cursor: pointer; }
+.pg-week-cards button:hover { border-color: var(--hd-brand); background: var(--hd-brand-tint); }
+.pg-week-cards small { color: var(--hd-muted); }
+.pg-week-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hd-space-2); }
+.pg-week-head > b { font-size: var(--hd-fs-heading); }
+.pg-week-sets > strong { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pg-week-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block-start: var(--hd-space-2); border-block-start: 1px solid var(--hd-border); }
+.pg-week-parts > span { display: grid; justify-items: center; font-variant-numeric: tabular-nums; }
+/* few days: their cards beside the plates */
+.pg-day-plate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
+@media (min-width: 1280px) { .pg-day-plate[data-few] { grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); align-items: start; } }

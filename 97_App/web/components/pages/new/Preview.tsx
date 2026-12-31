@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Failed, Figure, Figures, Loading, Section, type Column } from "hadi-ui";
+import { Failed, Loading, type Column } from "hadi-ui";
 import { api, type Plan, type PlanCapacity, type RunRow } from "@/lib/api";
 import { num, pct, planHref, releaseState } from "@/lib/format";
 import { dayStats, machinesOver, planKpis, splitDay } from "@/lib/plan";
 import { useApi, type Loaded } from "@/lib/useApi";
 import { Drawer, LinkButton, RELEASE, useTable, Table } from "../bits";
+import { BigFigure, Part } from "../PartSign";
 import { Finished } from "../plan/Days";
 import { Drawings } from "../plan/Drawings";
 
@@ -61,14 +62,15 @@ export function Preview({ run, path, cap }: { run: RunRow; path: string; cap: Lo
   ];
   return (
     <>
-      <Figures label="Preview figures">
-        <Figure value={num(k.sets)} label="Complete sets" />
-        <Figure value={num(k.issue)} label="Sheets" note={`Net ${num(k.net, 1)}`} />
-        <Figure value={num(k.days)} label="Cutting days" />
-        <Figure value={check.total ? `${check.passed} of ${check.total}` : "—"} label="Checks passed" tone={state === "ok" ? "success" : state === "blocked" ? "danger" : undefined} note={RELEASE[state]} />
-      </Figures>
+      <ul className="pg-bigs" aria-label="Preview figures">
+        <BigFigure label="Complete sets" value={num(k.sets)} />
+        <BigFigure hue={1} label="Sheets" value={num(k.issue)} note={`Net ${num(k.net, 1)}`} />
+        <BigFigure hue={4} label="Cutting days" value={num(k.days)} />
+        <BigFigure hue={3} label="Checks passed" value={check.total ? `${check.passed} of ${check.total}` : "—"} share={check.total ? (check.passed ?? 0) / check.total : null} tone={state === "ok" ? "success" : state === "blocked" ? "danger" : undefined} note={RELEASE[state]} />
+      </ul>
       <Drawings all={p.drawings} />
-      <Section title="Sheets a day" note={<>Press a day to see its models. Before nesting.{near && <> Nearest its limit: {near.name} on {near.day}, {near.util === null ? "—" : `${Math.round(near.util * 100)}%`}.</>}</>}>
+      <div className="pg-day-plate" data-few={stats.length <= 4 || undefined}>
+      <Part sign="laser" title="Sheets a day" note={<>Press a day to see its models. Before nesting.{near && <> Nearest its limit: {near.name} on {near.day}, {near.util === null ? "—" : `${Math.round(near.util * 100)}%`}.</>}</>}>
         <ol className="pg-cards" dir="ltr" aria-label="The days of the plan">
           {stats.map((s) => {
             const { wd, date } = splitDay(s.day), u = laser(s.day), over = u === "none" || (u ?? 0) > 1 + 1e-9;
@@ -87,11 +89,12 @@ export function Preview({ run, path, cap }: { run: RunRow; path: string; cap: Lo
             );
           })}
         </ol>
-      </Section>
-      <Section title="Sheets by plate" note="The most sheets first">
+      </Part>
+      <Part sign="sheet" hue={1} title="Sheets by plate" note="The most sheets first">
         <Table {...table} label="Sheets to issue of each day and plate" noun={{ one: "plate", other: "plates" }} rows={rows} columns={columns} keep={days} rowKey={(r) => r.key} zoom={false}
           empty={<p className="hd-muted">No sheet is issued in this plan.</p>} />
-      </Section>
+      </Part>
+      </div>
       <Drawer open={!!day} onClose={() => setDay(null)} title={day ?? ""}>
         {day && <>
           <Finished rows={p.finished.filter((r) => r.day === day)} />

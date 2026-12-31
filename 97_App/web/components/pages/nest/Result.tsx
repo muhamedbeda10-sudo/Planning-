@@ -2,8 +2,9 @@
 
 import { memo, useMemo, useState } from "react";
 import { FileDown } from "lucide-react";
-import { Beside, Button, DataTable, Empty, Failed, Figure as Total, Figures, Loading, Notice, Section, Segmented, SidePanel, type Column } from "hadi-ui";
+import { Beside, Button, DataTable, Empty, Failed, Loading, Notice, Section, Segmented, SidePanel, type Column } from "hadi-ui";
 import { Code, exportAs, LinkButton, useTable } from "@/components/pages/bits";
+import { Assembly, BigFigure, Part } from "@/components/pages/PartSign";
 import { api, urls, type FreeBlock, type FreeResult } from "@/lib/api";
 import { durationText, num, pct } from "@/lib/format";
 import { nestTitle } from "@/lib/planInputs";
@@ -21,7 +22,7 @@ type PartRow = FreeBlock["parts"][number] & { blk: string };
 const PARTS: Column<PartRow>[] = [
   { id: "blk", header: "Block", pinned: true, width: 90, value: (p) => p.blk },
   { id: "model", header: "Model", width: 150, value: (p) => p.model, cell: (p) => <b>{p.model}</b> },
-  { id: "assy", header: "Assembly", width: 110, value: (p) => p.assy },
+  { id: "assy", header: "Assembly", width: 110, value: (p) => p.assy, cell: (p) => <Assembly of={p.assy} /> },
   { id: "part", header: "Part", width: 300, value: (p) => p.part },
   { id: "size", header: "Length × width (mm)", width: 170, value: (p) => (p.L && p.W ? `${num(p.L, 1)} × ${num(p.W, 1)}` : "—") },
   { id: "qty", header: "Pieces", kind: "number", width: 90, value: (p) => p.qty },
@@ -39,7 +40,7 @@ export const Result = memo(function Result({ id }: { id: string }) {
 });
 
 function Shown({ R }: { R: FreeResult }) {
-  const [list, setList] = useState("blocks");
+  const [list, setList] = useState("drawings");
   const [open, setOpen] = useState<string | null>(null);
   const [keys, setKeys] = useState<string[]>([]);
   const [large, setLarge] = useState<string | null>(null);
@@ -49,35 +50,35 @@ function Shown({ R }: { R: FreeResult }) {
   const parts = useMemo<PartRow[]>(() => R.blocks.flatMap((b) => b.parts.map((p) => ({ ...p, blk: blockNo(b) }))), [R]);
   const row = R.blocks.find((b) => b.block === open);
   const columns: Column<FreeBlock>[] = [
-    { id: "i", header: "Block", pinned: true, width: 90, value: (b) => b.i, cell: (b) => <b>{blockNo(b)}</b> },
-    { id: "material", header: "Material", width: 110, value: (b) => b.material },
-    { id: "thk", header: "Thickness (mm)", kind: "number", width: 130, value: (b) => b.thk },
-    { id: "size", header: "Sheet", width: 120, value: (b) => b.size },
-    { id: "sheets", header: "Sheets", kind: "number", width: 85, value: (b) => b.sheets },
-    { id: "util_pct", header: "Use %", kind: "number", width: 140, value: (b) => b.util_pct, bar: { to: 100 } },
-    { id: "pieces", header: "Placed", kind: "number", width: 110, value: (b) => b.pieces, cell: (b) => (b.placed < b.pieces ? <b data-tone="warning">{b.placed} / {b.pieces}</b> : `${b.placed} / ${b.pieces}`) },
+    { id: "i", header: "Block", pinned: true, width: 104, value: (b) => b.i, cell: (b) => <b>{blockNo(b)}</b> },
+    { id: "material", header: "Material", width: 100, value: (b) => b.material },
+    { id: "thk", header: "Thickness (mm)", kind: "number", width: 122, value: (b) => b.thk },
+    { id: "size", header: "Sheet", width: 104, value: (b) => b.size },
+    { id: "sheets", header: "Sheets", kind: "number", width: 76, value: (b) => b.sheets },
+    { id: "util_pct", header: "Use %", kind: "number", width: 124, value: (b) => b.util_pct, bar: { to: 100 } },
+    { id: "pieces", header: "Placed", kind: "number", width: 100, value: (b) => b.pieces, cell: (b) => (b.placed < b.pieces ? <b data-tone="warning">{b.placed} / {b.pieces}</b> : `${b.placed} / ${b.pieces}`) },
     { id: "img", header: "Drawings", kind: "number", width: 95, filterable: false, value: (b) => b.layouts.length },
-    { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <DxfCount layouts={b.layouts} />, about: DXF_MEANS },
-    { id: "note", header: "Note", width: 260, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
+    { id: "dxf", header: "DXF", kind: "number", width: 148, filterable: false, value: (b) => dxfFiles(b.layouts), cell: (b) => <DxfCount layouts={b.layouts} />, about: DXF_MEANS },
+    { id: "note", header: "Note", width: 200, value: (b) => b.note, cell: (b) => (b.note ? <span data-tone="warning">{b.note}</span> : "—") },
   ];
   return (
-    <Section title={`Result ${R.id}`} note={`${R.lines.length} line${R.lines.length === 1 ? "" : "s"} · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
+    <Part sign="laser" title={`Result ${R.id}`} note={`${R.lines.length} line${R.lines.length === 1 ? "" : "s"} · ${nestTitle(R.method)} · ${durationText(R.seconds * 1000)}`}
       end={R.all_dxf ? <LinkButton main download icon={<FileDown />} href={urls.download(R.all_dxf)} title="Every layout as a cut-ready DXF + index.csv">All DXF (ZIP)</LinkButton> : undefined}>
       <div className="hd-stack">
-        <Figures label="Trial totals">
-          <Total value={num(t.sheets)} label="Sheets" />
-          <Total value={num(t.layouts)} label="Layouts" note="Cutting programs" />
-          <Total value={num(R.blocks.length)} label="Blocks" note="Material, thickness, sheet" />
-          <Total value={`${num(t.placed)} of ${num(t.pieces)}`} label="Pieces placed" tone={t.placed < t.pieces ? "warning" : undefined} />
-          {R.fill && R.fill.horizon !== "none" && <Total value={num(t.filler ?? 0)} label="Filler pieces" note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
-        </Figures>
+        <ul className="pg-bigs" aria-label="Trial totals">
+          <BigFigure label="Sheets" value={num(t.sheets)} note={`${num(R.blocks.length)} block${R.blocks.length === 1 ? "" : "s"}: material, thickness, sheet`} />
+          <BigFigure hue={1} label="Programs" value={num(t.layouts)} note="Different layouts to cut" />
+          {t.use_pct != null && <BigFigure hue={4} label="Plate used" value={pct(t.use_pct, 1)} share={t.use_pct / 100} />}
+          <BigFigure hue={3} label="Pieces placed" value={num(t.placed)} note={`of ${num(t.pieces)}`} share={t.pieces ? t.placed / t.pieces : null} tone={t.placed < t.pieces ? "warning" : undefined} />
+          {R.fill && R.fill.horizon !== "none" && <BigFigure hue={5} label="Filler pieces" value={num(t.filler ?? 0)} note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
+        </ul>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
         {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
         {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
         <div className="hd-row pg-lists">
           <Segmented label="What to list" value={list} onChange={setList} options={[
-            { value: "blocks", label: `Blocks (${R.blocks.length})` }, { value: "drawings", label: `All drawings (${shots.length})` }, { value: "parts", label: `Parts placed (${parts.length})` },
+            { value: "drawings", label: `Drawings (${shots.length})` }, { value: "blocks", label: `Blocks (${R.blocks.length})` }, { value: "parts", label: `Parts placed (${parts.length})` },
           ]} />
         </div>
         {list === "blocks" && (
@@ -88,16 +89,16 @@ function Shown({ R }: { R: FreeResult }) {
           )}>
             <DataTable name="free-blocks" {...blockTable} label="Trial blocks" noun={{ one: "block", other: "blocks" }} rows={R.blocks} columns={columns} rowKey={(b) => b.block} phone="cards"
               openKey={open} onOpen={(b) => setOpen(b.block)} onShown={setKeys} onExport={exportAs(`trial_blocks_${R.id}`, columns)}
-              note="A block is a material, a thickness and a sheet size, every model together. It opens with its drawings and DXF files." />
+              note="A block opens with its drawings and DXF files." />
           </Beside>
         )}
-        {list === "drawings" && (shots.length ? <AllDrawings shots={shots} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
+        {list === "drawings" && (shots.length ? <AllDrawings first={8} shots={shots} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
         {list === "parts" && <DataTable name="free-parts" {...partTable} label="Parts placed" noun={{ one: "part", other: "parts" }} rows={parts} columns={PARTS} rowKey={(p) => `${p.blk}:${p.no}`} phone="cards" pageSize={100}
           onExport={exportAs(`trial_parts_${R.id}`, PARTS)} note="Each part, its block and the pieces placed; a filler part names the MO it is cut for." />}
         <DrawingWindow shots={shots} at={large} onAt={setLarge} />
         <Operators ids={[R.id]} />
       </div>
-    </Section>
+    </Part>
   );
 }
 
