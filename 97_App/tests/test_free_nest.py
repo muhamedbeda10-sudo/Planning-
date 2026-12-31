@@ -205,7 +205,7 @@ class Requests(unittest.TestCase):
 
     def test_a_start_that_fails_leaves_nothing_behind(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(F, 'ROOT', d), mock.patch.object(F, '_refuse_if_busy'), mock.patch.object(F.project_library, 'write') as w, mock.patch.object(F.subprocess, 'Popen', side_effect=OSError('no')), \
-                mock.patch.object(F, '_script', return_value='x'), mock.patch.object(F, '_env', return_value={}):
+                mock.patch.object(F, '_script', return_value='x'), mock.patch.object(F, '_env', return_value={}), mock.patch.object(F, '_there', lambda cfg, wanted: wanted):
             for fault in (None, [None, OSError('disk')]):
                 w.side_effect = fault
                 with self.assertRaises(OSError): F.start(dict(python='python3'), dict(lines=[LINE], variants=[{}, dict(mix='never')]))
