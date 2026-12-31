@@ -19,7 +19,7 @@ export function Compare({ jobs, onClose }: { jobs: FreeJob[]; onClose: () => voi
   const results = useApi(`compare:${jobs.map((j) => j.id).join()}`, () => Promise.all(jobs.map((j) => api.freeResult(j.id))));
   const table = useTable();
   const rows: Row[] = jobs.map((j) => {
-    const name = [stamp(j.created), j.settings || "usual settings"].join(" · "), same = jobs.filter((x) => stamp(x.created) === stamp(j.created) && x.settings === j.settings);
+    const name = [stamp(j.created), [j.asked, j.settings].filter(Boolean).join("; ") || "usual settings"].join(" · "), same = jobs.filter((x) => stamp(x.created) === stamp(j.created) && x.settings === j.settings && x.asked === j.asked);
     return { ...j, name: same.length > 1 ? `${name} (${same.indexOf(j) + 1})` : name };
   });
   const [a, b, more] = rows;

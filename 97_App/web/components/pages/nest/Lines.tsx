@@ -28,7 +28,7 @@ export function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: Fr
         onBlur={(e) => set(l, e.target)} onKeyDown={(e) => { if (e.key === "Enter") set(l, e.currentTarget); }} /> },
     { id: "x", header: "Remove", width: 105, sortable: false, filterable: false, value: () => "", cell: (l) => <IconButton icon={<X />} label={`Remove ${l.part}`} onClick={() => onChange(lines.filter((y) => lineKey(y) !== lineKey(l)))} /> },
   ];
-  if (!lines.length) return <p className="hd-muted">No parts yet. Add units of a model or a part above.</p>;
+  if (!lines.length) return <p className="hd-muted">Nothing yet. Add units of a model, the orders of a week, or one part above.</p>;
   return (
     <DataTable name="free-lines" {...table} label="Parts to nest" noun={{ one: "line", other: "lines" }} rows={lines} columns={columns} rowKey={lineKey} phone="cards" pageSize={100}
       toolbar={<Button variant="quiet" icon={<Trash2 />} onClick={() => onChange([])}>Clear the list</Button>} onExport={exportAs("free_nesting_parts", columns)} />

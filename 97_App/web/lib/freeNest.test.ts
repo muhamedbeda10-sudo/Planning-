@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plateOf, otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
+import { addLines, addOrder, bestOf, countValue, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -71,4 +71,27 @@ test("the plate a trial takes, for trials on sheets of other sizes", () => {
   const a = plateOf({ blocks: [b(4, "1220x2440", 1), b(3, "1500x3000", 5)] });
   assert.equal(a.area.toFixed(2), "25.48");
   assert.notEqual(a.sizes, plateOf({ blocks: [b(3, "1220x2440", 7), b(4, "1220x2440", 1)] }).sizes);
+});
+
+test("orders: units add up, a week's line becomes one, and they stand for their parts", () => {
+  const o = { model: "M1", mo: "A", units: 5, role: "whole" as const };
+  assert.deepEqual(addOrder([o], { ...o, units: 2 }).map((x) => x.units), [7]);
+  assert.deepEqual(addOrder([o], { ...o, units: { TN: 2 } }).map(unitsOf), ["CB 5, CF 5, TC 5, TN 7"]);
+  assert.equal(addOrder([o], { ...o, mo: "B" }).length, 2);
+  const line = (CB: number, CF: number, TC: number, TN: number) => ({ model: "M1", so: "S", mo: "A", units: { CB, CF, TC, TN }, oven_days: ["2026-12-05"], balance: false });
+  assert.deepEqual([weekOrder(line(3, 3, 3, 3), "fill")?.units, weekOrder(line(0, 3, 0, 3), "fill")?.units, weekOrder(line(0, 0, 0, 0), "fill")], [3, { CF: 3, TN: 3 }, null]);
+  const part = (assy: string, thk: number) => ({ model: "M1", assy, part: "P", thk, mat: "MS HR", size: "1220x2440", per_unit: 2, L: 1, W: 1 });
+  assert.deepEqual(orderLines([{ ...o, units: { TN: 4 } }], { M1: [part("TN", 3), part("CF", 5)] }, { "3|MS HR": "1500x3000" }).map((l) => [l.assy, l.qty, l.sheet]), [["TN", 8, "1500x3000"]]);
+});
+test("what is asked goes along with the lines, and only what is not usual", () => {
+  const o = { model: "M1", units: 5, role: "whole" as const }, a = { ...NOTHING_ASKED, orders: [o, { ...o, mo: "B" }], sheets: { "3|MS HR": "1500x3000" } };
+  const b = startBody([], a) as Record<string, unknown>;
+  assert.equal(b.first, undefined); assert.equal(b.variants, undefined); assert.deepEqual(b.sheets, [{ mat: "MS HR", thk: 3, sheet: "1500x3000" }]);
+  const c = startBody([], { ...a, mix: "never", ways: true, first: putFirst(FIRSTS, "programs") }) as { first: string[]; variants: { mix: string }[] };
+  assert.deepEqual(c.first, ["programs", "sheets", "clean", "due"]); assert.deepEqual(c.variants.map((v) => v.mix), ["never", "saves", "always"]);
+});
+test("a wish goes when its part or its thickness is nested no more", () => {
+  const l = { model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR", size: "1220x2440", qty: 1, units: 1 };
+  const alone = { want: "alone" as const, parts: [{ model: "M1", assy: "TN", part: "Lid", thk: 3, mat: "MS HR" }] }, end = { want: "clean_end" as const, mat: "MS HR", thk: 5, n: 1000 };
+  assert.deepEqual(wishesLeft([alone, end], [l]), [alone]); assert.equal(wishText(alone), "M1 Lid: alone on its sheets"); assert.equal(wishText(end), "5 mm MS HR: 1000 mm of the last sheet left whole");
 });

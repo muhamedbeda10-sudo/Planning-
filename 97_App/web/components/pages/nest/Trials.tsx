@@ -9,8 +9,9 @@ import { api, type FreeJob } from "@/lib/api";
 import { durationText, num, stamp } from "@/lib/format";
 import { isBest, trialGroups, type Figure } from "@/lib/freeNest";
 
-const STATE = { running: { tone: "info", word: "Running" }, done: { tone: "success", word: "Done" }, stopped: { tone: "neutral", word: "Stopped" }, failed: { tone: "danger", word: "Failed" } } as const;
+const STATE = { running: { tone: "info", word: "Running" }, waiting: { tone: "neutral", word: "Waits its turn" }, done: { tone: "success", word: "Done" }, stopped: { tone: "neutral", word: "Stopped" }, failed: { tone: "danger", word: "Failed" } } as const;
 const FIGURES: Figure[] = ["sheets", "layouts", "use_pct", "cut_m", "pierces"];
+const said = (j: FreeJob) => [j.asked, j.settings].filter(Boolean).join("; ");
 const partsFrom = (j: FreeJob) => j.models.map((m) => (j.versions?.[m] ? `${j.models.length > 1 ? `${m}: ` : ""}drawing, version ${j.versions[m]}${j.draft?.[m] ? ", not confirmed" : ""}` : j.models.length > 1 ? `${m}: old data` : "the old data")).join("; ");
 
 export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked, onOpen, onStop, onAgain, onDeleted }: {
@@ -36,7 +37,7 @@ export function Trials({ jobs, loading, error, onRetry, shown, picked, onPicked,
       </span>
     ) },
     figure("sheets", "Sheets"), figure("layouts", "Programs"), figure("use_pct", "Plate used %", 1), figure("cut_m", "Cut (m)", 1), figure("pierces", "Pierces"),
-    { id: "settings", header: "Settings", width: 156, value: (j) => j.settings ?? "", cell: (j) => (j.settings ? <span className="pg-wrap">{j.settings}</span> : "—") },
+    { id: "settings", header: "Settings", width: 156, value: said, cell: (j) => (said(j) ? <span className="pg-wrap">{said(j)}</span> : "—") },
     { id: "pieces", header: "Pieces", kind: "number", width: 82, hidden: true, value: (j) => j.pieces },
     { id: "from", header: "Parts from", width: 156, value: (j) => partsFrom(j), cell: (j) => <span className="pg-wrap" data-tone={Object.keys(j.draft ?? {}).length ? "warning" : undefined}>{partsFrom(j)}</span> },
     { id: "seconds", header: "Took", kind: "number", width: 82, hidden: true, value: (j) => j.seconds ?? null, cell: (j) => (j.seconds != null ? durationText(j.seconds * 1000) : "—") },
@@ -58,7 +59,7 @@ function Actions({ j, shown, onOpen, onStop, onAgain, onDeleted }: { j: FreeJob;
   return (
     <span className="hd-row pg-acts">
       {j.state === "done" && <Button aria-pressed={shown} onClick={() => onOpen(j.id)}>{shown ? "Shown" : "Show"}</Button>}
-      {j.state === "running" ? <Button icon={<Square />} onClick={() => onStop(j)}>Stop</Button> : <RowMenu of={`the trial of ${stamp(j.created)}`} items={[
+      {j.state === "running" || j.state === "waiting" ? <Button icon={<Square />} onClick={() => onStop(j)}>Stop</Button> : <RowMenu of={`the trial of ${stamp(j.created)}`} items={[
         { label: "Again: put its parts in the list", icon: <RotateCcw />, onSelect: () => onAgain(j) }, { label: "Delete", icon: <Trash2 />, danger: true, onSelect: del.start }]} />}
       {del.dialog}
     </span>

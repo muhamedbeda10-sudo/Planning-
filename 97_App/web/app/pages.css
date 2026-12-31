@@ -200,6 +200,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-picks button { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 4px 12px; border: 1px solid var(--hd-edge); border-radius: 999px; background: var(--hd-surface); color: var(--hd-text); cursor: pointer; }
 .pg-picks button:hover { border-color: var(--hd-brand); }
 .pg-picks button[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); font-weight: 600; }
+.pg-ask { display: grid; gap: 6px; }
 .pg-form:has(> .pg-picks) { gap: var(--hd-space-4) var(--hd-space-6); }
 .pg-form[data-fields] { align-items: flex-start; }
 .pg-form[data-fields] > .hd-field { inline-size: 230px; }

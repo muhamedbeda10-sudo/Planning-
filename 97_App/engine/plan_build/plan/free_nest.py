@@ -215,7 +215,8 @@ def nest(job):
                dxf_error=_read(os.path.join(out, 'nest_dxf', 'ERROR.txt')),
                fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
     res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
-                         placed=sum(b['placed'] for b in res['blocks']), layouts=sum(len(b['layouts']) for b in res['blocks']), programs=sum(b['programs'] for b in res['blocks']),
+                         placed=sum(b['placed'] for b in res['blocks']), layouts=sum(b['programs'] for b in res['blocks']),        # cutting programs: a sheet of the same geometry for another order is the same one
+                        
                          filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['order'] is not None and orders[p['order']]['role'] == 'fill'), **figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)

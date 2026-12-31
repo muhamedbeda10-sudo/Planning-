@@ -89,7 +89,7 @@ class Jobs(unittest.TestCase):
     def test_a_trial_keeps_its_settings_and_the_operators_programs_stand_beside_it(self):
         f = os.path.join(self.d, 'F20260101-000000'); os.makedirs(f)
         with open(os.path.join(f, 'job.json'), 'w', encoding='utf-8') as h: json.dump(dict(method='repeat_fill', lines=[dict(LINE, thk=3.0, sheet='1250x2500')]), h)
-        self.assertEqual(F.lines('F20260101-000000'), dict(lines=[dict(LINE, thk=3.0, sheet='1250x2500')], draft={}))
+        self.assertEqual({k: v for k, v in F.lines('F20260101-000000').items() if v}, dict(lines=[dict(LINE, thk=3.0, sheet='1250x2500')], mix='always'))
         self.assertEqual(F.jobs()['jobs'][0]['settings'], '3 mm MS HR on 1250x2500')
         from core import nest_lab
         cut = lambda t, m: dict(file='x', thickness=t, material=m)
