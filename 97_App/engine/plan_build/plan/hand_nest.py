@@ -51,11 +51,12 @@ def put(poly, piece):
     return shapely.transform(poly, lambda q: np.column_stack([c * q[:, 0] - s * q[:, 1] + X, s * q[:, 0] + c * q[:, 1] + Y]))
 
 
-def _set(b, pieces, was, circles):
+def _set(b, pieces, was, circles, lies=None):
     """the pieces of a sheet laid by hand get their turn, and the round holes that a learned outline keeps beside its shape (nest_tidy.press does the
-    same): was = the polygon each was put as, circles = its round holes as it lies unturned, both in the plan's frame"""
-    for p, q, g, C in zip(b.placed, pieces, was, circles):
-        p.angle = round(-q[3] % 360.0, 6) if abs(q[3] % 90) > 1e-6 else ''
+    same): was = the polygon each was put as, circles = its round holes as it lies unturned, both in the plan's frame. lies = the turn that each shape
+    has against its drawing before it is put: the angle counts from the drawing (release check item 11 turns the piece back by it)"""
+    for p, q, g, C, t in zip(b.placed, pieces, was, circles, lies or [0.0] * len(pieces)):
+        a = (t - q[3]) % 360.0; p.angle = round(a, 6) if min(a % 90, 90 - a % 90) > 1e-3 else ''
         if not C: continue
         dx, dy = p.geom.bounds[0] - g.bounds[0], p.geom.bounds[1] - g.bounds[1]; at = [_put(shapely.Point(x, y), q) for x, y, _ in C]
         p.circles = p.geom, [(c.x + dx, c.y + dy, r) for c, (_, _, r) in zip(at, C)]
@@ -582,6 +583,12 @@ def inputs():
 def _type(outline, L, W): return (outline or '', round(float(L), 1), round(float(W), 1))
 
 
+def _here(t, first):
+    """the type of this block that a saved type is: the lists of a nesting give a size to 0.1 mm, and 132.35 is 132.3 or 132.4 by who rounds it"""
+    if t in first: return t
+    return min((u for u in first if u[0] == t[0] and max(abs(u[1] - t[1]), abs(u[2] - t[2])) < 0.11), key=lambda u: (abs(u[1] - t[1]) + abs(u[2] - t[2]), u), default=t)
+
+
 def cover(e, R, SW, SH, edge, outlines, again=False):
     """the sheets of hand nest e that the rows R (rid, outline, L, W, qty) still ask for -> (bins, {rid: pieces left}, why sheets fell).
     again: a sheet may be cut as often as the block has pieces for it (a kept nest); else no oftener than its runs."""
@@ -594,13 +601,13 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         if int(r.qty) > 0: left[t].append([int(r.rid), int(r.qty)])
     why, ok = [], {}
     for i, x in enumerate(e['types']):
-        t = _type(x['outline'], x['L'], x['W']); r = first.get(t)
+        t = _here(_type(x['outline'], x['L'], x['W']), first); r = first.get(t)
         if r is None: why.append(f"{x['part']}: not in this block"); continue
         mine = shapely.orient_polygons(Polygon(swap(x['out']), [swap(h) for h in x['holes']])); now = NW._polygon(outlines, r)
         if not _alike(mine, now): why.append(f"{x['part']}: another outline today"); continue
-        mine, circles, same = _today(mine, x.get('circles'), now, r, outlines)
+        mine, circles, same, lies = _today(mine, x.get('circles'), now, r, outlines)
         if not same: why.append(f"{x['part']}: other holes today, cut as the drawing is now")
-        ok[i] = (t, mine, circles)
+        ok[i] = (t, mine, circles, lies)
     bins = []
     for n, s in enumerate(e['sheets'], 1):
         need = collections.Counter(p[0] for p in s['pieces'])
@@ -611,7 +618,7 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         if times < s['runs'] and not again: why.append(f"program {n}: {times} of {s['runs']} sheets, fewer pieces are asked for")
         if not times: continue
         was = [_put(ok[p[0]][1], p) for p in s['pieces']]; G = _apart(was, SW, SH, s['edge'], NP.HAIRLINE_MM if s['hair'] else 0.0, set(s.get('still') or ()))
-        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, min(s['edge'], edge)); one.hand = True; _set(one, s['pieces'], was, [ok[p[0]][2] for p in s['pieces']])
+        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, min(s['edge'], edge)); one.hand = True; _set(one, s['pieces'], was, [ok[p[0]][2] for p in s['pieces']], [ok[p[0]][3] for p in s['pieces']])
         if s['hair']: one.program, one.program_n, one.hairline = s['program'], 0, NP.HAIRLINE_MM
         bad = nsa.check([one], dict(need), 0.0)
         if bad: why.append(f'program {n}: {bad[0]}'); continue
@@ -635,7 +642,8 @@ def _alike(a, b):
 
 
 def _today(mine, circles, now, r, outlines):
-    """(the part as it is cut today, lying as the hand nest's piece `mine` lies; its round holes beside that shape; whether its holes are still the same). A window that is smaller
+    """(the part as it is cut today, lying as the hand nest's piece `mine` lies; its round holes beside that shape; whether its holes are still the same;
+    the turn it has there against the drawing). A window that is smaller
     now, or gone, must not hold a piece"""
     import types, nest_dxf
     x0, y0, x1, y1 = now.bounds; x = nest_dxf.piece(types.SimpleNamespace(key=0, geom=now, x=x0, y=y0, w=x1 - x0, h=y1 - y0), r, outlines); P, C = x['poly'], x['circles']
@@ -648,10 +656,10 @@ def _today(mine, circles, now, r, outlines):
         off = hole(g).symmetric_difference(hole(mine)).buffer(-CHANGED_MM, join_style='mitre').area; tol = 0.01; fit = mc is None or _circles_fit(C, mc, th, dx, dy)
         if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g, th, dx, dy
     own = [(cy, cx, q) for cx, cy, q in circles or []]
-    if best is None: return mine, own, True                             # _alike said it is
-    if best[0][:2] == (False, False): return mine, own, True
+    if best is None: return mine, own, True, 0.0                             # _alike said it is
+    if best[0][:2] == (False, False): return mine, own, True, best[2]
     c, s = math.cos(math.radians(best[2])), math.sin(math.radians(best[2]))
-    return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C], False
+    return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C], False, best[2]
 
 
 def of_block(bk):

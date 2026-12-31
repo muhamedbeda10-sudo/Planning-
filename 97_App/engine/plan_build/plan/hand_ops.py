@@ -75,7 +75,7 @@ class Board:
     # ---- is it right
     def fault(self, n, I=None):
         """why the pieces I of program n (None: any) cannot stay where they are, None when they can"""
-        s = self.S[n]; G = [self.poly(p) for p in s['pieces']]; I = range(len(G)) if I is None else I; e = HN._edge_of(self.D, s) - HN.EDGE_TOL / 2; inner = box(e, e, self.L - e, self.H - e); name = lambda i: s['pieces'][i][4]['id']
+        s = self.S[n]; G = [self.poly(p) for p in s['pieces']]; I = range(len(G)) if I is None else I; e = (HN._edge_of(self.D, s) if s['edge'] <= self.D['edge'] else s['edge']) - HN.EDGE_TOL / 2; inner = box(e, e, self.L - e, self.H - e); name = lambda i: s['pieces'][i][4]['id']
         for i in I:
             if not inner.covers(G[i]): return f"piece {name(i)} would be nearer than {s['edge']:g} mm to the edge of the sheet"
         far = max(s['gap'], s['sep'], 2 * max((p['apart'] for p in self.D['parts']), default=0), 0.01); tree = shapely.STRtree(G)
