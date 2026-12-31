@@ -15,12 +15,13 @@ import shapely
 from shapely import affinity
 
 NEAR, WIDE = 0.02, 2.0                   # mm: NEAR = the fault of the numbers; from WIDE on there is room for two cuts
-ONE = 0.1                                # mm: two edges nowhere further apart than this are cut as one line (nest_lines.SHARED_MM)
+ONE = 0.101                              # mm: two edges nowhere further apart than this are cut as one line (nest_lines.SHARED_MM): 0.1 and what the numbers are off by
 ROUND = 0.2                              # a part with this share of its outline in curves is a round one: a move leaves it its distance
 LEAST = 12.0                             # mm: a shorter strip is a corner
 CLEAR = 5.0, 2.1                         # mm: what is moved apart is moved so far, or just far enough
 ROUNDS = 120
 _ALONG = 0.9985                          # cosine: edges up to 3 degrees apart run along each other
+_READ = 1e-3                             # mm: the numbers are off by less
 _AREA = 0.005                            # mm2: two pieces that touch may share this much by the numbers
 
 
@@ -57,7 +58,7 @@ def _between(one: np.ndarray, two: np.ndarray) -> list[tuple[float, float, float
         if hi - lo < LEAST: continue
         at = lambda t: s1 + (s2 - s1) * (t - t1) / (t2 - t1)
         g, h = sorted((at(lo), at(hi)))
-        if g > -NEAR and h > ONE and (g + h) / 2 < WIDE: out.append((float(hi - lo), float(g), float(h), right))
+        if g > -NEAR and h > ONE and (g + h) / 2 < WIDE - _READ: out.append((float(hi - lo), float(g), float(h), right))
     return out
 
 

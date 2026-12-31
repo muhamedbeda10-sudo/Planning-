@@ -46,6 +46,13 @@ class Press(unittest.TestCase):
             for c, d in zip(at(p), w):
                 for u, v in zip(c, (d[0] + p.x, d[1] + p.y, d[2])): self.assertAlmostEqual(u, v, 6)
 
+    def test_a_hair_of_exactly_a_tenth_is_one_line(self):
+        """laid until it touches at one end, 0.1 open at the other: said to be two cuts for the last digit of the numbers, and written as two"""
+        a, b = box(100, 100, 1300, 300), Polygon([(100, 300), (1300, 300.1 + 4e-10), (1300, 500), (100, 500)])
+        self.assertEqual(NW.strips([a, b]), [])
+        self.assertEqual(NW.strips([a, affinity.translate(box(100, 300, 1300, 500), 0, 2 - 4e-10)]), [])       # room for two cuts
+        self.assertEqual(len(NW.strips([a, affinity.translate(box(100, 300, 1300, 500), 0, 0.11)])), 1)
+
     def test_a_program_sheet_keeps_its_edge(self):
         b, cut = sheet([box(3, 3, 610, 1000), box(610.8, 3, 1217, 1000)]); b.program, b.program_n = 'P1', 1
         NT.press(b, cut, 0.5); self.assertEqual(b.m, 3.0)
