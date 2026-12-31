@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Save, Wand2 } from "lucide-react";
-import { Button, Empty, Failed, Figure, Figures, Loading, Notice, Section, Status, type Column } from "hadi-ui";
+import { Button, Empty, Failed, Loading, Notice, Status, type Column } from "hadi-ui";
+import { BigFigure, Part, signOf } from "@/components/pages/PartSign";
 import { actualKey as key, mergeActuals, recordedCut, type Meanwhile } from "@/lib/actualsMerge";
 import { api, ApiError, ASSY, type ActualRow, type Actuals as Read } from "@/lib/api";
 import { ASSY_NAME } from "@/lib/plan";
@@ -108,7 +109,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
   const waits = [missing && `${missing} row${missing > 1 ? "s" : ""} without a value`, bad && `${bad} value${bad > 1 ? "s" : ""} not a whole number from 0 to what the row holds`].filter(Boolean).join(" · ");
 
   return (
-    <Section title="Actual cuts" note="Units really cut of each model, SO, MO and assembly.">
+    <Part sign="laser" title="Actual cuts" note="Units really cut of each model, SO, MO and assembly.">
       <div className="hd-stack">
         {refused ? (
           <div ref={notice}>
@@ -122,9 +123,9 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
           ? <Notice tone="success">The actual cuts are entered. What is still open is the next plan&apos;s backlog; you can correct a value until a later plan takes the row.</Notice>
           : <Notice tone="warning">Enter what was <b>really cut</b> on every row. The next plan cannot be built before this, because its backlog is planned − cut.</Notice>}
         {edit.some((r) => r.status === "open") && <CutsFile planId={data.plan_id} typed={typed} disabled={busy} onApplied={fromFile} />}
-        <Figures label="Open units after the actual cuts">
-          {ASSY.map((a) => <Figure key={a} value={open[a]} label={`${ASSY_NAME[a]} (${a}) open`} note={`of ${data.totals[a]?.planned ?? 0} planned`} />)}
-        </Figures>
+        <ul className="pg-bigs" aria-label="Open units after the actual cuts">
+          {ASSY.map((a) => <BigFigure key={a} sign={signOf(a)} value={open[a]} label={`${ASSY_NAME[a]} (${a}) open`} note={`of ${data.totals[a]?.planned ?? 0} planned`} />)}
+        </ul>
         <Table name="plan-actuals" {...table} label="Actual cuts" noun={{ one: "row", other: "rows" }} rows={rows} all={data.rows} columns={columns} keep={["cut", "status"]} rowKey={key} rowTone={(r) => (changed[key(r)] ? "warning" : undefined)} phone="cards" />
         <div className="hd-savebar" role="region" aria-label="Save the actual cuts">
           <span className="hd-grow" role="status">{waits ? <Status tone="warning">{waits}</Status> : typed ? "Not saved yet" : !edit.length ? "No row can be corrected here any more" : "Everything is saved"}</span>
@@ -132,7 +133,7 @@ function Form({ path, read, onTyped, onSaved }: Props & { read: Read }) {
           <Button variant="main" icon={<Save />} busy={busy} onClick={save} disabled={missing > 0 || bad > 0 || !edit.length}>Save actual cuts</Button>
         </div>
       </div>
-    </Section>
+    </Part>
   );
 }
 

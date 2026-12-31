@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { Button, Fold, Notice, Section, Select, useMedia, type Column } from "hadi-ui";
+import { Button, Fold, Notice, Select, useMedia, type Column } from "hadi-ui";
+import { Part } from "@/components/pages/PartSign";
 import { api, type BatchModel } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
 import { num, pct } from "@/lib/format";
@@ -44,6 +45,7 @@ export function Batch({ path, run, onRun }: { path: string; run: string | null; 
     } catch (e) { toast((e as Error).message, true); }
     setBusy(false);
   };
+  const long = desk && models.length > 8;      // a long list scrolls in a frame of its own, a short one takes the room it needs
   const columns: Column<BatchModel>[] = [
     { id: "model", header: "Model (BOM)", pinned: true, width: 150, value: (m) => m.model, cell: (m) => <b>{m.model}</b> },
     { id: "units", header: "Units", kind: "number", width: 85, value: (m) => m.units },
@@ -62,17 +64,17 @@ export function Batch({ path, run, onRun }: { path: string; run: string | null; 
     { id: "programs", header: "Programs", kind: "number", width: 105, value: (m) => of(m)?.programs },
     { id: "alone", header: "Each thickness alone", width: 260, value: (m) => `${num(m.today.sheets)} sheets · ${pct(m.today.util_pct)} · ${m.today.programs} programs`, cell: (m) => <span className="hd-muted"><Code>{num(m.today.sheets)} sheets · {pct(m.today.util_pct)} · {m.today.programs} programs</Code></span> },
   ];
-  const table = <div className="pg-box" data-low><Table label="Batch size per model" noun={{ one: "model", other: "models" }} rows={models} columns={columns} keep={nested ? [] : ["batch", "sheets", "util", "scrap", "programs"]} rowKey={(m) => m.model} phone="cards" fill={desk}
+  const table = <div className={long ? "pg-box" : undefined} data-low><Table label="Batch size per model" noun={{ one: "model", other: "models" }} rows={models} columns={columns} keep={nested ? [] : ["batch", "sheets", "util", "scrap", "programs"]} rowKey={(m) => m.model} phone="cards" fill={long}
     note="Sheets here are the rough nest (rectangles and the operator's programs); the final nest is usually a little lower." /></div>;
   return (
     <>
       {split.length > 0 && <Notice tone="warning">Not on one day (no room in the day limit before the due date): {split.map((s) => `${s.model} ${s.assy} ${s.units} units`).join(", ")}</Notice>}
       {run && <RunJob runId={run} words={BATCH_RUN} onAgain={() => onRun(null)} />}
       {nested ? <Fold title="Batch per model" count={models.length}>{table}</Fold> : (
-        <Section title="Batch per model" note="Units of one model cut together on every thickness. ★ is the best: least sheet area, then fewest programs."
+        <Part sign="transformer" hue={1} title="Batch per model" note="Units of one model cut together on every thickness. ★ is the best: least sheet area, then fewest programs."
           end={!run && <Button variant={changed.length ? "main" : undefined} icon={<RefreshCw />} busy={busy} disabled={!changed.length} onClick={go} title="Build this plan again from the same inputs with these batch sizes">Build with these batches{changed.length ? ` (${changed.length})` : ""}</Button>}>
           {table}
-        </Section>
+        </Part>
       )}
     </>
   );
