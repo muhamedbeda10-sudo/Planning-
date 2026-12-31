@@ -12,14 +12,14 @@ import { DraftNotice } from "./Draft";
 import { Picks } from "./Picks";
 
 /** Whole units of a model (every Bodor part of one unit x N), or one part of it with its pieces. */
-export function AddParts({ onAdd }: { onAdd: (lines: FreeLine[]) => void }) {
+export function AddParts({ onAdd, again }: { onAdd: (lines: FreeLine[]) => void; /** another number: the parts are read again */ again: number }) {
   const models = useApi("free-models", api.freeModels);
   const [model, setModel] = useState<string | null>(null);
   // a drawing that waits for its yes can be laid as it stands (R23): asked for a model that has other data, the only way for one that has none
   const drawn = useApi("projects", projects.list), waits = drawn.data?.projects.find((p) => p.model === model && !p.latest.confirmed);
   const [asDrawn, setAsDrawn] = useState(false);
   const known = !!model && !!models.data?.includes(model), draft = !!waits && (asDrawn || !known);
-  const parts = useApi(model && models.data && (drawn.data || drawn.error) ? `free-parts:${model}:${draft}` : null, () => api.freeParts(model!, draft));
+  const parts = useApi(model && models.data && (drawn.data || drawn.error) ? `free-parts:${model}:${draft}${draft ? `:${again}` : ""}` : null, () => api.freeParts(model!, draft));
   const give = (more: FreeLine[]) => onAdd(parts.data?.draft ? withDraft(more, { [model!]: parts.data.draft.sign }) : more);
   const names = useMemo(() => [...new Set([...(models.data ?? []), ...(drawn.data?.projects ?? []).filter((p) => !p.latest.confirmed).map((p) => p.model)])].sort(), [models.data, drawn.data]);
   const [units, setUnits] = useState<number | null>(1);

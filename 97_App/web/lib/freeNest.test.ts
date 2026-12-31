@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plateOf, otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
+import { programsOf, plateOf, otherList, startBody, withDraft, addLines, bestOf, countValue, isBest, MAX_UNITS, onSheet, partLine, pickedParts, sheetGroups, sheetValue, stocksOf, trialGroups, unitLines } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -71,4 +71,10 @@ test("the plate a trial takes, for trials on sheets of other sizes", () => {
   const a = plateOf({ blocks: [b(4, "1220x2440", 1), b(3, "1500x3000", 5)] });
   assert.equal(a.area.toFixed(2), "25.48");
   assert.notEqual(a.sizes, plateOf({ blocks: [b(3, "1220x2440", 7), b(4, "1220x2440", 1)] }).sizes);
+});
+
+test("the operator's programs: every one of a file, and a model of two trials once", () => {
+  const p = (runs: number) => ({ model: "M1", file: "f", thickness: 3, material: "MS", sheet: "1220x2440", runs, pieces: 5, utilisation: 0.8 });
+  assert.equal(programsOf([[p(1), p(2), p(2)]]).length, 3);
+  assert.equal(programsOf([[p(1), p(2), p(2)], [p(1), p(2), p(2)], [p(4)]]).length, 4);
 });
