@@ -22,13 +22,13 @@ export function Orders({ orders, onChange }: { orders: FreeOrder[]; onChange: (o
     if (n === null) box.value = unitsOf(o); else if (unitsOf({ units: n }) !== unitsOf(o)) put(o, { units: n });
   };
   const columns: Column<FreeOrder>[] = [
-    { id: "model", header: "Order", pinned: true, width: 172, value: (o) => o.model, cell: (o) => <><b>{o.model}</b><br /><span className="hd-muted">{[o.mo || o.so, o.due && isoDay(o.due)].filter(Boolean).join(" · ") || "No MO"}</span></> },
-    { id: "units", header: "Units to cut", width: 150, value: (o) => unitsOf(o), about: { counts: "Whole units, such as 5, or some assemblies alone, such as TN 3, CB 2" }, cell: (o) => (
+    { id: "model", header: "Order", pinned: true, width: 150, value: (o) => o.model, cell: (o) => <><b>{o.model}</b><br /><span className="hd-muted" title={o.mo}>{o.mo?.split("/").pop() || o.so || "No MO"}{o.due && <><br />due {isoDay(o.due)}</>}</span></> },
+    { id: "units", header: "Units to cut", width: 138, value: (o) => unitsOf(o), about: { counts: "Whole units, such as 5, or some assemblies alone, such as TN 3, CB 2" }, cell: (o) => (
       <input key={`${orderKey(o)}:${unitsOf(o)}`} type="text" dir="ltr" className="hd-input pg-units" defaultValue={unitsOf(o)} aria-label={`Units of ${o.model} ${o.mo ?? ""}`}
         onBlur={(e) => units(o, e.target)} onKeyDown={(e) => { if (e.key === "Enter") units(o, e.currentTarget); }} />) },
     { id: "role", header: "Role", width: 168, filterable: false, value: (o) => ROLES.find((r) => r.value === o.role)!.label,
       cell: (o) => <Segmented label={`Role of ${o.model} ${o.mo ?? ""}`} value={o.role} options={SHORT} onChange={(v) => put(o, { role: v as FreeOrder["role"] })} /> },
-    { id: "x", header: "", width: 60, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
+    { id: "x", header: "", width: 48, sortable: false, filterable: false, value: () => "", cell: (o) => <IconButton icon={<X />} label={`Remove ${o.model} ${o.mo ?? ""}`} onClick={() => onChange(orders.filter((y) => y !== o))} /> },
     { id: "mo", header: "MO", width: 160, hidden: true, value: (o) => o.mo ?? "" },
     { id: "due", header: "Due", width: 120, hidden: true, value: (o) => o.due ?? "", cell: (o) => (o.due ? isoDay(o.due) : "—") },
   ];
@@ -56,7 +56,7 @@ function Pick({ orders, onClose, onAdd }: { orders: FreeOrder[]; onClose: () => 
   const files = useApi("demand", api.demand), table = useTable();
   const list = [...(files.data ?? [])].sort((a, b) => b.received.localeCompare(a.received));
   const [id, setId] = useState<string | null>(null), now = id ?? list[0]?.id ?? null;
-  const [picked, setPicked] = useState<string[]>([]), [role, setRole] = useState("fill");
+  const [picked, setPicked] = useState<string[]>([]), [role, setRole] = useState(orders.some((o) => o.role === "whole") ? "fill" : "whole");
   const read = useApi(now ? `prev:${now}:` : null, () => api.demandPreview(now!));
   const has = new Set(orders.map(orderKey)), key = (l: OrderLine) => `${orderKey(l)}|${l.so}`;
   const lines = (read.data?.lines ?? []).filter((l) => weekOrder(l, "fill")).sort((a, b) => (a.oven_days[0] ?? "9").localeCompare(b.oven_days[0] ?? "9"));      // the nearest oven day first, balances last
