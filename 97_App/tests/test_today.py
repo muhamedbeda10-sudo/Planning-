@@ -51,6 +51,46 @@ class Today(unittest.TestCase):
     def row(self, v, thk=5): return next(r for r in v['stock'] if r['thk'] == thk)
     def done(self, name, *a, **kw): return T.set_done(self.cfg, self.c, name, *a, **kw)
 
+    # ---- whole assemblies (D259)
+    def whole_plan(self, days=(D1, D2)):
+        """16 Dec: two sheets of sides, one of ribs, one of beams; the core of 17 Dec is pulled ahead of its day"""
+        row = lambda model, mo, assy, part, thk, units, qty, day=D1: {'Day': day[0], 'Model (BOM)': model, 'MO': mo, 'Assy': assy, 'Part': part, 'Thk (mm)': thk, 'Units': units, 'Qty (pcs)': qty, 'Cut already (pcs)': 0}
+        rows = [row('M1', 'MO/1', 'TN', 'Side (500×400)', 5, 2, 4), row('M2', 'MO/2', 'TN', 'Beam', 5, 1, 2), row('M1', 'MO/1', 'TN', 'Rib', 3, 2, 2), row('M3', 'MO/3', 'TN', f'Foot - pull-ahead from {D2[0]}', 3, 0, 1), row('M3', 'MO/3', 'TN', 'Plate', 5, 1, 1, D2)]
+        path = self.plan('R1', [piece(D1, 1, 1, repeat=4), piece(D1, 1, 2, model='M2', part='Beam', layout=2, repeat=2), piece(D1, 2, 3, part='Rib', thk=3, repeat=2),
+                                piece(D1, 2, 4, model='M3', part='Foot', thk=3, layout=2, repeat=1), piece(D2, 1, 1, model='M3', part='Plate', repeat=1)], days=days, bodor=rows)
+        folder = os.path.join(self.root, os.path.dirname(path)); put(os.path.join(folder, '_run', 'out', 'pull_ahead.csv'), [dict(to_day=D1[0], from_day=D2[0], thk_mm=3, model='M3', mo='MO/3', assy='TN', part='Foot', pieces=1)], ('to_day', 'from_day', 'thk_mm', 'model', 'mo', 'assy', 'part', 'pieces'))
+        return path
+
+    def test_a_piece_pulled_from_a_day_not_made_is_no_assembly(self):
+        self.whole_plan((D1,)); a = self.view()['assemblies']; self.assertEqual((a['units'], {r['model'] for r in a['open']}), (3, {'M1', 'M2'}))
+        self.assertNotIn('M3', {c['model'] for p in self.view()['lasers'][0]['programs'] for c in p['closes']})
+        for n in ('16Dec-N01-L01', '16Dec-N01-L02', '16Dec-N02-L01', '16Dec-N02-L02'): self.done(n)
+        a = self.view()['assemblies']; self.assertEqual((a['units'], a['whole'], a['open']), (3, 3, []))
+
+    def test_units_all_pulled_ahead_keep_their_number(self):
+        path = self.whole_plan(); folder = os.path.join(self.root, os.path.dirname(path))
+        put(os.path.join(folder, 'demand_days.csv'), [dict(day=D2[0], model='M4', mo='MO/4', assy='CF', units=5)], ('day', 'model', 'mo', 'assy', 'units'))
+        put(os.path.join(folder, '_run', 'out', 'pull_ahead.csv'), [dict(to_day=D1[0], from_day=D2[0], thk_mm=5, model='M4', mo='MO/4', assy='CF', part='Rib', pieces=10)], ('to_day', 'from_day', 'thk_mm', 'model', 'mo', 'assy', 'part', 'pieces'))
+        r = next(r for r in self.view(None, D2[1])['assemblies']['open'] if r['model'] == 'M4'); self.assertEqual((r['open'], r['units'], r['day']), (5, 5, D2[1]))
+
+    def test_the_order_of_a_day_makes_assemblies_whole(self):
+        path = self.whole_plan(); v = self.view(); ps = v['lasers'][0]['programs']
+        self.assertEqual([(p['name'], p['turn']) for p in ps], [('16Dec-N01-L02', 1), ('16Dec-N01-L01', 2), ('16Dec-N02-L01', 3), ('16Dec-N02-L02', 4)])
+        self.assertEqual([[(c['model'], c['units']) for c in p['closes']] for p in ps], [[('M2', 1)], [], [('M1', 2)], []]); self.assertEqual(v['order'], 'whole')
+        self.assertEqual([p['name'] for p in self.view(None, None, 'plate')['lasers'][0]['programs']], ['16Dec-N01-L01', '16Dec-N01-L02', '16Dec-N02-L01', '16Dec-N02-L02'])
+        with self.assertRaises(ValueError): self.view(None, None, 'x')
+        self.done('16Dec-N01-L02'); self.assertEqual([p['turn'] for p in self.view()['lasers'][0]['programs']], [1, 2, 3, 4])          # what is cut does not renumber the papers
+        # an order that is late goes before one that closes sooner
+        with open(os.path.join(self.root, os.path.dirname(path), 'demand_all.csv'), 'w', newline='') as f: w = csv.writer(f); w.writerows([('model', 'mo', 'assy', 'due'), ('M1', 'MO/1', 'TN', '2026-12-01')])
+        now = [p['name'] for p in self.view()['lasers'][0]['programs']]; self.assertGreater(now.index('16Dec-N01-L02'), max(now.index('16Dec-N01-L01'), now.index('16Dec-N02-L01')))
+
+    def test_what_an_open_assembly_lacks(self):
+        self.whole_plan(); a = self.view()['assemblies']; self.assertEqual((a['units'], a['whole']), (3, 0))
+        self.done('16Dec-N01-L01', 3); self.done('16Dec-N02-L01'); self.done('16Dec-N01-L02'); a = self.view()['assemblies']; r, = a['open']
+        self.assertEqual((a['whole'], r['model'], r['mo'], r['open'], r['units']), (2, 'M1', 'MO/1', 1, 2)); self.assertEqual(r['lacks'], [dict(part='Side (500×400)', thk=5.0, pieces=1, programs=['16Dec-N01-L01'])])
+        later = self.view(None, D2[1])['assemblies']; self.assertEqual({(x['model'], len(x['lacks'])) for x in later['open']}, {('M1', 1), ('M3', 2)})       # the days before are in it, a pulled piece is of its own day
+        self.assertEqual([x['programs'] for r in later['open'] if r['model'] == 'M3' for x in r['lacks']], [['16Dec-N02-L02'], ['17Dec-N01-L01']])
+
     # ---- what a new nesting may take (D261)
     def test_a_new_nesting_gets_what_the_accepted_plans_leave(self):
         self.plan('R1', [piece(D1, 1, 1, repeat=3)], days=(D1,)); self.count(10); self.count(4, thk=3)
@@ -106,8 +146,16 @@ class Today(unittest.TestCase):
             free_nest._prune(); self.assertTrue(os.path.isdir(f))
             T.undo(self.c, 1); free_nest._prune(); self.assertFalse(os.path.isdir(f))
 
-    # ---- the plate
+    def test_two_orders_of_one_model_in_a_free_nesting(self):
+        f = os.path.join(self.free, 'F20261231-061500'); os.makedirs(os.path.join(f, 'out')); r = piece(D1, 1, 4, repeat=5, part='Side')
+        put(os.path.join(f, 'out', 'nest_placements.csv'), [r, dict(r, x_mm=600)]); put(os.path.join(f, 'out', 'nest_blocks.csv'), [r])
+        line = dict(model='M1', assy='TN', part='Side', thk=5, mat='MS HR', size='1220x2440', qty=5, units=5)
+        with open(os.path.join(f, 'job.json'), 'w') as h: json.dump(dict(method='repeat_fill', created='2026-12-31T06:15:00', lines=[dict(line, order=0), dict(line, order=1), dict(line, assy='', part='Loose', qty=40, units=0), dict(line, order=1, part='Rib', qty=7, units=0)]), h)
+        with open(os.path.join(f, 'out', 'result.json'), 'w') as h: json.dump(dict(totals={}, seconds=1, blocks=[dict(block=r['block'], parts=[dict(no=4)])]), h)
+        a = self.view()['assemblies']; self.assertEqual((a['units'], a['whole'], [x['order'] for x in a['open']]), (10, 0, [0, 1]))
+        self.done('F1231-0615 n1 l1', 3); a = self.view()['assemblies']; self.assertEqual((a['whole'], [(x['order'], x['open']) for x in a['open']]), (5, [(1, 5)]))          # a part with loose pieces on top has no units, and is lacking all the same
 
+    # ---- the plate
     def test_stock_against_need(self):
         self.plan('R1', [piece(D1, 1, 1, repeat=5)] + [piece(D2, 1, 1, repeat=4)], days=(D1, D2)); r = self.row(self.view())
         self.assertEqual((r['have'], r['short'], r['need'], r['plan_need']), (None, None, 5, 9))        # nobody counted: not checked

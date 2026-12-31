@@ -15,16 +15,17 @@ MO, DAY, PREV = 'PF01/MO/46492', '07-Dec Mon', '06-Dec Sun'
 KEY = ['model', 'mo', 'assy']
 
 
-def run(scope='any'):
+def run(scope='any', whole=False):
     # scope 'any' = the D045 pull order of the app run this fixture comes from (the case needs other-model pulls);
     # same_model_fillers (D167 / NR31) is checked in test_pull_scope_same_model
     nesting.TRUE_SHAPES = False                     # rectangles: the pull logic is the same, the test runs in seconds
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
-    keep = nesting.PULL_SCOPE; nesting.PULL_SCOPE = scope
+    # whole False = the order of before D259, which pulls every TC piece of this unit; the counting it checks is the same with it
+    keep = nesting.PULL_SCOPE, nesting.WHOLE; nesting.PULL_SCOPE, nesting.WHOLE = scope, whole
     try:
         bl, W, LG = nesting.build(L, pull=True)
     finally:
-        nesting.PULL_SCOPE = keep
+        nesting.PULL_SCOPE, nesting.WHOLE = keep
     return L, W, LG, bl
 
 
@@ -50,6 +51,25 @@ def test_pull_keeps_units():
     assert (W.qty > 0).all(), 'release item 2: every row has pcs > 0'
 
 
+def whole_ahead(L, W):
+    """the units of DAY of which every piece is cut on PREV"""
+    n = 0; W = W[(W.day == PREV) & (W.pull_from == DAY)].assign(part=lambda x: x.part.map(lambda p: re.sub(r' - pull-ahead from .*$', '', p)))
+    got = W.groupby(KEY + ['part']).qty.sum().to_dict()
+    for k, g in L[L.day == DAY].groupby(KEY): n += min(got.get((*k, p), 0) * int(g.units.max()) // q for p, q in g.groupby('part').qty.sum().items())
+    return n
+
+
+def test_free_room_goes_first_to_what_makes_a_unit_whole():
+    """D259: more units of the later day are whole a day early, on the same sheets"""
+    out = []
+    for whole in (False, True):
+        L, W, _, bl = run(whole=whole); out.append((whole_ahead(L, W), sum(len(b['bins']) for b in bl), sum(b['issue'] for b in bl)))
+        for d in L.day.unique():                     # its units stay on their own day, also those all cut a day early
+            assert L[L.day == d].groupby(KEY).units.max().astype(int).to_dict() == nesting.day_units(W, d)[lambda x: x > 0].to_dict(), d
+    assert out[0][0] == 5 and out[1][0] >= 8, out                # 7 when the units of a line are tried one by one: a program cut twice refuses one unit's odd piece
+    assert out[1][1:] <= out[0][1:], out
+
+
 def test_pull_scope_same_model():
     """D167 (Beda 03-12): a sheet takes later-day pieces of a model already on it, or fillers; never another model."""
     L, W, LG, bl = run('same_model_fillers')
@@ -67,4 +87,4 @@ def test_pull_scope_same_model():
 
 
 if __name__ == '__main__':
-    test_pull_keeps_units(); test_pull_scope_same_model(); print('PASS test_pull_keeps_units')
+    test_pull_keeps_units(); test_free_room_goes_first_to_what_makes_a_unit_whole(); test_pull_scope_same_model(); print('PASS test_pull_keeps_units')

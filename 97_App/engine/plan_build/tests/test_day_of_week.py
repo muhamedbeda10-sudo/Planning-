@@ -11,14 +11,14 @@ SORT = ['day', 'machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part']
 ROW = ['day', 'machine', 'mat', 'thk', 'size', 'model', 'so', 'mo', 'assy', 'part', 'units', 'qty', 'sheets', 'pull_from', 'rid']
 
 
-def build(pull, days=None, scope='any'):
+def build(pull, days=None, scope='any', whole=True):
     """-> (rows, placements, ledger) of nesting.build on the fixture, numbered as the plan build numbers them"""
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
-    keep = (nesting.TRUE_SHAPES, nesting.PULL_SCOPE); nesting.TRUE_SHAPES, nesting.PULL_SCOPE = False, scope
+    keep = (nesting.TRUE_SHAPES, nesting.PULL_SCOPE, nesting.WHOLE); nesting.TRUE_SHAPES, nesting.PULL_SCOPE, nesting.WHOLE = False, scope, whole
     try:
         bl, W, LG = nesting.build(L, pull=pull, days=days)
     finally:
-        nesting.TRUE_SHAPES, nesting.PULL_SCOPE = keep
+        nesting.TRUE_SHAPES, nesting.PULL_SCOPE, nesting.WHOLE = keep
     W = W.sort_values(SORT, key=lambda c: c.map({D1: 0, D2: 1}) if c.name == 'day' else c).reset_index(drop=True)
     return W, nesting.placements(nesting.number(bl, W)), LG
 
@@ -28,23 +28,28 @@ def same(a, b):
 
 
 def test_each_day_alone_is_that_day_of_the_week():
-    W, P, LG = build(True)
+    alone(False); alone(True)
+
+
+def alone(whole):
+    """whole False = the pulls in the order of before D259: only there one unit of 07-Dec is all cut a day early"""
+    W, P, LG = build(True, whole=whole)
     assert len(LG) and set(LG.to_day) == {D1} and set(LG.from_day) == {D2}        # the week: 06-Dec takes pieces of 07-Dec
     for d in (D1, D2):
-        Wd, Pd, LGd = build(True, [d])
+        Wd, Pd, LGd = build(True, [d], whole=whole)
         assert set(Wd.day) == {d} and set(Pd.day) == {d}
         assert same(Wd[ROW], W[W.day == d][ROW]), d
         assert same(Pd, P[P.day == d]), d                                      # the same sheets, piece by piece
         assert same(LGd, LG), d                                                # every pull of this week touches both days
-    W1, _, _ = build(True, [D1])
+    W1, _, _ = build(True, [D1], whole=whole)
     assert (W1.pull_from == D2).any()                                          # pieces of a day that is not made
     # the old way (only the made day's rows) is another plan: 07-Dec alone would cut what 06-Dec already cuts
     L = pd.read_pickle(os.path.join(HERE, 'fixtures', 'L_base_app_pLAN1_06_07Dec.pkl'))
-    W2, _, LG2 = build(True, [D2])
+    W2, _, LG2 = build(True, [D2], whole=whole)
     assert int(W2.qty.sum()) == int(L[L.day == D2].qty.sum()) - int(LG.pieces.sum())
     # a unit of 07-Dec all cut on 06-Dec has no row left in the build of 07-Dec: the ledger still counts it on its day
     k = ('12007E15M13', 'PF01/MO/46492', 'TC')
-    assert k not in nesting.day_units(W2, D2).index and int(nesting.day_units(W2, D2, LG2)[k]) == 1
+    if not whole: assert k not in nesting.day_units(W2, D2).index and int(nesting.day_units(W2, D2, LG2)[k]) == 1
     b = L[L.day == D2].groupby(['model', 'mo', 'assy']).units.max().astype(int)
     assert nesting.day_units(W2, D2, LG2).to_dict() == b.to_dict()
 
