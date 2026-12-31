@@ -41,11 +41,12 @@ def _per_unit(cfg, rid):
 
 
 def _before(cfg, chain):
-    """the pieces the plans of a chain left out because they were cut before them (the build's cut_already.csv): of a plan outside the
+    """{plan: {key: pieces}} the plans of a chain left out because they were cut before them (the build's cut_already.csv): of a plan outside the
     chain, all of them; of a plan of the chain, those no program tells of (its nesting's, backlog_pieces_in.csv qty_sure)"""
     out = {}
-    def add(r, n): k = (r['model'], _mo(r['mo']), r['assy'], today._part(r['part_id'])); out[k] = out.get(k, 0) + int(float(n or 0))
+    def add(r, n): k = (r['model'], _mo(r['mo']), r['assy'], today._part(r['part_id'])); at[k] = at.get(k, 0) + int(float(n or 0))
     for rid in chain:
+        at = out.setdefault(rid, {})
         folder = runner._folder_of_run(cfg, rid)
         if not folder: continue
         for r in runner.read_csv(os.path.join(folder, 'cut_already.csv'))[1]:
@@ -61,8 +62,8 @@ def sync(cfg, conn, of=None, as_of=None):
     when all its laser parts are cut). Of any other plan only when its days are over (as_of, today): what a running plan cuts belongs to its
     own days, and its units are the count a person entered. Written again from the programs at every read; the caller holds the transaction.
     -> the day up to which the actual cuts entered by a person tell what `of` cut ('' = none entered)"""
-    cut, told = {}, ''
-    for c in today._cuts(conn):
+    cut, told, cuts = {}, '', today._cuts(conn)
+    for c in cuts:
         for p in json.loads(c['pieces_json']):
             k = (p['model'], _mo(p['mo']), p['assy'], today._part(p['part'])); at = cut.setdefault(c['plan'], {}); at[k] = at.get(k, 0) + c['sheets'] * p['qty']
     now, kept = as_of or dt.date.today(), backlog.replanned(conn)
@@ -84,15 +85,19 @@ def sync(cfg, conn, of=None, as_of=None):
             print(f'WARNING {e}', flush=True); continue
         for p in chain:
             conn.execute('DELETE FROM open_demand_paper_pieces WHERE plan_id=?', (p,))
-            for k, q in cut.get(p, {}).items(): done[k] = done.get(k, 0) + q
+            for k, q in cut.get(p, {}).items(): done[p][k] = done[p].get(k, 0) + q
         rows, old = {}, {}
         for r in map(dict, conn.execute('SELECT * FROM open_demand WHERE plan_id=?', (pid,))): rows.setdefault((r['model'], _mo(r['mo']), r['assy']), []).append(r)
         if mine: told = _told(conn, pid)
         for p in chain[1:]:
-            for r in conn.execute('SELECT model, mo, assy, cut_units FROM open_demand WHERE plan_id=?', (p,)): k = (r['model'], _mo(r['mo']), r['assy']); old[k] = old.get(k, 0) + r['cut_units']
+            for r in conn.execute('SELECT model, mo, assy, cut_units FROM open_demand WHERE plan_id=?', (p,)): k = (p, r['model'], _mo(r['mo']), r['assy']); old[k] = old.get(k, 0) + r['cut_units']
         for (m, mo, a), rs in rows.items():
             need = per.get((m, a)) or {}; rs.sort(key=backlog._queue)
-            left = {p: max(0, done.get((m, mo, a, p), 0) - q * old.get((m, mo, a), 0)) for p, q in need.items()}
+            left = {}                               # a plan hands on to the next what its own units did not use; units a person counted take no pieces of a later plan
+            for part, q in need.items():
+                over = 0
+                for p in reversed(chain[1:]): over = max(0, over + done[p].get((m, mo, a, part), 0) - q * old.get((p, m, mo, a), 0))
+                left[part] = over + done[pid].get((m, mo, a, part), 0)
             whole = min((left[p] // q for p, q in need.items()), default=0); units = sum(r['cut_units'] for r in rs)
             if mine and units < min(whole, sum(r['planned_units'] for r in rs)) and any(r['actual_at'] for r in rs):
                 raise ValueError(f'{m} {mo or rs[0]["so"]} {a}: the actual cuts say {units} units, the programs recorded on Today make {whole}. Correct the actual cuts, or take back on Today what was not cut')
@@ -114,7 +119,8 @@ def sync(cfg, conn, of=None, as_of=None):
                     if give <= 0: continue
                     conn.execute('INSERT INTO open_demand_paper_pieces (plan_id, model, so, mo, assy, part_id, qty, read_at) VALUES (?,?,?,?,?,?,?,?)', (pid, m, r['so'], r['mo'], a, p, give, backlog._now())); more -= give
         for p in chain:                             # kept with an accept only: what it settled is not taken back after it (today.undo)
-            if p in cut and not settled(conn, p): db._audit(conn, 'Beda (app)', 'program_cuts', p, 'update', None, dict(settled=True), 'app', SETTLED)
+            top = max((c['id'] for c in cuts if c['plan'] == p), default=0)
+            if top > settled(conn, p): db._audit(conn, 'Beda (app)', 'program_cuts', p, 'update', None, dict(settled=top), 'app', SETTLED)
     return told
 
 
@@ -122,7 +128,9 @@ SETTLED = 'an accepted plan counts with these cuts'
 
 
 def settled(conn, plan):
-    return conn.execute("SELECT 1 FROM audit_log WHERE table_name='program_cuts' AND row_key=? AND note=? LIMIT 1", (plan, SETTLED)).fetchone() is not None
+    """the last recorded cut (id) of the plan that an accept counted with, 0 = none"""
+    r = conn.execute("SELECT after_json FROM audit_log WHERE table_name='program_cuts' AND row_key=? AND note=? ORDER BY id DESC LIMIT 1", (plan, SETTLED)).fetchone()
+    return json.loads(r[0])['settled'] if r else 0
 
 
 def _told(conn, rid):

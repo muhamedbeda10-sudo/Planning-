@@ -13,6 +13,13 @@ from manual_session import summary
 BAD = lambda issues: [i for i in issues if i['level'] == M.ERROR]
 
 
+def still(here, marked, asked=None):
+    """(the marks of orders with something left, the orders marked just now with nothing left). here = the lines still to cut; asked = the
+    lines marked in this change, as JSON gives them (None: all of them)"""
+    now = set(marked) if asked is None else {S.plain_line(tuple(x)) for x in asked}
+    return {m: d for m, d in marked.items() if m in here}, [m for m in marked if m not in here and m in now]
+
+
 def run(W):
     T0 = time.time()
     P = json.load(open(os.path.join(W, 'sched_params.json'), encoding='utf-8-sig'))
@@ -24,8 +31,7 @@ def run(W):
     marked = S.urgent_of(P); units = M.unit_sets(S.make_sets(orders, need, pf, ld, CAP['cb_own']), mo_of)
     lines = {M.line_of(u) for u in units}; urgent = [(ln, marked[S.plain_line(ln)]) for ln in sorted(lines) if S.plain_line(ln) in marked]
     # an order marked in an earlier change that is cut by now is over; one marked now must have something left
-    here = {S.plain_line(ln) for ln in lines}; gone = [m for m in marked if m not in here and m in {S.plain_line(x) for x in R.get('asked') or marked}]
-    marked = {m: d for m, d in marked.items() if m in here}
+    marked, gone = still({S.plain_line(ln) for ln in lines}, marked, R.get('asked'))
     if gone: raise SystemExit('Nothing is left to cut of ' + ', '.join(f'{m} {mo or so}' for m, so, mo in gone))
     Q = S.Problem(units, S.set_vectors(units, rate), start, cap, short, per_day_units=CAP['per_day_units'], week_end=CAP['week_end'], week_priority=CAP['week_priority'], laser=laser)
     layouts = dict(keep=K.change(Q, units, R['layout'], dt.date.fromisoformat(R['first_day']), urgent))

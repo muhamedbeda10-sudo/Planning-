@@ -110,8 +110,15 @@ class Change(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT SUM(open_units) FROM open_demand WHERE plan_id='R_B'").fetchone()[0], 16)
         self.assertEqual(self.c.execute("SELECT replaced_by FROM plan_replans WHERE plan_id='R_A'").fetchone()[0], 'R_B')
         with self.assertRaisesRegex(RuntimeError, 'in no plan'): today.undo(self.c, 1)          # the new plan counts with it
+        self.done(SAT, 1, M5=(2, 1)); today.undo(self.c, 2)           # recorded after it: nobody counts with it yet
         # cut in the new plan: the units its older plan cut are not counted again
         self.done(SUN, 1, plan='R_B', M1=(2, 1)); self.assertEqual(self.sync('R_B')['M1'], (3, 7)); self.assertEqual(self.c.execute("SELECT cut_units FROM open_demand WHERE plan_id='R_B' AND model='M1'").fetchone()[0], 1)
+
+    def test_units_counted_by_hand_in_the_older_plan_take_no_piece_of_the_new_one(self):
+        self.count(M1=4); rp, got = self.make(); self.assertEqual(got['M1'], 6)
+        b = self.plan('B', [f'{m},{",".join(LINES[m])},{n},x,2026-12-13,replan R_A' for m, n in got.items() if n], [(SUN, dict(M1=6, M2=4)), (MON, dict(M3=3, M4=2, M5=1))], method='manual', as_of=SUN, replan=rp)
+        runner.accept_plan(self.cfg, b, self.c); self.done(SUN, 1, plan='R_B', M1=(12, 6)); self.sync('R_B')
+        self.assertEqual(tuple(self.c.execute("SELECT cut_units, open_units FROM open_demand WHERE plan_id='R_B' AND model='M1'").fetchone()), (6, 0)); self.assertEqual(self.pieces(), {})
 
     def test_a_sheet_cut_after_it_was_built_refuses_the_accept(self):
         rp, got = self.make()

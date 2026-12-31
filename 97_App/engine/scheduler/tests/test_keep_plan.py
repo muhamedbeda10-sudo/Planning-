@@ -91,6 +91,14 @@ def test_a_tank_and_its_cover_move_together_and_every_unit_stays():
     assert n == dict(M1=10, M2=30, M3=30, M4=30)
 
 
+def test_an_order_marked_before_and_cut_by_now_stops_nothing():
+    import change_plan as C
+    old, new = ('M1', 'URGENT', '-'), ('M2', 'S', 'MO/M2'); marks = {C.S.plain_line(old): 1, C.S.plain_line(new): 2}; here = {C.S.plain_line(new)}
+    assert C.still(here, marks, []) == ({C.S.plain_line(new): 2}, [])
+    assert C.still(here, marks, [list(new)]) == ({C.S.plain_line(new): 2}, [])
+    assert C.still(here, marks, [['M1', 'URGENT', '']])[1] == [C.S.plain_line(old)] == C.still(here, marks)[1]
+
+
 def test_the_names_of_who_ends_later():
     before, after = {A: [row('M1', 5)], B: [row('M2', 5)], '': [row('M3', 1)]}, {A: [row('M2', 5)], '2026-12-19': [row('M1', 5), row('M3', 1)], B: [row('NEW', 2)]}
     got = {r['model']: r for r in K.orders(before, after, {('M1', 'S', 'MO/M1'): DAYS[1]}, str(DAYS[5]), [(('NEW', 'S', 'MO/NEW'), DAYS[1])])}
