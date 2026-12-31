@@ -103,8 +103,7 @@ class Board:
     # ---- how far
     def reach(self, n, I, u):
         """how far the pieces I go together along (ux, uy) before they meet a piece or the edge"""
-        import nest_ways                                              # the door to the lab
-        from nestlab.place.settle import _fall, _segments
+        from nest_ways import _fall, _segments                        # the door to the lab
         s = self.S[n]; th = math.atan2(-1, 0) - math.atan2(u[1], u[0]); c, k = math.cos(th), math.sin(th)       # the way becomes straight down
         if abs(c) < 1e-9 or abs(k) < 1e-9: c, k = round(c), round(k)
         turn = lambda g: shapely.transform(g, lambda q: np.column_stack([c * q[:, 0] - k * q[:, 1], k * q[:, 0] + c * q[:, 1]])); best = math.inf; e = s['edge']

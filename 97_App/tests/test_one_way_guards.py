@@ -153,7 +153,8 @@ class NestingLabApart(unittest.TestCase):
                                  'engine/plan_build/plan/nest_modes.py'})        # run_thu.py: the build record's list of files; nest_modes.py: in its words alone
         self.assertNotRegex(_read(os.path.join(ENG, 'plan_build', 'plan', 'nest_modes.py')), r'(?m)^[^#"]*(from|import|-m)\s+nestlab')
         door = set(re.findall(r'^\s*(?:from|import) (nestlab[.\w]*)', _read(os.path.join(ENG, 'plan_build', 'plan', 'nest_ways.py')), re.M))
-        self.assertEqual(door, {'nestlab.place', 'nestlab.produce', 'nestlab.produce.strategy', 'nestlab.produce.ways', 'nestlab.rules'})
+        self.assertEqual(door, {'nestlab.place', 'nestlab.place.settle', 'nestlab.place.strips', 'nestlab.produce', 'nestlab.produce.rows', 'nestlab.produce.strategy', 'nestlab.produce.ways',
+                                'nestlab.rules'})
         lane = {_rel(f) for f in _files(APP, ('.py',)) if re.search(r'\blab_lane\b', _read(f))}
         self.assertEqual(lane, {'tools/nest_bench/bench.py'})
 

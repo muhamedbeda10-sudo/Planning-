@@ -82,10 +82,8 @@ def read_blocks(out_dir, conf=None):
 
 
 def _apart_of(poly, thk):
-    """mm that a round part keeps free on each side (nestlab.produce.rows.APART), 0 for any other"""
-    import nest_ways                                              # the door to the lab
-    from nestlab.produce.rows import APART
-    from nestlab.place.strips import ROUND, curved
+    """mm that a round part keeps free on each side (the lab's APART), 0 for any other"""
+    from nest_ways import APART, ROUND, curved                    # the door to the lab
     return min(APART[2], max(APART[1], APART[0] * thk)) if curved(poly) > ROUND else 0.0
 
 
@@ -351,7 +349,7 @@ def judge(bl, sheets, bins):
 def _line_faults(G, b, s):
     """a common line shorter than asked for, or with more pieces on it (the lab's validator, R6)"""
     import nest_ways                                              # the door to the lab
-    from nestlab.rules import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, Turning, validate
+    from nest_ways import Layout, LineRule, Margins, Piece, Placement, Profile, Shape, Sheet, Turning, validate
     from dataclasses import replace
     pr = replace(nest_ways._profile(0.0, 0.0), margins=Margins.all(0.0), turning=Turning(step=0), lines=LineRule(True, s['least'], s['most'] or None, True))
     r = validate(Layout(Sheet(float(b.W), float(b.H)), [Piece(str(i), Shape.of_polygon(str(i), g), Placement(0.0, 0.0)) for i, g in enumerate(G)]), pr)
@@ -438,8 +436,7 @@ def lay(job):
     -> {sheets: [[piece]], left: {shape: n}}: the first list = the pieces laid on `sheet` round what stands there, the next ones = new sheets.
     The lab's engines, whose sheets its validator has judged; the pieces that stand are places no piece may use."""
     import nest_hybrid as HY, nest_ways
-    from nestlab.place import EngineError, Job, Need, Nestbolt, Rectangles, run
-    from nestlab.rules import Shape, Sheet, Turning
+    from nest_ways import EngineError, Job, Need, Nestbolt, Rectangles, Shape, Sheet, Turning, run
     from dataclasses import replace
     bl = job.get('D') or next((b for b in _doc(job['doc'])['blocks'] if b['tab'] == job['block']), None)
     if bl is None: raise Fault('there is no such block')

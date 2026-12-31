@@ -180,8 +180,9 @@ class Again(unittest.TestCase):
         D = dict(block(), rows=[row(1, 'frame', 500, 500, 2, 'geo:F'), row(2, 'triangle', 300, 300, 2, 'geo:T')], parts=[part(1, SQ(500, 500), [SQ(320, 320, 90, 90)[::-1]]), part(2, [(0, 0), (300, 0), (0, 300)])], sheets=[dict(runs=2, pieces=[[0, 3, 3, 0], [1, 100, 100, 0]])])
         e = HN.entry(D, HN.clean(D, D['sheets'])); R = pd.DataFrame([dict(rid=1, no=1, qty=2, outline='geo:F', L=500.0, W=500.0, part='frame'), dict(rid=2, no=2, qty=2, outline='geo:T', L=300.0, W=300.0, part='triangle')])
         ring = lambda q: [list(map(float, p)) for p in [*q, q[0]]]; O = lambda *holes: {'geo:F': dict(bbox=[500.0, 500.0], outer=ring(SQ(500, 500)), holes=[ring(h) for h in holes], circles=[]), 'geo:T': dict(bbox=[300.0, 300.0], outer=ring([(0, 0), (300, 0), (0, 300)]), holes=[], circles=[])}
+        a, b = 90, 410; k = 9.5; corners = [(a, a + k), (a + k, a + k), (a + k, a), (b - k, a), (b - k, a + k), (b, a + k), (b, b - k), (b - k, b - k), (b - k, b), (a + k, b), (a + k, b - k), (a, b - k)]      # 361 mm2 of metal in the corners: the triangle's lies there in every turn
         bins, _, why = HN.cover(e, R, 1220, 2440, 3.0, O(SQ(320, 320, 90, 90))); self.assertEqual((len(bins), why), (2, []))
-        for holes in ((SQ(100, 100, 200, 200),), (), ([(90, 109), (109, 109), (109, 90), (410, 90), (410, 410), (90, 410)],)):
+        for holes in ((SQ(100, 100, 200, 200),), (), (corners,)):
             bins, left, why = HN.cover(e, R, 1220, 2440, 3.0, O(*holes)); self.assertEqual((bins, left), ([], {1: 2, 2: 2}), holes); self.assertIn('other holes today', why[0]); self.assertIn('overlaps', why[1])
 
     def test_a_part_that_is_another_today_falls(self):
