@@ -1,14 +1,14 @@
 "use client";
 
+import { Sign, type SignName } from "hadi-ui";
 import type { CSSProperties, ReactNode } from "react";
 
-// The factory's own parts and machines as small models, the ones Production Control shows: all on one picture (app/parts.webp,
-// public/brand/parts.webp there), six across and four down. A picture stands beside its name and says nothing alone.
+// The factory's own parts and machines, as the signs of the library (hadi-ui 0.26.8). A sign stands beside its name and says nothing alone.
 
-const AT = {
-  core: [0, 0], cover: [1, 0], tank: [2, 0], cable: [3, 0], mono: [4, 0], arrester: [5, 0], fins: [0, 1], sheet: [3, 2], transformer: [4, 2], laser: [0, 3],
-} as const;
-export type PartDrawing = keyof typeof AT;
+const OF = {
+  core: "core-frame", cover: "top-cover", tank: "tank", cable: "cable-box", mono: "mono-box", arrester: "arrester", fins: "fins", sheet: "sheet", transformer: "transformer", laser: "machine",
+} as const satisfies Record<string, SignName>;
+export type PartDrawing = keyof typeof OF;
 
 const ASSEMBLY: Record<string, PartDrawing> = { TN: "tank", TC: "cover", CF: "core", CB: "cable", MB: "mono", AB: "arrester", FN: "fins" };
 
@@ -16,8 +16,7 @@ const ASSEMBLY: Record<string, PartDrawing> = { TN: "tank", TC: "cover", CF: "co
 export const signOf = (assy: string): PartDrawing | undefined => ASSEMBLY[assy];
 
 export function PartSign({ of, size = 26 }: { of: PartDrawing; size?: number }) {
-  const [column, row] = AT[of];
-  return <span aria-hidden className="part-sign" style={{ "--size": `${size}px`, "--column": column, "--row": row } as CSSProperties} />;
+  return <Sign name={OF[of]} size={size} className="part-sign" />;
 }
 /** The assembly a part belongs to: its picture, then its letters. One without a picture keeps the place, so the names stand in one line. */
 export function Assembly({ of, children }: { of: string; children?: ReactNode }) {

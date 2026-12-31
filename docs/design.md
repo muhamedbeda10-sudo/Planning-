@@ -4,7 +4,7 @@ How each page of the planner is divided, and where each function stands. The lib
 ## One look with Production Control
 The owner's words (2026-12-31): "انا عايز استغلال مساحات مع سهوله استخدام وقراءه للمعلومات مع شكل حلو", "مش نفس الشكل" beside a picture of Production Control's report, "ألوان هادي للكل".
 - **The page's name is not written on it:** the menu shows where one is. A plan's own name stands, on one line with its title.
-- **A part of a page** has a line over it in its colour, its picture and its name (`components/pages/PartSign.tsx`; the pictures are Production Control's). The picture of an assembly stands beside its letters or its parts, and says nothing alone. It is not repeated where every row would have the same.
+- **A part of a page** has a line over it in its colour, its picture and its name (`components/pages/PartSign.tsx`; the signs are the library's). The picture of an assembly stands beside its letters or its parts, and says nothing alone. It is not repeated where every row would have the same.
 - **The figures that matter** stand in cards, a bar under one that is a share of something.
 - **The width is used:** what belongs together stands side by side from 1280 px on, one under the other below that and on paper.
 
