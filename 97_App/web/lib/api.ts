@@ -1,7 +1,7 @@
 import { startBody, type Asked as NestAsked } from "./freeNest.ts";
 import type { Layout, ManualDay, ManualLine } from "./manual";
 import type { Answer, Drawing, List, Off, Part, PartLine, Reading, View } from "./projects";
-import type { PlateMove, TodayView } from "./today";
+import type { CutOrder, PlateMove, TodayView } from "./today";
 import type { Part as HandPart, Piece } from "./handGeo";
 import type { Asked, ChangeStatus, ChangeView, WayId } from "./change";
 import { parseLate } from "./late";
@@ -687,7 +687,7 @@ export const projects = {
 type PlateId = { material: string; thk: number; sheet: string };
 /** Today: the plate, and the programs of a plan's day (core/today.py) */
 export const today = {
-  view: (plan: string | null, day: string | null) => call<TodayView>(`/api/today?${plan ? `plan=${q(plan)}` : ""}${day ? `&day=${q(day)}` : ""}`),
+  view: (plan: string | null, day: string | null, order: CutOrder) => call<TodayView>(`/api/today?order=${order}${plan ? `&plan=${q(plan)}` : ""}${day ? `&day=${q(day)}` : ""}`),
   moves: () => call<{ moves: PlateMove[] }>("/api/today/stock"),
   /** count null = not followed any more; `seen` = the mark of the figure it was typed over */
   count: (r: PlateId, count: number | null, seen: string | null) => post<{ have: number | null }>("/api/today/stock", { material: r.material, thk: r.thk, sheet: r.sheet, count, seen }),
@@ -696,7 +696,7 @@ export const today = {
     post<{ id: number; sheets: number; left: number; have: number | null }>("/api/today/done", { plan, program, sheets, minutes, cut_before }),
   time: (id: number, minutes: number | null) => post<unknown>("/api/today/time", { id, minutes }),
   undo: (id: number) => post<{ program: string; sheets: number }>("/api/today/undo", { id }),
-  papers: (plan: string, programs: string[]) => `${BASE}/api/today/papers?plan=${q(plan)}&names=${programs.map(q).join(",")}`,
+  papers: (plan: string, programs: string[], order: CutOrder) => `${BASE}/api/today/papers?plan=${q(plan)}&order=${order}&names=${programs.map(q).join(",")}`,
 };
 /** A plan that something changes in: a laser down, an urgent order (core/plan_change.py) */
 export const change = {

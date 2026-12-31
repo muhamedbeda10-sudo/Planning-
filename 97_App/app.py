@@ -327,7 +327,7 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith('/api/nest_lab/'):
                 return self._send(200, nest_lab.get(CFG, u.path[len('/api/nest_lab/'):], q))
             if u.path == '/api/today':                   # what each laser cuts next, and the plate for it
-                return self._send(200, today.view(CFG, conn(), q.get('plan'), q.get('day')))
+                return self._send(200, today.view(CFG, conn(), q.get('plan'), q.get('day'), q.get('order')))
             if u.path == '/api/today/stock':
                 return self._send(200, today.stock_list(CFG, conn()))
             if u.path == '/api/today/program':           # one program by the name on its paper
@@ -335,7 +335,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/today/cuts':
                 return self._send(200, dict(cuts=today.cuts(conn(), q.get('plan'))))
             if u.path == '/api/today/papers':            # shown in the browser, to print; names = the programs, with commas between
-                data, name = today.papers(CFG, conn(), q['names'], q.get('plan'))
+                data, name = today.papers(CFG, conn(), q['names'], q.get('plan'), q.get('order'))
                 return self._send(200, data, 'application/pdf', {'Content-Disposition': f'inline; filename="{name}"'})
             if u.path == '/api/change':                  # D253 a plan that something changes in: its orders, the first day that can change
                 return self._send(200, plan_change.view(CFG, conn(), q['path']))

@@ -8,11 +8,12 @@ import { useToast } from "@/components/Toast";
 import { LinkButton, Stale } from "@/components/pages/bits";
 import { DayPicker } from "@/components/pages/DayPicker";
 import { LaserWork } from "@/components/pages/today/LaserWork";
+import { OpenSets } from "@/components/pages/today/OpenSets";
 import { Plates, type TypedCounts } from "@/components/pages/today/Plates";
 import { today } from "@/lib/api";
 import { isoDay, planHref, planTitle, stamp } from "@/lib/format";
 import { askBeforeLeaving } from "@/lib/leave";
-import { dayLabel, sheets, type TodayPlan } from "@/lib/today";
+import { dayLabel, sheets, type CutOrder, type TodayPlan } from "@/lib/today";
 import { useApi } from "@/lib/useApi";
 import { CalendarClock } from "lucide-react";
 
@@ -23,14 +24,20 @@ const planName = (p: TodayPlan) => `${p.kind === "free" ? "Free nesting: " : ""}
 
 function Today() {
   const router = useRouter(), toast = useToast(), sp = useSearchParams();
-  const plan = sp.get("plan"), day = sp.get("day");
-  const read = useApi(`today:${plan ?? ""}:${day ?? ""}`, () => today.view(plan, day));
+  const plan = sp.get("plan"), day = sp.get("day"), order: CutOrder = sp.get("order") === "plate" ? "plate" : "whole";
+  const read = useApi(`today:${plan ?? ""}:${day ?? ""}:${order}`, () => today.view(plan, day, order));
   const [typed, setTyped] = useState<TypedCounts>({});      // counts typed and not saved: they stay over another day or plan
   const [confirm, question] = useConfirm();
   const sure = useRef(() => Promise.resolve(true)), dirty = Object.keys(typed).length > 0;
   useEffect(() => { sure.current = () => confirm({ title: "Leave without saving?", body: "The sheets you typed are not saved. They are gone when you leave.", confirm: "Leave without saving", cancel: "Stay", danger: true }); });
   useEffect(() => (dirty ? askBeforeLeaving(() => sure.current()) : undefined), [dirty]);
-  const go = (p: string | null, d?: string | null) => router.replace(`/today/${p ? `?plan=${encodeURIComponent(p)}${d ? `&day=${d}` : ""}` : ""}`, { scroll: false });
+  const go = (p: string | null, d?: string | null, o: CutOrder = order) => {
+    const x = new URLSearchParams();
+    if (p) x.set("plan", p);
+    if (p && d) x.set("day", d);
+    if (o === "plate") x.set("order", o);
+    router.replace(`/today/${x.size ? `?${x}` : ""}`, { scroll: false });
+  };
 
   const v = read.data, now = v?.plans.find((p) => p.id === v.plan), at = v?.days.find((d) => d.day === v.day);
   const back = async (id: number) => { try { const r = await today.undo(id); toast(`${sheets(r.sheets)} of ${r.program} taken back`, "settles"); read.reload(); } catch (e) { toast((e as Error).message, true); } };
@@ -38,8 +45,9 @@ function Today() {
     <Page>
       <PageHead title="Today" />
       {v && v.plans.length > 0 && (
-        <PageBar label="Today: the plan and its day" filters={
-          <Combobox look="filter" label="Plan" value={v.plan} onChange={(p) => go(p)} options={v.plans.map((p) => ({ value: p.id, label: planName(p) }))} />}
+        <PageBar label="Today: the plan and its day" filters={<>
+            <Combobox look="filter" label="Plan" value={v.plan} onChange={(p) => go(p)} options={v.plans.map((p) => ({ value: p.id, label: planName(p) }))} />
+            <Combobox look="filter" label="Cut first" value={order} onChange={(o) => go(v.plan, v.day, o as CutOrder)} options={[{ value: "whole", label: "What makes assemblies whole" }, { value: "plate", label: "Plate by plate" }]} /></>}
           actions={now?.kind === "plan" && now.path && <LinkButton icon={<CalendarClock />} href={`/change/?path=${encodeURIComponent(now.path)}`} title="A laser is down, or an order is urgent">Change the plan</LinkButton>} />
       )}
       {!v ? (read.error ? <Failed title="The day could not be read" onRetry={read.reload}>{read.error}{(plan || day) && <> <Button variant="quiet" onClick={() => go(null)}>Open the newest plan</Button></>}</Failed> : <Loading rows={10} label="Reading the day" />) : (
@@ -57,7 +65,8 @@ function Today() {
               ))}
               {at && !at.nested
                 ? <Notice tone="info" action={now.path ? <LinkButton href={planHref(now.path, "&tab=nesting")}>Open its Nesting</LinkButton> : undefined}>{isoDay(at.day)} is not nested yet, so it has no programs. Its sheets above are the plan&apos;s own estimate.</Notice>
-                : v.lasers.map((l) => <LaserWork key={`${v.plan}:${v.day}:${l.machine}`} plan={now.id} laser={l} onChanged={read.reload} />)}
+                : v.lasers.map((l) => <LaserWork key={`${v.plan}:${v.day}:${l.machine}`} plan={now.id} order={order} laser={l} onChanged={read.reload} />)}
+              {v.assemblies && v.assemblies.units > 0 && v.day && <OpenSets sets={v.assemblies} day={v.day} nested={!!at?.nested} />}
             </>
           )}
         </>

@@ -87,6 +87,7 @@ _PH = str(_NRP.get('pull_horizon', 'week')).strip().lower()
 # same material + thk, nearest day first (standard/shared design, same model, any other model; bigger parts first).
 # same_model_fillers (D167, 03-12, was the default) = a model already on THAT sheet, then fillers (is_filler) on any sheet.
 PULL_SCOPE = str(_NRP.get('pull_scope', 'any')).strip().lower()
+WHOLE = os.environ.get('NEST_WHOLE', '1') == '1'         # D259: free room goes first to pieces that make a later unit whole (0: the measure against it)
 # NR42 low_use (#432, ADR 0044): a drawn sheet under this share of its area is first merged with the block's other sheets
 # (consolidate), and if it stays under it, flagged 'cut from a remnant' (nothing is pulled from next week)
 LOW_USE = float(_NRP.get('low_use', 0.40))
@@ -845,6 +846,69 @@ def _final(net, drawn):
     return float(drawn) if drawn > math.ceil(round(net, 2) - 1e-6) else float(net)
 
 
+def whole_first(d, di, days, dbl, W, lib, ledger):
+    """D259 (Beda 31-12: whole assemblies before anything else that fills free room): the units of later days of which EVERY piece the
+    lasers still have to cut fits in the free space of this day's sheets, so that they are whole when the day ends: the nearest day
+    first, then the smallest. -> {(material, thickness, sheet): [(rid, pieces)]} for _pull_key to lay before the other pieces, by the same
+    rules. The room is tried on copies of the sheets. Units of a line are tried together, all of them, then half, down to one: a program
+    that is cut nine times takes nine pieces or none (R12a), which one unit alone may not need"""
+    if PULL_SCOPE != 'any': return {}
+    later = W[W.day.isin(_horizon(days, di)) & (W.pull_from == '')]
+    if not len(later): return {}
+    gone = collections.Counter()                    # the pieces of a row that days before this one took already
+    for x in ledger: gone[x['rid_from']] += x['pieces']
+    by = collections.defaultdict(list)
+    for bk in dbl:
+        if bk['bins']: by[bk['mat'], round(float(bk['thk']), 3)].append(bk)
+    bins = {id(bk): list(bk['bins']) for bks in by.values() for bk in bks}; runs = {id(bk): same_program(bk) for bks in by.values() for bk in bks}
+    txt = lambda v: '' if pd.isna(v) else str(v); lines = []
+    for (day, *_), g in later.groupby([later.day, later.model, later.so.map(txt), later.mo.map(txt), later.assy], sort=False):
+        n = int(g[MC.line_units(g)].max()); rows = [r for r in g.itertuples() if int(r.qty) + gone[r.rid] > 0]
+        if n < 1 or not rows or not all((r.mat, round(float(r.thk), 3)) in by for r in rows if r.qty > 0): continue
+        shapes = {r.rid: lib.shape(r, group_of(r)) for r in rows}
+        whole = min(gone[r.rid] * n // (int(r.qty) + gone[r.rid]) for r in rows)          # units that need no more pieces
+        area = lambda k, rows=rows, shapes=shapes, n=n: sum(shapes[r.rid]['L'] * shapes[r.rid]['W'] * max(0, math.ceil(k * (int(r.qty) + gone[r.rid]) / n) - gone[r.rid]) for r in rows)
+        if whole < n: lines.append((days.index(day), area(whole + 1), len(lines), rows, shapes, whole, n))
+
+    def lay(need, shapes):
+        """these pieces [(row, how many)] on copies of the sheets -> (the sheets changed, [(block, rid, pieces)]), or None"""
+        kept, put = {}, []
+        for r, m in sorted(need, key=lambda x: -shapes[x[0].rid]['L'] * shapes[x[0].rid]['W']):
+            s_ = shapes[r.rid]
+            for bk in by[r.mat, round(float(r.thk), 3)]:
+                for g_ in sorted(runs[id(bk)], key=lambda g: -len(g)):
+                    while len(g_) <= m:
+                        f = (kept.get((id(bk), g_[0])) or bins[id(bk)][g_[0]]).find(s_['L'] + ne.GAP, s_['W'] + ne.GAP)
+                        if not f: break
+                        for i in g_:
+                            k = (id(bk), i)
+                            if k not in kept: kept[k] = copy.deepcopy(bins[id(bk)][i])
+                            kept[k].put(-1, *f[1:])
+                        m -= len(g_); put.append(((bk['mat'], bk['thk'], bk['size']), int(r.rid), len(g_)))
+            if m: return None
+        return kept, put
+    out = collections.defaultdict(list)
+    for _, _, _, rows, shapes, whole, n in sorted(lines, key=lambda x: x[:3]):
+        took = {r.rid: gone[r.rid] for r in rows}; k = n - whole
+        while k and whole < n:
+            k = min(k, n - whole); need = [(r, math.ceil((whole + k) * (int(r.qty) + gone[r.rid]) / n) - took[r.rid]) for r in rows]
+            got = lay([(r, m) for r, m in need if m > 0], shapes)
+            if not got: k //= 2; continue
+            for (b_, i), x in got[0].items(): bins[b_][i] = x
+            for key, rid, m in got[1]: took[rid] += m; out[key].append((rid, m))
+            whole += k
+    return {key: _joined(v) for key, v in out.items()}
+
+
+def _joined(v):
+    """[(rid, pieces)] with what stands behind each other for one row put together"""
+    out = []
+    for rid, n in v:
+        if out and out[-1][0] == rid: out[-1] = (rid, out[-1][1] + n)
+        else: out.append((rid, n))
+    return out
+
+
 def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
     """D045 (Beda 01-12, replaces the 'last sheet only' part of D036): the FREE SPACE of every drawn sheet of the day
     (all blocks of that material + thk + sheet size, emptiest sheets first) takes parts of the same material + thk, any sheet
@@ -862,6 +926,7 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
         b_['net_area'] = float(Wi.loc[list(b_['rows'].rid), 'net'].sum()) if 'net' in W.columns else 0.0   # #458: parts' net area (sheets)
     for m_ in set(b_['machine'] for b_ in dbl):     # day load as it will be AFTER the D039 raise (drawn sheets), so pulls never push it over 22 h
         load[(d, m_)] = sum(_final(b_['net'], len(b_['bins'])) * b_['mps'] for b_ in dbl if b_['machine'] == m_)
+    whole = whole_first(d, di, days, dbl, W, lib, ledger) if WHOLE else {}
     c0s = {}                                        # the later days' sheets of W per material + thk: the same until a pull is kept
     for (mt, t, sz) in dict.fromkeys((b_['mat'], b_['thk'], b_['size']) for b_ in dbl):
         ix = [i for i, b_ in enumerate(dbl) if (b_['mat'], b_['thk'], b_['size']) == (mt, t, sz) and b_['bins']]
@@ -880,7 +945,7 @@ def _pull_wide(d, di, days, dbl, W, lib, STD, load, ledger, nxt):
             grp = [dbl[i] for i in ix]
             if one_run and all(len(g) == 1 for b_ in grp for g in same_program(b_)): break
             Wc, grpc, loadc, ledc = W.copy(), copy.deepcopy(grp), dict(load), []
-            nxt2 = _pull_key(d, di, days, mt, t, sz, grpc, Wc, lib, STD, loadc, ledc, nxt, one_run)
+            nxt2 = _pull_key(d, di, days, mt, t, sz, grpc, Wc, lib, STD, loadc, ledc, nxt, one_run, whole.get((mt, t, sz), ()))
             if not ledc: continue
             if (mt, t) not in c0s: c0s[(mt, t)] = cost(W)
             c0, c1 = c0s[(mt, t)], cost(Wc)
@@ -922,9 +987,10 @@ def same_program(bk):
     return list(g.values())
 
 
-def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=False):
+def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_run=False, first=()):
     """one_run: only the last run of each program takes pieces (the exception of R12a, see _pull_wide): the same run for all of them,
-    and first the sheets that are a program of their own by now, where a piece costs no program"""
+    and first the sheets that are a program of their own by now, where a piece costs no program. first (whole_first) = [(rid, pieces)] that
+    make units of a later day whole: laid before the others, in that order"""
     own = {id(bk): {g[-1]: len(g) == 1 for g in same_program(bk)} for bk in grp} if one_run else {}
     if True:
         models = set(m for b_ in grp for m in b_['rows'][b_['rows'].pull_from == ''].model)
@@ -940,11 +1006,13 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_r
             sh = lib.shape(r, g_)               # any (D045): nearest day first; same_model_fillers (D167): same model first
             key = (days.index(r.day), k) if PULL_SCOPE == 'any' else (k, days.index(r.day))
             cl.append((key + (-(sh['L'] * sh['W']), int(r.rid)), r, k, sh))
-        for _, r, k, s_ in sorted(cl, key=lambda x: x[0]):
+        at = {int(x[1].rid): x for x in cl}
+        for r, k, s_, most in [(*at[i][1:], n) for i, n in first if i in at and not one_run] + [(*x[1:], None) for x in sorted(cl, key=lambda x: x[0])]:
             rs = _area(r.size) / A0                     # #432: its sheets in sheets of this block's size
             for bk in sorted(grp, key=lambda b_: (-sum(b_['W'] * b_['H'] - x.used() for x in b_['bins']), b_['machine'])):
                 i0 = W.index[W.rid == r.rid][0]; q0 = int(W.at[i0, 'qty'])
-                if q0 <= 0: break
+                q_ = q0 if most is None else min(most, q0)      # the pieces wanted of this row now
+                if q_ <= 0: break
                 sh0 = float(W.at[i0, 'sheets']); mpp = float(W.at[i0, 'min'] or 0) / q0 if 'min' in W.columns else 0.0
                 share = sh0 / q0 * rs
                 has_net = 'net' in W.columns and pd.notna(W.at[i0, 'net']); net0 = float(W.at[i0, 'net']) / q0 if has_net else 0.0
@@ -961,12 +1029,12 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_r
                 room = bk['issue0'] - bk['net_area'] if has_net else float('inf')                      # net part area still under the issue
                 rest = None                                                                           # (n, trial) to fall back to if 'take all' fails
                 pr = pair_of(s_['outline'], s_['L'], s_['W'])                                         # #431: two at a time while a pair fits
-                while n < q0:
-                    if pr is not None and n + 2 > q0: pr = None
+                while n < q_:
+                    if pr is not None and n + 2 > q_: pr = None
                     pw, ph, one = ne.box_of(s_['L'], s_['W'], pr); step = 0
                     for g in order:                                                                   # g = the sheets of one program: all of them take the piece, or none
                         m = one * len(g)
-                        if n + m > q0 or net_pc * (n + m) > room + 1e-9: continue                     # the parts' net area stays under the issue
+                        if n + m > q_ or net_pc * (n + m) > room + 1e-9: continue                     # the parts' net area stays under the issue
                         f = (trial.get(g[0]) or bk['bins'][g[0]]).find(pw + ne.GAP, ph + ne.GAP)
                         if not f: continue
                         ps = max(0.01, round(share * (n + m), 2), math.ceil(net_pc * (n + m) * 100 - 1e-6) / 100)
@@ -983,6 +1051,7 @@ def _pull_key(d, di, days, mt, t, sz, grp, W, lib, STD, load, ledger, nxt, one_r
                     n += step
                 if rest is not None and n < q0: n, trial = rest                                     # 'take all' failed: keep the part before the straggler point
                 if not n: continue
+                most = None if most is None else most - n
                 ps = max(0.01, round(share * n, 2), math.ceil(net_pc * n * 100 - 1e-6) / 100)          # the plan share the source day gives up
                 pc = min(ps, spare)                                                                   # what the pulled row carries here (0 on a full block)
                 add = (_final(round(bk['net'] + ps, 2), drawn) - _final(bk['net'], drawn)) * bk['mps']
