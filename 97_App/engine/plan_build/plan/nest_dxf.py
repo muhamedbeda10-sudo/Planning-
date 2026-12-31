@@ -12,7 +12,7 @@
 #   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
 #     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
-#   * Two straight cuts of two pieces less than 2 mm apart (D246: nest_tidy.press brings them together or apart where the sheet has the
+#   * Two straight cuts of two pieces less than 2 mm apart (D247: nest_tidy.press brings them together or apart where the sheet has the
 #     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _GAP: no surprise at the machine.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).

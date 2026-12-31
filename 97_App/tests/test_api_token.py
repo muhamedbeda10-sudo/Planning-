@@ -1,5 +1,5 @@
-"""E1: /api/v1/ answers only a call with a token, and a token opens only what its scope lists: never an accept, a delete, actual
-cuts or settings. The server is asked as a program asks it; what stands behind the door is replaced where a test only looks
+"""E1: /api/v1/ answers only a call with a token, and a token opens only what its scope lists: an accept, a delete, actual cuts or
+settings only with `all`. The server is asked as a program asks it; what stands behind the door is replaced where a test only looks
 at the door."""
 import datetime as dt, http.client, io, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, unittest, contextlib
 from http.server import ThreadingHTTPServer
@@ -29,7 +29,7 @@ class Door(unittest.TestCase):
         self.c = db.open_db(); self.addCleanup(self.c.close)
         self.s = ThreadingHTTPServer(('127.0.0.1', 0), app.H); threading.Thread(target=self.s.serve_forever, daemon=True).start()
         self.addCleanup(self.s.server_close); self.addCleanup(self.s.shutdown)
-        self.read, self.run_ = api_token.make('reader', 'read'), api_token.make('claude', 'run')
+        self.read, self.run_ = api_token.make('reader', 'read'), api_token.make('claude', 'run'); self.all = api_token.make('hand', 'all')
 
     def put(self, rel, text):
         with open(os.path.join(self.root, rel), 'w', encoding='utf-8') as f: f.write(text)
@@ -114,7 +114,7 @@ class Door(unittest.TestCase):
                 code, a, _ = self.ask('POST', 'v1/' + p, self.read, dict(demand_id='d', start_date='2026-12-05', path='p')); self.assertEqual((code, a['error']), (403, 'This token only reads'), p)
             for f in (go, nest, up): f.assert_not_called()
 
-    def test_never_by_any_token(self):
+    def test_never_by_a_read_or_run_token(self):
         with mock.patch.object(app.H, '_json', side_effect=AssertionError('it reached the route')):
             for tok in (self.read, self.run_):
                 for p in NEVER: self.assertEqual(self.ask('POST', 'v1/' + p, tok, dict(path='p', run_id='r', values={}))[0], 403, p)
@@ -126,7 +126,14 @@ class Door(unittest.TestCase):
         with open(app.__file__, encoding='utf-8') as f: src = f.read()
         get, post = src[src.index('def do_GET'):src.index('def do_HEAD')], src[src.index('def do_POST'):src.index('def _err')]
         there = {(m, r) for m, part in (('GET', get), ('POST', post)) for r in re.findall(r"'/api/([a-z_/]+)'", part)}
-        self.assertEqual(api_token.RUN - there, set())
+        for of, module in (('nest_lab', app.nest_lab), ('projects', app.projects)):                                                 # these name their own routes
+            self.assertIn(f"startswith('/api/{of}/')", get); self.assertIn(f"startswith('/api/{of}/')", post)
+            with open(module.__file__, encoding='utf-8') as f: own = f.read()
+            own = own[own.index('def get(cfg, what, q)'):]; cut = own.index('def post(cfg, what, b)')
+            there |= {(m, f'{of}/' + r) for m, part in (('GET', own[:cut]), ('POST', own[cut:])) for r in re.findall(r"'([a-z_]+)': lambda", part)}; there -= {('GET', of + '/'), ('POST', of + '/')}
+        self.assertEqual(api_token.ALL & api_token.CLOSED, set()); self.assertEqual(api_token.ALL | api_token.CLOSED, there)      # a new route: into one of the two, by a decision
+        self.assertLess(api_token.READ, api_token.RUN); self.assertLess(api_token.RUN, api_token.ALL)
+        for _, r in api_token.ALL: self.assertRegex(r, r'^[a-z_/]+$')                                           # what the proxy lets through (docs/deploy.md)
         self.assertEqual({p for m, p in api_token.RUN if m == 'POST'}, {'demand/upload', 'run/start', 'plan/nest', 'plan/cuts'}); self.assertEqual({m for m, _ in api_token.READ}, {'GET'})
 
     def test_a_run_token_builds_and_leaves_the_settings(self):
@@ -159,8 +166,48 @@ class Door(unittest.TestCase):
             apply.assert_not_called(); self.assertEqual({x[2] for x in self.audit()}, {False})
             self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1&dry_run=true', self.read, b'PK')[0], 403); apply.assert_not_called()
             self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1&dry_run=true', self.run_, b'PK')[0], 200)
-            self.assertEqual((apply.call_args.args[1:], apply.call_args.kwargs), (('P1', b'PK'), dict(dry_run=True)))
+            self.assertEqual((apply.call_args.args[1:], apply.call_args.kwargs), (('P1', b'PK'), dict(dry_run=True, by='claude')))
             self.assertEqual([self.ask('GET', 'v1/plan/cuts/template?plan=P1', t)[0] for t in (self.read, self.run_)], [403, 200])
+
+    # ---- all: what the screens do
+    def test_all_reaches_what_the_others_do_not(self):
+        with mock.patch.object(app.H, '_json', side_effect=RuntimeError('reached')), mock.patch.object(app.H, '_body', return_value=b''), mock.patch.object(runner, 'save_tracker', return_value='t'):
+            for p in NEVER:
+                if p in ('open_folder', 'plan/cuts'): continue
+                code, a, _ = self.ask('POST', 'v1/' + p, self.all, {}); self.assertNotIn(code, (401, 403, 404), (p, a))
+        for m, p in api_token.CLOSED: self.assertEqual(self.ask(m, 'v1/' + p, self.all, {} if m == 'POST' else None)[0], 403, p)
+        self.assertEqual(self.ask('GET', 'v1/nest_settings', self.all)[0], 200)
+        self.assertIn(('POST', 'projects/confirm'), api_token.CLOSED); self.assertEqual([self.ask('GET', 'v1/projects/list', t)[0] == 403 for t in (self.all, self.run_, self.read)], [False, True, True])
+        self.assertEqual(self.ask('GET', 'v1/download?path=free/y.txt', self.all)[:2], (200, 'free'))
+        for p in ('atc.db', 'api_tokens.json', 'free/../api_tokens.json'): self.assertEqual(self.ask('GET', f'v1/download?path={p}', self.all)[0], 404, p)
+
+    def test_all_writes_under_its_own_name(self):
+        """never as the owner: the audit of a change, its note, the plan's parameters and the lab's decision"""
+        who = lambda table: [r['actor'] for r in self.c.execute('SELECT actor FROM audit_log WHERE table_name=? ORDER BY id', (table,))]
+        now = nest_settings.read(app.CFG)['values']['cut_path']; other = 'off' if now != 'off' else 'short'
+        self.assertEqual(self.ask('POST', 'v1/nest_settings', self.all, dict(values=dict(cut_path=other)))[0], 200)
+        self.assertEqual(self.ask('POST', 'nest_settings', None, dict(values=dict(cut_path=now)))[0], 200)
+        self.assertEqual(who('nest_settings'), ['hand (token)', 'Beda (app)'])
+        from core import backlog
+        with mock.patch.object(backlog, 'resolve', return_value={}) as res, mock.patch.object(runner, 'save_actuals', return_value={}) as cuts, mock.patch.object(app.cut_import, 'apply', return_value=dict(ok=True, dry_run=False)) as apply, \
+                mock.patch.object(app.nest_lab, 'post', return_value={}) as lab, mock.patch.object(runner, 'replan_plan', return_value={}) as re_, mock.patch.object(runner, 'rebatch', return_value={}) as batch, \
+                mock.patch.object(runner, 'start', return_value={}) as go, mock.patch.object(runner, 'nest_existing', return_value={}) as nest:
+            for p, b in (('backlog/resolve', dict(plan_id='P', model='m', assy='CF', keep='backlog')), ('plan/actuals', dict(path='p', seen='s')), ('nest_lab/decide_part', dict(model='m', by='Beda')), ('plan/replan', dict(path='p')), ('plan/batch', dict(path='p')),
+                         ('run/start', dict(demand_id='d', start_date='2026-12-05', nest_settings=dict(cut_path=other))), ('plan/nest', dict(path='p', nest_settings=dict(cut_path=other)))):
+                self.assertEqual(self.ask('POST', 'v1/' + p, self.all, b)[0], 200, p)
+            self.assertEqual(self.ask('POST', 'v1/plan/cuts?plan=P1&dry_run=false', self.all, b'PK')[0], 200)
+            self.assertEqual({m.call_args.kwargs['by'] for m in (res, cuts, apply, re_, batch, go, nest)}, {'hand'}); self.assertFalse(apply.call_args.kwargs['dry_run'])
+            self.assertEqual(lab.call_args.args[2]['by'], 'hand'); self.assertEqual(go.call_args.args[7], dict(cut_path=other)); self.assertTrue(nest.call_args.kwargs['may_set'])
+
+    def test_a_scope_is_changed_and_the_text_stays(self):
+        self.assertEqual(self.ask('GET', 'v1/nest_settings', self.run_)[0], 403)
+        with contextlib.redirect_stdout(io.StringIO()): api_token.main(['scope', 'claude', 'all'])
+        self.assertEqual(self.ask('GET', 'v1/nest_settings', self.run_)[0], 200); self.assertEqual(self.ask('GET', 'v1/nest_settings', self.read)[0], 403)
+        api_token.rescope('claude', 'read'); self.assertEqual(self.ask('POST', 'v1/run/start', self.run_, {})[0], 403)
+        api_token.close('claude')
+        for a in (('claude', 'all'), ('nobody', 'all'), ('reader', 'admin')):
+            with self.assertRaises(ValueError): api_token.rescope(*a)
+        self.assertEqual(self.ask('GET', 'v1/plans', self.run_)[0], 401)
 
     # ---- how often, and what is written
     def test_sixty_calls_a_minute(self):
@@ -207,10 +254,10 @@ class Door(unittest.TestCase):
         self.assertIn((dt.date.today() + dt.timedelta(days=7)).isoformat(), do('list')); self.assertNotIn(text, do('list'))
         self.assertEqual(os.stat(api_token.FILE).st_mode & 0o777, 0o600 if os.name != 'nt' else os.stat(api_token.FILE).st_mode & 0o777)
         do('close', 'phone'); self.assertIn('closed', do('list')); self.assertEqual(self.ask('GET', 'v1/plans', text)[0], 401)
-        for bad in (('make', 'phone', 'read'), ('make', 'a b', 'read'), ('make', 'n', 'read', '--days', '0'), ('make', 'n', 'read', '--days', '366'), ('close', 'nobody')):
+        for bad in (('make', 'phone', 'read'), ('make', 'Beda', 'read'), ('make', 'a b', 'read'), ('make', 'n', 'read', '--days', '0'), ('make', 'n', 'read', '--days', '366'), ('close', 'nobody')):
             with self.assertRaises(SystemExit) as e: do(*bad)
             self.assertIsInstance(e.exception.code, str, bad)
-        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()): do('make', 'n', 'all')
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()): do('make', 'n', 'admin')
 
     @unittest.skipIf(os.name == 'nt', 'the server is Linux')
     def test_made_and_closed_at_the_same_moment(self):
@@ -219,7 +266,7 @@ class Door(unittest.TestCase):
         do = f'import sys; sys.path.insert(0, {APP!r}); from core import api_token; api_token.FILE = {api_token.FILE!r}; api_token.main(sys.argv[1:])'
         ps = [subprocess.Popen([sys.executable, '-c', do, *a], stdout=subprocess.DEVNULL) for i in range(8) for a in (('close', f'old{i}'), ('make', f'new{i}', 'read'))]
         self.assertEqual({p.wait(60) for p in ps}, {0}); now = {t['name']: api_token.closed(t) for t in api_token.tokens()}
-        self.assertEqual(now, {'reader': None, 'claude': None, **{f'old{i}': 'closed' for i in range(8)}, **{f'new{i}': None for i in range(8)}})
+        self.assertEqual(now, {'reader': None, 'claude': None, 'hand': None, **{f'old{i}': 'closed' for i in range(8)}, **{f'new{i}': None for i in range(8)}})
 
 
 if __name__ == '__main__':

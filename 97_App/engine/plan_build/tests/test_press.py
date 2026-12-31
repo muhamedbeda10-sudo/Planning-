@@ -1,4 +1,4 @@
-# D246: no two cuts a hair apart on a final sheet (nest_tidy.press), on true shapes and on a full sheet.
+# D247: no two cuts a hair apart on a final sheet (nest_tidy.press), on true shapes and on a full sheet.
 import os, sys, unittest
 from shapely import affinity
 from shapely.geometry import Polygon, box
