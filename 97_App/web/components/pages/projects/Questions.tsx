@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { LocateFixed, Save } from "lucide-react";
 import { Button, DataTable, Field, IconButton, NumberInput, Select, type Column } from "hadi-ui";
 import {
-  allOf, ASSEMBLIES, bareMaterial, choiceLabel, litOf, MATERIALS, partLine, piecesAnswers, questionTitle, shareAnswers, many,
+  alike, allOf, ASSEMBLIES, bareMaterial, choiceLabel, litOf, MATERIALS, partLine, piecesAnswers, questionTitle, shareAnswers, many,
   type Answer, type Drafts, type Draft, type Item, type Off, type Part, type Question, type Value, type View,
 } from "@/lib/projects";
 
@@ -22,6 +22,13 @@ interface Props {
 export function Questions({ on, onShow, ...props }: Props & { on?: string; onShow: (q: Question) => void }) {
   return (
     <ol className="pg-questions">
+      {alike(props.view).map((a) => (
+        <li key={a.id} className="pg-q" data-alike>
+          <div className="pg-q-head"><b>{a.text}</b></div>
+          <p className="hd-muted">One answer for all of them, or go through them one by one below. What is left out stays listed under the drawing and can be taken back.</p>
+          <Answers><Button disabled={props.busy} onClick={() => props.onAnswer(a.questions.flatMap((q) => allOf(q, { out: true })), a.questions.map((q) => q.id))}>{a.press}</Button></Answers>
+        </li>
+      ))}
       {props.view.questions.map((q) => (
         <li key={q.id} id={`q-${q.id}`} className="pg-q" data-kind={q.kind} data-on={q.id === on || undefined}
           onClick={(e) => { if (!(e.target as Element).closest("button, a, input, select, label, tr")) onShow(q); }}>      {/* a press on a control is its own */}
@@ -74,7 +81,13 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
       );
     case "defect": {
       const can = view.aside.some((a) => a.id === q.items[0].key && a.can);
-      return <Answers>{can && button("Cut it as drawn", { back: true })}{button("Leave it out", { out: true })}</Answers>;
+      const large = q.why === "oversize";
+      return (
+        <>
+          {large && <p className="hd-muted">No sheet holds it. To cut it, divide it in the drawing and upload that; kept as it is, it stands in the list as not cut.</p>}
+          <Answers>{can && button(large ? "Keep it, not cut" : "Cut it as drawn", { back: true })}{button("Leave it out", { out: true })}</Answers>
+        </>
+      );
     }
     case "mark":
       return (

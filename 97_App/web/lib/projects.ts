@@ -121,6 +121,19 @@ export interface Draft { pieces?: number | null; group?: string; thickness?: num
 export type Drafts = Record<string, Draft>;
 
 export const allOf = (q: Question, value: Value): Answer[] => q.items.map((i) => ({ key: i.key, seen: i.seen, value }));
+/** questions that ask the same of many places, three or more, and may be answered in one press: lines that are only marks, and outlines that
+ *  cannot be cut for the same reason. Each place stays in the list of what was left out and can be taken back there */
+export function alike(v: View): { id: string; text: string; press: string; questions: Question[] }[] {
+  const by = new Map<string, Question[]>();
+  for (const q of v.questions) if (q.kind === "mark" || q.kind === "defect") { const id = `${q.kind}:${q.why ?? ""}`; by.set(id, [...(by.get(id) ?? []), q]); }
+  return [...by].filter(([, all]) => all.length > 2).map(([id, questions]) => {
+    const n = questions.length, marks = questions[0].kind === "mark";
+    return {
+      id, questions, press: marks ? `All ${n} are only marks` : `Leave all ${n} out`,
+      text: marks ? `Lines that close no outline, on ${n} parts` : `${n} outlines cannot be cut: ${DEFECTS[questions[0].why ?? ""] ?? "as they are drawn"}`,
+    };
+  });
+}
 export const oneOf = (i: { key: string; seen: number }, value: Value | null): Answer[] => [{ key: i.key, seen: i.seen, value }];
 export const partKey = (p: Part) => ({ key: `part:${p.key}`, seen: p.seen });
 

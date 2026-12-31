@@ -101,7 +101,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--hd-space-3); }
 .pg-form > .hd-field { inline-size: 110px; }
 .pg-form > .pg-wide { flex: 0 1 440px; }
-.pg-form > .pg-model { inline-size: 200px; }
+.pg-form > .pg-model, .pg-form > .pg-sheet { inline-size: 200px; }
 
 /* New plan: the week, its first day and the order of work on one line */
 .pg-ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--hd-space-3); min-inline-size: 0; }

@@ -19,7 +19,7 @@ EVEN_SAG_MM = (0.4, 1.0) # ... or by no more than this (a drawing's outline, one
 EVEN = 1.25              # where its chords are at least 4, even within this ratio
 EVEN_TURN = 32.0         # and turn by no more than this (deg) from one to the next
 MAX_TURN = 60.0          # deg: a sharper corner is a corner
-SHARED_MM = 0.1          # an edge within this of a neighbour's edge is the same cut (nest_tidy.SHARED_MM)
+SHARED_MM = 0.101        # an edge within this of a neighbour's edge is the same cut (nest_tidy.SHARED_MM, and what the numbers are off by: a slanted edge touches at one end)
 STUB_MM = 0.2            # a rest this short between two shared stretches is no cut of its own
 OVERLAP_MM2 = 0.01       # two pieces share more than this = an overlap (nest_dxf.OVERLAP_MM2, D068)
 SAME_MM = 1e-3           # two points this near are one

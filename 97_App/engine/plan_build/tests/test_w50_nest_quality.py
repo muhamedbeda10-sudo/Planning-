@@ -7,13 +7,14 @@
 #   #432 fill / merge / flag: thick sheets nearly empty (12-12 16 mm at 4%, 17-12 20 mm at 5%) because a sheet took later
 #        pieces of its own model only (D167) and of its own sheet size only. Fixture L_base_W50_v1_thick.pkl = the v1 plan rows
 #        of 8 / 10 / 16 / 20 mm before pull-ahead (Data_Bodor with the pulled pieces put back on their day, Data_Pull).
-import math, os, sys, tempfile, types, unittest
+import math, os, sys, tempfile, types, unittest, unittest.mock
 PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
 sys.path.insert(0, PLAN)
 import pandas as pd
 import pytest
 import nest_engine as ne
 import nesting as N
+import nest_pairs as NPR
 import nest_dxf as X
 import nest_sparrow_adapter as nsa
 
@@ -83,6 +84,13 @@ class Pairs431(unittest.TestCase):
     def test_a_rectangular_part_is_not_paired(self):
         R = rows(self.lib, [('14003E16M17', 'TN', 'Base channel outer short side', 1132, 348, 2, 1)])
         x = next(R.itertuples()); self.assertIsNone(N.pair_of(x.outline, x.L, x.W))
+
+    def test_a_pair_longer_than_the_sheet_is_two_pieces(self):
+        """71047E11M11, 16 mm: two parts of 2150 side by side made a pair of 2725, and the whole nesting stopped"""
+        R = rows(self.lib, [('44004E13M12', 'CF', 'Inner/Outer Supporting Rod Angle Rib', 75, 65, 2, 1)]); two = N.pair_of
+        long = NPR.Pair(2725.0, 262.0, two(R.outline.iloc[0], 75, 65).shapes)
+        with unittest.mock.patch.object(N, 'pair_of', lambda *a: long): bins = N._rect_solve(R, 1220, 2440)
+        self.assertEqual([getattr(p, 'pair', None) for b in bins for p in b.placed], [None, None])
 
     def test_w50_ribs_nest_in_pairs_and_cut_exact(self):
         # 89 #470 ribs (12-12 N17: one per 75 x 65 box, 88 boxes) -> 44 pairs + 1 alone, true shapes, no overlap, all exact

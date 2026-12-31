@@ -141,7 +141,7 @@ def write(cfg, folder, like=None, drafts=None):
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
-    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
+    with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: f.write(json.dumps(shapes))          # dumps: many times quicker than dump
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)
     with open(os.path.join(out, NAMES), 'w', encoding='utf-8', newline='\n') as f: json.dump(_names({m: v for m, v in use.items() if m not in (drafts or {})}), f, ensure_ascii=False)
     with open(os.path.join(out, UNDRAWN), 'w', encoding='utf-8', newline='\n') as f: json.dump({m: g for m, g in undrawn.items() if g}, f)

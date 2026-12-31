@@ -6,6 +6,7 @@ PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
 SCRIPT = os.path.join(PLAN, 'free_nest.py')
 sys.path.insert(0, PLAN)
 import free_nest as F
+import nest_hybrid as HY
 MODEL = '14002E13M13'        # a model of the fixture plan (L_base_app_pLAN1_06_07Dec.pkl)
 
 
@@ -48,6 +49,25 @@ class FreeNest(unittest.TestCase):
         line = dict(model=MODEL, assy='CB', part='Plate', thk=3, mat='MS HR', size='1500x3000', qty=2, units=1)
         W, missing = F.rows_of([dict(line, sheet='1220x2440'), dict(line, sheet='1000x1300')], U)
         self.assertEqual((list(W['size']), list(W.sheets)), (['1220x2440'], [0.15])); self.assertIn('does not fit a sheet of 1000x1300', missing[0]['reason'])
+        W, missing = F.rows_of([line], U.assign(L=2035.0, W=2012.0))                         # larger than its own sheet: named, and the others are nested
+        self.assertEqual((len(W), len(missing)), (0, 1))
+
+    @unittest.skipUnless(os.path.isfile(HY.EXE), 'Nestbolt is not here')
+    def test_the_free_room_of_the_larger_sheets_comes_first(self):
+        """a wall that only 1500x3000 holds leaves room beside it for the plate that would open a 1220x2440 sheet; a sheet that a person chose stays"""
+        script = '''if 1:
+            import os, sys; sys.path.insert(0, sys.argv[1]); os.environ['NEST_ROWS'] = '1'
+            import pandas as pd, free_nest as F, nesting
+            line = lambda part, q, **k: dict(model='M', assy='TN', part=part, thk=5.0, mat='MS HR', size='1500x3000' if part == 'Wall' else '1220x2440', qty=q, units=q, **k)
+            U = pd.DataFrame([dict(line('Wall', 1), sheets=1.0, L=1952.0, W=1400.0), dict(line('Plate', 1), sheets=0.5, L=1200.0, W=900.0)])
+            for chosen in ({}, dict(sheet='1220x2440')):
+                W, _ = F.rows_of([line('Wall', 3), line('Plate', 3, **chosen)], U)
+                W, B = F._larger_first(W, nesting.nest_groups(nesting.library(), F.DAY, list(W.groupby(F.GROUP, sort=True))))
+                print([(b['size'], len(b['bins'])) for b in B], sorted(zip(W.part, W['size'], W.qty)))
+        '''
+        r = subprocess.run([sys.executable, '-c', script, PLAN], cwd=self.d, capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.stdout.split('\n')[:2], ["[('1500x3000', 3)] [('Plate', '1500x3000', 3), ('Wall', '1500x3000', 3)]",
+                         "[('1220x2440', 2), ('1500x3000', 3)] [('Plate', '1220x2440', 3), ('Wall', '1500x3000', 3)]"], r.stderr[-1500:])
 
     def test_the_ways_not_taken_are_drawn(self):
         job = os.path.join(self.d, 'ways'); os.makedirs(job, exist_ok=True)
