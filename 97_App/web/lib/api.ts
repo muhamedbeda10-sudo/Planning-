@@ -130,7 +130,9 @@ export interface HandBlock {
   rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[];
 }
 export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }
-export interface HandOpen { nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; draft: { rev: number; by: string; at: string } | null }
+export interface HandOpen {
+  /** of a drawing that nobody confirmed: no cutting files, and not offered to other nestings */
+  trial: boolean; nest: string; plan: string | null; block: HandBlock; version: number; versions: HandVersion[]; locked: string | null; given: boolean; draft: { rev: number; by: string; at: string } | null }
 export interface HandNow {
   ok: boolean; said: { op: string; ok: boolean; said: string }[]; sheets: HandSheet[]; programs: HandProgram[]; off: { no: number; part: string; pieces: number }[];
   figures: Partial<HandFigures>; rev: number; version: number; draft: boolean; undo: number; redo: number;

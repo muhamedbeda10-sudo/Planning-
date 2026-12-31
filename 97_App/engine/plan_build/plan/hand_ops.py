@@ -511,12 +511,12 @@ class Board:
         return off
 
     def op_split(self, op):
-        """{program, runs}: that many of its runs become a program of their own, to be changed alone"""
+        """{program, runs}: that many of its runs become a program of their own, the last one, to be changed alone: the others keep their numbers (page Today knows a cut by them)"""
         n = self.program(op['program']); s = self.S[n]; r = int(HN._num(op['runs'], 1, 1e6, 'runs'))
         if r >= s['runs']: raise No(f"program {n + 1} is cut {s['runs']} times: split off fewer than that")
         t = copy.deepcopy(s); s['runs'] -= r; t['runs'] = r
         for p in t['pieces']: self.top += 1; p[4]['id'] = self.top
-        self.S.insert(n + 1, t); return f"program {n + 1} is cut {s['runs']} times, the new program {n + 2} {r}"
+        self.S.append(t); return f"program {n + 1} is cut {s['runs']} times, the new program {len(self.S)} {r}"
 
     def op_runs(self, op):
         """{program, runs}: how often it is cut; the pieces of the runs taken away go off the sheets"""

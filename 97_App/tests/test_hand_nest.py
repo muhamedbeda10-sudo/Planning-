@@ -74,6 +74,19 @@ class Hand(unittest.TestCase):
         self.assertTrue(self.save(rev=r['rev'], yes=['programs', 'sheets', 'near', 'cut'])['saved'])
         now = programs(); self.assertNotEqual([p['mark'] for p in now], [p['mark'] for p in was]); self.assertTrue(all('/hand/v0001/' in p['dxf'].replace(chr(92), '/') for p in now)); self.assertEqual(sum(p['runs'] * p['pieces'] for p in now), sum(p['runs'] * p['pieces'] for p in was))
 
+    def test_a_drawing_nobody_confirmed_gets_no_cutting_files(self):
+        p = os.path.join(self.job, 'job.json'); J = json.load(open(p, encoding='utf-8')); json.dump(dict(J, draft={MODEL: {}}), open(p, 'w', encoding='utf-8')); self.assertTrue(self.open()['trial'])
+        r = self.do(ops=[dict(op='rules', sep=9)])
+        with self.assertRaisesRegex(ValueError, 'nobody confirmed'): self.save(rev=r['rev'], yes=['near'], keep=True)
+        self.assertTrue(self.save(rev=r['rev'], yes=['near'])['saved']); R = F.result(self.cfg, JOB); self.assertEqual(R['all_dxf'], ''); self.assertFalse([l for b in R['blocks'] for l in b['layouts'] if l['dxf']])
+
+    def test_the_round_holes_and_the_other_ways_stay(self):
+        circles = lambda base: {n[:-4]: v.count(b'CIRCLE') for n, v in self.dxf(base).items()}; was = F.result(self.cfg, JOB); n = circles(os.path.join(self.job, 'out'))
+        r = self.do(ops=[dict(op='rules', sep=9)]); self.assertTrue(self.save(rev=r['rev'], yes=['near'])['saved']); R = F.result(self.cfg, JOB)
+        self.assertEqual(sum(circles(F.out_of(self.job)).values()), sum(n.values())); self.assertGreater(sum(n.values()), 0)
+        b = next(b for b in R['blocks'] if b['block'] == self.tab); self.assertEqual((b['way'], b['choice']), ('hand', 'changed by hand'))
+        for x in (x for b in R['blocks'] for w in b.get('others') or [] for x in w['layouts']): self.assertTrue(os.path.exists(os.path.join(self.cfg['library_root'], x['image'])), x['image'])
+
     def test_a_rev_is_never_used_twice(self):
         i = self.do(only=[1])['programs'][0]['pieces'][0]['id']; a = self.do(ops=[dict(op='lock', id=i)]); self.do(rev=a['rev'], go='drop'); b = self.do(ops=[dict(op='off', id=i)]); self.assertNotEqual(a['rev'], b['rev'])
         with self.assertRaisesRegex(RuntimeError, 'meanwhile'): self.save(rev=a['rev'])

@@ -52,7 +52,7 @@ export function HandNest({ nest, block }: { nest: string; block: string }) {
     const was = new Set(now.sheets[cur].pieces.map((p) => p[4].id)), r = await act({ ops, whole }, moves);
     if (!r) return false;
     const op = ops[0].op;
-    if (op === "split") setN(cur + 1);
+    if (op === "split") setN(now.sheets.length);
     else if (op === "new" || (op === "program" && !r.sheets[cur])) setN(r.sheets.length - 1);
     else if (op === "drop" || op === "program") setN((x) => Math.min(x, r.sheets.length - 1));
     if (op === "put" || op === "fill") setIds(new Set(r.sheets[cur]?.pieces.map((p) => p[4].id).filter((x) => !was.has(x))));

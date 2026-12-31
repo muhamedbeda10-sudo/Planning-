@@ -1,5 +1,6 @@
 # A nest changed by hand (D253): the moves, the one check, a free nesting's files made again, and a plan's block that a hand laid. Parts are made up.
 import copy, json, os, random, subprocess, sys, tempfile, unittest
+from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
 import hand_nest as HN
 import hand_ops as HO
@@ -31,6 +32,25 @@ def board():
 
 def judged(D, sheets):
     s = HN.clean(D, sheets); return HN.judge(D, s, HN.laid(D, s))
+
+
+class RoundHoles(unittest.TestCase):
+    """the round holes that a learned outline keeps beside its shape go into the file with a sheet that a hand laid"""
+    PL = [(0, 0), (600, 0), (600, 400), (200, 400), (0, 100)]          # lies alike in one turn only
+
+    def holes(self, b, k):
+        import nest_dxf
+        g, C = nest_dxf._placed_shape(b.placed[k], None); self.assertTrue(all(g.contains(shapely.Point(x, y).buffer(r)) for x, y, r in C)); return sorted((round(shapely.Point(x, y).distance(g.exterior), 1), round(r, 2)) for x, y, r in C)
+
+    def test_they_go_with_the_piece(self):
+        import nest_dxf, pandas as pd
+        D = dict(block(), rows=[row(1, 'plate', 400, 600, 3, 'cyp:P')], parts=[part(1, self.PL, circles=[[30, 80, 7], [550, 350, 9]])], sheets=[dict(runs=1, pieces=[[0, 3, 3, 0], [0, 1100, 3, 90], [0, 2000, 900, 201.5]])])
+        S = HN.clean(D, D['sheets']); b = HN.laid(D, S)[0][0][0]; was = self.holes(b, 0); self.assertEqual(len(was), 2)
+        for k in (1, 2): self.assertEqual(self.holes(b, k), was)
+        ring = [[y, x] for x, y in self.PL]; O = {'cyp:P': dict(bbox=[400.0, 600.0], outer=ring + ring[:1], holes=[], circles=[[80, 30, 7], [350, 550, 9]])}
+        with mock.patch('nest_ways._polygon', return_value=HN._plan_poly(D['parts'][0])):
+            bins, left, why = HN.cover(HN.entry(D, S), pd.DataFrame([dict(rid=1, no=1, qty=3, outline='cyp:P', L=400.0, W=600.0, part='plate')]), 1220, 2440, 3.0, O)
+        self.assertEqual((len(bins), left), (1, {}), why); self.assertEqual([self.holes(bins[0], k) for k in range(3)], [was] * 3)
 
 
 class Moves(unittest.TestCase):

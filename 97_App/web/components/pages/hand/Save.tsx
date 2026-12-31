@@ -29,7 +29,7 @@ export function Save({ open, now, before, rev, onClose, onSaved }: { open: HandO
         {asks.map((a) => <Notice key={a.code} tone="warning"><b>{a.text}.</b></Notice>)}
         {bad.length > 0 && <Notice tone="danger"><b>Not saved.</b><ul className="pg-list">{bad.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul></Notice>}
         <Field label="Note" optional><TextInput value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} /></Field>
-        <Checkbox label="Offer it to later nestings too" hint="Where the same parts come again on the same sheet, it is tried beside the planner's own ways and taken when it is better." checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+        {!open.trial && <Checkbox label="Offer it to later nestings too" hint="Where the same parts come again on the same sheet, it is tried beside the planner's own ways and taken when it is better." checked={keep} onChange={(e) => setKeep(e.target.checked)} />}
       </div>
     </Dialog>
   );

@@ -49,6 +49,10 @@ class Nest:
                 with open(os.path.join(d, 'stamp.json'), 'w', encoding='utf-8') as f: json.dump(stamp, f)
         return p
 
+    def trial(self):
+        """a free nesting of a drawing that nobody confirmed (R23): it has no cutting files and nothing else is laid by it"""
+        return self.free and bool((runner._folder_json(self.folder, 'job.json') or {}).get('draft'))
+
     def blocks(self):
         with open(self.doc(), encoding='utf-8') as f: return json.load(f)['blocks']
 
@@ -143,7 +147,7 @@ def opened(cfg, nest, tab, conn):
     N = Nest(cfg, nest); b = _block(N, tab); s = _saved(conn, N.key, tab).get(tab); d = _draft(conn, N.key, tab)
     V = [dict(version=r[0], by=r[1], at=r[2], note=r[3], figures=json.loads(r[4] or 'null'), keep=bool(r[5]), original=r[6] is None) for r in
          conn.execute('SELECT version, by, at, note, figures, keep, sheets FROM hand_nests WHERE nest=? AND block=? ORDER BY version DESC', (N.key, tab))]
-    return dict(nest=nest, block=b, version=s['version'] if s else 0, sheets=_now(b, s), keep=bool(s and s['keep']), versions=V, plan=N.plan or None,
+    return dict(nest=nest, block=b, version=s['version'] if s else 0, sheets=_now(b, s), keep=bool(s and s['keep']), versions=V, plan=N.plan or None, trial=N.trial(),
                 draft=d and dict(rev=d['rev'], version=d['version'], sheets=d['steps'][d['at_step']]['sheets'], by=d['by'], at=d['at'], step=d['at_step'], steps=len(d['steps']) - 1), locked=locked(N, b, conn), given=given(N, b, conn))
 
 
@@ -240,16 +244,17 @@ def save(cfg, b, conn):
         if d is None: raise ValueError('Nothing was changed since the last save')
         if b.get('rev') != d['rev']: raise RuntimeError('This nest was changed on another page or by Claude meanwhile: open it again')
         if d['version'] != ver: raise RuntimeError('Another version was saved since this change began: open the nest again')
-        now = d['steps'][d['at_step']]['sheets']
+        now = d['steps'][d['at_step']]['sheets']; draft = N.trial()
+        if draft and b.get('keep'): raise ValueError('This trial is of a drawing that nobody confirmed: its nest is not offered to other nestings')
         if N.free:
-            blocks = {t: v['sheets'] for t, v in all_.items() if v['sheets']} | {tab: now}; v = _next_dir(N); job = dict(blocks=blocks, src=N.out, out=os.path.join(N.folder, 'hand', v))
+            blocks = {t: v['sheets'] for t, v in all_.items() if v['sheets']} | {tab: now}; v = _next_dir(N); job = dict(blocks=blocks, src=N.out, out=os.path.join(N.folder, 'hand', v), draft=draft)
         else: blocks, job = {tab: now}, dict(blocks={tab: now}, src=N.out)
         A = _ask(N, 'check', dict(blocks={tab: now}, src=N.out))
         if not A['ok']: return dict(saved=False, faults=A['faults'])
         f = A['figures'][tab]; o = f['before']; asks = []
         if f['sheets'] > o['sheets']: asks.append(dict(code='sheets', text=f"{f['sheets']} sheets, {o['sheets']} before"))
         if f['programs'] > o['programs']: asks.append(dict(code='programs', text=f"{f['programs']} programs, {o['programs']} before"))
-        if N.free and (cut := _cut(conn, N, B)): asks.append(dict(code='cut', text=f"{cut} sheet{'s' if cut > 1 else ''} of this block {'are' if cut > 1 else 'is'} recorded as cut on Today: a program that changes is another one there, and would be cut whole"))
+        if N.free and (cut := _cut(conn, N, B)): asks.append(dict(code='cut', text=f"{cut} sheet{'s' if cut > 1 else ''} of this block {'are' if cut > 1 else 'is'} recorded as cut on Today. A program that changes, or gets another number, stands there as not cut: it would be cut again"))
         if A['warnings']: asks.append(dict(code='near', text='Two cuts lie a hair apart: ' + '; '.join(w['text'] for w in A['warnings'][:4]) + (f" and {len(A['warnings']) - 4} more" if len(A['warnings']) > 4 else '')))
         if (ask := [a for a in asks if a['code'] not in yes]): return dict(saved=False, asks=ask, figures=f)
         same = _places(A['blocks'][tab], B['edge']) == _places(B['sheets'], B['edge'])                # with its rules: a rule alone is a change too

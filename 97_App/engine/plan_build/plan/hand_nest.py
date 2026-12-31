@@ -13,7 +13,7 @@
 #   python hand_nest.py save <job folder>          the same, with {src, out}: a free nesting's files made again into out
 #   python hand_nest.py do <job folder>            job.json {doc, block, sheets, ops, picture} -> answer.json: the draft after the ops (hand_ops)
 #   python hand_nest.py lay <job folder>           job.json {doc, block, sheet, want, area, sheets} -> answer.json: pieces laid round what stands
-import collections, copy, json, math, os, sys
+import collections, copy, json, math, os, shutil, sys
 
 import numpy as np
 import shapely
@@ -49,6 +49,16 @@ def put(poly, piece):
     _, X, Y, a = piece[:4]; a %= 360.0
     c, s = {0.0: (1, 0), 90.0: (0, 1), 180.0: (-1, 0), 270.0: (0, -1)}.get(a) or (math.cos(math.radians(a)), math.sin(math.radians(a)))
     return shapely.transform(poly, lambda q: np.column_stack([c * q[:, 0] - s * q[:, 1] + X, s * q[:, 0] + c * q[:, 1] + Y]))
+
+
+def _set(b, pieces, was, circles):
+    """the pieces of a sheet laid by hand get their turn, and the round holes that a learned outline keeps beside its shape (nest_tidy.press does the
+    same): was = the polygon each was put as, circles = its round holes as it lies unturned, both in the plan's frame"""
+    for p, q, g, C in zip(b.placed, pieces, was, circles):
+        p.angle = round(-q[3] % 360.0, 6) if abs(q[3] % 90) > 1e-6 else ''
+        if not C: continue
+        dx, dy = p.geom.bounds[0] - g.bounds[0], p.geom.bounds[1] - g.bounds[1]; at = [_put(shapely.Point(x, y), q) for x, y, _ in C]
+        p.circles = p.geom, [(c.x + dx, c.y + dy, r) for c, (_, _, r) in zip(at, C)]
 
 
 def _put(poly, piece):
@@ -292,9 +302,9 @@ def laid(bl, sheets, base=None):
     for i, s in enumerate(sheets):
         if out[i] is not None: continue
         own = _program(bl, s); hair = NP.HAIRLINE_MM if own else 0.0; nos = [bl['parts'][q[0]]['no'] for q in s['pieces']]
-        G = _apart([_put(P[q[0]], q) for q in s['pieces']], SW, SH, s['edge'], hair, {k for k, q in enumerate(s['pieces']) if flags(q).get('lock')})
+        was = [_put(P[q[0]], q) for q in s['pieces']]; G = _apart(was, SW, SH, s['edge'], hair, {k for k, q in enumerate(s['pieces']) if flags(q).get('lock')})
         one = nsa.to_bin(list(zip(nos, G)), SW, SH, bl['edge']); one.hand = True; out[i] = []; last = None
-        for p, q in zip(one.placed, s['pieces']): p.angle = round(-q[3] % 360.0, 6) if abs(q[3] % 90) > 1e-6 else ''
+        _set(one, s['pieces'], was, [[(x, y, r) for y, x, r in bl['parts'][q[0]]['circles']] for q in s['pieces']])
         if own: one.program, one.program_n, one.hairline = own, 0, hair
         for _ in range(s['runs']):
             keys = [take(no) for no in nos]
@@ -414,13 +424,16 @@ def save(job):
     nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
     dxf, dd = {}, os.path.join(out, 'nest_dxf')
     try:
-        for r in nest_dxf.write_all(blocks, dd, O, {bk['day']: bk['day'] for bk in blocks}): dxf[(r['block'], int(r['layout']))] = r
+        for r in [] if job.get('draft') else nest_dxf.write_all(blocks, dd, O, {bk['day']: bk['day'] for bk in blocks}): dxf[(r['block'], int(r['layout']))] = r
     except Exception as e: nest_dxf.write_error(dd, nest_dxf.failed(e))
     new = {bk['tab']: bk for bk in blocks}
     for b in R['blocks']:
         bk = new[b['block']]
         b.update(sheets=len(bk['bins']), util_pct=round(bk['util'] * 100, 1), layouts=free_nest.layouts_of(bk, dxf))
-        if b['block'] in made: b['hand'] = True
+        if b['block'] in made: b.update(hand=True, way='hand', way_programs=len(bk['lay']), choice='changed by hand')
+        for f in {l['image'] for x in b.get('others') or [] for l in x['layouts']}:          # the ways not taken keep their drawings
+            p, q = os.path.join(src, f), os.path.join(out, f)
+            if os.path.exists(p) and not os.path.exists(q): os.makedirs(os.path.dirname(q), exist_ok=True); shutil.copyfile(p, q)
     R['dxf_error'] = free_nest._read(os.path.join(dd, 'ERROR.txt'))
     R['totals'].update(sheets=sum(b['sheets'] for b in R['blocks']), layouts=sum(len(b['layouts']) for b in R['blocks']), **free_nest.figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
@@ -566,9 +579,9 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         if r is None: why.append(f"{x['part']}: not in this block"); continue
         mine = shapely.orient_polygons(Polygon(swap(x['out']), [swap(h) for h in x['holes']])); now = NW._polygon(outlines, r)
         if not _alike(mine, now): why.append(f"{x['part']}: another outline today"); continue
-        mine, same = _today(mine, x.get('circles'), now, r, outlines)
+        mine, circles, same = _today(mine, x.get('circles'), now, r, outlines)
         if not same: why.append(f"{x['part']}: other holes today, cut as the drawing is now")
-        ok[i] = (t, mine)
+        ok[i] = (t, mine, circles)
     bins = []
     for n, s in enumerate(e['sheets'], 1):
         need = collections.Counter(p[0] for p in s['pieces'])
@@ -578,9 +591,8 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         times = min(sum(q for _, q in left[t]) // q for t, q in by.items()); times = times if again else min(times, s['runs'])
         if times < s['runs'] and not again: why.append(f"program {n}: {times} of {s['runs']} sheets, fewer pieces are asked for")
         if not times: continue
-        G = _apart([_put(ok[p[0]][1], p) for p in s['pieces']], SW, SH, s['edge'], NP.HAIRLINE_MM if s['hair'] else 0.0, set(s.get('still') or ()))
-        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, edge); one.hand = True
-        for p, q in zip(one.placed, s['pieces']): p.angle = round(-q[3] % 360.0, 6) if abs(q[3] % 90) > 1e-6 else ''
+        was = [_put(ok[p[0]][1], p) for p in s['pieces']]; G = _apart(was, SW, SH, s['edge'], NP.HAIRLINE_MM if s['hair'] else 0.0, set(s.get('still') or ()))
+        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, edge); one.hand = True; _set(one, s['pieces'], was, [ok[p[0]][2] for p in s['pieces']])
         if s['hair']: one.program, one.program_n, one.hairline = s['program'], 0, NP.HAIRLINE_MM
         bad = nsa.check([one], dict(need), 0.0, edge)
         if bad: why.append(f'program {n}: {bad[0]}'); continue
@@ -604,7 +616,7 @@ def _alike(a, b):
 
 
 def _today(mine, circles, now, r, outlines):
-    """(the part as it is cut today, lying as the hand nest's piece `mine` lies; whether its holes are still the same). A window that is smaller
+    """(the part as it is cut today, lying as the hand nest's piece `mine` lies; its round holes beside that shape; whether its holes are still the same). A window that is smaller
     now, or gone, must not hold a piece"""
     import types, nest_dxf
     x0, y0, x1, y1 = now.bounds; x = nest_dxf.piece(types.SimpleNamespace(key=0, geom=now, x=x0, y=y0, w=x1 - x0, h=y1 - y0), r, outlines); P, C = x['poly'], x['circles']
@@ -615,9 +627,12 @@ def _today(mine, circles, now, r, outlines):
         g = affinity.translate(affinity.rotate(P, th, origin=(0, 0)), dx, dy)
         if Polygon(g.exterior).hausdorff_distance(B) > CHANGED_MM: continue
         off = hole(g).symmetric_difference(hole(mine)).buffer(-CHANGED_MM, join_style='mitre').area; tol = 0.01; fit = mc is None or _circles_fit(C, mc, th, dx, dy)
-        if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g
-    if best is None: return mine, True                                  # _alike said it is
-    return (mine, True) if best[0][:2] == (False, False) else (shapely.orient_polygons(best[1]), False)
+        if best is None or (off > tol, not fit, off) < best[0]: best = (off > tol, not fit, off), g, th, dx, dy
+    own = [(cy, cx, q) for cx, cy, q in circles or []]
+    if best is None: return mine, own, True                             # _alike said it is
+    if best[0][:2] == (False, False): return mine, own, True
+    c, s = math.cos(math.radians(best[2])), math.sin(math.radians(best[2]))
+    return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C] if x['exact'] else own, False
 
 
 def of_block(bk):
