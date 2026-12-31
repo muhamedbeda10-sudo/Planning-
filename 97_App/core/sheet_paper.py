@@ -44,8 +44,8 @@ def _head(ax, p, page):
     if page == 1 and p.get('turn'):
         n = sum(c['units'] for c in p['closes']); text = f"{p['turn']} of {p['of']} on this laser" + (f"   ·   makes {n} assembl{'y' if n == 1 else 'ies'} whole: " + ', '.join(f"{c['units']} {c['assy']} {c['model']}" for c in p['closes']) if n else '')
         _t(ax, M, 36, text if len(text) <= 118 else text[:117] + '…', 9)
-    if p['check'] and page == 1:
-        _t(ax, W - M, 31, f"CHECK: {p['check']} piece{'s'[:p['check'] != 1]} without a sure drawing", 9, weight='bold', ha='right')
+    if (p['check'] or p['old']) and page == 1:
+        _t(ax, W - M, 31, 'NO READY FILE: make its DXF files again' if p['old'] else f"NOT READY: {p['check']} piece{'s'[:p['check'] != 1]} without a drawing", 9, weight='bold', ha='right')
     if p.get('near') and page == 1:
         _t(ax, W - M, 25.5, f"CHECK: {p['near']} place{'s'[:p['near'] != 1]} with two cuts less than 2 mm apart", 9, weight='bold', ha='right')
     return 41 if page == 1 and p.get('turn') else 36

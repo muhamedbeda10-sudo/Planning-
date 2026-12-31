@@ -71,6 +71,12 @@ def _at(model, version, name=''):
     return os.path.join(ROOT, model, str(int(version)), name) if name else os.path.join(ROOT, model, str(int(version)))
 
 
+def sign(model, version):
+    """changes when what the drawing says is read otherwise: another answer"""
+    try: s = os.stat(_at(model, version, 'answers.json')); return s.st_mtime_ns, s.st_size
+    except FileNotFoundError: return ()
+
+
 def _project(model): return _load(os.path.join(ROOT, model, 'project.json'), {}) | {}
 
 

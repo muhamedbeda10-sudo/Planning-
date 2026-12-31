@@ -313,7 +313,7 @@ def layouts_of(bk, dxf):
     for k, (b, n) in enumerate(bk['lay'], 1):
         x = dxf.get((bk['tab'], k)) or {}
         lay.append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k), dxf=f"nest_dxf/{x['file']}" if x.get('file') else None,
-                        dxf_check=int(x.get('check_pieces') or 0), dxf_check_text=x.get('check', ''),
+                        dxf_check=int(x.get('check_pieces') or 0), dxf_missing=json.loads(x.get('missing') or '[]'), dxf_borrowed=json.loads(x.get('borrowed') or '[]'),
                         dxf_near=int(x.get('near_cuts') or 0), dxf_near_text=x.get('near_text', '')))
     return lay
 

@@ -204,12 +204,12 @@ class Order(unittest.TestCase):
         a = Polygon(box(3, 3, 323, 123).exterior, [slot(20, 20)]); b = box(323, 3, 643, 123)
         pcs = [(1, piece(a, circles=[(200, 60, 10)])), (2, piece(b, exact=False))]
         e = list(ezdxf.read(io.StringIO(X.to_dxf(dict(W=1220, H=2440), pcs))).modelspace())
-        self.assertEqual([(x.dxftype(), x.dxf.layer) for x in e], [('LWPOLYLINE', 'SHEET'), ('CIRCLE', 'CUT'), ('LWPOLYLINE', 'CUT'), ('LWPOLYLINE', 'CUT'), ('LWPOLYLINE', 'CHECK')])
-        bow = [p for p in e[2].get_points('xyb') if p[2]]
-        self.assertEqual((len(bow), e[2].closed, e[3].closed, e[4].closed), (2, True, True, False))
-        got = shapely.LineString([(v.x, v.y) for v in dxfpath.make_path(e[2]).flattening(0.001)])
+        self.assertEqual([(x.dxftype(), x.dxf.layer) for x in e], [('CIRCLE', 'CUT'), ('LWPOLYLINE', 'CUT'), ('LWPOLYLINE', 'CUT'), ('LWPOLYLINE', 'NO_DRAWING')])
+        bow = [p for p in e[1].get_points('xyb') if p[2]]
+        self.assertEqual((len(bow), e[1].closed, e[2].closed, e[3].closed), (2, True, True, False))
+        got = shapely.LineString([(v.x, v.y) for v in dxfpath.make_path(e[1]).flattening(0.001)])
         self.assertAlmostEqual(got.length, 2 * 6 + 10 * math.pi, places=1)
-        self.assertEqual([tuple(p)[:2] for p in e[4].get_points('xy')], [(323, 3), (643, 3), (643, 123), (323, 123)] if e[4].get_points('xy')[0][1] == 3 else [(323, 123), (643, 123), (643, 3), (323, 3)])
+        self.assertEqual([tuple(p)[:2] for p in e[3].get_points('xy')], [(323, 3), (643, 3), (643, 123), (323, 123)] if e[3].get_points('xy')[0][1] == 3 else [(323, 123), (643, 123), (643, 3), (323, 3)])
 
 
 if __name__ == '__main__':
