@@ -114,6 +114,143 @@ class Library(Case):
         self.assertEqual([(d['version'], d['use'], d['loose']) for d in L.drawings(g, [self.old])], [(None, None, 4)])
 
 
+class Outlines(Case):
+    """a drawing that is uploaded and not confirmed gives today's parts the shapes they lack, and nothing else"""
+    def lacking(self):
+        """a laser part of the library without a drawing, whose size and thickness its model has once"""
+        sure = {r['part_id'] for r in rows(self.home, L.INDEX)}; own = [r for r in rows(self.home) if r['machine'].startswith('Bodor') and r['in_cut_set'] == 'Yes' and r['L_mm'] and r['W_mm']]
+        return next(r for r in own if r['part_id'] not in sure and sum((q['model_id'], q['L_mm'], q['W_mm']) == (r['model_id'], r['L_mm'], r['W_mm']) for q in own) == 1)
+
+    def upload(self, model, *parts, version=1, gaps=(), left_out=(), answers=None):
+        d = os.path.join(projects.ROOT, model, str(version)); os.makedirs(d); said = lambda p: dict(key=p['key'], box=p['box'], length=p['length'], width=p['width'], area=p['area'], cut=1.0, holes=len(p['inside']), islands=0, solid=False, notes=[], outline=p['outline'], inside=p['inside'], column=[p['thickness'], 'MS'], nearest=[p['thickness'], 'MS'], led=False, far=False)
+        for name, x in (('read', dict(parts=[said(p) for p in parts], gaps=list(gaps), left_out=list(left_out), model=model)), ('answers', answers or {}), ('version', dict(file='a.dxf', at='x', sha256='x', before=None, same={}))):
+            with open(os.path.join(d, name + '.json'), 'w') as f: json.dump(x, f)
+
+    def got(self, folder): return [r for r in rows(L.of_plan(folder), L.INDEX) if r['match_method'] == 'uploaded drawing']
+
+    def test_the_shape_and_nothing_else(self):
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); f = self.folder('p'); before = L.stamp()
+        cut = part(1, a + .4, b, t, key='abc-0', outline=ring((0, 0), (a + .4, 0), (a + .4, b), (9, b), (0, b - 9)), area=(a + .4) * b - 40.5)
+        self.upload(m, cut, part(2, a, b, t + 1)); self.assertNotEqual(L.stamp(), before); L.write(self.cfg, f)
+        self.assertEqual([(x['part_id'], x['geometry_confidence'], float(x['geom_L_mm'])) for x in self.got(f)], [(r['part_id'], 'High', round(a + .4, 3))])
+        self.assertEqual((rows(L.of_plan(f)), rows(L.of_plan(f), L.MODELS), L.sources(f), L.drawings(f, [m])), (rows(self.home), rows(self.home, L.MODELS), {}, []))         # counts, sizes and names stand
+        with open(os.path.join(L.of_plan(f), L.SHAPES), encoding='utf-8') as h: o = json.load(h)[self.got(f)[0]['geom_id']]
+        self.assertEqual((len(o['outer']), o['read'], o['drawn']), (5, True, False))
+        g = self.folder('g'); L.write(self.cfg, g, like=self.folder('old')); self.assertEqual(len(self.got(g)), 1)                          # the drawing came after the plan was built: its nesting takes the shape
+
+    def test_what_is_in_doubt_stays_open(self):
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm'))
+        self.upload(m, part(1, a, b, t, key='abc-0'), part(2, a, b, t, key='def-0', area=a * b - 50, outline=ring((0, 0), (a, 0), (a, b), (10, b), (0, b - 10)))); self.assertIsNone(L.write(self.cfg, self.folder('two')))            # two shapes of its size
+        self.upload(m, part(1, a, b, t + 1), version=2); self.assertIsNone(L.write(self.cfg, self.folder('thickness')))
+        self.upload(m, part(1, a + 1.5, b, t), version=3); self.assertIsNone(L.write(self.cfg, self.folder('size')))
+        self.upload(m, part(1, a, b, t, key='abc-0'), part(2, a, b, t, key='abc-1'), version=4); self.assertIsNotNone(L.write(self.cfg, self.folder('same')))          # one shape drawn twice
+        projects._use(m, 0); self.assertIsNone(L.write(self.cfg, self.folder('out')))                                                        # a person went back to today's data
+
+    def shape_of(self, folder, model, part, size, thk):
+        """what the engine lays for a row of the plan -> (its outline, its confidence)"""
+        a, b = size; code = f"import nesting, pandas as pd; s = nesting.Library().shape(pd.Series(dict(model={model!r}, part={part!r}, L={a}, W={b}, thk={thk})), 'TC'); print(s['outline'], s.get('geo_conf'))"
+        x = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], cwd=os.path.join(APP, 'engine', 'plan_build', 'plan'), env=runner.engine_env(folder, CL_ROOT=self.cfg['library_root']), capture_output=True, text=True); self.assertEqual(x.returncode, 0, x.stderr[-1500:])
+        return tuple(x.stdout.split())
+
+    def test_it_serves_its_own_part_alone(self):
+        """two parts of one name in a model: of one size in another thickness, and of a size 1 mm off with a drawing of its own"""
+        lug = '40015E11M11'; self.upload(lug, part(1, 100, 100, 16, inside=[[['C', 50, 50, 10]]])); f = self.folder('lug'); L.write(self.cfg, f)
+        own = lambda t: self.shape_of(f, lug, 'Lifting lug (100×100)', (100., 100.), t)
+        for t in (16., 10.): self.assertNotIn('CF-001-O', own(t)[0])          # the ERP may have the 10 mm one cut at 16 mm too: neither is told from the other
+        self.assertNotEqual(own(10.)[1], 'High')
+        r = next(r for r in rows(self.home) if r['part_id'] == '44002E17M14-TN-009'); one = '44002E17M14'; self.upload(one, part(1, 140, 90, 10)); f = self.folder('erp'); L.write(self.cfg, f)
+        self.assertIn('TN-009-O', self.shape_of(f, one, r['part_name'], (140., 90.), 16.)[0])          # D023: it is cut at the ERP's 16 mm and is the same part, the only one of its name and size
+        m = '14005E18M15'; a, b = (next(r for r in rows(self.home) if r['part_id'] == f'{m}-{k}') for k in ('TN-021', 'TN-022')); size = lambda r: (float(r['L_mm']), float(r['W_mm']))
+        self.upload(m, part(1, size(b)[0] + .2, size(b)[1], float(b['thk_mm']))); g = self.folder('cover'); L.write(self.cfg, g); self.assertEqual([r['part_id'] for r in self.got(g) if r['model_id'] == m], [b['part_id']])
+        at = lambda r: self.shape_of(g, m, r['part_name'], size(r), float(r['thk_mm'])); self.assertIn('TN-022-O', at(b)[0]); self.assertNotIn('TN-022-O', at(a)[0]); self.assertEqual(at(a)[1], 'High')
+
+    def test_an_open_question_gives_no_shape(self):
+        """a hole that does not close is not in what was read: the part would be cut without it"""
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); p = part(1, a, b, t); n = iter(range(1, 99)); key = p['key']
+        gap = lambda box: dict(key='g', at=box[:2], box=box, size=.3, lines=4, parts=[], without=[]); left = lambda kind, box, **o: dict(key='l', kind=kind, why='x', count=1, box=box, lines=1, parts=[], without=[], on=key, **o)
+        def made(**o): v = next(n); self.upload(m, p, version=v, **o); return L.write(self.cfg, self.folder(f'q{v}')) is not None
+        self.assertTrue(made()); self.assertTrue(made(gaps=[gap([a + 50, 0, a + 60, 9])]))                        # one that lies elsewhere
+        self.assertFalse(made(gaps=[gap([5, 5, 9, 9])])); self.assertTrue(made(gaps=[gap([5, 5, 9, 9])], answers={'gap:g': dict(rev=1, value=dict(out=True))}))          # a person said it is nothing
+        self.assertFalse(made(left_out=[left('mark', [5, 5, 9, 9])])); self.assertFalse(made(left_out=[left('defect', [5, 5, 9, 9])]))
+        self.upload(m, p, version=90); self.assertEqual([p['asked'] for p in L._drawn(self.cfg, m, 90)], [False])
+        asked = dict(parts=[p], questions=[dict(kind='row', items=[dict(part=key)]), dict(kind='opened', items=[dict(part=key)])]); self.assertEqual(L._asked(asked), {key})          # a second question hides the first on the part
+        self.assertEqual(L._asked(dict(parts=[p], questions=[dict(kind='title', items=[{}])])), {key})
+        with open(projects._at(m, 90, 'read.json'), 'w') as f: f.write('{')
+        L._DRAWN.clear(); self.assertIsNone(L.write(self.cfg, self.folder('broken')))                              # a damaged file stops no plan
+
+    def test_a_name_is_read_as_the_engine_reads_it(self):
+        names = sorted({r['part_name'] for r in rows(self.home)}); code = "import sys, json, nesting; print(json.dumps([nesting.norm(n) for n in json.load(sys.stdin)]))"
+        x = subprocess.run([sys.executable, '-W', 'ignore', '-c', code], input=json.dumps(names), cwd=os.path.join(APP, 'engine', 'plan_build', 'plan'), env=runner.engine_env(self.folder('n'), CL_ROOT=self.cfg['library_root']), capture_output=True, text=True)
+        self.assertEqual(json.loads(x.stdout), [L._norm(n) for n in names])
+
+    def test_twins_have_one_shape_or_none(self):
+        """two parts of one name, thickness and size: the plan cannot tell them apart, so one is never cut by the other's shape"""
+        m = '14002E13M13'; two = [r for r in rows(self.home) if r['part_id'] in (f'{m}-TC-002', f'{m}-TN-012')]; a, b, t = (float(two[0][k]) for k in ('L_mm', 'W_mm', 'thk_mm')); at = lambda x, r: part(1, a, b, t, inside=[[['C', x, b / 2, 3]]], row=r['part_id'], answered=['row'])
+        ask = lambda *ps: len(L.outlines(two, [], {m: list(ps)})[0]); self.assertEqual((ask(at(10, two[0]), at(40, two[1])), ask(at(10, two[0]), at(10, two[1]))), (0, 2))
+        self.assertEqual(len(L.outlines(two, [dict(part_id=two[1]['part_id'], geometry_confidence='High', geom_L_mm=str(a), geom_W_mm=str(b))], {m: [at(10, two[0])]})[0]), 0)
+
+    def test_a_corrected_drawing_is_read_anew(self):
+        r = self.lacking(); m, t, a, b = r['model_id'], *(float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y, d: part(1, a, b, t, inside=[[['C', x, y, d / 2]]])
+        def circles(folder):
+            with open(os.path.join(L.of_plan(folder), L.SHAPES), encoding='utf-8') as h: o = json.load(h)
+            return [o[x['geom_id']]['circles'][0][2] for x in self.got(folder)]
+        self.upload(m, hole(15, 25, 6)); f = self.folder('one'); L.write(self.cfg, f); self.assertEqual(circles(f), [3])
+        self.upload(m, hole(15, 25, 8), version=2); g = self.folder('two'); L.write(self.cfg, g, like=f); self.assertEqual(circles(g), [4])
+        self.upload(m, hole(15, 25, 8), version=3); n = self.folder('three'); L.write(self.cfg, n, like=g); ids = [[x['geom_id'] for x in self.got(x)] for x in (f, g, n)]; self.assertEqual((ids[1] == ids[2], ids[0] == ids[1]), (True, False))          # one shape keeps its name, and the nest a hand made of it
+        projects._use(m, 0); h = self.folder('out'); L.write(self.cfg, h, like=f); self.assertEqual((self.got(h), rows(L.of_plan(h), L.INDEX)[0].keys()), ([], rows(self.home, L.INDEX)[0].keys()))
+        k = lambda x: x['part_id']; self.assertEqual(sorted(rows(L.of_plan(h), L.INDEX), key=k), sorted(rows(self.home, L.INDEX), key=k))          # the library's own rows are back
+
+    def test_a_drawing_that_shows_more_than_the_data(self):
+        """a top plate of today's data without its bushing bolts' holes: it is cut as drawn; where the drawing has two shapes, or a question open, the part is not sure"""
+        index = rows(self.home, L.INDEX); lib = {r['part_id']: r for r in rows(self.home)}
+        with open(os.path.join(self.home, L.SHAPES), encoding='utf-8') as h: shapes = json.load(h)
+        i = next(i for i in index if i['geometry_confidence'] == 'High' and i['match_method'] == 'cut_size' and not shapes[i['geom_id']]['holes'] and shapes[i['geom_id']]['circles'] and not lib[i['part_id']]['area_mm2'] and lib[i['part_id']]['in_cut_set'].startswith('Yes')
+                 and L._alike([float(i[k]) for k in ('geom_L_mm', 'geom_W_mm')], [float(lib[i['part_id']][k]) for k in ('L_mm', 'W_mm')], .01) and sum(x['part_id'] == i['part_id'] for x in index) == 1 and sum(L._norm(x['part_name']) == L._norm(i['part_name']) for x in lib.values() if x['model_id'] == i['model_id']) == 1)
+        o = shapes[i['geom_id']]; m, r = i['model_id'], lib[i['part_id']]; a, b = o['bbox']; ring_ = ring(*(o['outer'][:-1] if o['outer'][0] == o['outer'][-1] else o['outer'])); holes = [[['C', *c]] for c in o['circles']]
+        at = lambda *more: part(1, a, b, float(r['thk_mm']), outline=ring_, inside=[*holes, *more]); same, more, other = at(), at([['C', a / 3, b / 3, 3]]), at([['C', a / 2, b / 3, 3]])
+        ask = lambda *ps: (lambda got, unlike: ([p['inside'] == more['inside'] for _, p, _ in got], i['part_id'] in unlike))(*L.outlines([r], [i], {m: list(ps)}, shapes=shapes))
+        self.assertEqual([ask(same), ask(more), ask(more, same), ask(more, other), ask(more | dict(asked=True)), ask(same | dict(asked=True)), ask()], [([], False), ([True], True), ([], True), ([], True), ([], True), ([], True), ([], False)])
+        wide = part(1, a, b, float(r['thk_mm']), outline=ring_, inside=[[['C', x, y, q + .4]] for x, y, q in o['circles']]); self.assertEqual(ask(wide), ([False], True))          # its holes are 0.8 mm wider
+        said = lambda p, *who: p | dict(row=who[0], answered=['row']); own = i['part_id']; self.assertEqual([ask(same, said(more, own)), ask(said(same, own), more), ask(same, said(more, 'other'))], [([True], True), ([], False), ([], False)])          # a person said which one it is
+        twin, bored = r | dict(part_id='twin', part_name='Twin'), dict(shapes, bored=L.shape(more)); pair = lambda ps, geo: (lambda got, unlike: ([(x['part_id'], p['inside'] == more['inside']) for x, p, _ in got], sorted(unlike)))(*L.outlines([r, twin], [i, i | dict(part_id='twin', geom_id=geo)], {m: ps}, shapes=bored))
+        self.assertEqual(pair([same, more], 'bored'), ([], []))                                      # each has its own, as today's data says
+        self.assertEqual(pair([same, more], i['geom_id']), ([], sorted([own, 'twin'])))              # both plain today, one drawn with a hole: which one is not known
+        self.assertEqual(pair([more], i['geom_id'])[1], sorted([own, 'twin'])); self.assertEqual(pair([said(more, 'twin')], i['geom_id'])[0], [('twin', True)])          # the other's shape replaces no sure one
+        two = r | dict(model_id='10001E11M11', part_id='other'); got, unlike = L.outlines([r, two], [i, i | dict(model_id='10001E11M11', part_id='other')], {m: [more]}, shapes=shapes); self.assertEqual((len(got), unlike), (1, {i['part_id'], 'other'}))          # the same design drawing in a model that shows nothing
+        def of(folder): return [(x['match_method'], x['geometry_confidence']) for x in rows(L.of_plan(folder), L.INDEX) if x['part_id'] == i['part_id']]
+        self.upload(m, more); f = self.folder('more'); L.write(self.cfg, f); self.assertEqual(of(f), [(L.LENT[0], 'High')])
+        self.upload(m, more, other, version=2); g = self.folder('both'); L.write(self.cfg, g, like=f); self.assertEqual(of(g), [(L.UNLIKE, 'Medium')])
+        self.upload(m, same, version=3); h = self.folder('same'); L.write(self.cfg, h, like=g); self.assertEqual(of(h), [(i['match_method'], 'High')])
+
+    def test_another_area_is_another_part(self):
+        r = next(r for r in rows(self.home) if r['part_id'] == '40021E11M11-CF-001'); a, b, t, area = (float(r[k]) for k in ('L_mm', 'W_mm', 'thk_mm', 'area_mm2')); p = part(1, a, b, t); ask = lambda **d: L.outlines([r], [], d)[0]
+        self.assertEqual((ask(**{r['model_id']: [p]}), ask(A=[p], B=[p])), ([], [])); self.assertEqual(len(ask(**{r['model_id']: [p | dict(area=area)]})), 1)
+
+
+class OtherModels(Case):
+    lacking = Outlines.lacking
+    """a part that its model does not draw takes the shape of the others, only where two or more have it and all draw it alike"""
+    def ask(self, **drawn):
+        r = self.r = self.lacking(); self.assertIsNotNone(r); index = rows(self.home, L.INDEX)
+        return [(p, of) for q, p, of in L.outlines([r], index, {k if k != 'own' else r['model_id']: v for k, v in drawn.items()})[0]]
+
+    def test_alike_or_nothing(self):
+        r = self.lacking(); t, a, b = (float(r[k]) for k in ('thk_mm', 'L_mm', 'W_mm')); hole = lambda x, y: dict(inside=[[['C', x, y, 2.0]]], holes=1)
+        at = lambda x, y, **o: part(1, a, b, o.pop('thickness', t), **hole(10 + x, 20 + y), **o); one, same, turned, other = at(5, 5), at(5, 5), at(a - 5, b - 5), at(5, b / 2)
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[same])], [['A', 'B']])
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[turned])], [['A', 'B']])                 # drawn the other way round
+        notch = lambda *q: part(1, 100, 60, outline=ring((0, 0), (100, 0), *q)); self.assertFalse(L._one_shape([notch((100, 60), (60, 60), (50, 30), (40, 60), (0, 60)), notch((100, 60), (0, 60), (40, 60), (50, 30), (60, 60)) | dict(outline=ring((0, 0), (40, 60), (50, 30), (60, 60), (100, 0), (100, 60), (0, 60)))]))          # one set of corners, other lines
+        self.assertEqual(self.ask(A=[one]), [])                                                         # one model alone
+        self.assertEqual(self.ask(A=[one], B=[same], C=[other]), [])                                    # its hole stands elsewhere
+        self.assertEqual(self.ask(A=[one], B=[same], own=[at(5, 5, thickness=t + 1)]), [])              # its own drawing has the size in another thickness
+        self.assertEqual(self.ask(A=[one], B=[part(1, a, b, t, inside=[[['C', 15, 25, 2.4]]], holes=1)]), [])          # its hole is larger
+        self.assertEqual(self.ask(A=[one], B=[same | dict(marks=[ring((30, 30), (40, 30), (40, 40))])]), [])          # lines on it
+        self.assertEqual((self.ask(A=[one], B=[same], own=[other | dict(asked=True)]), self.ask(A=[one], B=[same], own=[other | dict(asked=True, thickness=None)]), self.ask(A=[one], B=[same], own=None)), ([], [], []))          # its own drawing has it, with a question open, or cannot be read
+        self.assertEqual(self.ask(A=[one], B=[same], C=[same | dict(asked=True)]), [])
+        near = lambda *of: other | dict(asked=True, thickness=None, under=set(of)); self.assertEqual((self.ask(own=[one, near(t + 2, t)]), len(self.ask(own=[one, near(t + 2)]))), ([], 1))          # asked whether it is of this thickness
+        self.assertEqual([of for _, of in self.ask(A=[one], B=[same], own=[other])], [[r['model_id']]])          # its own drawing comes first
+
+
 class Engine(Case):
     def test_the_nesting_reads_the_drawn_parts(self):
         self.project(NEW, part(1, 400, 300), part(2, 200, 50, machine='saw')); p, = free_nest.parts(self.cfg, NEW)['parts']

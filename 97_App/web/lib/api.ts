@@ -76,8 +76,11 @@ export interface Plan {
 }
 
 // ---------------------------------------------------------------- nesting
-/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces on the red CHECK layer; dxf_near = its places where two cuts run less than 2 mm apart. */
-export interface NestLayout { layout: number; /** which program of the nest a hand saved it is; a nest as made has none */ program?: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_check_text?: string; dxf_near?: number; dxf_near_text?: string }
+/** dxf = cut-ready DXF of the layout (one cutting program, cut `sheets` times); dxf_check = its pieces without a sure drawing: over 0 the file is a draft and stands in no ZIP; dxf_missing = their parts; dxf_near = its places where two cuts run less than 2 mm apart. */
+export interface Missing { no: number; model: string; part: string; thk: number; pieces: number; why: string }
+/** A part whose own model has no drawing of it, cut by the shape that the models `of` draw it with. */
+export interface Borrowed { no: number; model: string; part: string; of: string[] }
+export interface NestLayout { layout: number; /** which program of the nest a hand saved it is; a nest as made has none */ program?: number; sheets: number | null; pieces: number | null; image: string | null; dxf?: string | null; dxf_check?: number; dxf_missing?: Missing[]; dxf_borrowed?: Borrowed[]; dxf_near?: number; dxf_near_text?: string }
 export interface NestBlock {
   tab: string; machine: string; material: string; thk_mm: number; sheet: string;
   net_sheets: number; issue_sheets: number; raised_from_net: string | null; expected_sheets: number; drawn_sheets: number;
@@ -113,7 +116,7 @@ export type Nesting =
   | { available: false; reason: string; plan?: string; engine?: string | null }
   | {
       available: true; plan: string; source: string; files: Record<string, string>; engine: string | null; mode: string | null;
-      true_shapes: boolean; days: NestDay[]; total: NestSummary & { pull_pieces: number; pull_sheets: number }; warnings: string[];
+      true_shapes: boolean; /** its files are of before 31-12 and are not offered: they hold the frame of the sheet */ dxf_old?: boolean; days: NestDay[]; total: NestSummary & { pull_pieces: number; pull_sheets: number }; warnings: string[];
       /** #465: empty for a nesting made before the use figures */
       kpis: NestKpi[];
       /** #376 Make DXF files is making this nesting's DXF now (a failure is nest_dxf/ERROR.txt, in warnings) */
@@ -264,7 +267,7 @@ export interface FreeBlock {
 export interface CountedSheet { mat: string; thk: number; sheet: string; have: number; kept: number; free: number }
 export interface FreeResult {
   draft?: Record<string, FreeDraft>;
-  id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
+  id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_old?: boolean; dxf_error: string; totals: FreeTotals;
   /** D261: each counted sheet of its materials: needed, there and used, and the pieces that went to another sheet; what the plate was too little for */
   stock?: (CountedSheet & { need: number; used: number; moved: Record<string, number> })[]; there_unread?: string[];
   left?: { mat: string; thk: number; sheet: string; sheets: number; qty: number; parts: { model: string; mo: string; order: number | null; assy: string; part: string; qty: number }[] }[];

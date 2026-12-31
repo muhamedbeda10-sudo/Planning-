@@ -14,7 +14,7 @@ import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { BigFigure, Part } from "../PartSign";
 import { DayPicker } from "../DayPicker";
 import { ByHand, HandWaiting } from "../hand/Entry";
-import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, type Shot } from "../nest/Drawings";
+import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, OLD_FILES, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
 import { NestSettings } from "../nest/NestSettings";
@@ -81,19 +81,21 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
   // what a person looks at stays from day to day; what is open is that day's
   const [list, setList] = useState("blocks");
   const tables = { blocks: useTable(), pulls: useTable() };
+  const layouts = n.days.flatMap((d) => d.blocks.flatMap((b) => b.layout_list));
   const t = n.total, toast = useToast(), zip = Object.entries(n.files).find(([name]) => name.endsWith(".zip"));
   const lists = Object.entries(n.files).filter(([name]) => !name.endsWith(".zip")).map(([name, p]) => ({ label: LISTS[name] ?? name, icon: <FileDown />, onSelect: () => void downloadFile(urls.download(p), name).catch((e: Error) => toast(e.message, true)) }));
   return (
     <>
       {n.warnings.map((w) => <Notice key={w} tone="warning"><Code>{w}</Code></Notice>)}
       {!n.days.some((d) => d.blocks.some((b) => b.layout_list.some((l) => l.dxf))) && (
-        <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
+        <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} old={n.dxf_old} onStarted={onStarted} />
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
       <HandWaiting nest={path} />
+      <NotReady layouts={layouts} />
       <div ref={head} className="pg-at"><Part sign="sheet" title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
-        {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}
+        {zip && dxfFiles(layouts) > 0 && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="The cutting files that are ready for the machine, of every day">Ready DXF, {dxfFiles(layouts)} of {layouts.length} (ZIP)</LinkButton>}
       </span>}>
         <div className="hd-stack">
           <ul className="pg-bigs" aria-label="Nesting totals">
@@ -108,7 +110,7 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
         </div>
       </Part></div>
       {cur && (
-        <Part sign="laser" hue={1} title={`Nested on ${cur.day}`} end={cur.dxf_zip ? <LinkButton download icon={<FileDown />} href={urls.download(cur.dxf_zip)} title="Every layout of this day as a cut-ready DXF + index.csv">DXF of the day (ZIP)</LinkButton> : undefined}>
+        <Part sign="laser" hue={1} title={`Nested on ${cur.day}`} end={cur.dxf_zip && dxfFiles(cur.blocks.flatMap((b) => b.layout_list)) > 0 ? <LinkButton download icon={<FileDown />} href={urls.download(cur.dxf_zip)} title="The cutting files of this day that are ready for the machine, and the list of all">Ready DXF of the day (ZIP)</LinkButton> : undefined}>
           <div className="hd-stack">
             {n.days.length > 1 && <DayPicker days={n.days.map((d) => d.day)} value={cur.day} onChange={setDay} sub={(d) => { const x = n.days.find((y) => y.day === d)!.summary; return `${x.issue_sheets} sheets · ${pct(x.util_drawn_pct, 0)}`; }} />}
             <Day key={cur.day} path={path} d={cur} only={n.days.length === 1} list={list} onList={setList} tables={tables} />
@@ -131,7 +133,7 @@ const USE: Column<NestKpi>[] = [
   { id: "blocks", header: "Blocks", kind: "number", width: 85, value: (r) => r.blocks },
   { id: "sheets", header: "Drawn", kind: "number", width: 85, value: (r) => r.sheets },
   { id: "use_pct", header: "Use %", kind: "number", width: 150, value: (r) => r.use_pct, bar: { to: 100 } },
-  { id: "operator_pct", header: "Operator %", kind: "number", width: 120, value: (r) => r.operator_pct, about: (r) => (r ? { source: r.operator_source } : { counts: "His own CypNest nests of the same material, thickness and sheet. A dash: he never nested that sheet." }) },
+  { id: "operator_pct", header: "Operator %", kind: "number", width: 120, value: (r) => r.operator_pct, about: (r) => (r ? { source: r.operator_source } : { counts: "The operator's own nests of the same material, thickness and sheet. A dash: that sheet was never nested." }) },
   { id: "diff_pts", header: "Difference (points)", kind: "number", width: 150, value: (r) => r.diff_pts, cell: (r) => (r.diff_pts === null ? undefined : <Diff v={r.diff_pts} />) },
   { id: "weak_sheets", header: "Weak sheets", kind: "number", width: 120, value: (r) => r.weak_sheets, paleZero: true },
   { id: "programs", header: "Programs", kind: "number", width: 105, value: (r) => r.programs },
@@ -147,7 +149,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
   const some = all.compared_sheets > 0 && all.compared_sheets < all.sheets;      // the operator nested some of the sheets only
   return (
     <Part sign="transformer" hue={2} title="Use against the operator" note={<>
-      Use is the parts&apos; area over the drawn sheets&apos; area. The operator&apos;s is that of his own CypNest nests of the same material, thickness and sheet.
+      Use is the parts&apos; area over the drawn sheets&apos; area. The operator&apos;s is that of their own nests of the same material, thickness and sheet.
       {some && <> Use, operator and difference cover the {all.compared_sheets} of {all.sheets} sheets he has nested; the use of all sheets is the plate use above.</>} {all.note}.
     </>}>
       <div className="hd-stack">
@@ -169,7 +171,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
 
 /** #376 a nesting with no DXF files (made before the DXF export of 08-12, or the export failed): make them from this nesting.
  *  Nothing is nested again; the files appear in the blocks, the day ZIPs and ALL_DXF.zip when it ends. */
-function MakeDxf({ path, running, failed, onStarted }: { path: string; running: boolean; failed: boolean; onStarted: () => void }) {
+function MakeDxf({ path, running, failed, old, onStarted }: { path: string; running: boolean; failed: boolean; onStarted: () => void; /** made before 31-12 */ old?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const go = async () => {
@@ -178,7 +180,7 @@ function MakeDxf({ path, running, failed, onStarted }: { path: string; running: 
   };
   return (
     <Notice tone={failed ? "danger" : "info"} action={<Button variant="main" icon={<FileDown />} busy={busy || running} onClick={go}>{busy || running ? "Making DXF files" : failed ? "Try again" : "Make DXF files"}</Button>}>
-      <b>No DXF files for this nesting.</b> It was made before the DXF export, or the export failed. Make them from this nesting with today&apos;s drawings: nothing is nested again and no figure changes.
+      <b>No cutting files for this nesting.</b> {old ? OLD_FILES : "It was made before the DXF export, or the export failed."} Make them from this nesting with today&apos;s drawings: nothing is nested again and no figure changes.
     </Notice>
   );
 }

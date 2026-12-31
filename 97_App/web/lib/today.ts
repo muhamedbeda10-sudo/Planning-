@@ -1,3 +1,4 @@
+import type { Borrowed, Missing } from "./api";
 import { isoDay, num } from "./format.ts";
 
 // The page Today: the plate there is against what a plan's day needs, and the programs each laser cuts next (core/today.py).
@@ -10,7 +11,7 @@ export interface Program {
   /** Its name with its mark: what the server finds it by. */ id: string; name: string; mark: string; day: string; machine: string;
   material: string; thk: number; sheet: string; runs: number; pieces: number; orders: { letter: string; model: string; mo: string }[]; parts: ProgramPart[];
   /** One sheet, by the plan's own rule: an estimate. */ minutes: number | null;
-  file: string; check: number; check_text: string; near?: number; near_text?: string; dxf: string | null; cut: number; left: number; cuts: Cut[];
+  file: string; check: number; missing: Missing[]; borrowed: Borrowed[]; /** its file is of before 31-12 and is not offered */ old: boolean; near?: number; near_text?: string; dxf: string | null; cut: number; left: number; cuts: Cut[];
   /** It fills the laser's next shift. */ next: boolean;
   /** Its turn on its laser, 1 first; it does not change while the day is cut. */ turn: number;
   /** The assemblies that are whole once it is cut, the ones before it and beside it cut too. */ closes: { model: string; mo: string; assy: string; units: number }[];

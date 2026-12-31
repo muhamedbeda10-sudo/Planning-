@@ -509,11 +509,13 @@ def result(cfg, jid):
     R = json.load(open(p, encoding='utf-8'))
     base = os.path.relpath(out, cfg['library_root']).replace(os.sep, '/')
     zp = os.path.join(out, 'nest_dxf', 'ALL_DXF.zip'); J = json.load(open(os.path.join(f, 'job.json'), encoding='utf-8'))
+    old = any('dxf_missing' not in l for b in R['blocks'] for l in b['layouts'] if l['dxf'])          # nested before 31-12: nesting.old_file
     for b in R['blocks']:
         for l in b['layouts']:
+            if old: l.update(dxf=None, dxf_check=0)
             l['image'] = f"{base}/{l['image']}"
             if l['dxf']: l['dxf'] = f"{base}/{l['dxf']}"
         for l in (l for x in b.get('others') or [] for l in x['layouts']): l['image'] = f"{base}/{l['image']}"
-    R.update(id=jid, draft=J.get('draft') or {}, base=base, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
+    R.update(id=jid, draft=J.get('draft') or {}, base=base, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) and not old else '', dxf_old=old,
              lines=J['lines'], name=J.get('name') or '', mix=J.get('mix') or 'always', first=J.get('first') or [], sheets=J.get('sheets') or [], stop_at_stock=J.get('stock', False), there_unread=J.get('there_unread') or [])
     return R

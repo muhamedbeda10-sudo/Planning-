@@ -188,6 +188,17 @@ class Library:
         if k not in self._shapes: self._shapes[k] = self._shape(r, g, sized)
         return dict(self._shapes[k])
 
+    def _sure(self, x, a, b): return str(x.geometry_confidence).startswith('High') and size_ok(self.O[f'geo:{x.geom_id}'], a, b)
+
+    def _serves(self, x, a, b):
+        """the shape of an uploaded drawing was given to one part of today's data: it serves that part alone, known by its name and size there.
+        D023 cuts a part at the ERP's thickness, so its thickness does not tell it: where the model has that name and size in two thicknesses neither is served, and the file is not ready"""
+        if not self.O[f'geo:{x.geom_id}'].get('read'): return True
+        near = lambda L, W: abs(max(L, W) - a) < 0.05 and abs(min(L, W) - b) < 0.05
+        if not near(x.lib_L_mm, x.lib_W_mm): return False
+        P = self.P; own = {q.thk_mm for q in P[(P.model_id == x.model_id) & (P.n == x.n)].itertuples() if near(q.L_mm, q.W_mm)}
+        return len(own) == 1
+
     def _shape(self, r, g, sized):
         S = self.S
         cands = []
@@ -202,13 +213,14 @@ class Library:
         if sized:                                                   # D042: this part's own drawing geometry, bbox = plan size
             a, b = max(r.L, r.W), min(r.L, r.W); G = self.G
             g_ = G[(G.model_id == r.model) & (G.n == nm) & ((G.a - a).abs() <= max(3.0, 0.02 * a)) & ((G.b - b).abs() <= max(3.0, 0.02 * b))]
-            if len(g_):
-                x = g_.iloc[0]; k = f'geo:{x.geom_id}'; o = self.O[k]; L_, W_ = cut_size(o, r.L, r.W)
+            g_ = [x for x in g_.itertuples() if self._serves(x, a, b)]
+            if g_:                                                  # of two parts of one name: its own thickness, then a sure drawing, then the library's, then the nearest size
+                x = min(g_, key=lambda x: (abs(x.thk_mm - r.thk) > 1e-6, not self._sure(x, a, b), bool(self.O[f'geo:{x.geom_id}'].get('read')), abs(x.a - a) + abs(x.b - b))); k = f'geo:{x.geom_id}'; o = self.O[k]; L_, W_ = cut_size(o, r.L, r.W)
                 area = float(o['true_area_mm2'] or L_ * W_) * (L_ * W_) / max(o['bbox'][0] * o['bbox'][1], 1)
-                if o.get('drawn'): area = min(area, L_ * W_)               # T022: a confirmed drawing is the part, whatever a rounding says
+                if o.get('drawn') or o.get('read'): area = min(area, L_ * W_)               # T022: a confirmed drawing is the part, whatever a rounding says
                 if 0 < area <= L_ * W_ + 1e-6:
-                    return dict(L=L_, W=W_, area=area, outline=k, conf='High', src=f'drawing geometry {x.geom_id} (D042)',
-                                geo_conf=str(x.geometry_confidence).split(' ')[0])     # D196: Medium -> DXF CHECK layer
+                    return dict(L=L_, W=W_, area=area, outline=k, conf='High', src=f"shape of {', '.join(o['of'][:3])}, which draw it alike" if o.get('of') else f'drawing geometry {x.geom_id} (D042)',
+                                geo_conf=str(x.geometry_confidence).split(' ')[0])     # D196: Medium -> the file is not ready
         cands.append((S[(S.model == r.model) & (S.n == nm)], 'Medium', 'real outline (same model + part name)'))
         if r.model in self.drawn: cands = []                            # a model with a confirmed project takes no outline of an old part
         for c, conf, src in cands:
@@ -254,7 +266,7 @@ def cut_size(o, L, W):
     """#430: the size a part with drawing outline o is nested at. A drawing within nest_dxf.SIZE_TOL_MM of the plan size
     L x W is cut as drawn (DXF layer CUT), so it is nested at the drawing's own size, turned like the plan: the nest and the
     cut are one shape and a drawing 0.3 mm over the plan size cannot reach its gap-0 neighbour. Further off, the plan
-    size (D073; the DXF puts the piece on CHECK, drawn as nested)."""
+    size (D073; the file is not ready then: the piece is drawn as nested)."""
     if not size_ok(o, L, W): return float(L), float(W)
     bw, bh = (float(v) for v in o['bbox'])
     return (bh, bw) if (bw >= bh) != (L >= W) else (bw, bh)
@@ -1316,7 +1328,7 @@ def placements(blocks):
                                 layout=k, repeat=n, plan_row=int(p.key), model_id=r.model, assy=r.assy, group=r.grp, part=r.part,
                                 L_mm=round(r.L, 1), W_mm=round(r.W, 1), x_mm=round(p.x, 6), y_mm=round(p.y, 6), w_mm=round(p.w, 6), h_mm=round(p.h, 6), rotated=int(p.rot),
                                 geom_wkt=(shapely.to_wkt(p.geom, rounding_precision=6) if getattr(p, 'geom', None) is not None else ''),
-                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf,
+                                filler=int(r.filler), outline_key=r.outline or '', shape_confidence=r.conf, geo_conf=(getattr(r, 'geo_conf', None) or '') if isinstance(getattr(r, 'geo_conf', None), str) else '',
                                 # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
                                 # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
                                 operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', ''),
@@ -1404,7 +1416,7 @@ def kpis(blocks):
     cols = ['material', 'thk_mm', 'sheet', 'blocks', 'sheets', 'use_pct', 'compared_sheets', 'compared_use_pct', 'operator_pct', 'diff_pts',
             'weak_sheets', 'programs', 'operator_source', 'note']
     rows = [row(m, t, s, [g], g['src']) for (m, t, s), g in G.items()]
-    if rows: rows.append(row('all', '', '', list(G.values()), 'tx_nest_util.csv: his CypNest nests of each sheet, weighed by the sheets\' area',
+    if rows: rows.append(row('all', '', '', list(G.values()), 'tx_nest_util.csv: his own nests of each sheet, weighed by the sheets\' area',
                              f'Weak sheet = a drawn sheet used under {LOW_USE:.0%} (NR42)'))
     return pd.DataFrame(rows, columns=cols)
 
@@ -1490,8 +1502,8 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
     t = f'Layout {k} of {len(bk["lay"])}   |   x {n} sheet{"s" if n > 1 else ""}   |   parts area {round(b.util() * 100)}% of sheet ({"true shapes" if b.placed and getattr(b.placed[0], "geom", None) is not None else "rectangles"})'
     if cl: t += f'   |   common line {cl / 1000:.1f} m (red)'
     fig.text(0.012, 1 - 0.20 / fh, t, fontsize=12, fontweight='bold', va='center')
-    fig.text(0.012, 1 - 0.52 / fh, f'{day_label}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {W} x {H}' + ('' if bk.get('orders') else '   |   EXPECTED NESTING (not a CypNest program)'),          # the names of the orders stand there
-             fontsize=8.5, color='#C00000', va='center')
+    fig.text(0.012, 1 - 0.52 / fh, f'{day_label}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {W} x {H}',
+             fontsize=8.5, color='#444444', va='center')
     x = 0.988                                                            # whose pieces these are (free nesting of several orders)
     for name, c in list(dict.fromkeys(bk.get('orders', {}).get(int(p.key)) for p in b.placed if bk.get('orders')))[:4][::-1]:
         fig.text(x, 1 - 0.52 / fh, name, fontsize=7.5, va='center', ha='right', bbox=dict(fc=c, ec='#1F1F1F', lw=0.4, pad=1.6)); x -= 0.0062 * len(name) + 0.014
@@ -1513,7 +1525,7 @@ def add_to_workbook(wb, blocks, img_dir, day_labels, fonts, pulls=None, remnants
     ix = wb.create_sheet('Nesting')
     ix['A1'] = 'EXPECTED NESTING  -  every day + machine + material + thickness + sheet size'; ix['A1'].font = Font(name='Arial', bold=True, size=13)
     ix['A2'] = ('Sheets to ISSUE = the plan figure (ERP). Expected sheets = learned rule R3 (true part area / actual utilization from the '
-                'CypNest nests). The drawing is the expected layout: real part outlines where known, rectangles (dashed if the size is inferred) where not. Shows all BOMs.')
+                'operator\'s own nests). The drawing is the expected layout: real part outlines where known, rectangles (dashed if the size is inferred) where not. Shows all BOMs.')
     ix['A2'].font = RED
     hdr(ix, 4, ['Day', 'Machine', 'Material', 'Thk (mm)', 'Sheet size', 'Plan sheets to issue', 'Expected sheets (R3)', 'Drawing sheets',
                 'Layouts', 'Utilization used', 'Pieces', 'Real outline %', 'Review', 'Nesting tab',
@@ -1546,7 +1558,7 @@ def add_to_workbook(wb, blocks, img_dir, day_labels, fonts, pulls=None, remnants
     if early is not None and len(early):      # D184: a file of some days of the week plan
         r = pull_table(r, 'NOT in this file (D184): pieces of these days that an earlier day of the week plan cuts (pull-ahead). Cut them with that day.', early, WARN)
     for t in ['Expected sheets (R3) = max( ceil( sum(true part area x qty) / (sheet area x utilization) ), pieces that fit only once and are bigger than half the sheet ).',
-              'Utilization = actual CypNest utilization by material + thickness + sheet size (Sep-Nov 2026 nests). 85% where no nests exist.',
+              'Utilization = the operator\'s own, by material + thickness + sheet size (Sep-Nov 2026 nests). 85% where no nests exist.',
               'Fillers (arrester brackets, 118 plates, 049 support plates, earthing strips, CB 5 mm welding parts) are placed last into the free space of the block (R2).',
               'Review = plan below expected, or above expected by more than max(1, 10%), or raised to the drawing (D039).',
               'Remnants (D040): sheets issued but not drawn stay as whole remnant sheets; free areas with both sides >= NR13 on drawn sheets are offcuts (green dashed). Both go to the Remnants sheet for later plans.']:
@@ -1569,7 +1581,7 @@ def add_to_workbook(wb, blocks, img_dir, day_labels, fonts, pulls=None, remnants
         w = wb.create_sheet(bk['tab']); R = bk['rows']; dl = day_labels.get(bk['day'], bk['day'])
         w['A1'] = f'EXPECTED NESTING  -  {dl}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {bk["size"].replace("x", " x ")}'
         w['A1'].font = Font(name='Arial', bold=True, size=13)
-        w['A2'] = 'Not a CypNest program. Sheets are issued from the plan figure. Real outlines where the library has them; dashed rectangle = size inferred.'; w['A2'].font = RED
+        w['A2'] = 'Sheets are issued from the plan figure. Real outlines where the library has them; dashed rectangle = size inferred.'; w['A2'].font = RED
         link(w['A3'], 'Nesting', '<< Back to Nesting index')
         hdr(w, 5, ['Plan sheets to issue', 'Expected sheets (R3)', 'Drawing sheets', 'Layouts', 'Utilization used', 'Review'])
         put(w, 6, [bk['issue'], bk['expected'], len(bk['bins']), len(bk['lay']), f"{bk['U'] * 100:.0f}% ({bk['usrc']})", '; '.join(bk['review']) or 'OK'],

@@ -142,7 +142,7 @@ class Jobs(unittest.TestCase):
 
     def test_done_and_failed_jobs(self):
         for jid, res, log in (('F20261210-100000', dict(totals=dict(sheets=3, pieces=9, placed=9, layouts=2), seconds=12.5, missing=[],
-                                                     blocks=[dict(layouts=[dict(image='nest_img/N01_L01.png', dxf=None), dict(image='nest_img/N01_L02.png', dxf='nest_dxf/a.dxf')])]), ''),
+                                                     blocks=[dict(layouts=[dict(image='nest_img/N01_L01.png', dxf=None), dict(image='nest_img/N01_L02.png', dxf='nest_dxf/a.dxf', dxf_missing=[])])]), ''),
                               ('F20261210-110000', None, 'Traceback (most recent call last):\nValueError: bad part\n')):
             os.makedirs(os.path.join(self.d, jid, 'out'))
             json.dump(dict(method='operator', lines=[LINE], created='2026-12-10T10:00:00'), open(os.path.join(self.d, jid, 'job.json'), 'w'))

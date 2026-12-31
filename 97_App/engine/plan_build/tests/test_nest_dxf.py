@@ -1,6 +1,6 @@
 # Nest DXF export (nest_dxf.py, Beda 08-12): one cut-ready DXF per layout; exact drawing geometry placed rigidly on layer
-# CUT, every unsure piece on the red CHECK layer + _CHECK in the file name, sheet frame on SHEET, no text, same bytes twice.
-import io, math, os, sys, tempfile, unittest, zipfile
+# CUT, a file with an unsure piece is a draft (_NOT-READY, in no ZIP, the part named), no frame and no text, same bytes twice.
+import io, json, math, os, sys, tempfile, unittest, zipfile
 PLAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan')
 sys.path.insert(0, PLAN)
 import pandas as pd
@@ -89,22 +89,32 @@ class Check(unittest.TestCase):
 
     def test_no_outline_goes_to_check(self):
         r, layers = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(outline=None)]))
-        self.assertTrue(r['file'].endswith('_CHECK.dxf')); self.assertIn(X.L_CHECK, layers); self.assertNotIn(X.L_CUT, layers)
-        self.assertEqual(r['check_pieces'], 1); self.assertIn('no drawing outline', r['check'])
+        self.assertTrue(r['file'].endswith('_NOT-READY.dxf')); self.assertEqual(layers, {X.L_NONE})
+        self.assertEqual(r['check_pieces'], 1); self.assertEqual([(m['no'], m['pieces'], m['why']) for m in json.loads(r['missing'])], [(1, 1, 'no drawing of it')])
 
     def test_stretched_outline_goes_to_check(self):
         r, _ = self.name_and_layers(block([P(1, 3, 3, 330, 120)], [dict(L=330.0)]))      # plan 330 x 120, drawing 320 x 120 (D073 stretch)
-        self.assertIn('not the plan size', r['check'])
+        self.assertIn('its drawing is 320 x 120, the plan has 330 x 120', r['check'])
 
-    def test_cypnest_learned_outline_goes_to_check(self):
+    def test_an_outline_of_an_old_program_is_no_drawing(self):
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(outline='PM:M:PLATE')]))
-        self.assertIn('CypNest', r['check'])
+        self.assertIn('old cutting program', r['check']); self.assertNotIn('Cyp', str(r))
 
     def test_medium_confidence_drawing_goes_to_check(self):       # D042: Medium geometry is on hold until the drawing is checked
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='Medium')]))
-        self.assertIn('Medium confidence', r['check'])
+        self.assertIn('not matched for sure', r['check'])
         r, _ = self.name_and_layers(block([P(1, 3, 3, 320, 120)], [dict(geo_conf='High')]))
         self.assertEqual(r['check_pieces'], 0)
+
+    def test_an_uploaded_drawing_is_cut_at_its_own_size(self):
+        """the plan rounds a size: a drawing that a person uploaded is taken up to 1 mm off it, one of the library up to 0.5"""
+        for read, off in ((True, 0), (False, 1)):
+            with tempfile.TemporaryDirectory() as d: r = X.write_all([block([P(1, 3, 3, 320, 120)], [dict(L=320.8)])], d, {k: dict(o, read=read) for k, o in O.items()})[0]
+            self.assertEqual(r['check_pieces'], off)
+
+    def test_a_shape_of_other_models_is_named(self):
+        with tempfile.TemporaryDirectory() as d: r = X.write_all([block([P(1, 3, 3, 320, 120)], [{}])], d, {k: dict(o, of=['A', 'B']) for k, o in O.items()})[0]
+        self.assertEqual((r['check_pieces'], r['missing'], [(x['no'], x['of']) for x in json.loads(r['borrowed'])]), (0, '', [(1, ['A', 'B'])]))
 
     def test_two_cuts_a_hair_apart_are_said(self):
         """D250: where the sheet has no room to bring them together the file says it; touching, or with room for two cuts, it does not"""
@@ -126,12 +136,12 @@ class Check(unittest.TestCase):
     def test_shape_that_does_not_match_goes_to_check(self):
         g = Polygon([(0, 0), (320, 0), (320, 120), (0, 120)])                  # a plain rectangle where the drawing has a notch
         r, _ = self.name_and_layers(block([P(1, 0, 0, 1, 1, geom=affinity.translate(g, 500, 500))], [{}]))
-        self.assertIn('differs from the drawing', r['check'])
+        self.assertIn('differs from its drawing', r['check'])
 
     def test_overlap_marks_both(self):
         bk = block([P(1, 3, 3, 320, 120), P(2, 103, 3, 320, 120)], [dict(no=1), dict(no=2)])
         pcs = X.layout(bk, bk['lay'][0][0], O)
-        self.assertEqual([x['reason'] for _, x in pcs], ['drawing outline overlaps another piece'] * 2)
+        self.assertEqual([x['reason'] for _, x in pcs], ['by its drawing it overlaps another piece: nest again'] * 2)
 
     def test_thin_sliver_is_an_overlap(self):
         # #430 (W50 17-12 N05: a base channel drawing 1132.16 x 348.32 nested at its plan size 1132 x 348): a drawing 0.1 mm over
@@ -140,7 +150,7 @@ class Check(unittest.TestCase):
         O2 = dict(O, **{'geo:GBIG': dict(PLATE, bbox=[320.0, 120.1], outer=[[0, 0], [320, 0], [320, 120.1], [0, 120.1], [0, 0]], circles=[])})
         bk = block([P(1, 3, 3, 320, 120), P(2, 3, 123, 320, 120)], [dict(no=1, outline='geo:GBIG'), dict(no=2)])
         pcs = X.layout(bk, bk['lay'][0][0], O2)
-        self.assertEqual([x['reason'] for _, x in pcs], ['drawing outline overlaps another piece', ''])
+        self.assertEqual([x['reason'] for _, x in pcs], ['by its drawing it overlaps another piece: nest again', ''])
         self.assertEqual(X.overlaps([x for _, x in pcs]), [])
 
     def test_operator_program_sheet_keeps_its_hairline(self):
@@ -167,11 +177,11 @@ class Check(unittest.TestCase):
         # piece 2 has no outline (CHECK, drawn as its rectangle); piece 1's drawing runs 100 mm into it
         bk = block([P(1, 3, 3, 320, 120), P(2, 223, 3, 320, 120)], [dict(no=1), dict(no=2, outline=None)])
         self.assertEqual([x['reason'] for _, x in X.layout(bk, bk['lay'][0][0], O)],
-                         ['drawing outline overlaps another piece', 'no drawing outline: rectangle of the plan size'])
+                         ['by its drawing it overlaps another piece: nest again', 'no drawing of it'])
 
     def test_outside_the_sheet_goes_to_check(self):
         bk = block([P(1, 1100, 3, 320, 120)], [{}])
-        self.assertEqual(X.layout(bk, bk['lay'][0][0], O)[0][1]['reason'], 'drawing outline leaves the sheet')
+        self.assertEqual(X.layout(bk, bk['lay'][0][0], O)[0][1]['reason'], 'by its drawing it leaves the sheet: nest again')
 
     def test_touching_pieces_stay_exact(self):                                  # gap 0 common line (NR01): touching is fine
         bk = block([P(1, 3, 3, 320, 120), P(2, 323, 3, 320, 120)], [dict(no=1), dict(no=2)])
@@ -197,8 +207,7 @@ class Files(unittest.TestCase):
             with zipfile.ZipFile(os.path.join(d, 'ALL_DXF.zip')) as z: self.assertEqual(len(z.namelist()), 4)
             e, _ = ents(open(os.path.join(d, rows[0]['file']), encoding='utf-8').read())
             self.assertFalse([x for x in e if x.dxftype() in ('TEXT', 'MTEXT', 'INSERT', 'DIMENSION')])     # nothing a laser could cut as text
-            frame = [x for x in e if x.dxf.layer == X.L_SHEET]
-            self.assertEqual(sorted(tuple(p) for p in frame[0].get_points('xy')), [(0, 0), (0, 2440), (1220, 0), (1220, 2440)])
+            self.assertEqual({x.dxf.layer for x in e}, {X.L_CUT})                                            # no frame of the sheet: the machine would cut it
 
     def test_same_input_same_bytes(self):
         out = []
@@ -237,11 +246,28 @@ class FromOutputs(unittest.TestCase):
             got = X.write_from_outputs(b, O2, os.path.join(b, 'geo.csv'))
             self.assertEqual(got, want)
             self.assertIn((100.5, 300.25, 9.0), [c for x in X.from_outputs(b, {}) for q in x['lay'][0][0].placed if getattr(q, 'circles', None) for c in q.circles[1]])
-            self.assertEqual([r['check_pieces'] for r in got], [2, 0])                       # no outline + Medium: CHECK
+            self.assertEqual([r['check_pieces'] for r in got], [2, 0])                       # no outline + Medium: not sure
+            with zipfile.ZipFile(os.path.join(b, 'nest_dxf', 'ALL_DXF.zip')) as z: self.assertEqual(sorted(z.namelist()), sorted([got[1]['file'], 'index.csv']))     # a draft is in no ZIP
             self.assertEqual([r['remnant'] for r in got], ['', 'cut from a remnant'])        # the build's flag, read back
             for f in os.listdir(os.path.join(a, 'nest_dxf')):
                 self.assertEqual(open(os.path.join(b, 'nest_dxf', f), 'rb').read(), open(os.path.join(a, 'nest_dxf', f), 'rb').read(), f)
-            self.assertEqual(got[0]['file'], 'Thu_10-Dec-2026_Bodor_1_MS_3mm_1220x2440_N02_L01_x2_CHECK.dxf')     # the build's day label
+            self.assertEqual(got[0]['file'], 'Thu_10-Dec-2026_Bodor_1_MS_3mm_1220x2440_N02_L01_x2_NOT-READY.dxf')     # the build's day label
+
+    def test_a_part_stays_unsure_beside_a_sure_one_of_the_same_drawing(self):
+        """two parts of a model share one drawing, matched for sure for the first only: files made again and a sheet saved by hand keep that"""
+        import hand_nest, nesting
+        rows = [dict(no=1, part='upper', geo_conf='High', grp='TC', filler=False), dict(no=2, part='lower', geo_conf='Medium', grp='TC', filler=False)]
+        bk = block([P(1, 3, 3, 320, 120), P(2, 3, 130, 320, 120)], rows)
+        for older in (False, True):                                                 # older: made before a piece said it itself
+            with self.subTest(older=older), tempfile.TemporaryDirectory() as d:
+                self.outputs(d, bk); f = os.path.join(d, 'nest_placements.csv')
+                with open(os.path.join(d, 'geo.csv'), 'w') as g: g.write('model_id,geom_id,geometry_confidence\nM,GPLATE,High\nM,GPLATE,Medium\n')
+                if older: pd.read_csv(f, dtype=str, keep_default_na=False).drop(columns='geo_conf').to_csv(f, index=False)
+                want = 2 if older else 1
+                self.assertEqual([r['check_pieces'] for r in X.write_from_outputs(d, O, os.path.join(d, 'geo.csv'))], [want])
+                hand = hand_nest.read_blocks(d, X.geo_confidence(os.path.join(d, 'geo.csv')))
+                nesting.placements(hand).to_csv(f, index=False)                     # what a hand save writes
+                self.assertEqual([r['check_pieces'] for r in X.write_from_outputs(d, O, os.path.join(d, 'geo.csv'))], [want])
 
     def test_a_failure_leaves_the_reason(self):
         with tempfile.TemporaryDirectory() as d:
