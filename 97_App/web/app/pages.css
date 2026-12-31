@@ -1,8 +1,8 @@
 /* The planner's own styles (components/pages): only what hadi-ui has no component for, in its colours and sizes (var(--hd-*)). */
 
 /* a colour for each model on the sketch of a sheet: eight that can be told apart, light and dark (nest/SheetSketch) */
-:root { --viz-1: #1a8150; --viz-2: #2a78d6; --viz-3: #eb6834; --viz-4: #4a3aa7; --viz-5: #eda100; --viz-6: #e87ba4; --viz-7: #e34948; --viz-8: #1baf7a; --viz-other: #8a938f; }
-html.dark { --viz-1: #1f9660; --viz-2: #3987e5; --viz-3: #d95926; --viz-4: #9085e9; --viz-5: #c98500; --viz-6: #d55181; --viz-7: #e66767; --viz-8: #199e70; --viz-other: #7c8782; }
+:root { --viz-1: #1a8150; --viz-2: #2a78d6; --viz-3: #eb6834; --viz-4: #4a3aa7; --viz-5: #eda100; --viz-6: #e87ba4; --viz-7: #e34948; --viz-8: #1baf7a; --viz-other: #8a938f; } /* hadi-ok: the series of a chart, a colour for each model */
+html.dark { --viz-1: #1f9660; --viz-2: #3987e5; --viz-3: #d95926; --viz-4: #9085e9; --viz-5: #c98500; --viz-6: #d55181; --viz-7: #e66767; --viz-8: #199e70; --viz-other: #7c8782; } /* hadi-ok: the same series in the dark */
 
 /* a plan stands on the page's first line, its bar */
 .pg-plan { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
@@ -56,6 +56,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 @media (max-width: 640px) { .pg-days { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; } .pg-days > button { flex: none; } }
 .pg-cut.hd-input { inline-size: 84px; text-align: end; font-weight: 700; }
 @media (pointer: fine) { .pg-cut.hd-input { min-block-size: 30px; } }
+.pg-units.hd-input { inline-size: 100%; min-block-size: 30px; font-weight: 700; }
 /* the workshop file's units stand in an empty box as a hint, never to be taken for a figure that was entered */
 .pg-cut.hd-input::placeholder { color: var(--hd-muted); opacity: 0.65; font-weight: 400; font-style: italic; }
 .hd-savebar .hd-status { white-space: normal; }
@@ -71,7 +72,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--hd-space-4); }
 .pg-drawings[data-large] { grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
 .pg-drawings > figure { display: grid; align-content: start; gap: var(--hd-space-2); min-inline-size: 0; margin: 0; }
-.pg-drawings > figure > button { display: block; padding: 4px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: #fff; cursor: zoom-in; }
+.pg-drawings > figure > button { display: block; padding: 4px; border: 1px solid var(--hd-edge); border-radius: var(--hd-radius-control); background: #fff; cursor: zoom-in; } /* hadi-ok: a drawing's paper is white */
 .pg-drawings > figure > button:hover { border-color: var(--hd-brand); }
 .pg-drawings img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: contain; }
 .pg-drawings[data-large] img { aspect-ratio: auto; }
@@ -80,7 +81,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* one drawing over the whole window */
 @media (min-width: 641px) { .hd-dialog:has(.pg-large) { inline-size: calc(100% - 32px); } }
 .hd-dialog:has(.pg-large) > .hd-actions { position: sticky; inset-block-end: 0; z-index: 1; padding-block-start: var(--hd-space-3); background: var(--hd-surface); }
-.pg-large img { display: block; margin-inline: auto; max-inline-size: calc(100vw - 80px); max-block-size: calc(100dvh - 330px); background: #fff; object-fit: contain; }
+.pg-large img { display: block; margin-inline: auto; max-inline-size: calc(100vw - 80px); max-block-size: calc(100dvh - 330px); background: #fff; object-fit: contain; } /* hadi-ok: a drawing's paper is white */
 
 /* the sketch of a rough sheet: rectangles in the colour of their model */
 .pg-thumb { display: block; inline-size: 116px; }
@@ -212,6 +213,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-picks button { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 4px 12px; border: 1px solid var(--hd-edge); border-radius: 999px; background: var(--hd-surface); color: var(--hd-text); cursor: pointer; }
 .pg-picks button:hover { border-color: var(--hd-brand); }
 .pg-picks button[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); font-weight: 600; }
+.pg-asked { display: grid; gap: 6px; }
 .pg-form:has(> .pg-picks) { gap: var(--hd-space-4) var(--hd-space-6); }
 .pg-form[data-fields] { align-items: flex-start; }
 .pg-form[data-fields] > .hd-field { inline-size: 230px; }
@@ -277,7 +279,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-3); container-type: inline-size; --pg-lines-box: clamp(220px, 50dvh, 520px); }
 .pg-lines .pg-picked-part > .hd-grow { flex-basis: 100%; }
 .pg-part-lines { display: block; inline-size: calc(100cqw - 2px); block-size: var(--pg-lines-box); }
-.pg-part-lines [data-line] { cursor: pointer; outline: none; }
+.pg-part-lines [data-line] { cursor: pointer; outline: none; } /* hadi-ok: the line itself is drawn thick when it has the focus */
 .pg-l-hit { fill: none; stroke: transparent; }
 .pg-l-hit[data-closed] { fill: transparent; }
 .pg-l-line { fill: none; stroke: var(--hd-text); stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -327,7 +329,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 
 /* ---------------------------------------------------------------- a page in parts, as Production Control has it */
 /* one cell of the picture of the factory's parts, six across and four down */
-.part-sign { display: inline-block; flex: none; inline-size: var(--size); block-size: var(--size); background: url("./parts.webp") calc(var(--column) * 20%) calc(var(--row) * 33.3333%) / 600% 400% no-repeat; print-color-adjust: exact; }
+.part-sign { flex: none; print-color-adjust: exact; }
 .part-none { flex: none; inline-size: 26px; }
 .pg-named { display: flex; align-items: center; gap: var(--hd-space-2); min-inline-size: 0; }
 .pg-named > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

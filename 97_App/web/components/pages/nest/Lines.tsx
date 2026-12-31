@@ -37,7 +37,7 @@ export function Lines({ lines, onChange }: { lines: FreeLine[]; onChange: (l: Fr
     { id: "units", header: "Units", kind: "number", width: 76, hidden: true, value: (l) => l.units, cell: (l) => l.units || <span className="hd-muted">loose</span> },
     { id: "model", header: "Model", width: 150, hidden: true, value: (l) => l.model },
   ];
-  if (!lines.length) return <Empty title="No parts yet">Pick a model and its units above: every sheet part of it comes into this list.</Empty>;
+  if (!lines.length) return <Empty title="No parts yet">Pick a model and its units above, or the orders of a week.</Empty>;
   return (
     <DataTable name="nest-lines" fill={beside} {...table} label="Parts to nest" noun={{ one: "line", other: "lines" }} rows={lines} columns={columns} rowKey={lineKey} phone="cards"
       groupBy={{ key: (l) => l.model, mark: () => <PartSign of="transformer" />, head: (m, of) => <span className="hd-row"><b>{m}</b><span className="hd-muted">{num(of.length)} line{of.length === 1 ? "" : "s"} · {num(of.reduce((a, l) => a + l.qty, 0))} pcs</span>{of.some((l) => l.draft) && <Status tone="warning">Not confirmed</Status>}</span> }}

@@ -1,6 +1,6 @@
 // #378 Nest (ADR 0039): the list of parts to nest, as the page keeps it. The server takes the same lines and adds
 // a part given twice the same way (core/free_nest.lines_value); the engine reads every figure.
-import type { FreeJob, FreeLine, FreePart, FreeTotals, OperatorProgram } from "./api.ts";
+import type { FreeFirst, FreeJob, FreeLine, FreeMix, FreeOrder, FreePart, FreePartRef, FreeTotals, FreeWish, OperatorProgram, OrderLine } from "./api.ts";
 
 /** A part's identity: model, plan group, part name, thickness, material, sheet size. */
 export const lineKey = (l: Pick<FreeLine, "model" | "assy" | "part" | "thk" | "mat" | "size">) => [l.model, l.assy, l.part, l.thk, l.mat, l.size].join("|");
@@ -37,9 +37,9 @@ export function countValue(v: string, max = MAX_QTY): number | null {
 // ---------------------------------------------------------------- a drawing that is not confirmed (R23)
 
 /** what is sent: the lines, and for each model counted from a drawing that is not confirmed the sign of that list */
-export function startBody(lines: FreeLine[]) {
+export function startBody(lines: FreeLine[], asked?: Asked) {
   const draft = Object.fromEntries(lines.filter((l) => l.draft).map((l) => [l.model, l.draft!]));
-  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}) };
+  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}), ...(asked ? askedBody(asked) : {}) };
 }
 /** lines with the sign of the list they were counted from, by model */
 export const withDraft = (lines: FreeLine[], signs: Record<string, string> = {}): FreeLine[] => lines.map((l) => (signs[l.model] ? { ...l, draft: signs[l.model] } : l));
@@ -127,4 +127,88 @@ export function bestOf(values: (number | null | undefined)[], better: "less" | "
   const known = values.filter((v): v is number => v != null);
   const best = better === "more" ? Math.max(...known) : Math.min(...known);
   return values.map((v) => new Set(known).size > 1 && v === best);
+}
+
+// ---------------------------------------------------------------- orders, what matters first, wishes (D256)
+
+/** what is asked beside the loose lines; `sheets` = the sheet chosen for a thickness and material of the orders */
+export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean }
+export const FIRSTS: FreeFirst[] = ["sheets", "programs", "clean", "due"];
+export const FIRST_NAME: Record<FreeFirst, string> = { sheets: "Fewest sheets", programs: "Fewest programs", clean: "A clean piece left", due: "The earliest order" };
+export const MIXES: { value: FreeMix; label: string }[] = [{ value: "saves", label: "When it saves a sheet" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }];
+export const NOTHING_ASKED: Asked = { orders: [], mix: "saves", first: FIRSTS, wishes: [], sheets: {} };
+
+/** [mat, thk] of a stock key */
+export const stockOf = (key: string) => { const [t, mat] = key.split("|"); return { mat, thk: Number(t) }; };
+function askedBody(a: Asked) {
+  const usual = a.first.join() === FIRSTS.join();
+  return { orders: a.orders, mix: a.mix, ...(usual ? {} : { first: a.first }), wishes: a.wishes, sheets: Object.entries(a.sheets).map(([key, sheet]) => ({ ...stockOf(key), sheet })),
+    ...(a.ways ? { variants: [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)].map((mix) => ({ mix, name: MIX_NAME[mix] })) } : {}) };
+}
+const MIX_NAME: Record<FreeMix, string> = { saves: "Mixed when it saves a sheet", always: "Always mixed", never: "Never mixed" };
+
+/** an order is known by its MO; one without, by its SO */
+export const orderKey = (o: Pick<FreeOrder, "model" | "mo" | "so">) => `${o.model}|${o.mo || (o.so ? `SO ${o.so}` : "")}`;
+/** the units of an order as they are read: "5", or "TN 5, CF 3" where the assemblies differ */
+export const unitsOf = (o: Pick<FreeOrder, "units">) => (typeof o.units === "number" ? String(o.units) : Object.entries(o.units).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(", "));
+const GROUPS = ["CB", "CF", "TC", "TN"];
+/** units typed for an order: 5, or some assemblies alone, "TN 3, CB 2"; null = not taken */
+export function unitsTyped(v: string): FreeOrder["units"] | null {
+  const whole = countValue(v, MAX_UNITS); if (whole !== null) return whole;
+  const each = v.split(/[,;]/).map((x) => /^\s*([a-z]{2})\s*[:=]?\s*(\d+)\s*$/i.exec(x)), got = each.map((m) => [m?.[1].toUpperCase() ?? "", countValue(m?.[2] ?? "", MAX_UNITS)] as const);
+  return got.every(([a, n]) => GROUPS.includes(a) && n !== null) && new Set(got.map(([a]) => a)).size === got.length ? Object.fromEntries(got) as Record<string, number> : null;
+}
+/** whole units of a model as an order: a second time the same model and MO adds its units */
+export function addOrder(orders: FreeOrder[], o: FreeOrder): FreeOrder[] {
+  const i = orders.findIndex((x) => orderKey(x) === orderKey(o)), was = orders[i];
+  if (i < 0) return [...orders, o];
+  const each = (u: FreeOrder["units"], a: string) => (typeof u === "number" ? u : (u as Record<string, number>)[a] ?? 0);
+  const units = typeof was.units === "number" && typeof o.units === "number" ? was.units + o.units : Object.fromEntries(GROUPS.map((a) => [a, each(was.units, a) + each(o.units, a)]).filter(([, n]) => n));
+  return orders.map((x, k) => (k === i ? { ...x, units } : x));
+}
+/** an order line of the week's file as an order; null = nothing of it is open */
+export function weekOrder(l: OrderLine, role: FreeOrder["role"]): FreeOrder | null {
+  const open = Object.entries(l.units).filter(([, n]) => n > 0), n = open.length === 4 && new Set(open.map(([, x]) => x)).size === 1 ? open[0][1] : null;
+  return open.length ? { model: l.model, so: l.so, mo: l.mo, due: l.oven_days[0] ?? "", units: n ?? Object.fromEntries(open), role } : null;
+}
+/** the lines an order stands for, to choose sheets and wishes from; the server counts them itself */
+export function orderLines(orders: FreeOrder[], parts: Record<string, FreePart[]>, sheets: Record<string, string>): FreeLine[] {
+  return orders.flatMap((o) => (parts[o.model] ?? []).flatMap((p) => {
+    const n = typeof o.units === "number" ? o.units : (o.units as Record<string, number>)[p.assy] ?? 0, sheet = sheets[stockKey(p)];
+    return n ? [{ ...partLine(p, p.per_unit * n), units: n, ...(sheet ? { sheet } : {}) }] : [];
+  }));
+}
+/** one goal put first; the others keep their order */
+export const putFirst = (all: FreeFirst[], f: FreeFirst): FreeFirst[] => [f, ...all.filter((x) => x !== f)];
+
+const partName = (p: FreePartRef) => `${p.model} ${p.part}`;
+export function wishText(w: FreeWish): string {
+  if ("parts" in w) return `${w.parts.map(partName).join(", ")}: ${w.want === "alone" ? "alone on its sheets" : "together"}`;
+  const stock = stockName(stockKey(w));
+  return w.want === "per_sheet" ? `${w.model}, ${stock}: ${w.n} unit${w.n === 1 ? "" : "s"} on a sheet` : `${stock}: ${w.n} mm of the last sheet left whole`;
+}
+/** the wishes that still name something of what is to be nested */
+export const wishesLeft = (wishes: FreeWish[], lines: FreeLine[]): FreeWish[] => wishes.flatMap((w): FreeWish[] => {
+  if (w.want === "per_sheet") return lines.some((l) => l.model === w.model && stockKey(l) === stockKey(w)) ? [w] : [];
+  if (w.want === "clean_end") return lines.some((l) => stockKey(l) === stockKey(w)) ? [w] : [];
+  const has = (p: FreePartRef) => lines.some((l) => l.model === p.model && l.assy === p.assy && l.part === p.part && stockKey(l) === stockKey(p));
+  const parts = w.parts.filter(has);
+  return parts.length ? [{ ...w, parts }] : [];
+});
+
+/** One sheet for a stock, whoever asked for it: the sheet chosen for an order's thickness holds for the loose parts of it, and the other
+ * way round, as the server lays them together. known: the parts of the orders are read; until then a remembered sheet stays. */
+export function oneSheet(lines: FreeLine[], ofOrders: FreeLine[], chosen: Record<string, string>, known: boolean): { lines: FreeLine[]; sheets: Record<string, string> } {
+  const mine = new Set(ofOrders.map(stockKey)), all: Record<string, string> = {};
+  for (const l of lines) if (l.sheet) all[stockKey(l)] ??= l.sheet;
+  for (const [k, v] of Object.entries(chosen)) if (!known || mine.has(k)) all[k] = v;      // a sheet chosen for an order that went goes with it
+  return { lines: lines.map((l) => (all[stockKey(l)] ? { ...l, sheet: all[stockKey(l)] } : l)), sheets: known ? Object.fromEntries(Object.entries(all).filter(([k]) => mine.has(k))) : chosen };
+}
+
+/** The trial shown when none is opened: the last one, and of the ways tried in one press the one with the fewest sheets, then programs. */
+export function bestOfLast(jobs: FreeJob[]): string | null {
+  const last = jobs.find((j) => j.state === "done"); if (!last) return null;
+  const by = (j: FreeJob) => (j.missing || !j.totals || j.totals.placed < j.totals.pieces ? Infinity : j.totals.sheets * 1000 + j.totals.layouts);
+  const near = jobs.filter((j) => j.state === "done" && j.same === last.same && Math.abs(Date.parse(j.created) - Date.parse(last.created)) < 60_000);
+  return near.reduce((a, j) => (by(j) <= by(a) ? j : a), last).id;      // newest first: of equal ones the first way asked for
 }

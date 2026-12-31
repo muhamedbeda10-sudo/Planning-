@@ -8,6 +8,7 @@ import { Assembly, BigFigure, Part } from "@/components/pages/PartSign";
 import { ByHand } from "@/components/pages/hand/Entry";
 import { api, urls, type FreeBlock, type FreeResult } from "@/lib/api";
 import { durationText, num, pct } from "@/lib/format";
+import { unitsOf, wishText } from "@/lib/freeNest";
 import { nestTitle } from "@/lib/planInputs";
 import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { useApi } from "@/lib/useApi";
@@ -28,7 +29,7 @@ const PARTS: Column<PartRow>[] = [
   { id: "size", header: "Length × width (mm)", width: 170, value: (p) => (p.L && p.W ? `${num(p.L, 1)} × ${num(p.W, 1)}` : "—") },
   { id: "qty", header: "Pieces", kind: "number", width: 90, value: (p) => p.qty },
   { id: "placed", header: "Placed", kind: "number", width: 90, value: (p) => p.placed, cell: (p) => (p.placed < p.qty ? <b data-tone="warning">{p.placed}</b> : p.placed) },
-  { id: "mo", header: "Filler for", width: 190, value: (p) => p.mo || "", cell: (p) => (p.mo ? <>{p.mo} <span className="hd-muted">due {p.due}</span></> : "—"), about: { counts: "The MO of this week's plan a filler part is cut for" } },
+  { id: "mo", header: "Order", width: 210, value: (p) => p.mo || (p.order != null ? `Order ${p.order + 1}` : ""), cell: (p) => (p.order != null || p.mo ? <>{p.order != null && <b>{p.order + 1}{p.mo ? " " : ""}</b>}{p.mo}{p.due && <span className="hd-muted"> due {p.due}</span>}</> : "—"), about: { counts: "The order the pieces are cut for: its number in the list of orders and on the drawings, and its MO" } },
   { id: "shape", header: "Shape from", width: 180, value: (p) => p.shape },
 ];
 
@@ -74,6 +75,8 @@ function Shown({ R }: { R: FreeResult }) {
           {R.fill && R.fill.horizon !== "none" && <BigFigure hue={5} label="Filler pieces" value={num(t.filler ?? 0)} note={R.fill.week ? `Week ${R.fill.week}'s plan` : "None offered"} />}
         </ul>
         {R.fill?.note && <Notice tone={R.fill.week ? "info" : "warning"}>{R.fill.note}{R.fill.week ? `: ${num(t.filler ?? 0)} pieces put on the free space of these sheets. The parts list names each one's MO, so the cutting papers record it on that MO.` : "."}</Notice>}
+        {!!R.orders?.length && <OrdersCut R={R} />}
+        {!!R.wishes?.length && <WishCost R={R} />}
         {Object.entries(R.draft ?? {}).map(([m, d]) => <DraftNotice key={m} model={m} d={d} />)}
         {R.missing.length > 0 && <Notice tone="warning"><b>{R.missing.length} line{R.missing.length > 1 ? "s were" : " was"} not nested:</b> {R.missing.map((m) => `${m.model} ${m.part} (${m.reason})`).join("; ")}</Notice>}
         {R.dxf_error && <Notice tone="danger"><Code>{R.dxf_error}</Code></Notice>}
@@ -95,12 +98,42 @@ function Shown({ R }: { R: FreeResult }) {
         )}
         {list === "drawings" && (shots.length ? <AllDrawings first={8} shots={shots} onOpen={setLarge} /> : <Empty title="Nothing was nested" />)}
         {list === "parts" && <DataTable name="free-parts" {...partTable} label="Parts placed" noun={{ one: "part", other: "parts" }} rows={parts} columns={PARTS} rowKey={(p) => `${p.blk}:${p.no}`} phone="cards" pageSize={100}
-          onExport={exportAs(`trial_parts_${R.id}`, PARTS)} note="Each part, its block and the pieces placed; a filler part names the MO it is cut for." />}
+          onExport={exportAs(`trial_parts_${R.id}`, PARTS)} note="Each part, its block, the pieces placed and the order they are cut for." />}
         <DrawingWindow shots={shots} at={large} onAt={setLarge} />
         <Operators ids={[R.id]} />
       </div>
     </Part>
   );
+}
+
+type Cut = NonNullable<FreeResult["orders"]>[number] & { no: number };
+/** Each order of the trial: what of it lies on these sheets and what is still to cut. */
+function OrdersCut({ R }: { R: FreeResult }) {
+  const table = useTable();
+  const rows: Cut[] = R.orders!.map((o, i) => ({ ...o, no: i + 1 }));
+  const left = (o: Cut) => o.left.map((x) => `${x.qty} × ${x.part} (${x.thk} mm)`).join("; ");
+  const columns: Column<Cut>[] = [
+    { id: "no", header: "Order", pinned: true, width: 190, value: (o) => o.no, cell: (o) => <b>{o.no}: {o.model} {o.mo}</b> },
+    { id: "units", header: "Units", width: 120, value: (o) => unitsOf(o) },
+    { id: "role", header: "Role", width: 140, value: (o) => (o.role === "fill" ? "Fills free room" : "Must be complete") },
+    { id: "placed", header: "Pieces placed", kind: "number", width: 124, value: (o) => o.placed, cell: (o) => (o.placed < o.pieces && o.role === "whole" ? <b data-tone="warning">{num(o.placed)} of {num(o.pieces)}</b> : `${num(o.placed)} of ${num(o.pieces)}`) },
+    { id: "left", header: "Still to cut", width: 180, value: left, cell: (o) => (o.left.length ? <details><summary>{num(o.pieces - o.placed)} pcs of {o.left.length} part{o.left.length === 1 ? "" : "s"}</summary><span className="pg-wrap">{left(o)}</span></details> : "Nothing") },
+  ];
+  return <DataTable name="trial-orders" {...table} label="Orders of the trial" noun={{ one: "order", other: "orders" }} rows={rows} columns={columns} rowKey={(o) => String(o.no)} phone="cards" zoom={false} onExport={exportAs(`trial_orders_${R.id}`, columns)} />;
+}
+
+type Cost = NonNullable<FreeResult["wishes"]>[number];
+/** What each wish costs: the sheets of its thicknesses with it, and without it. */
+function WishCost({ R }: { R: FreeResult }) {
+  const table = useTable();
+  const columns: Column<Cost>[] = [
+    { id: "wish", header: "Wish", pinned: true, width: 300, value: (w) => wishText(w), cell: (w) => <span className="pg-wrap">{wishText(w)}</span> },
+    { id: "sheets", header: "Sheets with it", kind: "number", width: 124, value: (w) => w.sheets },
+    { id: "without", header: "Without it", kind: "number", width: 110, value: (w) => w.without },
+    { id: "cost", header: "Cost", kind: "number", width: 140, value: (w) => w.cost, cell: (w) => <b data-tone={w.cost > 0 ? "warning" : undefined}>{w.cost > 0 ? `${w.cost} sheet${w.cost === 1 ? "" : "s"} more` : w.cost < 0 ? `${-w.cost} fewer` : "Nothing"}</b> },
+    { id: "said", header: "Not done", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
+  ];
+  return <DataTable name="trial-wishes" {...table} label="What the wishes cost" noun={{ one: "wish", other: "wishes" }} rows={R.wishes!} columns={columns} rowKey={(w) => wishText(w)} phone="cards" zoom={false} />;
 }
 
 /** A block beside the list: its figures, the ways that were tried and its drawings. A way that was not taken and has drawings

@@ -43,6 +43,8 @@ def _head(ax, p, page):
     _t(ax, M, 31, said, 9.5)
     if p['check'] and page == 1:
         _t(ax, W - M, 31, f"CHECK: {p['check']} piece{'s'[:p['check'] != 1]} without a sure drawing", 9, weight='bold', ha='right')
+    if p.get('near') and page == 1:
+        _t(ax, W - M, 25.5, f"CHECK: {p['near']} place{'s'[:p['near'] != 1]} with two cuts less than 2 mm apart", 9, weight='bold', ha='right')
     return 36
 
 

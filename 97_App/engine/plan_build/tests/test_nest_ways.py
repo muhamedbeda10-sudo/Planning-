@@ -108,5 +108,48 @@ class PickedBatch(unittest.TestCase):
             got, _ = N._choose([lay(3.0, c('free', 10, 5)), lay(0.5, c('free', 10, 1))]); self.assertEqual(got['lay']['edge'], 3.0)
 
 
+class SlantedPart(unittest.TestCase):
+    def test_a_piece_laid_along_its_slant_says_its_turn(self):
+        """the release check turns a piece back by it and finds the part's own size"""
+        g = NW.shapely.Polygon([(0, 0), (90, 0), (100, 20), (20, 60)]); L, W = 100, 60
+        a, b = NW._sheet([('s0', 100, 100, 26.565), ('s0', 400, 100, 90.0)], {'s0': g}, 1220, 2440, 3.0).placed
+        x0, y0, x1, y1 = NW.affinity.rotate(a.geom, -a.angle, origin='centroid').bounds
+        self.assertGreater(abs(max(a.w, a.h) - L), 1); self.assertAlmostEqual(max(x1 - x0, y1 - y0), L, 3); self.assertAlmostEqual(min(x1 - x0, y1 - y0), W, 3)
+        self.assertFalse(hasattr(b, 'angle'))
+
+
+class LaidAgain(unittest.TestCase):
+    """D257: a sheet that got its pieces one by one (pulled ahead, a filler) is laid again whole, in rows"""
+    ROWS = [row(0, 1800, 900, 1), row(1, 200, 100, 4), row(2, 200, 100, 8, pull_from='D2')]
+    LOOSE = [(910, 10, 1), (910, 700, 0), (1010, 220, 0), (30, 1830, 1), (400, 1900, 0), (700, 2100, 1), (910, 1200, 1), (1000, 1500, 0), (300, 2200, 1), (30, 2300, 0), (500, 2230, 1), (1000, 2300, 0)]
+
+    def sheet(self, **k):
+        b = N.ne.Bin(1220, 2440, m=3.0); one = lambda key, x, y, w, h: b.placed.append(N.ne.Placed(key, x, y, w, h, False)); one(0, 3, 3, 900, 1800)
+        for n, (x, y, t) in enumerate(self.LOOSE): one(1 if n < 4 else 2, x, y, *((100, 200) if t else (200, 100)))
+        return N._finish(dict(dict(day='D1', machine='Bodor 2', mat='MS HR', thk=5.0, size='1220x2440', W=1220, H=2440, rows=pd.DataFrame(self.ROWS), bins=[b], U=0.8, usrc='', edge=3.0,
+                                   nest_choice=dict(layout='rows'), own=frozenset({0, 1})), **k))
+
+    def again(self, bk, rows='2', engine=Rectangles):
+        with mock.patch.multiple(N, TRUE_SHAPES=True, _NSCFG=NS(seed=1)), mock.patch.object(NW.nsa, 'CACHE', tempfile.mkdtemp(prefix='ways_')), mock.patch.object(NW.nsa, 'nestbolt_version', lambda: 'none'), \
+                mock.patch.object(NW, 'Nestbolt', lambda exe: engine()), mock.patch.dict(os.environ, NEST_ROWS=rows):
+            return N.lay_again(bk)
+
+    def test_the_small_parts_come_together(self):
+        bk = self.sheet(); self.assertEqual(bk['bad'], []); was = bk['bins'][0]; self.assertEqual(self.again(bk), 1); now = bk['bins'][0]
+        self.assertEqual(collections.Counter(int(p.key) for p in now.placed), {0: 1, 1: 4, 2: 8}); self.assertEqual(bk['bad'], [])
+        self.assertGreater(N._end(now), N._end(was) + 0.05)
+        small = [(p.x, p.y, p.x + p.w, p.y + p.h) for p in now.placed if p.w * p.h < 30000]; parts = N.NT._parts([N.NT.box(*b) for b in small], range(len(small)), 1.0)
+        self.assertLessEqual(parts, 2)
+
+    def test_an_error_leaves_the_sheet_and_the_build_goes_on(self):
+        bk = self.sheet(); was = bk['bins'][0]
+        with mock.patch.object(NW, 'once_more', side_effect=ValueError('a shape')): self.assertEqual(self.again(bk), 0)
+        self.assertIs(bk['bins'][0], was); self.assertIn('ValueError', bk['engine_note'])
+
+    def test_what_stays_as_it_lies(self):
+        for k in (dict(closed=True), dict(own=frozenset({0, 1, 2}))): bk = self.sheet(**k); was = bk['bins'][0]; self.assertEqual(self.again(bk), 0); self.assertIs(bk['bins'][0], was)       # a wish; no piece came after its nest
+        bk = self.sheet(); bk['bins'][0].program = 'P1'; self.assertEqual(self.again(bk), 0)                            # an operator program
+        self.assertEqual(self.again(self.sheet(), rows='0'), 0)                                                       # the way in rows is off
+
 if __name__ == '__main__':
     unittest.main()

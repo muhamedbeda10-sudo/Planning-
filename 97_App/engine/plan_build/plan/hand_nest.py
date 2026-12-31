@@ -425,7 +425,7 @@ def check(job):
 def save(job):
     """check, then every file of a free nesting (nest_blocks.csv, nest_placements.csv, drawings, DXF, result.json) into job['out']"""
     import pandas as pd
-    import free_nest, nest_dxf, nesting
+    import free_nest, nest_dxf, nest_wishes, nesting
     ans, made = check(job)
     if not ans['ok']: return ans
     src, out = job['src'], job['out']; os.makedirs(os.path.join(out, 'nest_img'), exist_ok=True)
@@ -436,6 +436,7 @@ def save(job):
         if s: bk['lay'] = [x for lays in s[1] for x in lays]
         bk['bins'] = [b for b, n in bk['lay'] for _ in range(n)]; f = ans['figures'].get(bk['tab'])
         low = [k for k, (b, _) in enumerate(bk['lay'], 1) if b.util() < nesting.LOW_USE]; bk['low_use'] = low
+        nest_wishes.colour(bk, R.get('orders') or [], {int(p['no']): p.get('order') for b in R['blocks'] if b['block'] == bk['tab'] for p in b['parts']})
         for k, (b, n) in enumerate(bk['lay'], 1): nesting.draw(bk, k, b, n, os.path.join(out, free_nest._png(bk, k)), O, bk['day'])
         util = sum(b.used() for b in bk['bins']) / max(len(bk['bins']) * bk['W'] * bk['H'], 1); bk['util'] = util
         rec.append(dict(bk['rec'], **(dict(nest_layout='hand', nest_choice='changed by hand') if s else {}), drawing_sheets=len(bk['bins']), layouts=len(bk['lay']), drawing_util_pct=round(util * 100),
@@ -449,13 +450,13 @@ def save(job):
     new = {bk['tab']: bk for bk in blocks}
     for b in R['blocks']:
         bk = new[b['block']]
-        b.update(sheets=len(bk['bins']), util_pct=round(bk['util'] * 100, 1), layouts=free_nest.layouts_of(bk, dxf))
+        b.update(sheets=len(bk['bins']), util_pct=round(bk['util'] * 100, 1), programs=len(set(map(nesting._gsig(bk['rows']), bk['bins']))), layouts=free_nest.layouts_of(bk, dxf))
         if b['block'] in made: b.update(hand=True, way='hand', way_programs=len(bk['lay']), choice='changed by hand')
         for f in {l['image'] for x in b.get('others') or [] for l in x['layouts']}:          # the ways not taken keep their drawings
             p, q = os.path.join(src, f), os.path.join(out, f)
             if os.path.exists(p) and not os.path.exists(q): os.makedirs(os.path.dirname(q), exist_ok=True); shutil.copyfile(p, q)
     R['dxf_error'] = free_nest._read(os.path.join(dd, 'ERROR.txt'))
-    R['totals'].update(sheets=sum(b['sheets'] for b in R['blocks']), layouts=sum(len(b['layouts']) for b in R['blocks']), **free_nest.figures(blocks, O))
+    R['totals'].update(sheets=sum(b['sheets'] for b in R['blocks']), layouts=sum(b.get('programs', len(b['layouts'])) for b in R['blocks']), **free_nest.figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(R, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
