@@ -27,7 +27,7 @@ COL = {'TN': '#9ECAE1', 'TC': '#FDD49E', 'CF': '#C7E9C0', 'CB': '#FCBBA1', 'AR':
 U_DEFAULT = 0.85
 # NR01 / NR02 from the library: D061 (Beda 02-12) common-line cut, gap 0 + edge 3 mm (was 2.5 / 2.5 of D039).
 _NR = pd.read_csv(os.path.join(NEST, 'tx_nest_rules.csv')).set_index('rule_id').value
-ne.GAP = float(_NR['NR01']); ne.MARGIN = float(_NR['NR02'])
+ne.GAP = float(_NR['NR01']); ne.MARGIN = float(os.environ.get('FREE_NEST_EDGE') or _NR['NR02'])      # FREE_NEST_EDGE: the edge a person asked for, for one free nesting alone
 # D061 (Beda 02-12): common-line cut, NR01 = 0 (parts touch, never overlap); NR02 = 3 mm edge; NR23 edge_min = 0.5 mm
 # (NR23, was 1.5) only for a block that needs it: a part does not fit the sheet with the NR02 edge (as the operator does,
 # #140), or NR02 keeps a part from one direction (_edges).

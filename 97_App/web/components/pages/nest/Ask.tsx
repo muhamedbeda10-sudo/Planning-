@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, Checkbox, Combobox, Field, Fold, IconButton, MultiSelect, NumberInput, Segmented } from "hadi-ui";
 import type { FreeLine, FreeWish } from "@/lib/api";
-import { countValue, FIRST_NAME, MIXES, putFirst, stockKey, stockName, stockOf, stocksOf, wishText, type Asked } from "@/lib/freeNest";
+import { countValue, FIRST_NAME, MIXES, putFirst, stockKey, stockName, stockOf, stocksOf, wishText, type Asked, type Edges } from "@/lib/freeNest";
 
-/** Whether orders share a sheet, and what matters first. */
-export function Ask({ asked, several, onChange }: { asked: Asked; /** more than one order, or an order and loose parts */ several: boolean; onChange: (a: Asked) => void }) {
+/** Whether orders share a sheet, what matters first, and the sheet's edge: the usual one unless another is asked for this nest. */
+export function Ask({ asked, edges, several, onChange }: { asked: Asked; edges: Edges; /** more than one order, or an order and loose parts */ several: boolean; onChange: (a: Asked) => void }) {
   return (
     <div className="pg-form">
       {several && (
@@ -19,6 +19,11 @@ export function Ask({ asked, several, onChange }: { asked: Asked; /** more than 
       <div className="pg-asked pg-picks" role="group" aria-label="What matters first">
         <span className="hd-label" aria-hidden>What matters first (press one to put it first)</span>
         <div>{asked.first.map((f, i) => <button key={f} type="button" aria-pressed={i === 0} aria-label={`${FIRST_NAME[f]}, number ${i + 1}`} onClick={() => onChange({ ...asked, first: putFirst(asked.first, f) })}><b>{i + 1}</b> {FIRST_NAME[f]}</button>)}</div>
+      </div>
+      <div className="pg-asked" role="group" aria-label="Free at the sheet's edge">
+        <span className="hd-label" aria-hidden>Free at the sheet&apos;s edge</span>
+        <Segmented label="Free at the sheet's edge" value={asked.edge ?? "usual"} options={[{ value: "usual", label: `${edges.usual} mm (usual)` }, { value: "least", label: `${edges.least} mm` }, { value: "both", label: "Try both" }]}
+          onChange={(v) => onChange({ ...asked, edge: v === "usual" ? undefined : v as Asked["edge"] })} />
       </div>
       {several && <Checkbox label="Try the other two ways of mixing too, each a trial of its own" checked={!!asked.ways} onChange={(e) => onChange({ ...asked, ways: e.target.checked })} />}
     </div>

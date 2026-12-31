@@ -46,7 +46,7 @@ def _load(p):
         return json.load(f)
 
 
-def _library(cfg):
+def library(cfg):
     """the value of every known key as the library has it (tx_nest_rules.csv, else the built-in default)"""
     with open(os.path.join(cfg['library_root'], RULES), encoding='utf-8-sig', newline='') as f:
         rows = {r['rule_id']: (r['value'] or '').strip() for r in csv.DictReader(f)}
@@ -97,7 +97,7 @@ def _answer(cfg, lib, own):
 
 def read(cfg):
     with _LOCK:
-        lib = _library(cfg)
+        lib = library(cfg)
         return _answer(cfg, lib, _file(cfg, lib))
 
 
@@ -122,7 +122,7 @@ def save(cfg, new_vals, actor='Beda (app)', busy=False, conn=None):
         raise RuntimeError('A plan is being built now; save the settings after it finishes')
     new = {k: _check(k, v) for k, v in (new_vals or {}).items() if k in OPTIONS}      # library rules and unknown keys: never from the app
     with _LOCK:
-        lib = _library(cfg); old = _file(cfg, lib); out = _own({**old, **new}, lib)
+        lib = library(cfg); old = _file(cfg, lib); out = _own({**old, **new}, lib)
         if out == old:
             return dict(changed=False, **_answer(cfg, lib, old))
         p = path(cfg)

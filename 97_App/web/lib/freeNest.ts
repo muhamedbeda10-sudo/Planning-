@@ -37,9 +37,9 @@ export function countValue(v: string, max = MAX_QTY): number | null {
 // ---------------------------------------------------------------- a drawing that is not confirmed (R23)
 
 /** what is sent: the lines, and for each model counted from a drawing that is not confirmed the sign of that list */
-export function startBody(lines: FreeLine[], asked?: Asked) {
+export function startBody(lines: FreeLine[], asked?: Asked, edges: Edges = EDGES) {
   const draft = Object.fromEntries(lines.filter((l) => l.draft).map((l) => [l.model, l.draft!]));
-  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}), ...(asked ? askedBody(asked) : {}) };
+  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}), ...(asked ? askedBody(asked, edges) : {}) };
 }
 /** lines with the sign of the list they were counted from, by model */
 export const withDraft = (lines: FreeLine[], signs: Record<string, string> = {}): FreeLine[] => lines.map((l) => (signs[l.model] ? { ...l, draft: signs[l.model] } : l));
@@ -145,7 +145,11 @@ export function leftOrders(x: { parts: { model: string; mo: string; order: numbe
 // ---------------------------------------------------------------- orders, what matters first, wishes (D256)
 
 /** what is asked beside the loose lines; `sheets` = the sheet chosen for a thickness and material of the orders */
-export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean; /** false: as if every sheet were there; otherwise the nest stops at the counted ones (D261) */ stock?: boolean }
+export interface Asked { orders: FreeOrder[]; mix: FreeMix; first: FreeFirst[]; wishes: FreeWish[]; sheets: Record<string, string>; /** the two other ways of mixing too, as trials of their own */ ways?: boolean; /** false: as if every sheet were there; otherwise the nest stops at the counted ones (D261) */ stock?: boolean; /** what is kept free at the sheet's edge, where it is not the usual: one trial with it, or beside one with the usual edge */ edge?: "least" | "both" }
+/** the library's usual sheet edge and its least one, mm */
+export interface Edges { usual: number; least: number }
+export const EDGES: Edges = { usual: 3, least: 0.5 };
+export const edgeName = (mm: number) => `${mm} mm at the edge`;
 export const FIRSTS: FreeFirst[] = ["sheets", "programs", "clean", "due"];
 export const FIRST_NAME: Record<FreeFirst, string> = { sheets: "Fewest sheets", programs: "Fewest programs", clean: "A clean piece left", due: "The earliest order" };
 export const MIXES: { value: FreeMix; label: string }[] = [{ value: "saves", label: "When it saves a sheet" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }];
@@ -153,10 +157,12 @@ export const NOTHING_ASKED: Asked = { orders: [], mix: "saves", first: FIRSTS, w
 
 /** [mat, thk] of a stock key */
 export const stockOf = (key: string) => { const [t, mat] = key.split("|"); return { mat, thk: Number(t) }; };
-function askedBody(a: Asked) {
+function askedBody(a: Asked, edges: Edges) {
+  const mixes = a.ways ? [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)] : [null], sides = a.edge === "both" ? [edges.usual, edges.least] : [null];
+  const variants = mixes.flatMap((mix) => sides.map((edge) => ({ ...(mix ? { mix } : {}), ...(edge !== null ? { edge } : {}), name: [mix && MIX_NAME[mix], edge !== null && edgeName(edge)].filter(Boolean).join(", ") })));
   const usual = a.first.join() === FIRSTS.join();
   return { orders: a.orders, mix: a.mix, ...(usual ? {} : { first: a.first }), wishes: a.wishes, ...(a.stock === false ? { stock: false } : {}), sheets: Object.entries(a.sheets).map(([key, sheet]) => ({ ...stockOf(key), sheet })),
-    ...(a.ways ? { variants: [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)].map((mix) => ({ mix, name: MIX_NAME[mix] })) } : {}) };
+    ...(a.edge === "least" ? { edge: edges.least } : {}), ...(variants.length > 1 ? { variants } : {}) };
 }
 const MIX_NAME: Record<FreeMix, string> = { saves: "Mixed when it saves a sheet", always: "Always mixed", never: "Never mixed" };
 

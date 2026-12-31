@@ -94,7 +94,7 @@ class NestSettings(unittest.TestCase):
     def test_the_committed_file_holds_only_options(self):
         with open(os.path.join(ROOT, S.REL_OLD), encoding='utf-8') as f: keys = [k for k in json.load(f) if not k.startswith('_')]
         self.assertEqual(sorted(keys), sorted(S.OPTIONS))
-        self.assertEqual(S._own(json.load(open(os.path.join(ROOT, S.REL_OLD), encoding='utf-8')), S._library(dict(library_root=ROOT))), {})
+        self.assertEqual(S._own(json.load(open(os.path.join(ROOT, S.REL_OLD), encoding='utf-8')), S.library(dict(library_root=ROOT))), {})
 
 
 if __name__ == '__main__':

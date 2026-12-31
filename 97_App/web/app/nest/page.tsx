@@ -19,7 +19,7 @@ import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine, type FreeOrder } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
 import { num, stamp } from "@/lib/format";
-import { addLines, addOrder, bestOfLast, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
+import { addLines, addOrder, bestOfLast, EDGES, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Nest (#378, ADR 0039): Bodor parts and quantities laid without a weekly plan, with the plan's own rows of each part and the
@@ -31,6 +31,7 @@ export default function Nest() {
   const waiting = !!jobs.data?.jobs.some((j) => j.state === "waiting"), running = !!jobs.data?.running || waiting;
   usePoll(jobs.reload, 3000, running);
   const [kept, setAsked] = useStored<Asked>("free-nest-asked", NOTHING_ASKED), orders = kept.orders;
+  const rules = useApi("nest_settings", api.nestSettings).data?.values, edges = { usual: Number(rules?.edge ?? EDGES.usual), least: Number(rules?.edge_min ?? EDGES.least) };
   const setOrders = (o: FreeOrder[]) => setAsked({ ...kept, orders: o });
   const models = [...new Set(orders.map((o) => o.model))].sort();
   const parts = useApi(models.length ? `free-order-parts:${models.join()}` : null, async () => Object.fromEntries(await Promise.all(models.map(async (m) => [m, (await api.freeParts(m)).parts] as const))));
@@ -60,9 +61,9 @@ export default function Nest() {
   const toOut = () => out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   const now = jobs.data?.jobs.find((j) => j.state === "running");
   const start = async () => {
-    setBusy(true); setErr(null);
-    try { const r = await api.freeStart(lines, asked); setOpen(r.id); setComparing(false); jobs.reload(); toOut(); }
-    catch (e) { setErr((e as Error).message); setRead((n) => n + 1); } finally { setBusy(false); }
+    setBusy(true); setErr(null); setAsked({ ...kept, edge: undefined });      // another edge is for this nest alone
+    try { const r = await api.freeStart(lines, asked, edges); setOpen(r.id); setComparing(false); jobs.reload(); toOut(); }
+    catch (e) { setErr((e as Error).message); setAsked(kept); setRead((n) => n + 1); } finally { setBusy(false); }
   };
 
   // what an earlier trial nested goes into the list, over what stands there: that is asked first
@@ -73,7 +74,7 @@ export default function Nest() {
     try {
       const was = await api.freeLines(j.id);
       setLines(withDraft(was.lines, was.draft));
-      setAsked({ orders: was.orders ?? [], mix: was.mix ?? "saves", first: was.first?.length ? was.first : FIRSTS, wishes: was.wishes ?? [], stock: was.stock, sheets: Object.fromEntries((was.sheets ?? []).map((s) => [stockKey(s), s.sheet])) });
+      setAsked({ orders: was.orders ?? [], mix: was.mix ?? "saves", first: was.first?.length ? was.first : FIRSTS, wishes: was.wishes ?? [], stock: was.stock, edge: was.edge === edges.least ? "least" : undefined, sheets: Object.fromEntries((was.sheets ?? []).map((s) => [stockKey(s), s.sheet])) });
       top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       toast(`The parts of ${stamp(j.created)} stand in the list: change them, or nest them`);
     } catch (e) { toast((e as Error).message, true); }
@@ -108,7 +109,7 @@ export default function Nest() {
               <Orders orders={orders} onChange={setOrders} />
               {all.length > 0 && <Sheets lines={all} onChange={onSheets} />}
               {all.length > 0 && <StockAsk lines={all} stop={kept.stock !== false} onStop={(v) => setAsked({ ...kept, stock: v })} />}
-              {(all.length > 0 || orders.length > 0) && <Ask asked={asked} several={several} onChange={setAsked} />}
+              {(all.length > 0 || orders.length > 0) && <Ask asked={asked} edges={edges} several={several} onChange={setAsked} />}
               {all.length > 0 && <Wishes lines={all} wishes={wishes} onChange={(w) => setAsked({ ...kept, wishes: w })} />}
             </div>
             {(lines.length > 0 || !orders.length) && <div className="pg-nest-list"><Lines lines={lines} onChange={setLines} /></div>}
