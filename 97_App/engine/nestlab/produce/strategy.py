@@ -31,16 +31,18 @@ class Offer:
 
 
 def pick(offers: Sequence[Offer], length: Callable[[Offer], float] = lambda o: 0.0, more: Callable[[int, int], bool] = lambda n, least: True, worth: int = WORTH,
-         clean: Callable[[Offer], float] = lambda o: 0.0) -> tuple[Offer, str]:
+         clean: Callable[[Offer], float] = lambda o: 0.0, extra: int = 1, clean_first: bool = False) -> tuple[Offer, str]:
     """The one choice between the ways of a block, of a plan and of a trial alike, and its reason: the fewest sheets, among those
     the fewest programs, among those the one that leaves the largest clean piece of a sheet (in steps of CLEAN), then the way in rows,
     then the shortest cut, then the smaller kit; what is still equal goes to the one given first.
-    One sheet more than the fewest is taken where `more(sheets, fewest)` allows it and it saves `worth` programs or more (0: never).
+    One sheet more than the fewest is taken where `more(sheets, fewest)` allows it and it saves `worth` programs or more (0: never);
+    extra: at most so many more, each for `worth` programs. clean_first: the clean piece is asked before the programs.
     length and clean are asked only of the ways they have to decide between."""
     if not offers: raise ValueError('no way to choose from')
 
     def best(n: int) -> Offer | None:
         some = [o for o in offers if o.sheets == n]
+        if clean_first and len(some) > 1: ends = [round(clean(o) / CLEAN) for o in some]; some = [o for o, e in zip(some, ends) if e == max(ends)]
         few = min((o.programs for o in some), default=0)
         some = [o for o in some if o.programs == few]
         if len(some) < 2: return some[0] if some else None
@@ -50,10 +52,13 @@ def pick(offers: Sequence[Offer], length: Callable[[Offer], float] = lambda o: 0
         return min(some, key=lambda o: (round(length(o), 1), o.kit)) if len(some) > 1 else some[0]
     least = min(o.sheets for o in offers)
     a = best(least)
-    b = best(least + 1) if worth > 0 and more(least + 1, least) else None
-    if b is not None and a.programs - b.programs >= worth:
-        return b, f'{b.name}: {b.sheets} sheets, {b.programs} programs; one sheet more than {a.name} for {a.programs - b.programs} programs fewer'
-    return a, f'{a.name}: {a.sheets} sheets, {a.programs} programs, the fewest sheets and then the fewest programs'
+    took = a
+    for n in range(least + 1, least + 1 + extra) if worth > 0 else ():
+        b = best(n) if more(n, least) else None
+        if b is not None and took.programs - b.programs >= worth * (n - took.sheets): took = b
+    if took is not a:
+        return took, f"{took.name}: {took.sheets} sheets, {took.programs} programs; {'one sheet' if took.sheets == least + 1 else f'{took.sheets - least} sheets'} more than {a.name} for {a.programs - took.programs} programs fewer"
+    return a, f'{a.name}: {a.sheets} sheets, {a.programs} programs, the fewest sheets and then {"the largest clean piece" if clean_first else "the fewest programs"}'
 
 
 def produce(order: Order, engines: Sequence[Engine], later: Sequence[Later] = (), model: str = '', how: Search = Search()) -> tuple[Result, list[Later]]:

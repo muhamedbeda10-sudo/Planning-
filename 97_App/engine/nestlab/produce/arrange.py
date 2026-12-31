@@ -48,15 +48,15 @@ def _helper(*a):
     _start(*a)
 
 
-def arranged(b, thickness: float, processes: int | None = None, others: Sequence = (), passes: int = len(OFFERS)) -> list[Program] | None:
-    """passes: how often the whole block is looked at again, at most (a week of many blocks takes fewer). others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
+def arranged(b, thickness: float, processes: int | None = None, others: Sequence = (), passes: int = len(OFFERS), worth: int = WORTH, clean_first: bool = False) -> list[Program] | None:
+    """worth: programs one sheet more must save; clean_first: the clean end is asked before the programs. passes: how often the whole block is looked at again, at most (a week of many blocks takes fewer). others: ways (`ways.Way`) that were laid already. One whose every sheet can be laid again in rows is a way of doing it too."""
     m = b.profile.margins; true = next((e for e in b.engines if e.name == 'nestbolt'), None)
     r = Rows({k: (s.polygon, b.wanted[k]) for k, s in b.shapes.items()}, b.sheet.length, b.sheet.width, max(m.left, m.right, m.bottom, m.top), thickness)
     if not all(r.tiles.values()): return None
     n = processes or min(4, os.cpu_count() or 1)
     if n > 1 and 'fork' in multiprocessing.get_all_start_methods():
-        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map).made(others, passes)          # a process that dies is an error, not a wait
-    else: _start(r, true, b.profile); done = _Plan(r, map).made(others, passes)
+        with ProcessPoolExecutor(n, multiprocessing.get_context('fork'), _helper, (r, true, b.profile)) as pool: done = _Plan(r, pool.map, worth, clean_first).made(others, passes)          # a process that dies is an error, not a wait
+    else: _start(r, true, b.profile); done = _Plan(r, map, worth, clean_first).made(others, passes)
     if done is None: return None
     out = []
     # a slanted part lies along one of its own long sides, as the operator lays it: that turn and its quarters are the ways it may lie
@@ -122,7 +122,8 @@ def _runs(left: dict[str, int]) -> list[int]:
 class _Plan:
     """A way of making the block is a list of (runs, sheet)."""
 
-    def __init__(self, r: Rows, share):
+    def __init__(self, r: Rows, share, worth: int = WORTH, clean_first: bool = False):
+        self.price, self.clean_first = worth, clean_first
         self.r, self.share, self.room, self.seed = r, share, r.L * r.H, 0
         self.known: dict[tuple, list] = {}; self.done: list[list] = []
 
@@ -150,7 +151,7 @@ class _Plan:
             if i and best and best == before and (best[0] <= least or best[1] == 1): break
         if not self.done: return None
         least = min(self._sheets(d) for d in self.done)
-        cost = lambda d: (self._sheets(d) - least) * (WORTH - 0.5) + len(d); few = min(map(cost, self.done))
+        cost = lambda d: (self._sheets(d) - least) * (self.price - 0.5) + len(d) + (1000 * (self._sheets(d) > least) + 100 * self._left(d)[0] if self.clean_first else 0); few = min(map(cost, self.done))
         return self._neat(min((self._last(d) for d in sorted((d for d in self.done if cost(d) == few), key=self._left)[:min(LASTS, max(1, passes - 1))]), key=self._left))
 
     def _left(self, d) -> tuple[float, float]:

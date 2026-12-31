@@ -33,4 +33,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A034 | A new look for New plan and for the tables, after a drawing that was approved: the choices in one line on top and no side column, what needs a look first, a card for each day, one line a row in the tables | 2026-12-30 | #151 |
 | A035 | Several drawings of projects uploaded at once, and the count of each part given later, from an Excel file; a project without its counts enters no plan | 2026-12-30 | #150 |
 | A036 | Claude runs the planner through its API, with every permission the screens have | 2026-12-31 | #154 |
-| A037 | Nest the way the operator does, for every model: like parts facing in straight rows, small parts in the windows of big ones, one sheet repeated, the last sheet pressed to one end, no two cuts a hair apart | 2026-12-30 | this pull request, tried on a copy first |
+| A039 | Nest the way the operator does, for every model: like parts facing in straight rows, small parts in the windows of big ones, one sheet repeated, the last sheet pressed to one end, no two cuts a hair apart | 2026-12-30 | this pull request, tried on a copy first |

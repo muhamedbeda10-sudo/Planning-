@@ -36,9 +36,18 @@ class RowsFailed(Exception):
 
 def rows_on():
     """the way in rows is one of the ways, and how often it looks at a block again, at most: free nesting 6 times (free_nest.py); a plan build only
-    with NEST_ROWS set (D247), 2 is enough there: on the blocks of week 49 the passes after the first one found nothing better"""
+    with NEST_ROWS set (D249), 2 is enough there: on the blocks of week 49 the passes after the first one found nothing better"""
     n = os.environ.get('NEST_ROWS', '').strip()
     return int(n) if n.isdigit() else 0
+
+
+def first():
+    """what a person puts first (free nesting): some of sheets, programs, clean, due in their order; empty: R12 as it stands"""
+    return [x for x in os.environ.get('NEST_FIRST', '').split(',') if x]
+
+
+def before(a, b):
+    f = first(); return a in f and b in f and f.index(a) < f.index(b)
 
 
 BESIDE_ROWS = 2.0                        # NR22 where the way in rows is on: the mixed layout and its kits are one way of many then, and more than half of
@@ -81,10 +90,15 @@ def job(R, SW, SH, outlines, edge, gap, seed):
     order = sorted(rows, key=lambda t: (-shape[t].area, t)); name = {t: f'T{k:03d}' for k, t in enumerate(order)}
     parts = [(name[t], shapely.to_wkb(shape[t]), sum(int(r.qty) for r in rows[t])) for t in order]
     data = dict(parts=parts, W=SW, H=SH, edge=float(edge), gap=float(gap), seed=int(seed), thk=float(R.thk.iloc[0]) if 'thk' in R.columns else 0.0,
-                rows=0 if gap else rows_on())                 # in rows the parts touch: a block with a gap is not laid so
-    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ())], default=str)
+                rows=0 if gap else rows_on(), worth=_worth(), clean_first=before('clean', 'programs'))                 # in rows the parts touch: a block with a gap is not laid so
+    raw = json.dumps([_code(), BUDGET, nsa.nestbolt_version(), [(n, hashlib.sha256(g).hexdigest(), q) for n, g, q in parts], SW, SH, float(edge), float(gap), int(seed), _rules(), *((data['thk'], ROWS, data['rows']) if data['rows'] else ()), *((data['worth'], data['clean_first']) if first() else ())], default=str)
     path = os.path.join(nsa.CACHE, 'ways_' + hashlib.sha256(raw.encode()).hexdigest()[:24] + '.pkl')
     return path, data, {name[t]: [(int(r.rid), int(r.qty)) for r in rs] for t, rs in rows.items()}
+
+
+def _worth():
+    import nest_modes as NM
+    return NM.worth()
 
 
 _PROFILE = []
@@ -111,7 +125,7 @@ def solve(path, d):
     if b.why: raise EngineError(b.why[0])                    # an engine that failed is no answer: nothing is kept, the block is laid as today and marked
     out = [(w.name, w.kit, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in g.report.layout.pieces], g.runs) for g in w.programs]) for w in got]
     if d.get('rows'):
-        try: g = arranged(b, d['thk'], others=got, passes=d['rows'])
+        try: g = arranged(b, d['thk'], others=got, passes=d['rows'], worth=d.get('worth', WORTH), clean_first=d.get('clean_first', False))
         except Exception as e: raise RowsFailed(f'{type(e).__name__}: {str(e)[:60]}', out) from e
         if g: out.append((ROWS, 0, [([(p.shape.name, p.at.x, p.at.y, p.at.angle) for p in x.report.layout.pieces], x.runs) for x in g]))
     os.makedirs(nsa.CACHE, exist_ok=True); tmp = path + f'.{os.getpid()}.tmp'

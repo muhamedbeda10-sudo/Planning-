@@ -1322,7 +1322,7 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
     cut = []                                                           # each piece's shape as drawn (#450 common line)
     centres = [(q, shapely.Point(q.x + q.w / 2, q.y + q.h / 2)) for q in b.placed]
     for p in b.placed:
-        r = RW.loc[p.key]; c = COL.get(r.grp, '#E0E0E0')
+        r = RW.loc[p.key]; c = bk.get('colour', {}).get(int(p.key)) or COL.get(r.grp, '#E0E0E0')
         o = lib_outlines.get(r.outline) if isinstance(r.outline, str) else None
         g = getattr(p, 'geom', None)
         if g is not None:                                              # true shape as nested (hybrid engine)
@@ -1365,6 +1365,9 @@ def draw(bk, k, b, n, path, lib_outlines, day_label):
     fig.text(0.012, 1 - 0.20 / fh, t, fontsize=12, fontweight='bold', va='center')
     fig.text(0.012, 1 - 0.52 / fh, f'{day_label}  -  {bk["machine"]}  -  {bk["mat"]} {bk["thk"]:g} mm  -  sheet {W} x {H}   |   EXPECTED NESTING (not a CypNest program)',
              fontsize=8.5, color='#C00000', va='center')
+    x = 0.988                                                            # whose pieces these are (free nesting of several orders)
+    for name, c in list(dict.fromkeys(bk.get('orders', {}).get(int(p.key)) for p in b.placed if bk.get('orders')))[:4][::-1]:
+        fig.text(x, 1 - 0.52 / fh, name, fontsize=7.5, va='center', ha='right', bbox=dict(fc=c, ec='#1F1F1F', lw=0.4, pad=1.6)); x -= 0.0062 * len(name) + 0.014
     fig.savefig(path, dpi=100, facecolor='white', metadata={'Software': None}); plt.close(fig)
     from PIL import Image as PI
     PI.open(path).convert('RGB').quantize(48).save(path, optimize=True)

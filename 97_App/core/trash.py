@@ -193,7 +193,7 @@ def delete_free_nest(cfg, jid, conn=None):
     from . import free_nest, runner
     with runner._LOCK:
         jid, f = free_nest._folder(jid)
-        if jid == free_nest._JOB['id'] and free_nest.running(): raise RuntimeError('This free nesting is running: stop it first')
+        if jid == free_nest._JOB['id'] and free_nest.running() or jid in free_nest._QUEUE: raise RuntimeError('This free nesting is running or waits its turn: stop it first')
         d = _dest(cfg, f); shutil.move(f, d)
     return _kept(cfg, conn, 'free_nest', jid, dict(id=jid), [d], 'free nesting')
 

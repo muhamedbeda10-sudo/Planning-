@@ -9,9 +9,9 @@
 # A line = {model, assy, part, thk, mat, size, qty, units}: one of the parts above (the key) and its pieces; units = the
 # whole units the line is part of (a quick add of N units of a model), 0 = loose pieces. Progress on stderr (nesting:).
 # sheet in a line = the sheet a person chose for it in place of the plan's own size.
-# #398 (ADR 0039 amendment): job.json's fill = {lines, note, week, horizon}: filler lines of the rest of the plan (a line + its
-# so, mo and due date) put into the free space of the job's own sheets by nesting.fill_free (its due date in `due`), nearest due date first; never a
-# new sheet. The result marks each filler part with its MO and due date, so the cutting papers record it on that MO.
+# D251: job.json may carry orders [{model, so, mo, due, role: whole | fill, ...}] (a line's `order` = its place in that list), mix, first and
+# wishes (nest_wishes.py). fill.lines = the lines of the orders that only fill: beside what lies on the sheets, never a new sheet. The result
+# names the order of every part and says what of each order is still to cut.
 import json, os, runpy, shutil, sys, time
 import parts_source
 from contextlib import redirect_stdout
@@ -75,7 +75,7 @@ def rows_of(lines, U):
         if not _holds(size, r): missing.append(dict(ln, reason=f'it does not fit a sheet of {size}')); continue       # one such part would stop them all
         if size != r['size']:                      # the sheet a person chose
             per *= _area(r['size']) / _area(size)
-        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or 'FREE', machine=MACHINE, o=nesting_order(r['mat']), qty=q, size=size,
+        rows.append(dict(r, day=DAY, so=ln.get('so') or 'FREE', mo=ln.get('mo') or f"FREE{ln.get('order', '')}", machine=MACHINE, o=nesting_order(r['mat']), qty=q, size=size,
                          chosen=bool(ln.get('sheet')), units=int(ln.get('units') or 0), sheets=max(0.01, round(per * q, 2)), pull_from='', due=ln.get('due') or ''))
     W = pd.DataFrame(rows)
     if len(W): W['rid'] = range(len(W))
@@ -118,7 +118,7 @@ def _said(nesting, bk, e):
     nesting.progress(why); bk['engine_note'] = '; '.join(filter(None, [bk.get('engine_note'), why]))
 
 
-def _larger_first(W, blocks):
+def _larger_first(W, blocks, rids=None):
     """A material and thickness on sheets of more than one size: the free room of the larger sheets takes pieces of the smaller ones, where
     that opens fewer sheets and not one more of the larger. The pieces taken are rows of their own. A piece whose sheet a person chose
     stays on it. -> (rows, blocks)"""
@@ -144,7 +144,7 @@ def _larger_first(W, blocks):
             for F, q in ((T, T.qty - T.rid.map(got).fillna(0).astype(int)), (moved, take)):
                 F['sheets'] = [max(0.01, round(float(s) * int(n) / max(int(o), 1), 2)) for s, n, o in zip(F.sheets, q, F.qty)]; F['qty'] = q.astype(int)
             moved['sheets'] = [max(0.01, round(s * _area(z) / _area(size), 2)) for s, z in zip(moved.sheets, moved['size'])]
-            moved['size'] = size; moved['rid'] = range(int(W.rid.max()) + 1, int(W.rid.max()) + 1 + len(moved))
+            moved['size'] = size; moved['rid'] = [next(rids) for _ in range(len(moved))] if rids else range(int(W.rid.max()) + 1, int(W.rid.max()) + 1 + len(moved))
             T = pd.concat([T[T.qty > 0], moved], ignore_index=True); touched = {size, *small['size'][small.rid.isin(got)]}
             groups = [g for g in T.groupby(GROUP, sort=True) if (g[0][2], float(g[0][3])) == stock and g[0][4] in touched]
             try: new = nesting.nest_groups(lib, DAY, groups)
@@ -167,8 +167,9 @@ def nest(job):
     J = json.load(open(os.path.join(job, 'job.json'), encoding='utf-8'))
     os.environ.setdefault('NEST_CACHE', os.path.join(job, 'work', 'nest_cache'))   # the app passes its shared cache (D082)
     os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
+    if J.get('first'): os.environ['NEST_FIRST'] = ','.join(J['first'])
     import pandas as pd
-    import nesting, nest_dxf
+    import nesting, nest_dxf, nest_wishes
     nesting.PROGRESS = True
     nesting.progress('reading the parts')
     lines = J['lines']; fill = dict(J.get('fill') or {})
@@ -177,24 +178,29 @@ def nest(job):
     F = _filler(fill, os.path.join(job, 'work_fill')) if len(W) else pd.DataFrame()
     out = os.path.join(job, 'out'); img = os.path.join(out, 'nest_img'); os.makedirs(img, exist_ok=True)
     blocks = []
+    orders, wishes = J.get('orders') or [], []; got = {}
     if len(W):
-        groups = list(W.groupby(GROUP, sort=True))
-        nesting.progress(f'{len(groups)} blocks')
-        W, blocks = _larger_first(W, nesting.nest_groups(nesting.library(), DAY, groups))
+        nesting.progress(f'{len(W.groupby(GROUP))} blocks')
+        blocks, wishes = nest_wishes.nest(W, J.get('wishes') or [], DAY, J.get('mix') or 'always')
+        W = nest_wishes.rows_now(blocks, W)
         if len(F):
-            nesting.progress('filling the free space')
-            first = int(W.rid.max()) + 1; F['rid'] = range(first, first + len(F))
-            got = nesting.fill_free(nesting.library(), blocks, F)
-            F = F[F.rid.isin(got.rid)].assign(qty=F.rid.map(dict(zip(got.rid, got.qty))), size=F.rid.map(dict(zip(got.rid, got['size'])))) if len(got) else F.iloc[0:0]
+            nesting.progress('other orders into the free room')
+            first = int(W.rid.max()) + 100000; F['rid'] = range(first, first + len(F))
+            blocks, got = nest_wishes.fill(blocks, F, DAY)
+            rest = F.assign(qty=[int(r.qty) - got[int(r.rid)] for r in F.itertuples()]); rest['rid'] += len(F); rest = rest[rest.qty > 0]       # what is left, into the free rectangles
+            more = nesting.fill_free(nesting.library(), [b for b in blocks if not b.get('closed')], rest) if len(rest) else rest
+            if len(more): got.update({int(r.rid) - len(F): int(r.qty) for r in more.itertuples()})
+        if nest_wishes.NW.before('due', 'programs'): nest_wishes.by_due(blocks, {(x['model'], order_mo(i, x)): x.get('due') or '' for i, x in enumerate(orders)})
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
-        Lf = pd.concat([W, F], ignore_index=True) if len(F) else W
-        blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'due', 'model', 'assy', 'part']).reset_index(drop=True))
+        Lf = pd.concat([b['rows'].assign(day=DAY, machine=MACHINE, o=nesting_order(b['mat']), mat=b['mat'], size=b['size']) for b in blocks], ignore_index=True)
+        blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'model', 'mo', 'assy', 'part'], kind='stable').reset_index(drop=True))
         nesting.progress('drawings and DXF files')
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
     O = nesting.library().O if blocks else {}
     for bk in blocks:
+        nest_wishes.colours(bk, orders, order_mo)
         for k, (b, n) in enumerate(bk['lay'], 1):
             nesting.draw(bk, k, b, n, os.path.join(out, _png(bk, k)), O, DAY)
     dxf = {}
@@ -203,16 +209,32 @@ def nest(job):
             dxf[(r['block'], int(r['layout']))] = r
     except Exception as e:                                         # the drawings and figures stand without the DXF files
         nest_dxf.write_error(os.path.join(out, 'nest_dxf'), nest_dxf.failed(e))
-    res = dict(method=J['method'], seconds=round(time.time() - t0, 1), missing=missing, blocks=[result_block(bk, dxf) for bk in blocks],
+    res = dict(method=J['method'], seconds=round(time.time() - t0, 1), missing=missing, blocks=[result_block(bk, dxf, {(x['model'], order_mo(i, x)): i for i, x in enumerate(orders)}) for bk in blocks], wishes=wishes, orders=orders_now(orders, lines + (fill.get('lines') or []), blocks),
                dxf_error=_read(os.path.join(out, 'nest_dxf', 'ERROR.txt')),
                fill=dict(horizon=fill.get('horizon', 'none'), week=fill.get('week'), note=fill.get('note') or '', offered=len(fill.get('lines') or [])))
     res['totals'] = dict(sheets=sum(b['sheets'] for b in res['blocks']), pieces=sum(b['pieces'] for b in res['blocks']),
-                         placed=sum(b['placed'] for b in res['blocks']), layouts=sum(len(b['layouts']) for b in res['blocks']),
-                         filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['mo']), **figures(blocks, O))
+                         placed=sum(b['placed'] for b in res['blocks']), layouts=sum(len(b['layouts']) for b in res['blocks']), programs=sum(b['programs'] for b in res['blocks']),
+                         filler=sum(p['qty'] for b in res['blocks'] for p in b['parts'] if p['order'] is not None and orders[p['order']]['role'] == 'fill'), **figures(blocks, O))
     tmp = os.path.join(out, 'result.json.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
     return res
+
+
+def orders_now(orders, lines, blocks):
+    """each order of the request with its pieces, those that are laid, and what of it is still to cut (lines as they were given)"""
+    import collections
+    got = collections.Counter(); of = {(x['model'], order_mo(i, x)): i for i, x in enumerate(orders)}
+    for bk in blocks:
+        for r in bk['rows'].itertuples(): got[of.get((r.model, r.mo)), r.assy, r.part, round(float(bk['thk']), 3), bk['mat']] += int(r.qty)
+    out = []
+    for i, x in enumerate(orders):
+        mine = [ln for ln in lines if ln.get('order') == i]; left = []
+        for ln in mine:
+            k = i, ln['assy'], ln['part'], round(float(ln['thk']), 3), ln['mat']; n = min(int(ln['qty']), got[k]); got[k] -= n
+            if n < int(ln['qty']): left.append({**{f: ln[f] for f in KEY}, 'qty': int(ln['qty']) - n})
+        pieces = sum(int(ln['qty']) for ln in mine); out.append(dict(x, pieces=pieces, placed=pieces - sum(y['qty'] for y in left), left=left))
+    return out
 
 
 def figures(blocks, O):
@@ -235,10 +257,13 @@ def _read(p):
     return open(p, encoding='utf-8').read().strip() if os.path.exists(p) else ''
 
 
-def result_block(bk, dxf):
+def order_mo(i, x): return x.get('mo') or f'FREE{i}'             # an order without an MO keeps its place in the list as its name
+
+
+def result_block(bk, dxf, at={}):
     """one block as the Free nesting screen shows it: figures, its parts and each layout as a plan's Nesting tab has it
     (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
-    import collections
+    import collections, nesting
     got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
     R = bk['rows']
     lay = []
@@ -249,9 +274,10 @@ def result_block(bk, dxf):
                         dxf_near=int(x.get('near_cuts') or 0), dxf_near_text=x.get('near_text', '')))
     return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
                 util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
+                programs=len(set(map(nesting._gsig(R), bk['bins']))),        # sheets of one geometry are one program, whichever order's pieces they are
                 layouts=lay,
                 parts=[dict(no=int(r.no), model=r.model, assy=r.assy, part=r.part, L=_mm(r.L), W=_mm(r.W), qty=int(r.qty), placed=got[int(r.no)],
-                            shape=r.src, mo='' if r.mo == 'FREE' else r.mo, due=r.due if isinstance(getattr(r, 'due', None), str) else '') for r in R.itertuples()])
+                            shape=r.src, so='' if r.so == 'FREE' else r.so, mo='' if r.mo.startswith('FREE') else r.mo, order=at.get((r.model, r.mo))) for r in R.itertuples()])
 
 
 if __name__ == '__main__':

@@ -319,8 +319,10 @@ def cut_metrics(sheets, touch=0.1):
 
 
 def worth():
-    """programs that one sheet is worth (R12), in the choice of a way and in the exception of R12a (nesting._pull_wide)"""
+    """programs that one sheet is worth (R12), in the choice of a way and in the exception of R12a (nesting._pull_wide); 1 where a person
+    puts the programs before the sheets: every program saved may cost a sheet"""
     import nest_ways as NW                                 # the door to the lab; not at the top: the app reads this module for its settings alone
+    if NW.before('programs', 'sheets'): return 1
     return rule('programs_a_sheet', NW.WORTH)
 
 
@@ -336,5 +338,5 @@ def choose(base, cands, s, length=lambda c: 0.0, clean=lambda c: 0.0):
         return c, f"batch per model: {c['name']} {c['sheets']} sheets / {c['programs']} programs (hybrid {base['sheets']} / {base['programs']}, D211)"
     import nest_ways as NW                                 # as in worth()
     o, why = NW.pick([NW.Offer(c['name'], c['sheets'], c['programs'], int(c.get('k') or 0), c) for c in (base, *cands)],
-                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth(), lambda o: clean(o.what))
+                     lambda o: length(o.what), lambda n, least: limit_ok(n, least, lim), worth(), lambda o: clean(o.what), extra=99 if NW.before('programs', 'sheets') else 1, clean_first=NW.before('clean', 'programs'))
     return o.what, why
