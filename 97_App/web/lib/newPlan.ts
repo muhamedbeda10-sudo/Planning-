@@ -29,10 +29,12 @@ const LEFT_OUT = [
   /^\d+ rows left out, no oven day and no balance remark:/,
   /^Models with every cell blank \(finished\), left out of the plan:/,
 ];
+/** The sheet holds other figures than was read of it (engine/scheduler/weekly_plan.py): said before everything else. */
+const NOT_READ = [/^The rows read do not add up to .+'s Total row:/, /^row \d+ .+ units left out, the row has no BOM$/];
 export function sortWarnings(warnings: string[]) {
-  const leftOut: string[] = [], other: string[] = [];
-  for (const w of warnings) (LEFT_OUT.some((re) => re.test(w)) ? leftOut : other).push(w);
-  return { leftOut, other };
+  const notRead: string[] = [], leftOut: string[] = [], other: string[] = [];
+  for (const w of warnings) (NOT_READ.some((re) => re.test(w)) ? notRead : LEFT_OUT.some((re) => re.test(w)) ? leftOut : other).push(w);
+  return { notRead, leftOut, other };
 }
 
 export interface LeftOutRow { model: string; mo: string; row: number | null; why: string }
