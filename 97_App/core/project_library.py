@@ -237,8 +237,9 @@ def outlines(parts, index, drawn, leave=(), shapes=None):
     all draw it alike. Two shapes that fit, the size in another thickness, a question that is
     open on it, or an area that is not the data's: none, it stays open. leave: models that are not looked at"""
     has = defaultdict(list); unlike, wrong, right, alone = set(), set(), set(), []; own = lambda r, a, b: (projects._number(r[a]), projects._number(r[b])); out, seen = [], {}
-    for r in index:
-        if r['geometry_confidence'].startswith('High'): has[r['part_id']].append((own(r, 'geom_L_mm', 'geom_W_mm'), r))
+    every = defaultdict(list)
+    for r in index: every[r['part_id']].append((own(r, 'geom_L_mm', 'geom_W_mm'), r))
+    for p, rs in every.items(): has[p] = [x for x in rs if x[1]['geometry_confidence'].startswith('High')]
     for r in parts:
         m, size, t = r['model_id'], own(r, 'L_mm', 'W_mm'), projects._number(r['thk_mm'])
         if m in leave or not projects._of_laser(r) or not r['in_cut_set'].strip().startswith('Yes') or None in size or not t or drawn.get(m, ()) is None: continue
@@ -246,10 +247,15 @@ def outlines(parts, index, drawn, leave=(), shapes=None):
         area = projects._number(r.get('area_mm2')); filled = lambda q: not area or abs(area - q['area']) <= projects.SAME_AREA * area          # another area says another part, whatever its size (projects._fits)
         thick = lambda p: any(v is None or abs(v - t) < 1e-6 for v in ([p['thickness']] if p['thickness'] else p.get('under') or [None]))          # one whose thickness is asked counts with the headings above and nearest to it, one under none with any
         if sure:                                        # a shape today's data is sure of stays, unless the model's own drawing has the part in another
-            shown = mine = [q for q in mine if thick(q) and _alike((q['length'], q['width']), size, SURE)]; ids = {i.get('geom_id') for i in sure}
+            shown, ids = [q for q in mine if thick(q) and _alike((q['length'], q['width']), size, SURE) and ('row' not in q.get('answered', ()) or q.get('row') == r['part_id'])], {i.get('geom_id') for i in sure}          # not what a person said another part is
+            shown = [q for q in shown if 'row' in q.get('answered', ())] or shown
             if not shapes or not shown: alone.append((r['part_id'], sure)); continue
-            if any(_as_drawn(shapes[g], q) for g in ids for q in shown): right |= ids; continue
-            unlike.add(r['part_id']); wrong |= ids
+            group = [x for x in parts if x['model_id'] == m and projects._of_laser(x) and x['in_cut_set'].strip().startswith('Yes') and projects._number(x['thk_mm']) == t and _alike(own(x, 'L_mm', 'W_mm'), size, SURE)]
+            data = {i.get('geom_id') for x in group for g, i in every[x['part_id']] if _alike(g, size, SURE) and i.get('geom_id') in shapes}; settled = [q for q in shown if not q.get('asked')]          # a hole that was not read may be what makes the two alike
+            if any(_as_drawn(shapes[g], q) for g in ids for q in settled) and all(any(_as_drawn(shapes[g], q) for g in data) for q in shown): right |= ids; continue          # each shape drawn is some part's: one left over is the shape of a part that has another today
+            unlike.add(r['part_id']); wrong |= {g for g in ids if not any(_as_drawn(shapes[g], q) for q in shown)}
+            if len(group) > 1 and any(q.get('row') != r['part_id'] for q in shown): continue          # it may be the other part's
+            mine = shown
         fit = [q for q in mine if thick(q) and filled(q)]
         fit = [q for q in fit if q.get('row') == r['part_id'] and 'row' in q.get('answered', ())] or fit                  # a person said which one it is
         if fit:
@@ -287,9 +293,12 @@ def _one_shape(ps):
 
 
 def _as_drawn(o, p):
-    """a shape of today's data is what the drawing has: as many holes, and every line where it is drawn. Today's data tells no letters and marks apart"""
-    bare = lambda o: dict(o, letters=[], marks=[]); (a, _, g), (b, _, h) = _lines(bare(o)), _lines(bare(shape(p)))
-    return a[0] == b[0] and _on(h, g)
+    """a shape of today's data is what the drawing has: as many holes, and every line where it is drawn. Today's data has a letter among its holes or not at all, and no marks"""
+    d = shape(p); a, ra, g = _lines(dict(o, letters=[], marks=[]))
+    for letters in ([], d['letters']):
+        b, rb, h = _lines(dict(d, holes=[*d['holes'], *letters], letters=[], marks=[]))
+        if a[0] == b[0] and (a[3] != b[3] or all(abs(x - y) <= SAME_HOLE for x, y in zip(ra, rb))) and _on(h, g): return True
+    return False
 
 
 def _lines(o):
