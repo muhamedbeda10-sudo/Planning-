@@ -38,11 +38,11 @@ def own(name):
     with open(f, encoding='utf-8') as h: return json.load(h)
 
 
-def listed(C):
+def listed(C, projects=None):
     """{(model, plan group)} that have a part list in the cut parts C. For a model with a confirmed project (T022) an assembly has one only
     where a part of it is cut, on the laser or the saw: what today's data has beside them (bolts, bought parts) is no part list, and
-    the units of an assembly the drawing does not show are said on the day sheet as not planned (R9)."""
-    g = C.assembly.fillna('').astype(str).str.strip().str[:2].str.upper(); drawn = C.model_id.isin(set(own('projects.json')))
+    the units of an assembly the drawing does not show are said on the day sheet as not planned (R9). projects: those models, left out = the build's own (projects.json)."""
+    g = C.assembly.fillna('').astype(str).str.strip().str[:2].str.upper(); drawn = C.model_id.isin(set(own('projects.json') if projects is None else projects))
     cut = (C.machine.astype(str).str.startswith(LASER) & C.in_cut_set.isin(CUT)) | (C.machine.isin(SAW) & ((g != 'FF') | (C.kind == DRAWN)))
     return set(map(tuple, C[~drawn | cut][['model_id', 'plan_group']].astype(str).values))
 

@@ -280,6 +280,10 @@ class H(BaseHTTPRequestHandler):
 
     def _by(self): return dict(by=self.token['name']) if self.token else {}
 
+    def _said(self, what, model, version, more):
+        """what was changed of which project, in the audit: by the token's name where one asked, by the owner's else"""
+        db._audit(conn(), 'Beda (app)', 'projects', f'{model}/{version}' if version is not None else str(model), 'delete' if what == 'drop' else 'update', None, more or None, 'app', what)
+
     def _may_set(self): return not self.token or self.token['scope'] == 'all'
 
     def _token_build(self, b):
@@ -541,10 +545,14 @@ class H(BaseHTTPRequestHandler):
                 dry = urllib.parse.parse_qs(u.query).get('dry_run', ['true'])[-1]
                 if dry not in ('true', 'false'): raise ValueError('dry_run is true or false')
                 r = project_counts.apply(CFG, self._body(), dry_run=dry == 'true')
+                for x in r.get('projects', []) if r.get('applied') else []: self._said('counts', x['model'], x['version'], dict(parts=x['parts']))
                 if r['ok'] or r['dry_run']: return self._send(200, r)
                 return self._send(400, dict(r, error=r['errors'][0]['error'] + (f" (and {len(r['errors']) - 1} more)" if len(r['errors']) > 1 else '')))
             if u.path.startswith('/api/projects/'):
-                return self._send(200, projects.post(CFG, u.path[len('/api/projects/'):], self._json()))
+                what, b = u.path[len('/api/projects/'):], self._json(); gone = projects.named(b['id']) if what == 'drop' else None
+                r = projects.post(CFG, what, b)
+                if what != 'drop' or gone: self._said(what, gone or r.get('model') or b.get('model') or '', (r if what in ('keep', 'change') else b).get('version'), {k: v for k, v in b.items() if k in ('id', 'answers')})
+                return self._send(200, r)
             if u.path == '/api/open_folder':
                 if not open_folder_here():
                     return self._send(403, dict(error='Open the folder on the planning computer: the server has no screen to open it on'))

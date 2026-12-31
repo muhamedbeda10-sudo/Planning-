@@ -49,7 +49,7 @@ export default function FreeNesting() {
     <Room>
       <PageHead named title="Free nesting" sub="Nest any Bodor parts and quantities and get the drawings and DXF files, without a plan" />
       <div ref={top} />
-      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's (ERP). Nothing is written to a plan or to the machines."
+      <Section title="Parts to nest" note="Material, thickness and sheet size are the plan's: the ERP's, or the drawing's for a confirmed project. Nothing is written to a plan or to the machines."
         end={<Button variant="main" icon={<Shapes />} busy={busy} disabled={!lines.length || running} onClick={start} title={running ? "A free nesting is running; wait until it finishes" : undefined}>
           Nest {lines.length} line{lines.length === 1 ? "" : "s"} · {num(lines.reduce((a, l) => a + l.qty, 0))} pcs
         </Button>}>

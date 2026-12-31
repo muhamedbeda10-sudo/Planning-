@@ -70,8 +70,8 @@ A program (a Claude session) reads the plans, uploads a week's workbook, starts 
 2. **A token is made** in the container (Coolify > `atc-planner` > Terminal):
    `cd /app/97_App && python -m core.api_token make <name> run --days 90` (or `read`, `all`). Its text is shown once: it goes into the settings of whoever calls, never into a repository or a conversation. Where `PLANNING_SHARED_KEY` is set, the caller sends it too (`X-Planning-Key`). `list` shows the names, scopes and last days; `close <name>` ends one at once, without a restart; `scope <name> read|run|all` changes what a token opens from its next call, its text stays.
 
-Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing them takes `all`. Of the projects `all` gets uploading a drawing and reading it with its open questions; the answers, the counts, the confirming, and which version is used, are a person's on the page (closed to every token).
+Of the actual cuts' file a `run` token gets the template and the trial (`dry_run=true`); writing them takes `all`.
 
-**With `all`** a session accepts, deletes or records the actual cuts of a plan only on the owner's word for that very plan: the token opens the door, it is no yes. A deleted plan goes to `98_Backup`; an accept has no undo. The token can be kept for cloud sessions as a network secret of their environment (the session uses it and is not shown it); every session of that environment can then do all this.
+**With `all`** a session accepts, deletes or records the actual cuts of a plan, confirms a project or drops an upload only on the owner's word for that very plan or project: the token opens the door, it is no yes. A deleted plan goes to `98_Backup`; an accept has no undo. The token can be kept for cloud sessions as a network secret of their environment (the session uses it and is not shown it); every session of that environment can then do all this.
 
 Closed again: remove the file of step 1, or `close` every token; either is enough. The file of the tokens (`97_App/data/api_tokens.json`, in the data volume) holds their sha256 only.

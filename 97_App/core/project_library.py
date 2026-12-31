@@ -4,9 +4,10 @@ change, written once into <folder>/library, which the engine reads in place of t
 For a model with a confirmed project in use the drawing is the whole of its sheet parts: every laser row of today's data, and every sheet
 that the saw cuts there, goes out, and the confirmed parts come in with their own shape, thickness, material and count. Its profiles and fins
 stay today's data's. 10_TX_Library itself is only read. With no project in use nothing is written and every build is as before."""
-import csv, json, math, os, shutil
+import csv, functools, importlib.util, json, math, os, re, shutil
+import pandas as pd
 from . import projects
-from .common import read_csv
+from .common import APP_DIR, read_csv
 
 NAME = 'library'                                    # in a plan's folder
 SOURCES = 'projects.json'                           # there: {model: version}
@@ -15,6 +16,7 @@ NAMES = 'names.json'                                # there: how a part was call
 PARTS, MODELS, SHAPES, INDEX = 'tx_cut_parts.csv', 'tx_models.csv', 'geometry/tx_geometry.json', 'geometry/tx_part_geometry_index.csv'
 KIND = 'Drawn part'                                 # parts_source.DRAWN
 STOCK = dict(MS='MS HR', SS='SS', GI='GI', AL='Aluminium', ALUZINC='Aluzinc')          # a drawing's material -> the plan's
+ESTIMATED = re.compile(r'PARTIAL - \d+ item\(s\) estimated/to confirm')
 MISSING = 'PARTIAL - part list missing for some assemblies'
 ONLY_DRAWN = 'DRAWING ONLY - its profiles and fins are not planned'
 SAG = 0.01                                          # mm: R16
@@ -31,6 +33,54 @@ def in_use():
 def model_ids(rows, folder=None):
     """library.model_ids with the models that only a confirmed project names: those in use now, or those that the plan in `folder` was made from"""
     return {**{m: dict(model_id=m, status=ONLY_DRAWN) for m in (in_use() if folder is None else sources(folder))}, **rows}
+
+
+@functools.lru_cache(maxsize=None)
+def _parts_source():
+    spec = importlib.util.spec_from_file_location('_project_parts_source', os.path.join(APP_DIR, 'engine', 'plan_build', 'plan', 'parts_source.py'))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+
+def statuses(cfg, folder=None):
+    """{model: status} of the drawn models as a plan made now says it, or as the plan in `folder` did"""
+    if folder is not None:
+        d = of_plan(folder); return {r['model_id']: r['status'] for r in read_csv(os.path.join(d, MODELS))[1] if r['model_id'] in sources(folder)} if d else {}
+    use = in_use()
+    if not use: return {}
+    cols, rows, lists = _rows(cfg, use); return _statuses(cols, rows, read_csv(_home(cfg, MODELS))[1], lists)
+
+
+def _statuses(cols, rows, models, lists):
+    """the sizes that the library estimates are its sheet parts', which come from the drawing now. An assembly without a part list, by the
+    build's own rule (parts_source.listed: its units are said as not planned, and the release check looks for that), is a list missing"""
+    have, was = _parts_source().listed(pd.DataFrame([r for r in rows if r['model_id'] in lists], columns=cols), set(lists)), {r['model_id']: r['status'] for r in models}
+    lacks = lambda m, x: _undrawn(x) or any((m, g) not in have for g in projects.GROUPS)
+    return {m: ONLY_DRAWN if m not in was else MISSING if lacks(m, x) else 'COMPLETE' if ESTIMATED.fullmatch(was[m]) else was[m] for m, x in lists.items()}
+
+
+def _undrawn(x):
+    """the assemblies whose sheet parts a confirmed list does not cut though today's data has them"""
+    return [g for g in projects.GROUPS if g in x['missing'] or any(p['group'] == g for p in x['parts']) and not any(p['group'] == g and p['machine'] != 'none' for p in x['parts'])]
+
+
+def _home(cfg, name): return os.path.join(cfg['library_root'], '10_TX_Library', name)
+
+
+def _rows(cfg, use):
+    """-> the columns and the rows of the cut parts with the drawn models' sheet parts in place of today's, and the confirmed lists"""
+    cols, rows = read_csv(_home(cfg, PARTS)); lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
+    rows = [r for r in rows if r['model_id'] not in use or not projects.sheet_part(r)]
+    for m, x in lists.items():
+        for p in x['parts']:
+            if p['machine'] == 'none': continue
+            stock = STOCK[p['material']]; t, a, b = p['thickness'], p['length'], p['width']; laser = p['machine'] == 'laser'
+            rows.append(dict(part_id=_id(m, x, p), model_id=m, plan_group=p['group'], design_code=m, assembly=p['assembly'] or p['group'], part_name=_called(p),
+                             size_text=f'{t:g} x {b:g} x {a:g}' + ('' if laser else f' {stock}'), thk_mm=t, L_mm=a, W_mm=b, area_mm2=p['area'], material=stock, qty_per_assy=p['pieces'], qty_per_unit=p['pieces'], kind=KIND,
+                             machine='Bodor laser' if laser else 'Saw / manual', in_cut_set='Yes', source=f"project drawing, version {x['version']}", drawing='', confidence='High'))
+    return cols, rows, lists
+
+
+def _id(m, x, p): return f"{m}-D{x['version']}-{p['thickness']:g}{p['material']}{p['number']}"
 
 
 def stamp():
@@ -68,35 +118,27 @@ def drawings(folder, models):
 
 def write(cfg, folder, like=None):
     """-> <folder>/library for the projects in use now, None when there is none. like: the plan folder whose sources it keeps (its nesting)"""
-    out = os.path.join(folder, NAME); home = lambda name: os.path.join(cfg['library_root'], '10_TX_Library', name)
+    out = os.path.join(folder, NAME); home = functools.partial(_home, cfg)
     if like is not None:
         if not of_plan(like): return None
         shutil.copytree(of_plan(like), out); return out
     use = in_use()
     if not use: return None
-    cols, rows = read_csv(home(PARTS))
+    cols, rows, lists = _rows(cfg, use)
     os.makedirs(os.path.join(out, 'geometry'))
-    lists = {m: projects._load(projects._at(m, v, 'confirmed.json')) for m, v in use.items()}
-    undrawn = {m: [g for g in projects.GROUPS if g in x['missing'] or any(p['group'] == g for p in x['parts']) and not any(p['group'] == g and p['machine'] != 'none' for p in x['parts'])] for m, x in lists.items()}
+    undrawn = {m: _undrawn(x) for m, x in lists.items()}
     icols, index = read_csv(home(INDEX)); mcols, models = read_csv(home(MODELS))
     with open(home(SHAPES), encoding='utf-8') as f: shapes = json.load(f)
-    rows = [r for r in rows if r['model_id'] not in use or not projects.sheet_part(r)]; index = [r for r in index if r['model_id'] not in use]
-    known = {r['model_id'] for r in models}
+    index = [r for r in index if r['model_id'] not in use]
+    status = _statuses(cols, rows, models, lists); known = {r['model_id'] for r in models}
+    models = [r | dict(status=status.get(r['model_id'], r['status'])) for r in models] + [dict(model_id=m, status=s) for m, s in status.items() if m not in known]
     for m, x in lists.items():
         for p in x['parts']:
-            if p['machine'] == 'none': continue
-            id = f"{m}-D{x['version']}-{p['thickness']:g}{p['material']}{p['number']}"; stock = STOCK[p['material']]
-            t, a, b = p['thickness'], p['length'], p['width']; laser = p['machine'] == 'laser'
-            name = _called(p)
-            rows.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, assembly=p['assembly'] or p['group'], part_name=name,
-                             size_text=f'{t:g} x {b:g} x {a:g}' + ('' if laser else f' {stock}'), thk_mm=t, L_mm=a, W_mm=b, area_mm2=p['area'], material=stock, qty_per_assy=p['pieces'], qty_per_unit=p['pieces'], kind=KIND,
-                             machine='Bodor laser' if laser else 'Saw / manual', in_cut_set='Yes', source=f"project drawing, version {x['version']}", drawing='', confidence='High'))
-            if not laser: continue
+            if p['machine'] != 'laser': continue
+            id, stock, t, a, b = _id(m, x, p), STOCK[p['material']], p['thickness'], p['length'], p['width']
             shapes[id] = o = shape(p)
             index.append(dict(part_id=id, model_id=m, plan_group=p['group'], design_code=m, part_name=p['label'], thk_mm=t, material=stock, lib_L_mm=a, lib_W_mm=b, lib_confidence='High', geom_id=id, geom_L_mm=o['bbox'][0], geom_W_mm=o['bbox'][1],
                               net_area_mm2=o['net_area_mm2'], gross_area_mm2=o['gross_area_mm2'], n_holes=p['holes'], match_method='project', geometry_confidence='High'))
-        if m not in known: models.append(dict(model_id=m, status=ONLY_DRAWN))
-        elif undrawn[m]: next(r for r in models if r['model_id'] == m)['status'] = MISSING
     for name, c, rs in ((PARTS, cols, rows), (INDEX, icols, index), (MODELS, mcols, models)): _write(os.path.join(out, name), c, rs)
     with open(os.path.join(out, SHAPES), 'w', encoding='utf-8', newline='\n') as f: json.dump(shapes, f)
     with open(os.path.join(out, SOURCES), 'w', encoding='utf-8', newline='\n') as f: json.dump(use, f)

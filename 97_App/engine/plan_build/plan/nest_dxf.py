@@ -16,7 +16,7 @@
 #     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _GAP: no surprise at the machine.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
-import csv, io, math, os, re, zipfile
+import csv, datetime, io, math, os, re, zipfile
 from collections import Counter
 import shapely
 from shapely import affinity
@@ -285,11 +285,16 @@ GEO_INDEX = 'tx_part_geometry_index.csv'
 
 def day_label(d):
     """the build's day label of a nest day, as it names the files: build_xlsx3.py's DL ('03-Dec Thu' -> 'Thu 03-Dec-2026') and
-    build_xlsx3.py's own ('Tue 01-Dec' -> 'Tue 01-Dec-2026', the W48 build); other forms as they are."""
+    build_xlsx3.py's own ('Tue 01-Dec' -> 'Tue 01-Dec-2026', the W48 build); other forms as they are. The year is the first one from
+    2026 on in which that date is that week day ('02-Jan Sat' -> 2027): the next such year is five or more later."""
     p = str(d).split()
-    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[0]): return f'{p[1]} {p[0]}-2026'
-    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[1]): return f'{d}-2026'
-    return str(d)
+    if len(p) == 2 and re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[0]): p = p[::-1]
+    if len(p) != 2 or not re.fullmatch(r'\d\d-[A-Z][a-z]{2}', p[1]): return str(d)
+    for y in range(2026, 2054):                     # every date falls on every week day within 28 years
+        try:
+            if datetime.datetime.strptime(f'{p[1]}-{y}', '%d-%b-%Y').strftime('%a') == p[0]: return f'{p[0]} {p[1]}-{y}'
+        except ValueError: pass                     # 29-Feb of a common year
+    return f'{p[0]} {p[1]}-2026'
 
 
 def geo_confidence(path):
