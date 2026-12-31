@@ -18,7 +18,7 @@ READ = {('GET', p) for p in ('plans', 'plan', 'run/status', 'backlog', 'nesting'
                              'plan/balance_trimmed', 'plan/batch', 'plan/capacity', 'plan/fit', 'plan/nest_preview')}
 RUN = READ | {('GET', 'demand'), ('GET', 'demand/preview'), ('GET', 'plan/cuts/template'), ('POST', 'demand/upload'), ('POST', 'run/start'), ('POST', 'plan/nest'),
               ('POST', 'plan/cuts')}
-PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'reading', 'file', 'counts')} | {
+PROJECTS = {('GET', 'projects/' + p) for p in ('list', 'one', 'lines', 'reading', 'file', 'counts')} | {
     ('POST', 'projects/' + p) for p in ('upload', 'keep', 'drop', 'answer', 'counts', 'confirm', 'use', 'change')}
 LAB = {('GET', 'nest_lab/' + p) for p in ('overview', 'parts', 'experiments', 'experiment', 'proposals', 'picture')} | {
     ('POST', 'nest_lab/' + p) for p in ('start', 'again', 'stop', 'compare', 'decide_part', 'decide_sheet', 'decide_proposal', 'delete')}

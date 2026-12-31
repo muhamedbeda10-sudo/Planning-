@@ -111,6 +111,17 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
           {other && table}
         </>
       ) : table;
+    case "opened":
+      return (
+        <>
+          {facts}
+          <p className="hd-muted">{q.size} mm open.{!q.can_close && " It cannot be joined straight as the rest lies: bring a line back."}</p>
+          <Answers>
+            {q.can_close && button("Join it with a straight line", { lines: { ...q.lines, join: true } }, true)}
+            {button("Bring all its lines back", { lines: {} })}
+          </Answers>
+        </>
+      );
     case "share":
       return <Share q={q} {...typing} />;
   }

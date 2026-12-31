@@ -11,6 +11,7 @@ today's data. A solid rectangle goes to the saw, whatever its size, until a pers
 person confirmed the list."""
 import atexit, bisect, datetime as dt, hashlib, json, math, os, re, shutil, subprocess, threading, uuid
 from collections import Counter, defaultdict
+from . import project_lines
 from .common import DATA_DIR, background, end_tree, read_csv
 
 ROOT = os.path.join(DATA_DIR, 'projects')
@@ -223,7 +224,7 @@ def _add(model, source, said, found, before):
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)                    # no version.json: what an app that ended in between left
     shutil.copyfile(os.path.join(source, 'drawing' + said['ext']), os.path.join(d, 'drawing' + said['ext']))
     old, said_before = (_load(_at(model, before, 'read.json')), _answers(model, before)) if before else (None, {})
-    same, lost, placed = _same(old, found, said_before) if before else ({}, 0, ())
+    same, lost, placed = _same(old, found, said_before) if before else ({}, 0, ()); lost += project_lines.lost(said_before, same, _all(found))
     _save(os.path.join(d, 'read.json'), found)
     _save(os.path.join(d, 'answers.json'), _carried(said_before, old, found, same, placed) if before else {})
     _save(os.path.join(d, 'version.json'), dict(said, at=_now(), before=before, same=same, lost=lost))
@@ -287,8 +288,10 @@ def _carried(answers, old, found, same, placed):
     for p in _all(found):
         a = answers.get('part:' + same.get(p['key'], ''))
         if not a or not a.get('value'): continue
+        if a['value'].get('lines'):                                                 # only the lines that this drawing has too; the version says how many parts lost one
+            has = project_lines.of(p); a = dict(a, value=dict(a['value'], lines={k: v for k, v in a['value']['lines'].items() if k == 'join' or k in has}))
         if a.get('of') == [p['column'], p['nearest']]: out['part:' + p['key']] = dict(a, rev=1)
-        elif stays := {k: v for k, v in a['value'].items() if k == 'machine' or k == 'out' and p['key'] in placed}: out['part:' + p['key']] = dict(a, rev=1, value=stays, of=[p['column'], p['nearest']])      # another heading: what was said of its shape still holds
+        elif stays := {k: v for k, v in a['value'].items() if k in ('machine', 'lines') or k == 'out' and p['key'] in placed}: out['part:' + p['key']] = dict(a, rev=1, value=stays, of=[p['column'], p['nearest']])      # another heading: what was said of its shape still holds
     return out
 
 
@@ -339,7 +342,7 @@ def _part(p, a, model, data, taken=(), alone=True, held=()):
     """(the part as it stands now, its question or None). a: what a person answered of it; taken: rows of the data that another part was
     answered with; held: those of them that it counted together with its own, so nobody else takes them; alone: no other outline of this size is drawn"""
     here = [r for r in data if r['model'] == model and _fits(p, r)]; odd = [] if here else [r for r in data if r['model'] == model and _sized(p, r)]; own = [r for r in here if r['id'] not in held]; free = lambda rs: [r for r in rs if r['id'] not in taken] or rs
-    out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, letters=p.get('letters', []), thickness=None, material=None, pieces=None, group=None, assembly='',
+    out = dict({k: p[k] for k in ('key', 'box', 'length', 'width', 'area', 'cut', 'holes', 'islands', 'solid', 'notes', 'outline', 'inside')}, letters=p.get('letters', []), erased=[], marks=[], thickness=None, material=None, pieces=None, group=None, assembly='',
                machine=a.get('machine') or ('saw' if p['solid'] else 'laser'), name='', row=None, basis='', answered=sorted(a))
     col, near = _stock(p['column']), _stock(p['nearest'])
     elsewhere = [] if own or odd else [r for r in data if r['model'] != model and _fits(p, r) and (_plain(p) or r['area'])]                # a size that no row of this model has: what other models cut it of
@@ -427,8 +430,12 @@ def _look(cfg, model, version, answers=None):
     near = _near(data, model)
     for p in parts:
         k = 'part:' + p['key']; a = of[p['key']]; one, q = _part(p, a, model, near(p), set(rowed), not any(q is not p and _fits(p, q) for q in parts), {i for i, n in also.items() if n != p['key']} | lost.get(p['key'], set())); one['seen'] = rev(k)
+        done, opened = project_lines.edit(one, a.get('lines'), PLAIN)
+        if done['solid'] and not one['solid'] and not a.get('machine'): done['machine'] = 'saw'
+        one = done
         if a.get('out'): out.append(one); continue
         listed.append(one)
+        if opened: one.setdefault('open', 'opened'); ask(['opened', k], item(k, part=p['key']), kind='opened', size=opened['size'], can_close=opened['can'], lines=a['lines'])
         if q is None: continue
         one['open'] = q['kind']
         same = [q['kind'], q.get('bare'), *([q['choices']] if q['other'] else [])] if q['kind'] == 'material' else [q['kind'], q['of'], q['choices']] if q['kind'] in ('thickness', 'no_heading') else ['pieces'] if q['kind'] == 'pieces' and not q['choices'] else [k]
@@ -514,6 +521,14 @@ def one(cfg, model, version=None):
                 **{k: x[k] for k in ('parts', 'out', 'missing', 'questions', 'sign')})
 
 
+def lines(model, version, part):
+    """every line of a part as the drawing has it, each with its name, and what was taken off: {id: gone or mark}"""
+    model = _model(model); p = next((p for p in _all(_load(_at(model, version, 'read.json'))) if p['key'] == part), None)
+    if p is None: raise FileNotFoundError('The drawing has no such part')
+    a = _answers(model, version).get('part:' + part) or {}
+    return dict(key=part, box=p['box'], seen=a.get('rev', 0), off=(a.get('value') or {}).get('lines') or {}, lines=[dict(id=k, where=w, curves=c) for k, (w, c) in project_lines.of(p).items()])
+
+
 def _lost(said):
     n = said.get('lost')
     if n: yield f"{n} part{'s' if n > 1 else ''} moved so that the answers of version {said['before']} could not be given to {'them' if n > 1 else 'it'}: look at the pieces and the machine of the outlines of one size"
@@ -535,7 +550,8 @@ def _checked(key, v, found, data, model):
     if kind == 'left' and (g := next((g for g in found['left_out'] if g['key'] == what), None)) and yes('back', 'out'):
         if v.get('back') and not g['parts']: raise ValueError('Nothing in this can be cut as it is drawn')
         return v
-    if kind == 'part' and any(p['key'] == what for p in _all(found)) and v and not set(v) - {'thickness', 'material', 'pieces', 'group', 'assembly', 'row', 'also', 'machine', 'name', 'out'}:
+    if kind == 'part' and any(p['key'] == what for p in _all(found)) and v and not set(v) - {'thickness', 'material', 'pieces', 'group', 'assembly', 'row', 'also', 'machine', 'name', 'out', 'lines'}:
+        if 'lines' in v: project_lines.checked(next(p for p in _all(found) if p['key'] == what), v['lines'])
         number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
         if ('thickness' in v) != ('material' in v): raise ValueError('Thickness and material go together')
         if 'thickness' in v and not (number(v['thickness']) and 0.3 <= v['thickness'] <= 60): raise ValueError('A thickness is a number from 0.3 to 60 mm')
@@ -575,7 +591,7 @@ def _answered(cfg, model, version, answers):
     return now
 
 
-def _words(v): return ', '.join(f'{k} {x:g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else f'{k} {x}' if not isinstance(x, bool) else k if x else f'not {k}' for k, x in (v or {}).items()) or 'taken back'
+def _words(v): return ', '.join(f'{len(x)} lines taken off' if k == 'lines' else f'{k} {x:g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else f'{k} {x}' if not isinstance(x, bool) else k if x else f'not {k}' for k, x in (v or {}).items()) or 'taken back'
 
 
 def confirm(cfg, model, version, sign):
@@ -596,7 +612,7 @@ def confirm(cfg, model, version, sign):
     return one(cfg, model, version)
 
 
-KINDS = dict(title='another model in the title', gap='an outline that does not close', defect='an outline that cannot be cut', mark='lines on a part that close no outline', thickness='a thickness', no_heading='a part under no heading', material='a material with no thickness',
+KINDS = dict(title='another model in the title', opened='an outline that a deleted line leaves open', gap='an outline that does not close', defect='an outline that cannot be cut', mark='lines on a part that close no outline', thickness='a thickness', no_heading='a part under no heading', material='a material with no thickness',
              row='two parts of one size', pieces='pieces for a unit', share='a count that outlines share')
 
 
@@ -634,7 +650,7 @@ def use(cfg, model, version, seen):
 
 def get(cfg, what, q):
     """GET /api/projects/<what>"""
-    calls = {'list': lambda: listed(cfg), 'one': lambda: one(cfg, q['model'], q.get('version')), 'reading': lambda: reading(cfg, q['id'])}
+    calls = {'list': lambda: listed(cfg), 'one': lambda: one(cfg, q['model'], q.get('version')), 'lines': lambda: lines(q['model'], q['version'], q['part']), 'reading': lambda: reading(cfg, q['id'])}
     if what not in calls: raise FileNotFoundError(what)
     return calls[what]()
 
