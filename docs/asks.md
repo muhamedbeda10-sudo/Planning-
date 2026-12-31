@@ -39,4 +39,4 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A040 | Nest the way the operator does, for every model: like parts facing in straight rows, small parts in the windows of big ones, one sheet repeated, the last sheet pressed to one end, no two cuts a hair apart | 2026-12-30 | #157 |
 | A041 | Every page in the look of Production Control: Hadi's colours, light and dark, the width of the screen used, easy to read and to use | 2026-12-31 | #159 |
 | A042 | A laser that is down, or an urgent order, taken into a plan that already runs: as few orders as possible end later, each named before anything is applied, and nothing is cut twice | 2026-12-31 | #163 |
-| A046 | A cutting file that goes straight into the machine: every piece in its true shape from the drawing, no warning about a nesting program, nothing in it that must not be cut | 2026-12-31 | #PR |
+| A046 | A cutting file that goes straight into the machine: every piece in its true shape from the drawing, no warning about a nesting program, nothing in it that must not be cut | 2026-12-31 | #164 |
