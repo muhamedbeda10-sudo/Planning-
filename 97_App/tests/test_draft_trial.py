@@ -40,6 +40,13 @@ class Draft(Case):
             self.data([*DATA, row('s1', 'M7', 5, 640, 100, 2, machine='Saw / manual'), row('s2', 'M8', 5, 640, 100, 3, machine='Saw / manual')]); self.new(*plate(0, 0, 640), *plate(0, -150, 210), text('5mm', 50, 160))
             q = self.part(self.one(), 640); self.assertEqual((q['pieces'], q['machine'], q['open']), (None, 'saw', 'pieces')); self.assertNotIn(640, [round(p['length']) for p in projects.draft(app.CFG, M)['parts'] if p['machine'] == 'laser'])
 
+    def test_a_count_given_twice_is_not_taken_twice(self):
+        """two outlines were both answered with the same rows together: the later one is open again, so it is taken for 1 and said"""
+        with mock.patch.dict(app.CFG, library_root=os.path.join(self.d, 'lib')):
+            self.data([row('l', M, 5, 640, 100, 2, 'Left'), row('r', M, 5, 640, 100, 3, 'Right')]); self.new(*plate(0, 0, 640), *plate(0, -150, 640), text('5mm', 50, 160)); x = self.one(); both = [p['key'] for p in x['parts']]; self.assertEqual(len(both), 2)
+            for k in both: self.say(x, (dict(key='part:' + k, seen=0), dict(row='l', also=['r'], pieces=5)))
+            d = projects.draft(app.CFG, M); self.assertEqual((sorted(p['pieces'] for p in d['parts']), len(d['guessed'])), ([1, 5], 1), [p['pieces'] for p in d['parts']])
+
     def test_refused_plainly(self):
         with mock.patch.dict(app.CFG, library_root=os.path.join(self.d, 'lib')): self.new(); self.confirm(self.settle(self.one()))
         s, r = self.free(f'parts?model={M}&draft=1'); self.assertEqual(s, 400); self.assertIn('is confirmed', r['error']); self.assertNotEqual(self.free('parts?model=99999E99M99&draft=1')[0], 200)

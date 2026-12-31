@@ -635,7 +635,7 @@ def draft(cfg, model):
     left = [dict(key=p['key'], kind='opened' if p['key'] in opened else p.get('open'), length=p['length'], width=p['width']) for p in x['parts'] if not ready(p)]
     left += [dict(key=i['key'], kind=q['kind'], length=round(max(b[2] - b[0], b[3] - b[1]), 1), width=round(min(b[2] - b[0], b[3] - b[1]), 1)) for q, i in of('gap', 'defect') for b in (i['box'],)]
     _number_parts(model, _load(_at(model, v, 'version.json')), parts); name = lambda p: f"{p['label']} ({round(p['length'])}×{round(p['width'])})"
-    for p in parts: p['pieces'] = p['pieces'] or ((said.get('part:' + p['key']) or {}).get('value') or {}).get('pieces')
+    for p in parts: a = said.get('part:' + p['key']) or {}; p['pieces'] = p['pieces'] or a.get('typed') and (a.get('value') or {}).get('pieces')         # not a count that two outlines were both given: that one is asked again
     laser = [p for p in parts if p['machine'] == 'laser']; guessed, no_assembly = [name(p) for p in laser if not p['pieces']], [name(p) for p in laser if not p['group']]
     if not laser: raise ValueError(f'{model}: no part for the laser has a thickness yet')
     for p in parts: p.update(pieces=p['pieces'] or 1, group=p['group'] or 'TN')
