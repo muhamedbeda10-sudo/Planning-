@@ -27,7 +27,7 @@ OVERLAP_MM2 = 0.01       # #430 (D068 / release item 11): two pieces may touch (
                          # this is an overlap, however thin. The nest places an exact piece at its drawing size
                          # (nesting.cut_size), so the drawing cannot reach its neighbour. Only an operator program sheet
                          # (D164) lets its pieces enter each other by its NR40 hairline (D175).
-L_CUT, L_CHECK, L_SHEET = 'CUT', 'CHECK', 'SHEET'
+L_CUT, L_CHECK, L_SHEET, L_MARK = 'CUT', 'CHECK', 'SHEET', 'MARK'
 _ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 INDEX_COLS = ['file', 'day', 'nest_day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
               'parts', 'check', 'day_zip', 'use_pct', 'remnant']
@@ -130,7 +130,7 @@ def piece(p, row, O):
     else:
         f = _xf_rigid(o, p)
     poly, circ = _shape(o, f)
-    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []])          # the insides of letters: lines within its holes
+    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []], marks=[f(c) for c in o.get('marks') or []])          # the insides of letters: lines within its holes
 
 
 def layout(bk, b, O, RW=None, left=None):
@@ -162,7 +162,7 @@ def _outside(x):
 
 def _as_nested(x, reason):
     """piece x goes to CHECK, drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
-    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[])
+    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[], marks=[])
 
 
 def overlaps(pieces, hairline=0.0):
@@ -195,6 +195,11 @@ def to_dxf(bk, pieces):
         doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
         msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))
+        marks = [nest_lines.contour(m) for _, x in pieces for m in x.get('marks', ())]          # what a person said is marked and not cut: a layer of its own, before the cuts
+        if marks: doc.layers.add(L_MARK, color=3)
+        for m in filter(None, marks):
+            if m[0] == 'circle': msp.add_circle((round(m[1], 4), round(m[2], 4)), round(m[3], 4), dxfattribs=dict(layer=L_MARK))
+            else: _line(msp, m, True, L_MARK)
         for c in nest_lines.program([x for _, x in pieces]):
             lay = L_CUT if pieces[c['piece']][1]['exact'] else L_CHECK
             if c['kind'] == 'line': _line(msp, c['edges'], c['closed'], lay); continue
