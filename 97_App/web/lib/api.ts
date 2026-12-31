@@ -127,7 +127,7 @@ export interface HandSheet { runs: number; gap: number; sep: number; edge: numbe
 export interface HandProgram { program: number; runs: number; count: number; clean_end_mm?: number; use_pct?: number; cut_m: number; fault?: string | null; wrong?: number[] }
 export interface HandFigures { sheets: number; programs: number; use_pct: number; cut_m: number; pierces: number; before?: HandFigures }
 export interface HandBlock {
-  tab: string; day: string; machine: string; material: string; thk: number; size: string; W: number; H: number; edge: number;
+  tab: string; day: string; machine: string; material: string; thk: number; size: string; W: number; H: number; edge: number; low?: number;
   rows: { no: number; part: string; L: number; W: number; qty: number; of: { no: number; model: string; assy: string; part: string; qty: number }[] }[]; parts: HandPart[];
 }
 export interface HandVersion { version: number; by: string; at: string; note: string; figures: HandFigures | null; keep: boolean; original: boolean }

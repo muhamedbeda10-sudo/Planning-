@@ -21,7 +21,7 @@ from shapely import affinity
 from shapely.geometry import MultiPolygon, Polygon, box
 
 ENV = 'HAND_NESTS'
-VERSION = 1                      # of the doc (core/hand_nest reads it). What is saved names a shape by its place in `parts`: a change here keeps their order
+VERSION = 2                      # of the doc (core/hand_nest reads it). What is saved names a shape by its place in `parts`: a change here keeps their order
 SINK = 0.05                      # mm: two pieces that a screen laid into each other by no more are brought apart (`_apart`); deeper is a fault
 SAME_MM = 0.05                   # a placed shape is the doc's shape within this
 CHANGED_MM = 0.3                 # a part whose outline today is farther than this from the hand nest's is another part
@@ -86,9 +86,22 @@ def read_blocks(out_dir, conf=None):
         q = collections.Counter()
         for k, (b, n) in enumerate(bk['lay'], 1):
             b.m = bk['edge']; b.program = (prog.loc[(bk['tab'], str(k))]['operator_program'] or None) if prog is not None else None
+            if not b.program: b.m = _own_edge([_geom(p) for p in b.placed], b.W, b.H, bk['edge'])
             for p in b.placed: q[int(p.key)] += n
         R['qty'] = [q[int(n)] for n in R.no]
     return blocks
+
+
+def _own_edge(G, W, H, edge):
+    """the edge a sheet of the nesting keeps: the block's, or the narrower one that nest_tidy.press left it (D251, NR23) where a piece lies nearer"""
+    from nest_tidy import NARROWER
+    B = [g.bounds for g in G]; d = min((min(b[0], b[1], W - b[2], H - b[3]) for b in B), default=edge) + EDGE_TOL
+    return min(edge, next((m for m in (edge, *NARROWER) if m <= d), NARROWER[-1]))
+
+
+def _low(bl):
+    """the narrowest edge that a sheet of the block has: a hand sets none under it"""
+    return min([bl['edge'], *(s.get('edge', bl['edge']) for s in bl['sheets'])])
 
 
 def _apart_of(poly, thk):
@@ -149,9 +162,10 @@ def doc_of(out_dir, O):
                 pcs.append([k, round(dy, 6), round(dx, 6), round(-th % 360.0, 9)])
             pcs.sort(key=lambda q: (q[0], round(q[1], 2), round(q[2], 2), q[3])); key = (b.program, tuple((q[0], round(q[1], 2), round(q[2], 2), round(q[3], 2)) for q in pcs))
             if key in seen: seen[key]['runs'] += int(n); seen[key]['lay'].append(i); continue
-            seen[key] = dict(runs=int(n), pieces=pcs, lay=[i], **({'program': b.program} if b.program else {})); sheets.append(seen[key])
+            seen[key] = dict(runs=int(n), pieces=pcs, lay=[i], **({'program': b.program} if b.program else {}), **({'edge': b.m} if b.m < bk['edge'] else {})); sheets.append(seen[key])
         bl = dict(tab=bk['tab'], i=bk['i'], day=bk['day'], machine=bk['machine'], material=bk['mat'], thk=float(bk['thk']), size=bk['size'], W=bk['H'], H=bk['W'], edge=bk['edge'], rows=rows,
                   parts=[{a: v for a, v in p.items() if a[0] != '_'} for p in parts], sheets=sheets)
+        if _low(bl) < bl['edge']: bl['low'] = _low(bl)
         _room(bl); out.append(bl)
     return dict(v=VERSION, blocks=out)
 
@@ -210,7 +224,7 @@ def clean(bl, sheets, draft=False):
         runs = _num(s.get('runs'), 1, MAX_RUNS, 'how often a program is cut')
         if runs != int(runs): raise Fault('how often a program is cut must be a whole number')
         x = dict(runs=int(runs), gap=_num(s.get('gap') or 0, *GAPS, 'room between pieces'), sep=_num(s.get('sep', 5), *GAPS, 'room round a piece'),
-                 edge=_num(s.get('edge', bl['edge']), bl['edge'], 100.0, 'room at the edge'), least=_num(s.get('least') or 0, 0, 5000, 'the shortest shared cut'),
+                 edge=_num(s.get('edge', bl['edge']), _low(bl), 100.0, 'room at the edge'), least=_num(s.get('least') or 0, 0, 5000, 'the shortest shared cut'),
                  most=int(_num(s.get('most') or 0, 0, 100, 'pieces on one cut')))
         if x['most'] == 1: raise Fault('pieces on one cut: 2 or more, or 0 for any number')
         if s.get('program'): x['program'] = str(s['program'])[:80]
@@ -291,7 +305,7 @@ def laid(bl, sheets, base=None):
         q[0][1] -= 1
         return q[0][0]
     for i, s in enumerate(sheets) if base is not None else ():
-        k = next((k for k in sorted(free) if _plain(s) and bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['edge'] + 1e-9), None)
+        k = next((k for k in sorted(free) if _plain(s) and bl['sheets'][k]['runs'] == s['runs'] and _same_places(bl['sheets'][k]['pieces'], s['pieces']) and s['edge'] <= bl['sheets'][k].get('edge', bl['edge']) + 1e-9), None)
         if k is None: continue
         free.discard(k); out[i] = [(copy.deepcopy(base['lay'][j][0]), base['lay'][j][1]) for j in bl['sheets'][k]['lay']]
         used = collections.Counter()
@@ -303,7 +317,7 @@ def laid(bl, sheets, base=None):
         if out[i] is not None: continue
         own = _program(bl, s); hair = NP.HAIRLINE_MM if own else 0.0; nos = [bl['parts'][q[0]]['no'] for q in s['pieces']]
         was = [_put(P[q[0]], q) for q in s['pieces']]; G = _apart(was, SW, SH, s['edge'], hair, {k for k, q in enumerate(s['pieces']) if flags(q).get('lock')})
-        one = nsa.to_bin(list(zip(nos, G)), SW, SH, bl['edge']); one.hand = True; out[i] = []; last = None
+        one = nsa.to_bin(list(zip(nos, G)), SW, SH, min(s['edge'], bl['edge'])); one.hand = True; out[i] = []; last = None
         _set(one, s['pieces'], was, [[(x, y, r) for y, x, r in bl['parts'][q[0]]['circles']] for q in s['pieces']])
         if own: one.program, one.program_n, one.hairline = own, 0, hair
         for _ in range(s['runs']):
@@ -351,7 +365,7 @@ def judge(bl, sheets, bins):
             for (i, j), v in sorted(by.items()):
                 add(warns, k, (i, j), 'near', f"#{b.placed[i].key} and #{b.placed[j].key}: two cuts {max(w for _, w in v):.1f} mm apart over {sum(l for l, _ in v):.0f} mm")
     if not faults:                                                    # the plan's own check has the last word
-        bad = nsa.check([b for lays in bins for b, n in lays for _ in range(n)], {o['no']: o['qty'] for r in row.values() for o in r.get('of') or [r]}, 0.0, bl['edge'])
+        bad = nsa.check([b for lays in bins for b, n in lays for _ in range(n)], {o['no']: o['qty'] for r in row.values() for o in r.get('of') or [r]}, 0.0)               # each sheet by its own edge
         for x in bad[:20]: add(faults, None, (), 'check', x)
     return faults, warns
 
@@ -592,9 +606,9 @@ def cover(e, R, SW, SH, edge, outlines, again=False):
         if times < s['runs'] and not again: why.append(f"program {n}: {times} of {s['runs']} sheets, fewer pieces are asked for")
         if not times: continue
         was = [_put(ok[p[0]][1], p) for p in s['pieces']]; G = _apart(was, SW, SH, s['edge'], NP.HAIRLINE_MM if s['hair'] else 0.0, set(s.get('still') or ()))
-        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, edge); one.hand = True; _set(one, s['pieces'], was, [ok[p[0]][2] for p in s['pieces']])
+        one = nsa.to_bin([(p[0], g) for p, g in zip(s['pieces'], G)], SW, SH, min(s['edge'], edge)); one.hand = True; _set(one, s['pieces'], was, [ok[p[0]][2] for p in s['pieces']])
         if s['hair']: one.program, one.program_n, one.hairline = s['program'], 0, NP.HAIRLINE_MM
-        bad = nsa.check([one], dict(need), 0.0, edge)
+        bad = nsa.check([one], dict(need), 0.0)
         if bad: why.append(f'program {n}: {bad[0]}'); continue
         for _ in range(times):
             b = copy.deepcopy(one)

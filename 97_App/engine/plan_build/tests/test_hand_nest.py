@@ -59,6 +59,29 @@ class RoundHoles(unittest.TestCase):
             self.assertEqual(([self.holes(bins[0], k) for k in range(3)], left), ([want] * 3, {})); self.assertIn('other holes today', why[0])
 
 
+class NarrowEdge(unittest.TestCase):
+    """a full sheet whose edge the nesting made narrower (nest_tidy.press, NR23): it could not be saved, nor any other sheet of its block"""
+    def doc(self):
+        D = block(); D['sheets'] = [dict(runs=1, pieces=D['sheets'][0]['pieces']), dict(runs=1, edge=1.0, pieces=[[k, x - 2, y - 2, a] for k, x, y, a in D['sheets'][0]['pieces']])]; return D
+
+    def test_the_edge_of_a_sheet_is_read_from_its_pieces(self):
+        at = lambda x, e=3.0: HN._own_edge([shapely.box(x, 10, 100, 100)], 1220, 2440, e)
+        self.assertEqual([at(x) for x in (3, 2.97, 2.4, 1.99, 1, 0.5, 0.2, 50)], [3, 3, 2, 2, 1, 0.5, 0.5, 3]); self.assertEqual((at(0.5, 0.5), at(9, 0.5)), (0.5, 0.5))
+
+    def test_a_block_with_such_a_sheet_is_saved_and_kept(self):
+        import pandas as pd
+        D = self.doc(); S = HN.clean(D, D['sheets']); self.assertEqual([s['edge'] for s in S], [3.0, 1.0]); bins = HN.laid(D, S)
+        self.assertEqual(HN.judge(D, S, bins)[0], []); self.assertEqual([lays[0][0].m for lays in bins], [3.0, 1.0])
+        near = copy.deepcopy(D['sheets']); near[0]['pieces'][0][1] = 1.0; T = HN.clean(D, near)
+        self.assertEqual({(f['code'], f['sheet']) for f in HN.judge(D, T, HN.laid(D, T))[0]} - {('overlap', 0)}, {('edge', 0)})
+        for e in (0.5, 0.9):
+            with self.assertRaises(HN.Fault): HN.clean(D, [dict(S[0], edge=e)])
+        R = pd.DataFrame([dict(rid=r['no'], no=r['no'], qty=r['qty'], outline=r['outline'], L=r['L'], W=r['W'], part=r['part']) for r in D['rows']])
+        with mock.patch('nest_ways._polygon', side_effect=lambda O, r: HN._plan_poly(D['parts'][int(r.no) - 1])), mock.patch.object(HN, '_today', side_effect=lambda mine, c, *a: (mine, [], True)):
+            got, left, why = HN.cover(HN.entry(D, S), R, 1220, 2440, 3.0, {})
+        self.assertEqual((sorted(b.m for b in got), left, why), ([1.0, 3.0], {}, []))
+
+
 class Moves(unittest.TestCase):
     def setUp(self): self.D, self.B = board()
 
