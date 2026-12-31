@@ -87,6 +87,19 @@ class Jobs(unittest.TestCase):
             self.assertEqual(runs, [ids[0], ids[2]]); ended[1].set()
             self.assertEqual(next(j['state'] for j in F.jobs()['jobs'] if j['id'] == ids[1]), 'stopped')
 
+    def test_the_hand_nests_that_cannot_be_read_hold_no_trial(self):
+        from core import hand_nest
+        class P:
+            def __init__(self, cmd, **kw): self.env = kw['env']; seen.append(self)
+            def poll(self): return 0
+            def wait(self, timeout=None): return 0
+        seen = []
+        with mock.patch.object(subprocess, 'Popen', P), mock.patch.dict(runner._STATE, proc=None), mock.patch.object(F, '_QUEUE', []), mock.patch.object(F, 'request_value', lambda cfg, b: [dict(name='a', lines=[LINE], orders=[], fill=dict(lines=[]), mix='saves', first=[], sheets=[], wishes=[])]), \
+                mock.patch.object(F.project_library, 'write'), mock.patch.object(hand_nest, 'write_input', side_effect=RuntimeError('database is locked')):
+            jid = F.start(self.cfg, {})['id']
+        self.assertEqual(len(seen), 1); self.assertNotIn('HAND_NESTS', seen[0].env)
+        with open(os.path.join(self.d, jid, 'job.log'), encoding='utf-8') as h: self.assertIn('nested without them', h.read())
+
     def test_a_trial_keeps_its_settings_and_the_operators_programs_stand_beside_it(self):
         f = os.path.join(self.d, 'F20260101-000000'); os.makedirs(f)
         with open(os.path.join(f, 'job.json'), 'w', encoding='utf-8') as h: json.dump(dict(method='repeat_fill', lines=[dict(LINE, thk=3.0, sheet='1250x2500')]), h)

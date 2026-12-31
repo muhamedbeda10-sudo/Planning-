@@ -310,7 +310,8 @@ def _launch(cfg, jid):
     folder = os.path.join(ROOT, jid); os.makedirs(runner.NEST_CACHE_DIR, exist_ok=True)
     lf = open(os.path.join(folder, 'job.log'), 'w', encoding='utf-8')
     from . import hand_nest
-    hand = hand_nest.write_input(cfg, folder, '')              # the kept hand nests are one more way (D255)
+    try: hand = hand_nest.write_input(cfg, folder, '')         # the kept hand nests are one more way (D255)
+    except Exception as e: hand = None; lf.write(f'The nests kept by hand could not be read ({type(e).__name__}: {e}): nested without them\n'); lf.flush()
     cmd, kw = background([cfg['python'], '-u', _script(cfg), 'nest', folder])
     if os.name != 'nt': kw['start_new_session'] = True        # its own group: a stop ends its solver workers too
     try:
@@ -377,7 +378,7 @@ def _next(cfg):
     with runner._LOCK:
         if not _QUEUE or running() or any(runner.busy().get(k) for k in BUSY): return bool(_QUEUE)
         try: _launch(cfg, _QUEUE.pop(0))
-        except OSError: return bool(_QUEUE)
+        except Exception: return bool(_QUEUE)               # whatever it is, the ones behind it get their turn
     return False
 
 
