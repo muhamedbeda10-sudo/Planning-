@@ -13,7 +13,7 @@ import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { BigFigure, Part } from "../PartSign";
 import { DayPicker } from "../DayPicker";
-import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, type Shot } from "../nest/Drawings";
+import { AllDrawings, Drawings, DrawingWindow, DXF_MEANS, DxfCount, dxfFiles, NotReady, OLD_FILES, type Shot } from "../nest/Drawings";
 import { Batch } from "../nest/Batch";
 import { Generate } from "../nest/Generate";
 import { NestSettings } from "../nest/NestSettings";
@@ -87,7 +87,7 @@ function Done({ path, n, files, onStarted, children }: { path: string; n: Made; 
     <>
       {n.warnings.map((w) => <Notice key={w} tone="warning"><Code>{w}</Code></Notice>)}
       {!n.days.some((d) => d.blocks.some((b) => b.layout_list.some((l) => l.dxf))) && (
-        <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
+        <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} old={n.dxf_old} onStarted={onStarted} />
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
       <NotReady layouts={layouts} />
@@ -169,7 +169,7 @@ function Use({ rows }: { rows: NestKpi[] }) {
 
 /** #376 a nesting with no DXF files (made before the DXF export of 08-12, or the export failed): make them from this nesting.
  *  Nothing is nested again; the files appear in the blocks, the day ZIPs and ALL_DXF.zip when it ends. */
-function MakeDxf({ path, running, failed, onStarted }: { path: string; running: boolean; failed: boolean; onStarted: () => void }) {
+function MakeDxf({ path, running, failed, old, onStarted }: { path: string; running: boolean; failed: boolean; onStarted: () => void; /** made before 31-12 */ old?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const go = async () => {
@@ -178,7 +178,7 @@ function MakeDxf({ path, running, failed, onStarted }: { path: string; running: 
   };
   return (
     <Notice tone={failed ? "danger" : "info"} action={<Button variant="main" icon={<FileDown />} busy={busy || running} onClick={go}>{busy || running ? "Making DXF files" : failed ? "Try again" : "Make DXF files"}</Button>}>
-      <b>No DXF files for this nesting.</b> It was made before the DXF export, or the export failed. Make them from this nesting with today&apos;s drawings: nothing is nested again and no figure changes.
+      <b>No cutting files for this nesting.</b> {old ? OLD_FILES : "It was made before the DXF export, or the export failed."} Make them from this nesting with today&apos;s drawings: nothing is nested again and no figure changes.
     </Notice>
   );
 }

@@ -41,8 +41,8 @@ def _head(ax, p, page):
     _t(ax, M, 25.5, f"{p['material']} {p['thk']:g} mm   ·   {a} × {b}   ·   cut {p['runs']} time{'s'[:p['runs'] != 1]}", 13, weight='bold')
     said = f"{p['pieces']} pieces a sheet" + (f"   ·   about {p['minutes']:.0f} min a sheet (estimate)" if p['minutes'] else '') + (f"   ·   {p['cut']} cut already" if p['cut'] else '') + (f'   ·   page {page}' if page > 1 else '')
     _t(ax, M, 31, said, 9.5)
-    if p['check'] and page == 1:
-        _t(ax, W - M, 31, f"NOT READY: {p['check']} piece{'s'[:p['check'] != 1]} without a drawing", 9, weight='bold', ha='right')
+    if (p['check'] or p['old']) and page == 1:
+        _t(ax, W - M, 31, 'NO READY FILE: make its DXF files again' if p['old'] else f"NOT READY: {p['check']} piece{'s'[:p['check'] != 1]} without a drawing", 9, weight='bold', ha='right')
     return 36
 
 

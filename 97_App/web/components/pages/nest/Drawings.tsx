@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, FileDown, Upload } from "lucide-react";
 import { Button, Dialog, Fold, Notice, Status, Zoomable } from "hadi-ui";
-import { urls, type Missing, type NestLayout } from "@/lib/api";
+import { urls, type Borrowed, type Missing, type NestLayout } from "@/lib/api";
 import { Code, LinkButton } from "../bits";
 
 // The nest drawings of a plan's Nesting view and of Nest (#378), shown the same way on both: every layout with its
@@ -26,6 +26,15 @@ const Dxf = ({ l, main }: { l: NestLayout; main?: boolean }) => l.dxf && !checks
   ? <a className={`hd-btn${main ? " hd-btn-main" : ""}`} href={urls.download(l.dxf)} download title={near(l) ? `${places(near(l))} ${NEAR}: ${l.dxf_near_text ?? ""}` : "Ready to cut: every piece from its drawing"}><FileDown aria-hidden /><span>DXF</span></a>
   : null;
 
+/** The parts that are cut by the shape other models draw them with. */
+export function Lent({ parts }: { parts: Borrowed[] }) {
+  if (!parts.length) return null;
+  return <Notice tone="info"><b>{parts.length} part{parts.length === 1 ? " has" : "s have"} the shape of other models.</b> Their own model has no drawing of them; two or more models draw them alike.
+    <ul className="pg-list">{parts.map((p) => <li key={p.no}><Code>{p.model}</Code> <Code>{p.part}</Code>: as in <Code>{p.of.slice(0, 3).join(", ")}</Code></li>)}</ul></Notice>;
+}
+/** Why the files of a nesting made before 31-12 are not offered. */
+export const OLD_FILES = "Its files hold the frame of the sheet, which the machine would cut.";
+
 /** The parts that have no sure drawing, a line for each, model by model. */
 export function Lacking({ parts }: { parts: Missing[] }) {
   const by = new Map<string, Map<string, Missing>>();
@@ -41,13 +50,13 @@ export const HOW = "Upload the combined drawing of the model, then nest again: t
 
 /** What stands between the layouts and the machine: how many are ready, and which part of which model still needs its drawing. */
 export function NotReady({ layouts }: { layouts: NestLayout[] }) {
-  const all = layouts.filter((l) => l.dxf), wait = all.filter((l) => checks(l));
+  const all = layouts, wait = all.filter((l) => checks(l));
   if (!wait.length) return null;
   const parts = wait.flatMap((l) => (l.dxf_missing ?? []).map((m) => ({ ...m, pieces: m.pieces * (l.sheets ?? 1) })));
   const count = new Set(parts.map((p) => `${p.model}|${p.part}|${p.thk}`)).size;
   return (
     <Notice tone="warning">
-      <b>{all.length - wait.length} of {all.length} cutting files are ready for the machine.</b> The others hold {count ? `${count} part${count === 1 ? "" : "s"} without a sure drawing` : "parts without a sure drawing"}. {HOW}
+      <b>{dxfFiles(all)} of {all.length} cutting files are ready for the machine.</b> The others hold {count ? `${count} part${count === 1 ? "" : "s"} without a sure drawing` : "parts without a sure drawing"}. {HOW}
       {parts.length > 0 && <Fold title="Which part of which model"><Lacking parts={parts} /></Fold>}
       <ToProjects />
     </Notice>
@@ -59,8 +68,7 @@ const Check = ({ l }: { l: NestLayout }) => <>
     {l.dxf_missing && <Lacking parts={l.dxf_missing} />}
     {l.dxf && <p><a href={urls.download(l.dxf)} download>Take the draft</a> <span className="hd-muted">to look at, not to cut: these pieces are drawn as they were laid.</span></p>}
     <ToProjects /></Notice>}
-  {!!l.dxf_borrowed?.length && <Notice tone="info"><b>{l.dxf_borrowed.length} part{l.dxf_borrowed.length === 1 ? " has" : "s have"} the shape of other models.</b> Their own model has no drawing of them; two or more models draw them alike.
-    <ul className="pg-list">{l.dxf_borrowed.map((p) => <li key={p.no}><Code>{p.model}</Code> <Code>{p.part}</Code>: as in <Code>{p.of.slice(0, 3).join(", ")}</Code></li>)}</ul></Notice>}
+  <Lent parts={l.dxf_borrowed ?? []} />
   {near(l) > 0 && <Notice tone="danger"><b>{places(near(l))} {NEAR}.</b> The machine cuts both: nest again, or put it right in the file before cutting. <Code>{l.dxf_near_text}</Code></Notice>}
 </>;
 
@@ -98,7 +106,7 @@ export function Drawings({ shots, large, onOpen }: { shots: Shot[]; large?: bool
 
 /** A block's cutting files in a table: how many are ready, and what holds the others. */
 export function DxfCount({ layouts }: { layouts: NestLayout[] }) {
-  const ready = dxfFiles(layouts), wait = layouts.filter((l) => l.dxf && checks(l)).length, close = layouts.reduce((a, l) => a + (checks(l) ? 0 : near(l)), 0);
+  const ready = dxfFiles(layouts), wait = layouts.filter((l) => checks(l)).length, close = layouts.reduce((a, l) => a + (checks(l) ? 0 : near(l)), 0);
   const todo = [wait && `${wait} not ready`, close && `${places(close)} too close`].filter(Boolean).join(", ");
   return todo ? <Status tone="danger">{ready} ready, {todo}</Status> : ready || "—";
 }

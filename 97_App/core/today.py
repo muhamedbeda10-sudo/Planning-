@@ -108,8 +108,8 @@ def _programs(cfg, out, dates, mo_of, name):
         res.append(dict(name=f'{name(iso)}-N{int(n[1]) if n else i + 1:02d}-L{layout:02d}', mark=mark, day=iso, machine=a['machine'], material=a['material'], thk=thk, sheet=_size(a['sheet']),
                         runs=int(a['repeat']), pieces=len(rows), orders=[dict(letter=v, model=k[0], mo=k[1]) for k, v in letter.items()], parts=parts,
                         minutes=_minutes(cfg, a['machine'], a['material'], thk, _size(a['sheet']), [_shape(r) for r in rows]),
-                        file=f.get('file') or '', check=int(float(f.get('check_pieces') or 0)), missing=nesting.missing(f),
-                        dxf=os.path.relpath(os.path.join(dxf_dir, f['file']), root).replace(os.sep, '/') if f.get('file') and os.path.exists(os.path.join(dxf_dir, f['file'])) else None,
+                        file=f.get('file') or '', check=0 if nesting.old_file(f) else int(float(f.get('check_pieces') or 0)), missing=nesting.missing(f), borrowed=json.loads(f.get('borrowed') or '[]'), old=nesting.old_file(f),
+                        dxf=os.path.relpath(os.path.join(dxf_dir, f['file']), root).replace(os.sep, '/') if f.get('file') and not nesting.old_file(f) and os.path.exists(os.path.join(dxf_dir, f['file'])) else None,
                         _at=(out, block, layout), _parts={(p['model'], p['mo'], p['assy'], p['part'], p['L'], p['W']): p['label'] for p in parts}, _mo=mo_of))
     return res
 

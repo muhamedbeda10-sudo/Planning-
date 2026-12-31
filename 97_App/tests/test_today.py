@@ -38,7 +38,7 @@ class Today(unittest.TestCase):
         if rows:
             put(os.path.join(folder, '_run', 'out', 'nest_placements.csv'), rows)
             seen = {(r['block'], r['layout']): r for r in rows}
-            put(os.path.join(folder, '_run', 'out', 'nest_dxf', 'index.csv'), [dict(file=f"{r['block'].replace(' ', '_')}_L{l}.dxf", block=b, layout=l, check_pieces=0, check='') for (b, l), r in seen.items()], ('file', 'block', 'layout', 'check_pieces', 'check'))
+            put(os.path.join(folder, '_run', 'out', 'nest_dxf', 'index.csv'), [dict(file=f"{r['block'].replace(' ', '_')}_L{l}.dxf", block=b, layout=l, check_pieces=0, missing='') for (b, l), r in seen.items()], ('file', 'block', 'layout', 'check_pieces', 'missing'))
             open(os.path.join(folder, '_run', 'out', 'nest_dxf', f"{rows[0]['block'].replace(' ', '_')}_L1.dxf"), 'w').close()
         self.plans.insert(0, dict(name='x', folder=rid, path=path, app_run=True, check=dict(verdict='RELEASE OK')))
         return path

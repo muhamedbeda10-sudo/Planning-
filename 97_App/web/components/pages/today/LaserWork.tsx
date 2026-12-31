@@ -9,7 +9,7 @@ import { ApiError, today, urls } from "@/lib/api";
 import { num, shortMo, stamp } from "@/lib/format";
 import { pickedText, plateName, sheets, sizeText, wholeTyped, type Cut, type Laser, type Program, type ProgramPart } from "@/lib/today";
 import { Code, Drawer, LinkButton, RowMenu, Table, useTable } from "../bits";
-import { HOW, Lacking, ToProjects } from "../nest/Drawings";
+import { HOW, Lacking, Lent, OLD_FILES, ToProjects } from "../nest/Drawings";
 
 type View = "next" | "left" | "cut";
 const minutesTyped = (t: string) => { const n = Number(t.trim()); return !t.trim() ? null : n > 0 && n <= 100000 ? n : NaN; };
@@ -101,9 +101,10 @@ function Details({ plan, p, busy, onBack, onTime }: { plan: string; p: Program; 
       <p>{plateName(p)}, {sizeText(p.sheet)}: {sheets(p.runs)}, {num(p.cut)} cut. {p.minutes !== null && <>About {num(Math.round(p.minutes))} min a sheet (estimate).</>}</p>
       <div className="hd-row">
         <a className="hd-btn" href={today.papers(plan, [p.id])} target="_blank" rel="noopener"><FileText /><span>Its paper</span></a>
-        {p.dxf && !p.check ? <LinkButton download icon={<Download />} href={urls.download(p.dxf)}>Its cutting file (DXF)</LinkButton> : <span className="hd-muted">It has no cutting file that is ready.</span>}
+        {p.dxf && !p.check ? <LinkButton download icon={<Download />} href={urls.download(p.dxf)}>Its cutting file (DXF)</LinkButton> : <span className="hd-muted">It has no cutting file that is ready.{p.old && ` ${OLD_FILES} Make its DXF files again on the plan's Nesting.`}</span>}
       </div>
       {p.check > 0 && <Notice tone="danger"><b>Not ready for the machine: {num(p.check)} piece{p.check === 1 ? " has" : "s have"} no sure drawing.</b> {HOW} <Lacking parts={p.missing} /><ToProjects /></Notice>}
+      <Lent parts={p.borrowed} />
       {p.cuts.length > 0 && (
         <Section title="What was cut" level={3}>
           <ul className="pg-checks">{p.cuts.map((c) => { const t = min[c.id] ?? (c.minutes === null ? "" : String(c.minutes)), n = minutesTyped(t); return (

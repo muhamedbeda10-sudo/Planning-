@@ -328,12 +328,14 @@ def result(cfg, jid):
     R = json.load(open(p, encoding='utf-8'))
     base = os.path.relpath(os.path.join(f, 'out'), cfg['library_root']).replace(os.sep, '/')
     zp = os.path.join(f, 'out', 'nest_dxf', 'ALL_DXF.zip')
+    old = any('dxf_missing' not in l for b in R['blocks'] for l in b['layouts'] if l['dxf'])          # nested before 31-12: nesting.old_file
     for b in R['blocks']:
         for l in b['layouts']:
+            if old: l.update(dxf=None, dxf_check=0)
             l['image'] = f"{base}/{l['image']}"
             if l['dxf']: l['dxf'] = f"{base}/{l['dxf']}"
         for l in (l for x in b.get('others') or [] for l in x['layouts']): l['image'] = f"{base}/{l['image']}"
     with open(os.path.join(f, 'job.json'), encoding='utf-8') as h: J = json.load(h)
-    R.update(id=jid, base=base, draft=J.get('draft') or {}, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) else '',
+    R.update(id=jid, base=base, draft=J.get('draft') or {}, all_dxf=f'{base}/nest_dxf/ALL_DXF.zip' if os.path.exists(zp) and not old else '', dxf_old=old,
              lines=J['lines'])
     return R

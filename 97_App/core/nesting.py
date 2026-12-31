@@ -156,14 +156,15 @@ def _mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else 0
 
 
+def old_file(x):
+    """a row of nest_dxf/index.csv written before 31-12: its file holds the sheet's frame, which the machine would cut, and says no part
+    without a drawing by name. It is no cutting file: Make DXF files writes it anew"""
+    return bool(x) and 'missing' not in x
+
+
 def missing(x):
-    """[{no, model, part, thk, pieces, why}] of a row of nest_dxf/index.csv: its parts without a sure drawing. A nesting made before
-    31-12 has them as text alone: the parts are named, the reason is that of today"""
-    if x.get('missing'): return json.loads(x['missing'])
-    if not _i(x.get('check_pieces')): return []
-    named = {int(m[1]): m for p in re.split(r'; (?=#\d+ )', x.get('parts') or '') if (m := re.fullmatch(r'#(\d+) (\S+) \S* ?(.*) x(\d+)', p))}
-    return [dict(no=n, model=named[n][2], part=named[n][3], thk=_f(x.get('thk_mm')), pieces=int(named[n][4]), why='no sure drawing of it')
-            for n in map(int, re.findall(r'(?:^|; )#(\d+): ', x.get('check') or '')) if n in named]
+    """[{no, model, part, thk, pieces, why}] of a row of nest_dxf/index.csv: its parts without a sure drawing"""
+    return json.loads(x.get('missing') or '[]')
 
 
 def dxf_running():
@@ -256,6 +257,7 @@ def _build(root, xlsx, cands):
     # cut-ready DXF per layout (nest_dxf.py, Beda 08-12): nest_dxf/index.csv -> file + the parts it has no sure drawing of (its file is a draft then)
     dxf_dir = os.path.join(out_dir, 'nest_dxf')
     dxf = {(r['block'], _i(r.get('layout'))): r for r in _read(os.path.join(dxf_dir, 'index.csv'))}
+    old = any(map(old_file, dxf.values()))
     day_zip = {}                                      # by the nest day (nest_blocks.csv 'day'); the label may differ (run_thu.py)
     for r in dxf.values():
         day_zip.setdefault(r.get('nest_day') or r['day'], r.get('day_zip') or '')
@@ -291,7 +293,7 @@ def _build(root, xlsx, cands):
         for L in lays:
             p = os.path.join(img_dir, f'{d[:3]}_N{int(m.group(1)):02d}_L{L["layout"]:02d}.png') if m else None
             L['image'] = rel(p) if p and d not in clash and os.path.exists(p) else None
-            x = dxf.get((tab, L['layout'])) or {}
+            x = {} if old else dxf.get((tab, L['layout'])) or {}
             f = os.path.join(dxf_dir, x['file']) if x.get('file') else None      # #430: a layout with an overlap has no file
             L['dxf'] = rel(f) if f and os.path.exists(f) else None
             L['dxf_check'] = _i(x.get('check_pieces'))
@@ -334,7 +336,7 @@ def _build(root, xlsx, cands):
                       material=p['material'], thk_mm=_f(p['thk_mm']), sheet=p['sheet'], model=p['model'], mo=p.get('mo', ''),
                       assy=p['assy'], part=p['part'], pieces=_i(p['pieces']), sheets=_f(p['sheets']))
                  for p in PU if p['to_day'] == d]
-        z = os.path.join(dxf_dir, day_zip[d]) if day_zip.get(d) else None
+        z = os.path.join(dxf_dir, day_zip[d]) if day_zip.get(d) and not old else None
         days.append(dict(day=dmap[d], nest_day=d, summary=summ(bl), pulls_in=pulls, images_overwritten=d in clash, blocks=bl,
                          dxf_zip=rel(z) if z and os.path.exists(z) else None))
     allb = [b for x in days for b in x['blocks']]
@@ -350,7 +352,7 @@ def _build(root, xlsx, cands):
             for r in _read(os.path.join(out_dir, 'nest_kpis.csv'))]      # #465; none for a nesting made before it
     files = {n: rel(os.path.join(out_dir, n)) for n in ('nest_blocks.csv', 'nest_kpis.csv', 'nest_placements.csv', 'pull_ahead.csv', 'remnants.csv')
              if os.path.exists(os.path.join(out_dir, n))}
-    if os.path.exists(os.path.join(dxf_dir, 'ALL_DXF.zip')):
+    if not old and os.path.exists(os.path.join(dxf_dir, 'ALL_DXF.zip')):
         files['ALL_DXF.zip'] = rel(os.path.join(dxf_dir, 'ALL_DXF.zip'))
     return dict(base, available=True, source=rel(out_dir), files=files, engine=info['engine'], mode=info['mode'],
-                true_shapes=true_shapes, days=days, total=total, kpis=kpis, warnings=warnings)
+                true_shapes=true_shapes, dxf_old=old, days=days, total=total, kpis=kpis, warnings=warnings)

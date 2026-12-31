@@ -115,7 +115,7 @@ export type Nesting =
   | { available: false; reason: string; plan?: string; engine?: string | null }
   | {
       available: true; plan: string; source: string; files: Record<string, string>; engine: string | null; mode: string | null;
-      true_shapes: boolean; days: NestDay[]; total: NestSummary & { pull_pieces: number; pull_sheets: number }; warnings: string[];
+      true_shapes: boolean; /** its files are of before 31-12 and are not offered: they hold the frame of the sheet */ dxf_old?: boolean; days: NestDay[]; total: NestSummary & { pull_pieces: number; pull_sheets: number }; warnings: string[];
       /** #465: empty for a nesting made before the use figures */
       kpis: NestKpi[];
       /** #376 Make DXF files is making this nesting's DXF now (a failure is nest_dxf/ERROR.txt, in warnings) */
@@ -225,7 +225,7 @@ export interface FreeBlock {
 }
 export interface FreeResult {
   draft?: Record<string, FreeDraft>;
-  id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_error: string; totals: FreeTotals;
+  id: string; method: string; seconds: number; base: string; all_dxf: string; dxf_old?: boolean; dxf_error: string; totals: FreeTotals;
   blocks: FreeBlock[]; lines: FreeLine[]; missing: (FreeLine & { reason: string })[];
   /** #398 the filler: its horizon, the plan week, the lines offered and what came of it (a job before #398 has none) */
   fill?: { horizon: FreeFill; week: number | null; note: string; offered: number };
