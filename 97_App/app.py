@@ -542,7 +542,7 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith('/api/projects/'):
                 what, b = u.path[len('/api/projects/'):], self._json(); gone = projects.named(b['id']) if what == 'drop' else None
                 r = projects.post(CFG, what, b)
-                if what != 'drop' or gone: self._said(what, gone or r.get('model') or b.get('model') or '', (r if what in ('keep', 'change') else b).get('version'), {k: v for k, v in b.items() if k in ('id', 'answers')})
+                if what != 'drop' or gone: self._said(what, gone or r.get('model') or b.get('model') or '', (r if what in ('keep', 'change') else b).get('version'), {k: v for k, v in b.items() if k in ('id', 'answers')} | ({'lines taken off': off} if what == 'confirm' and (off := {p['label']: {e['id']: e['how'] for e in p['erased']} for p in r['parts'] if p.get('erased')}) else {}))
                 return self._send(200, r)
             if u.path == '/api/open_folder':
                 if not open_folder_here():

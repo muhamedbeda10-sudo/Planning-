@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Zoomable } from "hadi-ui";
-import { linePath, partLine, partPath, shapeLabel, stockId, stocksOf, viewOf, type Box, type View } from "@/lib/projects";
+import { curvePath, linePath, partLine, partPath, shapeLabel, stockId, stocksOf, viewOf, type Box, type View } from "@/lib/projects";
 
 // A project's drawing in one SVG, drawn from the server's curves (mm, y up): the parts in the colour of their thickness, which
 // also stands in them in figures, what was left out in grey, an outline that does not close marked at its place. What is asked
@@ -57,6 +57,7 @@ export function Drawing({ view, lit, closer, onPick }: { view: View; lit: string
           <path key={p.key} d={d} fillRule="evenodd" className="pg-d-part" data-part={p.key} data-none={color === null || undefined} data-lit={on.has(p.key) || undefined}
             style={color === null ? undefined : { "--pg-part": `var(--viz-${color})` } as CSSProperties} onClick={press(p.key)}><title>{partLine(p)}</title></path>
         ))}
+        {view.parts.flatMap((p) => (p.erased ?? []).map((e) => <path key={`${p.key} ${e.id}`} d={curvePath(e)} className="pg-d-erased" data-how={e.how} />))}
         {shapes.aside.map((x) => x.a.kind === "mark" && drawnAside(x))}      {/* what lies on a part is seen on it */}
         {shapes.parts.map(({ p }) => fits(p.box, shapeLabel(p)) && (
           <text key={p.key} x={(p.box[0] + p.box[2]) / 2} y={-(p.box[1] + p.box[3]) / 2} fontSize={font} className="pg-d-label">{shapeLabel(p)}</text>
@@ -74,13 +75,15 @@ export function Drawing({ view, lit, closer, onPick }: { view: View; lit: string
 
 /** What the colours and signs say, in words too. */
 export function Legend({ view }: { view: View }) {
-  const gaps = view.questions.some((q) => q.kind === "gap");
+  const gaps = view.questions.some((q) => q.kind === "gap"), how = new Set(view.parts.flatMap((p) => p.erased?.map((e) => e.how) ?? []));
   return (
     <p className="pg-legend">
       {stocksOf(view.parts).map((s) => (
         <span key={s.id}><i className="pg-dot" data-none={s.color === null || undefined} style={s.color === null ? undefined : { background: `var(--viz-${s.color})` }} />{s.text} · {s.count}</span>
       ))}
       {(view.aside.length > 0 || view.out.length > 0) && <span><i className="pg-dot pg-dot-left" />Left out</span>}
+      {how.has("gone") && <span><i className="pg-l-key" data-state="gone" />Deleted</span>}
+      {how.has("mark") && <span><i className="pg-l-key" data-state="mark" />Marked, not cut</span>}
       {gaps && <span><i className="pg-dot pg-dot-gap" />Does not close</span>}
     </p>
   );

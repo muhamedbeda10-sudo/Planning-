@@ -150,7 +150,7 @@ export default function NewPlan() {
   const state = busy ? (shown.is === "starting" ? "The build starts" : "Working out the plan")
     : shown.is === "done" ? (!path ? "The preview was not built" : nestingNow ? "The plan is ready and its nesting is running" : "Preview ready")
     : shown.is === "failed" ? "The preview was not built"
-    : other ? "Another build is running"
+    : other ? (liveRow?.nest_of ? "The nesting of a plan is running" : "Another build is running")
     : missing[0] ?? (preview.loading ? "Reading the demand file" : manualOn && !manualDays ? (moved ? "The days have changed: build the preview again" : "Place the units, then build the preview")
       : shown.is === "changed" && shown.last === "plan" ? "The inputs have changed: press Build" : shown.is === "stopped" ? "The build was stopped" : "Ready to build");
 
@@ -195,7 +195,7 @@ export default function NewPlan() {
       {typed && <Notice tone="danger" action={openMore}>{!leadValid(leadDays) ? "Cutting lead: a whole number, 0 to 30 days" : !dayUnitsValid(dayUnits) ? "Units a day: whole numbers up to 1,000, at least one above 0" : !buildDaysValid(buildDays) ? "Days to build: 1 to 31" : fitBad}</Notice>}
       {backlog.data?.live_error && <Notice tone="warning">{backlog.data.live_error}</Notice>}
       {statusErr && (busy || !status) && <Notice tone="warning" action={<Button onClick={loadStatus}>Try again</Button>}>{status ? "How far the build is could not be read" : "The builds could not be read, so nothing can be built yet"}: {statusErr}</Notice>}
-      {!busy && other && <Notice tone="info" action={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}><b>Another build is running</b> ({live!.run_id}). {progressText(live)}{progressText(live) && ". "}One plan is built at a time: Build waits until it ends or is stopped.</Notice>}
+      {!busy && other && <Notice tone="info" action={<Button icon={<ScrollText />} onClick={openLog}>See the build log</Button>}><b>{liveRow?.nest_of ? "The nesting of a plan is running" : "Another build is running"}</b> ({live!.run_id}). {progressText(live)}{progressText(live) && ". "}One plan is built at a time: Build waits until it ends or is stopped.</Notice>}
       {shown.is === "changed" && shown.last !== "nothing" && !missing.length && <Notice tone="info">{shown.last === "plan" ? "The inputs are not those of the last preview any more, so it is not shown. With the inputs as they were it comes back."
         : "The build that runs is of the inputs as they were. With those its preview shows here."}{other || !complete ? "" : manualOn ? " Build it again from the days below for these." : " Press Build for the plan of these."}</Notice>}
       {shown.is === "stopped" && <Notice tone="info">The build was stopped before it was finished. The inputs are as they were.</Notice>}
