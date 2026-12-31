@@ -184,12 +184,12 @@ def _groups(cfg, conn):
 
 
 def _free(cfg, g):
-    folder = os.path.join(free_nest.ROOT, g['id']); out = os.path.join(folder, 'out'); iso = g['made'][:10]
+    folder = os.path.join(free_nest.ROOT, g['id']); out = free_nest.out_of(folder); iso = g['made'][:10]          # a hand may have changed it (D255)
     def make():
         with open(os.path.join(out, 'result.json'), encoding='utf-8') as f: mo = {(b['block'], p['no']): p.get('mo') or '' for b in json.load(f)['blocks'] for p in b['parts']}
         days = {r['day']: iso for r in _read(os.path.join(out, 'nest_blocks.csv'))}
         return {iso: _programs(cfg, out, days, lambda _, r: mo.get((r['block'], int(r['plan_row']))), lambda _: 'F' + g['id'][5:14])}
-    return _kept(('free', g['id']), _stamp(os.path.join(out, 'nest_placements.csv')) + (_times(cfg)[1:],), make)
+    return _kept(('free', g['id']), (out,) + _stamp(os.path.join(out, 'nest_placements.csv')) + (_times(cfg)[1:],), make)
 
 
 def _days(cfg, g):

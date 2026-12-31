@@ -251,21 +251,26 @@ def _read(p):
     return open(p, encoding='utf-8').read().strip() if os.path.exists(p) else ''
 
 
-def result_block(bk, dxf):
-    """one block as the Free nesting screen shows it: figures, its parts and each layout as a plan's Nesting tab has it
-    (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
-    import collections
-    got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
-    R = bk['rows']; c = bk.get('nest_choice') or {}
+def layouts_of(bk, dxf):
+    """each layout of a block as the screens show it. dxf: {(block, layout): its row of nest_dxf.write_all}"""
     lay = []
     for k, (b, n) in enumerate(bk['lay'], 1):
         x = dxf.get((bk['tab'], k)) or {}
         lay.append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k), dxf=f"nest_dxf/{x['file']}" if x.get('file') else None,
                         dxf_check=int(x.get('check_pieces') or 0), dxf_check_text=x.get('check', ''),
                         dxf_near=int(x.get('near_cuts') or 0), dxf_near_text=x.get('near_text', '')))
+    return lay
+
+
+def result_block(bk, dxf):
+    """one block as the Free nesting screen shows it: figures, its parts and each layout as a plan's Nesting tab has it
+    (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
+    import collections
+    got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
+    R = bk['rows']; c = bk.get('nest_choice') or {}
     return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
                 util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
-                layouts=lay, ways=c.get('cands', ''), way=c.get('layout', ''), way_programs=c.get('programs'), choice=c.get('note', ''),
+                layouts=layouts_of(bk, dxf), ways=c.get('cands', ''), way=c.get('layout', ''), way_programs=c.get('programs'), choice=c.get('note', ''),
                 others=[{k: x[k] for k in ('name', 'sheets', 'programs', 'layouts')} for x in c.get('others') or []],
                 parts=[dict(no=int(r.no), model=r.model, assy=r.assy, part=r.part, L=_mm(r.L), W=_mm(r.W), qty=int(r.qty), placed=got[int(r.no)],
                             shape=r.src, mo='' if r.mo == 'FREE' else r.mo, due=r.due if isinstance(getattr(r, 'due', None), str) else '') for r in R.itertuples()])
