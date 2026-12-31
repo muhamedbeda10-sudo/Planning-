@@ -59,6 +59,20 @@ class Press(unittest.TestCase):
         x = X.piece(types.SimpleNamespace(key=1, geom=box(0, 0, 300, 200)), row, {'cyp:P': o})
         self.assertEqual(x['circles'], []); self.assertIn('2 of its holes not in this file', x['reason'])
 
+    def test_the_round_holes_turn_with_the_windows(self):
+        """a plate fits its own outer line half round too, and one that is nearly square fits it a quarter round when it is pulled: neither may put a hole elsewhere"""
+        sq = lambda w, h: [(0, 0), (w, 0), (w, h), (0, h)]
+        window = dict(bbox=[600, 200], outer=sq(600, 200), holes=[[(50, 60), (150, 60), (150, 120), (50, 120)]], circles=[[300, 40, 9], [520, 150, 6]])
+        square = dict(bbox=[500, 499.6], outer=sq(500, 499.6), holes=[[(50, 60), (150, 60), (150, 120), (50, 120)]], circles=[[300, 40, 9]])
+        nearly = dict(bbox=[1034, 984], outer=sq(1034, 984), holes=[], circles=[[100, 60, 9], [800, 60, 9], [100, 700, 6]])
+        for o, k in ((window, 1), (window, 1.03), (square, 1), (nearly, 1), (nearly, 1.02)):
+            P = X._poly(o); far = lambda C: sorted(round(Point(a[:2]).distance(Point(b[:2])), 2) for i, a in enumerate(C) for b in C[:i])
+            for th in (0, 90, 180, 270, 33.3):
+                f = lambda g: affinity.translate(affinity.rotate(affinity.scale(g, k, 1, origin=(0, 0)), th, origin=(0, 0)), 700, 900); C = X._beside(o, f(P))
+                want = [f(Point(x, y)) for x, y, _ in o['circles']]
+                if o['holes']: self.assertTrue(all(w.distance(Point(c[:2])) < 0.01 for w, c in zip(want, C)) and len(C) == len(want), (th, k))
+                else: self.assertEqual(far(C), far([(w.x, w.y) for w in want]), (th, k))          # without a window half round is the same part
+
     def test_a_hair_of_exactly_a_tenth_is_one_line(self):
         """laid until it touches at one end, 0.1 open at the other: said to be two cuts for the last digit of the numbers, and written as two"""
         a, b = box(100, 100, 1300, 300), Polygon([(100, 300), (1300, 300.1 + 4e-10), (1300, 500), (100, 500)])
