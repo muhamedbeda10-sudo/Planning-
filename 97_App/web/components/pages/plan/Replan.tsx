@@ -10,6 +10,7 @@ import { unitsText, unitsTotal } from "@/lib/plan";
 import type { Loaded } from "@/lib/useApi";
 import { useToast } from "@/components/Toast";
 import { ASSEMBLY, Code, exportAs, LINE, useTable, Table } from "../bits";
+import { useCutAsk } from "../CutAsk";
 import { RunJob } from "../RunJob";
 
 // ADR 0072 (#518) a re-plan of an accepted plan of the method Fit the nesting: the plan keeps the day being cut and the days
@@ -31,12 +32,14 @@ export function ReplanAction({ path, rp, onStarted }: { path: string; rp: Loaded
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cutAsk, question] = useCutAsk("Plan days again that are being cut?", "Plan again anyway");
   const d = rp.data;
   if (!d || !d.offer || d.replaced_by) return null;      // a plan re-planned already: ReplanMoves links its re-plan
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.replanPlan(path);
+      const r = await cutAsk((ok) => api.replanPlan(path, ok));
+      if (!r) { setBusy(false); return; }
       setOpen(false); onStarted(r.run_id);
       toast(`Re-plan started (${r.run_id}). Its progress shows here.`);
     } catch (e) { toast((e as Error).message, true); rp.reload(); }
@@ -63,6 +66,7 @@ export function ReplanAction({ path, rp, onStarted }: { path: string; rp: Loaded
           ) : <Notice tone="warning">{d.reason ?? "This plan cannot be planned again now."}</Notice>}
         </div>
       </Dialog>
+      {question}
     </>
   );
 }

@@ -60,6 +60,9 @@ def _refusal(cfg, conn, rel=None, run_id=None):
         # day a newer nesting made has no days left (backlog._nest_pieces): these can go
         nests = runner.nests_of(cfg, nest_of) if nest_of and backlog.is_accepted(conn, nest_of) else []
         at = next((i for i, n in enumerate(nests) if n[0] in ids), None)
+        # sheets cut from it are recorded (page Today): said before anything else, whatever became of the plan
+        from . import today
+        if cut := today.why_kept(conn, {*ids, nest_of}): return dict(reason=cut, actuals=None)
         if at is None or (nests[at][2] and set(nests[at][2]) <= {d for n in nests[at + 1:] for d in n[2]}):
             return None
         rid, why = nest_of, ('This is the nesting of an accepted plan, so it cannot be deleted: the workshop cuts from it, and the pieces it cuts '
@@ -196,6 +199,9 @@ def delete_free_nest(cfg, jid, conn=None):
     with runner._LOCK:
         jid, f = free_nest._folder(jid)
         if jid == free_nest._JOB['id'] and free_nest.running(): raise RuntimeError('This free nesting is running: stop it first')
+        if conn is not None:
+            from . import today
+            if cut := today.why_kept(conn, [jid]): raise RuntimeError(cut)
         d = _dest(cfg, f); shutil.move(f, d)
     return _kept(cfg, conn, 'free_nest', jid, dict(id=jid), [d], 'free nesting')
 
