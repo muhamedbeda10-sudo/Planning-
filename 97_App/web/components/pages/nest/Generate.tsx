@@ -8,7 +8,7 @@ import type { RunWords } from "@/lib/buildRun";
 import { useToast } from "@/components/Toast";
 import { RunJob } from "../RunJob";
 
-const NEST_RUN: RunWords = {
+export const NEST_RUN: RunWords = {
   name: "Nesting", ended: "This nesting has ended; its row stands under Earlier builds on New plan.", made: "Nesting made a new plan",
   madeBadly: "The nested plan was made", stopped: "Nesting stopped", open: "Open the nested plan",
 };

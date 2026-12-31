@@ -56,7 +56,7 @@ class Builds(unittest.TestCase):
                   mock.patch.object(app, 'CFG', self.cfg), mock.patch.object(runner, 'DATA_DIR', data), mock.patch.object(trash, 'DATA_DIR', data),
                   mock.patch.object(runner, 'RUNS_CSV', os.path.join(data, 'app_runs.csv')), mock.patch.object(runner, 'NEST_CACHE_DIR', os.path.join(data, 'nest_cache')),
                   mock.patch.dict(runner._STATE, dict(run_id=None, proc=None, log=None, started=None, folder=None, waiter=None)),
-                  mock.patch.object(app, '_TL', threading.local())):
+                  mock.patch.object(app, '_TL', threading.local()), mock.patch.object(runner, '_CANCEL', set())):
             p.start(); self.addCleanup(p.stop)
         self.c = db.open_db(); self.addCleanup(self.c.close)
         self.addCleanup(self.settle)
@@ -117,6 +117,65 @@ class Builds(unittest.TestCase):
         self.assertEqual([(x['row_key'], json.loads(x['after_json'])['status']) for x in a], [(rid, 'cancelled')])
         r2, f2 = self.start(); self.pids(f2); self.finish()
         self.assertEqual(self.row(r2)['status'], 'done')
+
+    # ---- a build goes on into the nesting of its plan
+    def last(self): return read_csv(runner.RUNS_CSV)[1][-1]
+
+    def then(self, **kw):
+        rid, folder = self.start(then_nest=True, **kw); self.pids(folder); return rid
+
+    def test_a_build_goes_on_into_its_nesting(self):
+        rid = self.then(); w = runner._STATE['waiter']; open(self.go, 'w').close(); w.join(20)
+        n = self.last(); runner._STATE['waiter'].join(20)
+        self.assertEqual((self.row(rid)['status'], self.row(rid)['nesting'], n['nesting'], n['nest_of']), ('done', 'no', 'yes', rid))
+        self.assertEqual(self.row(n['run_id'])['status'], 'done'); self.assertEqual(len(read_csv(runner.RUNS_CSV)[1]), 2)      # and a nesting goes on into nothing
+        self.assertEqual([x[0] for x in runner.nests_of(self.cfg, rid)], [n['run_id']])
+
+    def test_it_does_not_go_on_without_the_tick_or_after_a_stop(self):
+        rid, folder = self.start(); self.pids(folder); self.finish()
+        rid2 = self.then(); runner.cancel(self.cfg, rid2, self.c)
+        rid3 = self.then()                                                          # the stop comes as the build ends: its plan stands, nothing more starts
+        with mock.patch.object(runner, 'end_tree', lambda p: open(self.go, 'w').close()):
+            with self.assertRaisesRegex(RuntimeError, 'ended at the same moment'): runner.cancel(self.cfg, rid3, self.c)
+        self.assertEqual([(r['run_id'], r['status']) for r in read_csv(runner.RUNS_CSV)[1]], [(rid, 'done'), (rid2, 'cancelled'), (rid3, 'done')])
+
+    def test_it_does_not_go_on_from_a_plan_the_release_check_holds_back(self):
+        self.then()
+        with mock.patch.object(runner, 'finish_status', return_value=('release_failed', 'item 4', 'NOT RELEASED')): self.finish()
+        self.assertEqual([r['status'] for r in read_csv(runner.RUNS_CSV)[1]], ['release_failed'])
+
+    def test_a_nesting_that_does_not_start_is_said_on_the_plan(self):
+        rid = self.then()
+        with mock.patch.object(runner, '_free_running', return_value=True): self.finish()
+        self.assertEqual(self.row(rid)['status'], 'done'); self.assertRegex(self.row(rid)['error'], 'its nesting did not start: A free nesting is running')
+
+    def test_a_release_waits_until_the_nesting_has_started(self):
+        rid = self.then(); seen = []; real = runner.finish_status, runner.nest_existing
+        look = lambda f: lambda *a, **k: (seen.append((runner._alive(runner._STATE['proc']), runner.busy()['busy'])), f(*a, **k))[1]
+        with mock.patch.object(runner, 'finish_status', look(real[0])), mock.patch.object(runner, 'nest_existing', look(real[1])): self.finish()
+        self.assertEqual(seen[:2], [(False, True)] * 2); self.assertEqual(self.last()['nest_of'], rid)
+        n = self.last()['run_id']
+        with self.assertRaisesRegex(RuntimeError, 'nesting of this plan is running'): trash.delete_run(self.cfg, rid, self.c)
+        runner.cancel(self.cfg, n, self.c); trash.delete_run(self.cfg, rid, self.c)
+
+    def test_the_app_ends_before_the_nesting_has_started(self):
+        rid = self.then()
+        with mock.patch.object(runner, '_CLOSING', threading.Event()) as end: end.set(); self.finish()
+        self.assertEqual((self.row(rid)['status'], self.row(rid)['error']), ('done', ''))
+        with mock.patch.dict(runner._STATE, run_id=None): self.assertEqual(runner.close_cut_builds(self.cfg), [rid]); self.assertEqual(runner.close_cut_builds(self.cfg), [])
+        self.assertRegex(self.row(rid)['error'], 'its nesting did not start: the planner was stopped')
+
+    def test_a_token_that_brought_settings_nests_with_them(self):
+        for vals, want in (({'max_split': 1}, True), (None, False)):
+            with mock.patch.object(runner, 'nest_existing') as go: self.then(nest_vals=vals, by='claude'); self.finish()
+            self.assertEqual((go.call_args.kwargs['by'], go.call_args.kwargs['may_set']), ('claude', want))
+
+    def test_the_tick_goes_through_the_address(self):
+        with mock.patch.object(runner, 'start', return_value=dict(run_id='R1')) as go:
+            for b, want in ((dict(then_nest=True), True), ({}, False)):
+                self.assertEqual(self.post('/api/run/start', dict(demand_id=self.did, start_date='2026-12-05', **b))[0], 200)
+                self.assertIs(go.call_args.kwargs['then_nest'], want)
+        with self.assertRaisesRegex(ValueError, 'nests already'): runner.start(self.cfg, self.did, '2026-12-05', [], True, then_nest=True)
 
     def test_a_stopped_build_is_no_plan(self):
         """its Excel can be there already, without its release check"""
@@ -187,6 +246,7 @@ class Builds(unittest.TestCase):
 
     def test_the_app_ends_its_build_when_it_ends(self):
         with mock.patch.object(app.ThreadingHTTPServer, 'serve_forever', side_effect=SystemExit), mock.patch.object(runner, 'close') as end, \
+                mock.patch.object(app.projects, 'close'), mock.patch.object(app.nest_lab, 'close'), \
                 mock.patch.object(app.signal, 'signal'), mock.patch.object(sys, 'argv', ['app.py', '--no-browser']), mock.patch.dict(os.environ, ATC_PORT='0'):
             with self.assertRaises(SystemExit): app.main()
         end.assert_called_once_with()

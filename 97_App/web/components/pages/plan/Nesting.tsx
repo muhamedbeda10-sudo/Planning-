@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileDown } from "lucide-react";
 import { Against, Beside, Button, Empty, Facts, Failed, Figure, Figures, Fold, Loading, Menu, Notice, Section, Segmented, SidePanel, Status, type Column } from "hadi-ui";
 import { api, downloadFile, urls, type NestBlock, type NestDay, type Nesting as Read, type NestKpi, type NestPreview, type NestPull, type NestValues } from "@/lib/api";
@@ -8,6 +8,7 @@ import { fileDay, num, pct, signed } from "@/lib/format";
 import { parseWays, reasonWords, shownWays, wayTitle } from "@/lib/nestWays";
 import { useApi, usePoll, type Loaded } from "@/lib/useApi";
 import { nestValuesBad } from "@/lib/nestValues";
+import { nestingOf } from "@/lib/planBuild";
 import { useToast } from "@/components/Toast";
 import { Code, exportAs, LinkButton, Stale, useTable, Table } from "../bits";
 import { DayPicker } from "../DayPicker";
@@ -30,8 +31,8 @@ type Made = Extract<Read, { available: true }>;
 /** The builds started here and the nesting settings typed here, kept by the page over its views. */
 export interface NestRuns { nest: string | null; batch: string | null; settings: NestValues | null }
 
-export function Nesting({ path, nest, preview, runs, onRuns }: {
-  path: string; nest: Loaded<Read>; preview: Loaded<NestPreview>; runs: NestRuns; onRuns: (r: NestRuns) => void;
+export function Nesting({ path, nest, preview, runs, onRuns, files }: {
+  path: string; nest: Loaded<Read>; preview: Loaded<NestPreview>; runs: NestRuns; onRuns: (r: NestRuns) => void; /** the cutting files are asked for */ files?: boolean;
 }) {
   const n = nest.data;
   usePoll(nest.reload, 3000, !!(n?.available && n.dxf_running));     // #376 until the DXF files are made
@@ -39,7 +40,7 @@ export function Nesting({ path, nest, preview, runs, onRuns }: {
   if (!n) return <Loading rows={8} label="Reading the nesting" />;
   const batch = <Batch path={path} run={runs.batch} onRun={(id) => onRuns({ ...runs, batch: id })} />;
   const stale = nest.error && <Stale what="The nesting" of={nest} />;
-  if (n.available) return <>{stale}<Done path={path} n={n} onStarted={nest.reload}>{batch}</Done></>;
+  if (n.available) return <>{stale}<Done path={path} n={n} files={files} onStarted={nest.reload}>{batch}</Done></>;
   return (
     <>
       {stale}
@@ -55,9 +56,12 @@ function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; r
   const settings = useApi("nest_settings", api.nestSettings), values = runs.settings ?? settings.data?.values ?? null;
   const status = useApi("status", api.runStatus);      // a build that runs reads them: they are not changed under it
   usePoll(status.reload, 15000, true);
+  // a nesting of this very plan runs already (a build that went on by itself, or another screen): it shows in place of the button
+  const going = nestingOf(status.data?.runs, path);
+  useEffect(() => { if (going && runs.nest !== going) onRuns({ ...runs, nest: going }); }, [going, runs, onRuns]);
   return (
     <>
-      <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>
+      {going ? <Notice tone="info">This plan is being nested now; it goes on if you leave the page.</Notice> : <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>}
       <Section title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
         <Generate path={path} days={preview.data?.days ?? []} values={runs.settings ?? null} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
           onRun={(id) => { onRuns({ ...runs, nest: id }); settings.reload(); status.reload(); }}>
@@ -68,8 +72,10 @@ function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; r
   );
 }
 
-function Done({ path, n, onStarted, children }: { path: string; n: Made; onStarted: () => void; children: React.ReactNode }) {
+function Done({ path, n, files, onStarted, children }: { path: string; n: Made; files?: boolean; onStarted: () => void; children: React.ReactNode }) {
   const [day, setDay] = useState<string>();
+  const head = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (files) head.current?.scrollIntoView({ block: "start" }); }, [files]);
   const cur = n.days.find((d) => d.day === day) ?? n.days[0];
   // what a person looks at stays from day to day; what is open is that day's
   const [list, setList] = useState("blocks");
@@ -83,6 +89,7 @@ function Done({ path, n, onStarted, children }: { path: string; n: Made; onStart
         <MakeDxf path={path} running={!!n.dxf_running} failed={n.warnings.some((w) => w.startsWith("DXF export failed"))} onStarted={onStarted} />
       )}
       {!n.true_shapes && <Notice tone="warning">No true shapes are known for this nesting: its parts may be laid as rectangles, which can take more sheets.</Notice>}
+      <div ref={head} className="pg-at" />
       <Section title="Nesting of the whole plan" end={<span className="hd-row">
         {lists.length > 0 && <Menu align="end" trigger={<Button icon={<FileDown />} title="The nesting's lists">Lists, CSV</Button>} items={lists} />}
         {zip && <LinkButton download main icon={<Download />} href={urls.download(zip[1])} title="Every layout of every day as a cut-ready DXF">All DXF (ZIP)</LinkButton>}

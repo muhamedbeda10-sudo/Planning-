@@ -9,11 +9,11 @@ from core import runner     # noqa: E402
 class HelperTest(unittest.TestCase):
     def test_closed_only_when_no_build_and_no_day_sheet_runs(self):
         office = mock.Mock(); office.end_helpers.return_value = 1
-        state = dict(run=True, day_sheet=False, sim=True, busy=True)
+        state = dict(run=True, day_sheet=False, sim=True, busy=True); build = mock.Mock(); build.poll.return_value = None
         with mock.patch.object(runner.os, 'name', 'nt'), mock.patch.object(runner, 'busy', side_effect=lambda: dict(state)), \
-                mock.patch.object(runner, '_engine_module', return_value=office):
+                mock.patch.object(runner, '_engine_module', return_value=office), mock.patch.dict(runner._STATE, proc=build):
             self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)      # the build still runs
-            state.update(run=False, day_sheet=True)
+            build.poll.return_value = 0; state.update(day_sheet=True)              # it ended; `run` stays true while its own thread, which calls this, closes it up
             self.assertEqual(runner.end_excel_helper({'engine_dir': 'x'}), 0)      # a one-day sheet uses Excel
             office.end_helpers.assert_not_called()
             state.update(day_sheet=False)                                           # a simulation never uses Excel

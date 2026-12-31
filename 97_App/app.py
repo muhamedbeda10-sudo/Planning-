@@ -337,11 +337,13 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/free_nest/models':   # #378 free nesting: the models to pick from
                 return self._send(200, free_nest.models(CFG))
             if u.path == '/api/free_nest/parts':    # #378 a model's Bodor parts of one unit, as a plan makes them
-                return self._send(200, free_nest.parts(CFG, q.get('model')))
+                return self._send(200, free_nest.parts(CFG, q.get('model'), q.get('draft') == '1'))
             if u.path == '/api/free_nest/jobs':
                 return self._send(200, free_nest.jobs())
             if u.path == '/api/free_nest/lines':
                 return self._send(200, free_nest.lines(q.get('id')))
+            if u.path == '/api/free_nest/operator': # the operator's own programs of a trial's models
+                return self._send(200, free_nest.operator(CFG, q.get('id')))
             if u.path == '/api/free_nest/result':
                 return self._send(200, free_nest.result(CFG, q.get('id')))
             if u.path == '/api/image':          # nest drawings shown inline (no download header)
@@ -438,7 +440,8 @@ class H(BaseHTTPRequestHandler):
                                                     b.get('tracker_id'), b.get('scenario'), b.get('nest_settings'), conn(),
                                                     b.get('lead_days', 4), b.get('sheet'), b.get('per_day_units'),
                                                     plan_method=b.get('plan_method'),
-                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit'), **self._token_build(b)))
+                                                    build_days=b.get('build_days'), manual_days=b.get('manual_days'), fit=b.get('fit'),
+                                                    then_nest=bool(b.get('then_nest')), **self._token_build(b)))
             if u.path == '/api/run/cancel':         # stop the build that runs now (run_id: the one meant, never the next one)
                 return self._send(200, runner.cancel(CFG, self._json()['run_id'], conn()))
             if u.path == '/api/nest_settings':
@@ -484,7 +487,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, runner.replan_plan(CFG, self._json()['path'], conn(), **self._by()))
             if u.path == '/api/free_nest/start':    # #378 nest a free list of parts (one at a time, in the background)
                 b = self._nest_body('method')
-                return self._send(200, free_nest.start(CFG, b.get('lines')))
+                return self._send(200, free_nest.start(CFG, b.get('lines'), b.get('draft')))
             if u.path == '/api/free_nest/stop':
                 return self._send(200, free_nest.stop(self._json()['id']))
             if u.path == '/api/free_nest/delete':

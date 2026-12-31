@@ -21,6 +21,7 @@ DAY = 'Free'                                     # the one 'day' of a free nesti
 ASSYS = parts_source.PLAN_GROUPS                 # plan.py's plan groups
 KEY = ('model', 'assy', 'part', 'thk', 'mat', 'size')
 MACHINE = 'Bodor'
+OTHER_WAYS = 3                                   # the ways not taken that a block's drawings show too, the best first
 
 
 def unit_rows(models, work):
@@ -157,8 +158,8 @@ def _larger_first(W, blocks):
     return W, sorted(blocks, key=lambda b: next(i for k, i in order.items() if (k[0], k[2], float(k[3]), k[4]) == (b['machine'], b['mat'], float(b['thk']), b['size'])))
 
 
-def _png(bk, k):
-    return f'nest_img/N{bk["i"]:02d}_L{k:02d}.png'
+def _png(bk, k, way=0):
+    return f'nest_img/N{bk["i"]:02d}{f"_W{way}" if way else ""}_L{k:02d}.png'
 
 
 def nest(job):
@@ -169,7 +170,7 @@ def nest(job):
     os.environ.setdefault('NEST_ROWS', '6')          # the way in rows too (nest_ways.rows_on)
     import pandas as pd
     import nesting, nest_dxf
-    nesting.PROGRESS = True
+    nesting.PROGRESS = True; nesting.KEEP_WAYS = OTHER_WAYS
     nesting.progress('reading the parts')
     lines = J['lines']; fill = dict(J.get('fill') or {})
     U = unit_rows(sorted({str(x['model']) for x in lines}), os.path.join(job, 'work'))
@@ -189,7 +190,7 @@ def nest(job):
         nesting.tidy_blocks(blocks)                  # #450: a part's pieces kept together, as in the plan's nests
         Lf = pd.concat([W, F], ignore_index=True) if len(F) else W
         blocks = nesting.number(blocks, Lf.sort_values(['machine', 'o', 'thk', 'size', 'due', 'model', 'assy', 'part']).reset_index(drop=True))
-        nesting.progress('drawings and DXF files')
+        nesting.progress('drawings' if J.get('draft') else 'drawings and DXF files')
         nesting.placements(blocks).to_csv(os.path.join(out, 'nest_placements.csv'), index=False, lineterminator='\n')
         nesting.summary(blocks).to_csv(os.path.join(out, 'nest_blocks.csv'), index=False, lineterminator='\n')
         nesting.kpis(blocks).to_csv(os.path.join(out, 'nest_kpis.csv'), index=False, lineterminator='\n')   # #465
@@ -197,9 +198,10 @@ def nest(job):
     for bk in blocks:
         for k, (b, n) in enumerate(bk['lay'], 1):
             nesting.draw(bk, k, b, n, os.path.join(out, _png(bk, k)), O, DAY)
+        draw_others(nesting, bk, out, O)
     dxf = {}
     try:
-        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks else []:
+        for r in nest_dxf.write_all(blocks, os.path.join(out, 'nest_dxf'), O, {DAY: DAY}) if blocks and not J.get('draft') else []:      # R23: a project that nobody confirmed gives no cutting files
             dxf[(r['block'], int(r['layout']))] = r
     except Exception as e:                                         # the drawings and figures stand without the DXF files
         nest_dxf.write_error(os.path.join(out, 'nest_dxf'), nest_dxf.failed(e))
@@ -213,6 +215,20 @@ def nest(job):
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f: json.dump(res, f, indent=1, default=str)
     os.replace(tmp, os.path.join(out, 'result.json'))
     return res
+
+
+def draw_others(nesting, bk, out, O):
+    """the ways of the block that were not taken, drawn as they were laid: before later units filled their free room. No cutting file"""
+    no = dict(zip(bk['rows'].rid.astype(int), bk['rows'].no))
+    for w, x in enumerate((bk.get('nest_choice') or {}).get('others') or [], 1):
+        for b in x['bins']:
+            for p in b.placed: p.key = no[int(p.key)]
+        seen = {}
+        for b in x['bins']: seen.setdefault(b.signature(), [b, 0])[1] += 1
+        o = dict(bk, lay=list(seen.values()), rem={}); x['layouts'] = []
+        for k, (b, n) in enumerate(o['lay'], 1):
+            nesting.draw(o, k, b, n, os.path.join(out, _png(bk, k, w)), O, DAY)
+            x['layouts'].append(dict(layout=k, sheets=n, pieces=len(b.placed), image=_png(bk, k, w)))
 
 
 def figures(blocks, O):
@@ -240,7 +256,7 @@ def result_block(bk, dxf):
     (NestLayout: sheets = times the layout is cut; image and dxf relative to out/, core.free_nest.result adds the base)"""
     import collections
     got = collections.Counter(p.key for b in bk['bins'] for p in b.placed)
-    R = bk['rows']
+    R = bk['rows']; c = bk.get('nest_choice') or {}
     lay = []
     for k, (b, n) in enumerate(bk['lay'], 1):
         x = dxf.get((bk['tab'], k)) or {}
@@ -249,7 +265,8 @@ def result_block(bk, dxf):
                         dxf_near=int(x.get('near_cuts') or 0), dxf_near_text=x.get('near_text', '')))
     return dict(block=bk['tab'], i=bk['i'], material=bk['mat'], thk=bk['thk'], size=bk['size'], sheets=len(bk['bins']),
                 util_pct=round(bk['util'] * 100, 1), pieces=int(R.qty.sum()), placed=sum(got.values()), note=bk.get('engine_note') or '',
-                layouts=lay,
+                layouts=lay, ways=c.get('cands', ''), way=c.get('layout', ''), way_programs=c.get('programs'), choice=c.get('note', ''),
+                others=[{k: x[k] for k in ('name', 'sheets', 'programs', 'layouts')} for x in c.get('others') or []],
                 parts=[dict(no=int(r.no), model=r.model, assy=r.assy, part=r.part, L=_mm(r.L), W=_mm(r.W), qty=int(r.qty), placed=got[int(r.no)],
                             shape=r.src, mo='' if r.mo == 'FREE' else r.mo, due=r.due if isinstance(getattr(r, 'due', None), str) else '') for r in R.itertuples()])
 

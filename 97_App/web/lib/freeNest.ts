@@ -1,6 +1,6 @@
-// #378 Free nesting (ADR 0039): the list of parts to nest, as the page keeps it. The server takes the same lines and adds
+// #378 Nest (ADR 0039): the list of parts to nest, as the page keeps it. The server takes the same lines and adds
 // a part given twice the same way (core/free_nest.lines_value); the engine reads every figure.
-import type { FreeJob, FreeLine, FreePart, FreeTotals } from "./api.ts";
+import type { FreeJob, FreeLine, FreePart, FreeTotals, OperatorProgram } from "./api.ts";
 
 /** A part's identity: model, plan group, part name, thickness, material, sheet size. */
 export const lineKey = (l: Pick<FreeLine, "model" | "assy" | "part" | "thk" | "mat" | "size">) => [l.model, l.assy, l.part, l.thk, l.mat, l.size].join("|");
@@ -13,7 +13,7 @@ export function addLines(lines: FreeLine[], more: FreeLine[]): FreeLine[] {
   const out = lines.map((l) => ({ ...l }));
   const at = new Map(out.map((l, i) => [lineKey(l), i])), chosen = new Map(sheetGroups(lines).map((g) => [g.key, g.sheet]));
   for (const given of more) {
-    const sheet = given.sheet ?? chosen.get(groupKey(given)), m = sheet ? { ...given, sheet } : given;      // what is added goes on the sheet chosen for its thickness
+    const sheet = given.sheet ?? chosen.get(stockKey(given)), m = sheet ? { ...given, sheet } : given;      // what is added goes on the sheet chosen for its thickness
     const i = at.get(lineKey(m));
     if (i === undefined) { at.set(lineKey(m), out.length); out.push({ ...m }); continue; }
     const o = out[i];
@@ -34,6 +34,18 @@ export function countValue(v: string, max = MAX_QTY): number | null {
   return Number.isInteger(n) && n >= 1 && n <= max ? n : null;
 }
 
+// ---------------------------------------------------------------- a drawing that is not confirmed (R23)
+
+/** what is sent: the lines, and for each model counted from a drawing that is not confirmed the sign of that list */
+export function startBody(lines: FreeLine[]) {
+  const draft = Object.fromEntries(lines.filter((l) => l.draft).map((l) => [l.model, l.draft!]));
+  return { lines: lines.map((l) => ({ ...l, draft: undefined })), ...(Object.keys(draft).length ? { draft } : {}) };
+}
+/** lines with the sign of the list they were counted from, by model */
+export const withDraft = (lines: FreeLine[], signs: Record<string, string> = {}): FreeLine[] => lines.map((l) => (signs[l.model] ? { ...l, draft: signs[l.model] } : l));
+/** the lines of these models that were counted from another list: a trial takes a model from one list, so they give way to what is added */
+export const otherList = (lines: FreeLine[], more: FreeLine[]) => { const from = new Map(more.map((l) => [l.model, l.draft])); return lines.filter((l) => from.has(l.model) && from.get(l.model) !== l.draft); };
+
 // ---------------------------------------------------------------- the trials: those of the same parts stand together, the best figure of each marked
 
 /** {job: the name of its group}: jobs of the same parts in the same numbers; two groups that read the same are told apart by a number */
@@ -47,11 +59,26 @@ export type Figure = "sheets" | "layouts" | "use_pct" | "cut_m" | "pierces";
 export function isBest(j: FreeJob, all: FreeJob[], k: Figure): boolean {
   const whole = (x: FreeJob): x is FreeJob & { totals: FreeTotals } => x.state === "done" && !!x.totals && !x.missing && x.totals.placed >= x.totals.pieces;
   if (!whole(j) || j.totals[k] == null) return false;
-  const of = all.filter((x) => x.same === j.same).filter(whole).map((x) => x.totals[k]).filter((v): v is number => v != null);
+  const rivals = all.filter((x) => x.same === j.same).filter(whole);
+  if (k === "sheets" && new Set(rivals.map((x) => x.settings ?? "")).size > 1) return false;      // sheets of other sizes: their number says little
+  const of = rivals.map((x) => x.totals[k]).filter((v): v is number => v != null);
   return new Set(of).size > 1 && j.totals[k] === (k === "use_pct" ? Math.max(...of) : Math.min(...of));
 }
 
-// ---------------------------------------------------------------- the sheet to nest on, one choice for a material and thickness
+// ---------------------------------------------------------------- more settings: which thicknesses and assemblies
+
+/** a thickness and material: "3|MS HR", and how it reads */
+export const stockKey = (l: Pick<FreeLine, "thk" | "mat">) => `${l.thk}|${l.mat}`;
+export const stockName = (key: string) => { const [t, m] = key.split("|"); return `${t} mm ${m}`; };
+const byStock = (a: string, b: string) => parseFloat(a) - parseFloat(b) || a.localeCompare(b);
+export const stocksOf = (lines: Pick<FreeLine, "thk" | "mat">[]) => [...new Set(lines.map(stockKey))].sort(byStock);
+export const assembliesOf = (parts: Pick<FreePart, "assy">[]) => [...new Set(parts.map((p) => p.assy))].sort();
+
+/** the parts of a model that whole units are added of: the thicknesses and assemblies switched off are left out */
+export const pickedParts = (parts: FreePart[], offStocks: readonly string[], offAssy: readonly string[]) =>
+  parts.filter((p) => !offStocks.includes(stockKey(p)) && !offAssy.includes(p.assy));
+
+// ---------------------------------------------------------------- the sheet to nest on, one choice for a thickness and material
 
 /** the sheets the operator has cut; another one is typed */
 export const SHEETS = ["1220x2440", "1500x3000", "1220x2600"];
@@ -62,18 +89,42 @@ export function sheetValue(v: string): string | null {
   const [a, b] = [Number(m[1]), Number(m[2])].sort((x, y) => x - y);
   return a >= 300 && b <= 6500 ? `${a}x${b}` : null;
 }
-export interface SheetGroup { key: string; mat: string; thk: number; plan: string[]; sheet: string | null }
-const groupKey = (l: Pick<FreeLine, "mat" | "thk">) => `${l.mat}|${l.thk}`;
-/** the materials and thicknesses in the list: the plan's sheets of each, and the sheet chosen for all of it */
-export function sheetGroups(lines: FreeLine[]): SheetGroup[] {
-  const out = new Map<string, SheetGroup>();
-  for (const l of lines) {
-    const g = out.get(groupKey(l)) ?? { key: groupKey(l), mat: l.mat, thk: l.thk, plan: [], sheet: l.sheet ?? null };
-    if (!g.plan.includes(l.size)) g.plan.push(l.size);
-    out.set(g.key, { ...g, sheet: g.sheet === (l.sheet ?? null) ? g.sheet : null });
-  }
-  return [...out.values()].sort((a, b) => a.mat.localeCompare(b.mat) || a.thk - b.thk);
-}
-/** the lines of a material and thickness on another sheet; null = the plan's own again */
+export interface SheetGroup { key: string; plan: string[]; sheet: string | null }
+/** the thicknesses and materials in the list: the plan's sheets of each, and the sheet chosen for all of it */
+export const sheetGroups = (lines: FreeLine[]): SheetGroup[] => stocksOf(lines).map((key) => {
+  const of = lines.filter((l) => stockKey(l) === key), chosen = new Set(of.map((l) => l.sheet ?? null));
+  return { key, plan: [...new Set(of.map((l) => l.size))], sheet: chosen.size === 1 ? [...chosen][0] : null };
+});
+/** the lines of a thickness and material on another sheet; null = the plan's own again */
 export const onSheet = (lines: FreeLine[], key: string, sheet: string | null): FreeLine[] =>
-  lines.map((l) => (groupKey(l) === key ? { ...l, sheet: sheet ?? undefined } : l));
+  lines.map((l) => (stockKey(l) === key ? { ...l, sheet: sheet ?? undefined } : l));
+
+// ---------------------------------------------------------------- trials side by side
+
+export const COMPARED: { id: Figure; name: string; better: "less" | "more"; digits: number }[] = [
+  { id: "sheets", name: "Sheets", better: "less", digits: 0 },
+  { id: "layouts", name: "Programs", better: "less", digits: 0 },
+  { id: "use_pct", name: "Plate used %", better: "more", digits: 1 },
+  { id: "cut_m", name: "Cut (m)", better: "less", digits: 1 },
+  { id: "pierces", name: "Pierces", better: "less", digits: 0 },
+];
+/** the operator's programs of several trials, those of a model that more than one trial names once: two alike inside one answer are two programs */
+export function programsOf(answers: OperatorProgram[][]): OperatorProgram[] {
+  const all = new Map<string, OperatorProgram>();
+  for (const programs of answers) {
+    const nth = new Map<string, number>();
+    for (const p of programs) { const k = JSON.stringify(p), n = (nth.get(k) ?? 0) + 1; nth.set(k, n); all.set(`${k}${n}`, p); }
+  }
+  return [...all.values()];
+}
+/** the plate a trial takes in square metres, and the sheet sizes of its thicknesses in one word */
+export const plateOf = (r: { blocks: { block?: string; material: string; thk: number; size: string; sheets: number }[] }) => ({
+  area: r.blocks.reduce((a, b) => { const [w, l] = b.size.split("x").map(Number); return a + (b.sheets * w * l) / 1e6; }, 0),
+  sizes: [...new Set(r.blocks.map((b) => `${b.thk}|${b.material}|${b.size}`))].sort().join(),
+});
+/** which of these values are the best; none where they are all the same, one that is not known is never best */
+export function bestOf(values: (number | null | undefined)[], better: "less" | "more"): boolean[] {
+  const known = values.filter((v): v is number => v != null);
+  const best = better === "more" ? Math.max(...known) : Math.min(...known);
+  return values.map((v) => new Set(known).size > 1 && v === best);
+}

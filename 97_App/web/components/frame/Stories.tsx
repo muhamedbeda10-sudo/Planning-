@@ -4,8 +4,6 @@ import type { ReactNode } from "react";
 import { Decisions, Sign, Story, StoryColumns, StoryRows, type Decision, type StoryProps } from "hadi-ui";
 import { api, ASSY, projects, type Backlog } from "@/lib/api";
 import { num, planHref, planLabel, releaseState, stamp, weekOf } from "@/lib/format";
-import { nestLab } from "@/lib/nestLab";
-import { figure, notLaid, trialName } from "@/lib/nestLabCalc";
 import { cutsDue } from "@/lib/nextPlan";
 import { dayStats, machinesOver, overflowUnits, planKpis, unitsText, unitsTotal } from "@/lib/plan";
 import { useApi } from "@/lib/useApi";
@@ -21,8 +19,7 @@ const TELL: Record<(typeof STORIES)[number], { page: string; sign: ReactNode; re
   "/projects": { page: "Projects", sign: <Sign name="plate" />, read: drawings },
   "/new": { page: "New plan", sign: <Sign name="months" />, read: newPlan },
   "/plans/view": { page: "Plan", sign: <Sign name="calendar" />, read: plan },
-  "/free-nest": { page: "Free nesting", sign: <Sign name="sheet" />, read: freeNest },
-  "/nesting-lab": { page: "Nesting lab", sign: <Sign name="gauge" />, read: lab },
+  "/nest": { page: "Nest", sign: <Sign name="sheet" />, read: nest },
 };
 
 export default function PageStory({ path, onClose }: { path: string; onClose: () => void }) {
@@ -101,30 +98,13 @@ async function plan(): Promise<Parts> {
   };
 }
 
-async function freeNest(): Promise<Parts> {
+async function nest(): Promise<Parts> {
   const { jobs } = await api.freeJobs();
-  const done = jobs.find((j) => j.state === "done"), t = done?.totals, open = t ? t.pieces - t.placed : 0;
+  const done = jobs.filter((j) => j.state === "done"), last = done[0], t = last?.totals, open = t ? t.pieces - t.placed : 0;
   return {
     question: { title: "Which sheets do these parts need?", text: "Any parts and quantities, without a plan. Nothing goes to the machines.", lit: [".hd-section"] },
-    now: { title: done ? `The last one laid ${num(t?.pieces ?? done.pieces)} pieces on ${num(t?.sheets ?? 0)} sheets` : "Nothing was nested here yet", text: done ? `${stamp(done.created)}, ${done.models.join(", ")}.` : undefined, lit: [".hd-table", ".hd-section"] },
-    meaning: { title: !done ? "Add units of a model, or single parts" : open > 0 ? `${num(open)} of its pieces found no place` : done.missing ? `${done.missing} of its lines could not be nested` : "Every piece has its place", lit: [".hd-table", ".hd-section"] },
-    decide: { title: "What to do", text: done ? "Take the DXF files of the result under the list, or put the next parts together." : "Put the parts together, then nest them.", lit: [".hd-section"] },
-  };
-}
-
-async function lab(): Promise<Parts> {
-  const o = await nestLab.overview();
-  if (!o.ready) throw new Error(o.why);
-  let kept = "";
-  try { kept = JSON.parse(localStorage.getItem("nestlab-model") ?? '""') as string; } catch { /* storage blocked */ }
-  const model = o.models.includes(kept) ? kept : o.models[0];
-  const [parts, list] = await Promise.all([nestLab.parts(model), nestLab.trials(model)]);
-  const done = list.experiments.filter((t) => t.status === "done"), last = done[0], x = last?.totals, open = parts.waiting_for_a_person.length;
-  const missed = last && notLaid(last.not_laid);
-  return {
-    question: { title: "How many sheets and cutting programs does a model take?", text: "Trials only: no plan is changed.", lit: [".hd-pagebar"] },
-    now: { title: x ? `${trialName(last.config)}: ${num(x.sheets)} sheets at ${figure("utilisation", x.utilisation)}` : `${model} has no finished trial yet`, text: `${num(done.length)} finished trials of ${model}.`, lit: ['[data-table="lab-trials"]', ".hd-section"] },
-    meaning: { title: open ? `${open} of its parts wait for an answer` : missed ? `Not in its figures: ${missed}` : "Every part of the model is sure", text: open ? "A trial starts only after somebody decides them." : undefined, lit: [".hd-pagebar"] },
-    decide: { title: "What to do", text: open ? "Open Parts and sheets and say for each part whether it is right." : done.length > 1 ? "Tick two trials of the same units and compare them." : "Set a trial up and start it: every way that fits is laid and the best one taken.", lit: ['[data-table="lab-trials"]', ".hd-section"] },
+    now: { title: last ? `The last trial laid ${num(t?.pieces ?? last.pieces)} pieces on ${num(t?.sheets ?? 0)} sheets` : "Nothing was nested here yet", text: last ? `${stamp(last.created)}, ${last.models.join(", ")}${last.settings ? `, ${last.settings}` : ""}.` : undefined, lit: [".hd-table", ".hd-section"] },
+    meaning: { title: !last ? "Add units of a model, or single parts" : open > 0 ? `${num(open)} of its pieces found no place` : last.missing ? `${last.missing} of its lines could not be nested` : "Every piece has its place", lit: [".hd-table", ".hd-section"] },
+    decide: { title: "What to do", text: done.length > 1 ? "Tick two trials of the same parts and compare them, or take the DXF files of one." : last ? "Take the DXF files of the result under the list, or nest the same parts on another sheet to compare." : "Put the parts together, then nest them.", lit: [".hd-section"] },
   };
 }
