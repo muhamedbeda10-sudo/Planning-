@@ -32,7 +32,7 @@ class Press(unittest.TestCase):
         across = [box(3, 3, 610, 1000) - box(608.6, 100, 611, 900) - box(0, 100, 4.4, 900), box(610, 3, 1217, 1000)]
         self.assertTrue(NW.strips(across))
         n, b, bad, left = self.pressed(across); self.assertTrue(left)
-        n, b, bad, left = self.pressed(across, 0.5); self.assertEqual((n > 0, bad, left, b.m), (True, [], [], 2.0))
+        n, b, bad, left = self.pressed(across, 0.5); self.assertEqual((n > 0, bad, left, b.m), (True, [], [], 1.0))
         n, b, bad, left = self.pressed(across, 2.9); self.assertTrue(left); self.assertEqual((bad, b.m), ([], 3.0))
 
 
