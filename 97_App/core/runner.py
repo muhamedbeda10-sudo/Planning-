@@ -84,7 +84,7 @@ def engine_env(folder=None, **extra):
     were broken by the string hash), and no Plant setup of an earlier build leaking in (only a build sets PLAN_MACHINES).
     folder = the plan's (or trial's) own: its engine reads the confirmed projects it was made from (project_library, T022)"""
     env = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8', PYTHONHASHSEED='0', OFFICE_PIDFILE=EXCEL_PIDS, **extra)
-    env.pop('PLAN_MACHINES', None); env.pop('PLAN_LIBRARY', None)
+    env.pop('PLAN_MACHINES', None); env.pop('PLAN_LIBRARY', None); env.pop('FREE_NEST_EDGE', None)      # the last is set by a free nesting for itself alone (D265)
     if 'HAND_NESTS' not in extra: env.pop('HAND_NESTS', None)
     own = folder and project_library.of_plan(folder)
     if own: env['PLAN_LIBRARY'] = os.path.abspath(own)

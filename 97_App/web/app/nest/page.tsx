@@ -61,9 +61,9 @@ export default function Nest() {
   const toOut = () => out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   const now = jobs.data?.jobs.find((j) => j.state === "running");
   const start = async () => {
-    setBusy(true); setErr(null);
-    try { const r = await api.freeStart(lines, asked, edges); setAsked({ ...kept, edge: undefined }); setOpen(r.id); setComparing(false); jobs.reload(); toOut(); }
-    catch (e) { setErr((e as Error).message); setRead((n) => n + 1); } finally { setBusy(false); }
+    setBusy(true); setErr(null); setAsked({ ...kept, edge: undefined });      // another edge is for this nest alone
+    try { const r = await api.freeStart(lines, asked, edges); setOpen(r.id); setComparing(false); jobs.reload(); toOut(); }
+    catch (e) { setErr((e as Error).message); setAsked(kept); setRead((n) => n + 1); } finally { setBusy(false); }
   };
 
   // what an earlier trial nested goes into the list, over what stands there: that is asked first

@@ -237,7 +237,7 @@ def choices_value(b):
 def edge_value(cfg, v):
     """mm kept free at the sheet's edge, for this nesting alone; None: the library's usual edge (NR02). Never under its least one (NR23)"""
     if v in (None, ''): return None
-    lib = nest_settings.library(cfg); e = _num(v, 'edge', lib['edge_min'], nest_settings.KNOWN['edge']['max'], whole=False)
+    lib = nest_settings.library(cfg); e = _num(str(v), 'edge', lib['edge_min'], nest_settings.KNOWN['edge']['max'], whole=False)
     return None if e == lib['edge'] else e
 
 

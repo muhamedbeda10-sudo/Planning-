@@ -228,8 +228,11 @@ class Requests(unittest.TestCase):
         a, b, c = ask(variants=[dict(name='3 mm at the edge', edge=3), dict(name='0.5 mm at the edge', edge=0.5), dict(name='Mixed', edge=0.5)])
         self.assertEqual([x.get('edge') for x in (a, b, c)], [None, 0.5, 0.5]); self.assertEqual([F._asked(x) for x in (a, b, c)], ['3 mm at the edge', '0.5 mm at the edge', 'Mixed; 0.5 mm at the edge'])
         self.assertEqual([x.get('edge') for x in ask(edge=0.5, variants=[{}, dict(edge=None)])], [0.5, None])
-        for bad in (0.2, 31, 'x', -1):
+        for bad in (0.2, 31, 'x', -1, True, float('nan')):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'edge'): ask(edge=bad)
+
+    def test_no_edge_reaches_a_plan(self):
+        with mock.patch.dict(os.environ, FREE_NEST_EDGE='0.5'): self.assertNotIn('FREE_NEST_EDGE', runner.engine_env())
 
     def test_refused_plainly(self):
         o = self.ORDERS[0]; ask = lambda **k: F.request_value(None, dict(dict(orders=[o]), **k))
