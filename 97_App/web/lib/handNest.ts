@@ -10,13 +10,12 @@ export const handHref = (nest: string, block: string, d?: Drawn) => `/nest-sheet
 
 const spots = (s: { pieces: (Piece | MadePiece)[] }) => s.pieces.map((p) => [p[0], p[1].toFixed(1), p[2].toFixed(1), Math.round(p[3])].join());
 /** Which program (from 0) of the sheets on the page a drawing is. A drawing of the nest as made: the sheet that stands for it (drawings that are the
- *  same sheet are one program). Of a saved nest: the program it names; a save made before they did opens the first. When a draft changed the sheets since,
+ *  same sheet are one program). Of a saved nest, also one put back as it was made: the program it names; a save made before they did opens the first. When a draft changed the sheets since,
  *  it is the one with the most pieces still where the drawing has them. */
 export function programOf(o: Pick<HandOpen, "plan" | "sheets" | "versions"> & { block: { sheets: MadeSheet[] } }, sheets: HandSheet[], d?: Drawn): number {
   if (!d) return 0;
-  const saved = !o.plan && o.versions.length > 0 && !o.versions[0].original;
-  if (saved && !d.program) return 0;
-  const from = saved ? o.sheets : o.block.sheets, i = saved ? (d.program ?? 1) - 1 : from.findIndex((s) => s.lay?.includes(d.layout - 1));
+  if (!o.plan && !d.program && o.versions.length > 0 && !o.versions[0].original) return 0;
+  const from = d.program ? o.sheets : o.block.sheets, i = d.program ? d.program - 1 : from.findIndex((s) => s.lay?.includes(d.layout - 1));
   if (!from[i]) return 0;
   const was = new Set(spots(from[i])), same = sheets.map((s) => spots(s).filter((x) => was.has(x)).length), most = Math.max(0, ...same);
   return same[i] === most ? i : same.indexOf(most);

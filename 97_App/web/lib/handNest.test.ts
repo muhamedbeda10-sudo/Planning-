@@ -28,5 +28,7 @@ test("the drawing pressed opens its own program", () => {
   const saved = open([{ pieces: B }, { pieces: A }, { pieces: C }], true), p = (s: HandSheet[], ...n: number[]) => n.map((program) => programOf(saved, s, { layout: 9, program }));
   assert.deepEqual(p(now(B, A, C), 1, 2, 3, 7), [0, 1, 2, 0]); assert.deepEqual(p(now(A, C), 2, 3), [0, 1]);
   assert.deepEqual(of(saved, now(B, A, C), 2, 3), [0, 0]);                    // saved before a drawing named its program
+  const back = { ...open(made, true), versions: [{ original: true }, { original: false }] } as unknown as typeof asMade;       // put back as it was made: numbered anew, program by program
+  assert.deepEqual([1, 1, 2].map((program, k) => programOf(back, now(A, B), { layout: k + 1, program })), [0, 0, 1]); assert.deepEqual(of(back, now(A, B), 1, 2, 3), [0, 1, 0]);
   assert.deepEqual(of(open([{ pieces: B }, { pieces: A }], true, "a plan"), now(B, A), 1, 2), [1, 0]);   // a plan's drawings are the ones as made until it is nested again
 });
