@@ -51,6 +51,12 @@ class RoundHoles(unittest.TestCase):
         with mock.patch('nest_ways._polygon', return_value=HN._plan_poly(D['parts'][0])):
             bins, left, why = HN.cover(HN.entry(D, S), pd.DataFrame([dict(rid=1, no=1, qty=3, outline='cyp:P', L=400.0, W=600.0, part='plate')]), 1220, 2440, 3.0, O)
         self.assertEqual((len(bins), left), (1, {}), why); self.assertEqual([self.holes(bins[0], k) for k in range(3)], [was] * 3)
+        self.assertEqual(why, [])
+        for C in ([[80, 60, 7], [350, 550, 9]], [], [[80, 30, 7], [350, 550, 9], [200, 420, 5]], [[80, 30, 11], [350, 550, 9]]):          # corrected in the library since: moved, gone, one more, larger
+            with mock.patch('nest_ways._polygon', return_value=HN._plan_poly(D['parts'][0])):
+                bins, left, why = HN.cover(HN.entry(D, S), pd.DataFrame([dict(rid=1, no=1, qty=3, outline='cyp:P', L=400.0, W=600.0, part='plate')]), 1220, 2440, 3.0, {'cyp:P': dict(O['cyp:P'], circles=C)})
+            want = sorted((round(shapely.Point(x, y).distance(shapely.Polygon(ring).exterior), 1), round(r, 2)) for x, y, r in C)
+            self.assertEqual(([self.holes(bins[0], k) for k in range(3)], left), ([want] * 3, {})); self.assertIn('other holes today', why[0])
 
 
 class Moves(unittest.TestCase):

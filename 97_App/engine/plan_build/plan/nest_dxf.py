@@ -99,12 +99,29 @@ def _xf_rigid(o, p):
     return _tf(0.0, cx, cy)
 
 
+def _beside(o, g):
+    """the round holes of outline o on the shape g that the nest placed: a true shape goes to the nest without them (they are beside the outline).
+    Turn and stretch (D073: nested at the plan size) are found from the two outer lines -> [(x, y, r)], none when g is another shape"""
+    if not o or not o.get('circles'): return []
+    P0, G = _poly(o), Polygon(g.exterior)
+    if P0 is None: return []
+    P0 = Polygon(P0.exterior); (a0, b0, a1, b1), base = P0.bounds, _angle(G) - _angle(P0); best = None
+    for th in dict.fromkeys(round(t % 360, 9) for t in (0, 90, 180, 270, *(base + 90 * k for k in range(4)))):
+        U = affinity.rotate(G, -th, origin=(0, 0)); u0, v0, u1, v1 = U.bounds; sx, sy = (u1 - u0) / (a1 - a0), (v1 - v0) / (b1 - b0)
+        if not (0.85 <= sx <= 1.15 and 0.85 <= sy <= 1.15): continue          # nest_sparrow_adapter._part: beyond it the outline is not used
+        d = affinity.affine_transform(P0, (sx, 0, 0, sy, u0 - a0 * sx, v0 - b0 * sy)).hausdorff_distance(U)
+        if best is None or d < best[0] - 1e-4: best = d, th, sx, sy, u0 - a0 * sx, v0 - b0 * sy
+    if best is None or best[0] > MATCH_MM: return []
+    _, th, sx, sy, dx, dy = best; f = _tf(th, 0, 0)
+    return [(*f([(x * sx + dx, y * sy + dy)])[0], float(r) * (sx + sy) / 2) for x, y, r in o['circles']]
+
+
 def _placed_shape(p, o):
     """the shape the nest placed (sheet frame): true shape, else the outline stretched into its rectangle, else the rectangle."""
     g = getattr(p, 'geom', None)
     if g is not None:
         kept = getattr(p, 'circles', None)        # (the shape they are of, its round holes): nest_tidy.press
-        return g, kept[1] if kept and kept[0] is g else []
+        return g, kept[1] if kept and kept[0] is g else _beside(o, g)
     if o and len(o.get('outer') or []) > 2:
         import nesting as N
         g, circ = _shape(o, *N._xf(o, p.x, p.y, p.w, p.h))
@@ -120,7 +137,8 @@ def piece(p, row, O):
     P0 = _poly(o)
     nested = _placed_shape(p, o)                     # the shape the nest placed (what a CHECK piece is drawn as)
     def check(reason):
-        return dict(exact=False, reason=reason, poly=nested[0], circles=nested[1], nested=nested)
+        short = len([h for h in o.get('holes') or [] if len(h) > 2]) + len(o.get('circles') or []) - len(nested[0].interiors) - len(nested[1]) if P0 is not None else 0
+        return dict(exact=False, reason=reason + (f'; {short} of its holes not in this file' if short > 0 else ''), poly=nested[0], circles=nested[1], nested=nested)
     if P0 is None: return check('no drawing outline: rectangle of the plan size')
     if not key.startswith('geo:'): return check('outline learned from a CypNest program, not the drawing')
     gc = getattr(row, 'geo_conf', None)

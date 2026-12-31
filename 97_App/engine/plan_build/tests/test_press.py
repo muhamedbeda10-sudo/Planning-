@@ -1,7 +1,7 @@
 # D250: no two cuts a hair apart on a final sheet (nest_tidy.press), on true shapes and on a full sheet.
 import copy, os, sys, unittest
 from shapely import affinity
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon, box, Point
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plan'))
 import nest_dxf as X, nest_engine as ne, nest_pairs as NPR, nest_sparrow_adapter as nsa, nest_tidy as NT, nest_ways as NW
 
@@ -45,6 +45,19 @@ class Press(unittest.TestCase):
             self.assertIsNotNone(p.geom); self.assertEqual(len(at(p)), 2)
             for c, d in zip(at(p), w):
                 for u, v in zip(c, (d[0] + p.x, d[1] + p.y, d[2])): self.assertAlmostEqual(u, v, 6)
+
+    def test_the_round_holes_of_a_true_shape_are_drawn(self):
+        """a piece laid by its true shape came into the file without the round holes that stand beside its outline, and nothing said so"""
+        import types
+        o = dict(bbox=[300, 200], outer=[(0, 0), (300, 0), (300, 200), (40, 200), (0, 160)], holes=[], circles=[[150, 100, 20], [60, 60, 8]]); P = Polygon(o['outer'])
+        for th, k in ((0, 1), (90, 1), (201.5, 1), (90, 1.05)):          # k: nested at the plan's size, longer than the outline
+            f = lambda g: affinity.translate(affinity.rotate(affinity.scale(g, k, 1, origin=(0, 0)), th, origin=(0, 0)), 700, 900)
+            p = types.SimpleNamespace(key=1, geom=f(P)); row = types.SimpleNamespace(L=300 * k, W=200, outline='cyp:P'); x = X.piece(p, row, {'cyp:P': o})
+            self.assertEqual((x['exact'], len(x['circles'])), (False, 2)); self.assertNotIn('holes', x['reason'])
+            for (cx, cy, r), (ox, oy, q) in zip(x['circles'], o['circles']):
+                c = f(Point(ox, oy)); self.assertAlmostEqual(cx, c.x, 3); self.assertAlmostEqual(cy, c.y, 3); self.assertAlmostEqual(r, q * (k + 1) / 2, 6)
+        x = X.piece(types.SimpleNamespace(key=1, geom=box(0, 0, 300, 200)), row, {'cyp:P': o})
+        self.assertEqual(x['circles'], []); self.assertIn('2 of its holes not in this file', x['reason'])
 
     def test_a_hair_of_exactly_a_tenth_is_one_line(self):
         """laid until it touches at one end, 0.1 open at the other: said to be two cuts for the last digit of the numbers, and written as two"""

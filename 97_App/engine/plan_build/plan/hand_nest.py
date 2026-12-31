@@ -620,7 +620,7 @@ def _today(mine, circles, now, r, outlines):
     now, or gone, must not hold a piece"""
     import types, nest_dxf
     x0, y0, x1, y1 = now.bounds; x = nest_dxf.piece(types.SimpleNamespace(key=0, geom=now, x=x0, y=y0, w=x1 - x0, h=y1 - y0), r, outlines); P, C = x['poly'], x['circles']
-    A, B = Polygon(P.exterior), Polygon(mine.exterior); th0 = nest_dxf._register(A, B)[0]; b = B.bounds; best = None; mc = None if circles is None or not x['exact'] else [(cy, cx, q) for cx, cy, q in circles]
+    A, B = Polygon(P.exterior), Polygon(mine.exterior); th0 = nest_dxf._register(A, B)[0]; b = B.bounds; best = None; mc = None if circles is None else [(cy, cx, q) for cx, cy, q in circles]
     hole = lambda g: shapely.union_all([Polygon(h) for h in g.interiors]) if g.interiors else Polygon()
     for k in range(4):
         th = round((th0 + 90 * k) % 360, 9); c = affinity.rotate(A, th, origin=(0, 0)).bounds; dx, dy = (b[0] + b[2] - c[0] - c[2]) / 2, (b[1] + b[3] - c[1] - c[3]) / 2
@@ -632,7 +632,7 @@ def _today(mine, circles, now, r, outlines):
     if best is None: return mine, own, True                             # _alike said it is
     if best[0][:2] == (False, False): return mine, own, True
     c, s = math.cos(math.radians(best[2])), math.sin(math.radians(best[2]))
-    return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C] if x['exact'] else own, False
+    return shapely.orient_polygons(best[1]), [(c * a - s * b + best[3], s * a + c * b + best[4], q) for a, b, q in C], False
 
 
 def of_block(bk):
