@@ -112,11 +112,11 @@ function OrdersCut({ R }: { R: FreeResult }) {
   const rows: Cut[] = R.orders!.map((o, i) => ({ ...o, no: i + 1 }));
   const left = (o: Cut) => o.left.map((x) => `${x.qty} × ${x.part} (${x.thk} mm)`).join("; ");
   const columns: Column<Cut>[] = [
-    { id: "no", header: "Order", pinned: true, width: 230, value: (o) => o.no, cell: (o) => <b>{o.no}: {o.model} {o.mo}</b> },
-    { id: "units", header: "Units", width: 170, value: (o) => unitsOf(o) },
-    { id: "role", header: "Role", width: 160, value: (o) => (o.role === "fill" ? "Fills free room" : "Must be complete") },
-    { id: "placed", header: "Pieces placed", kind: "number", width: 140, value: (o) => o.placed, cell: (o) => (o.placed < o.pieces && o.role === "whole" ? <b data-tone="warning">{num(o.placed)} of {num(o.pieces)}</b> : `${num(o.placed)} of ${num(o.pieces)}`) },
-    { id: "left", header: "Still to cut", width: 420, value: left, cell: (o) => <span className="pg-wrap">{left(o) || "Nothing"}</span> },
+    { id: "no", header: "Order", pinned: true, width: 190, value: (o) => o.no, cell: (o) => <b>{o.no}: {o.model} {o.mo}</b> },
+    { id: "units", header: "Units", width: 120, value: (o) => unitsOf(o) },
+    { id: "role", header: "Role", width: 140, value: (o) => (o.role === "fill" ? "Fills free room" : "Must be complete") },
+    { id: "placed", header: "Pieces placed", kind: "number", width: 124, value: (o) => o.placed, cell: (o) => (o.placed < o.pieces && o.role === "whole" ? <b data-tone="warning">{num(o.placed)} of {num(o.pieces)}</b> : `${num(o.placed)} of ${num(o.pieces)}`) },
+    { id: "left", header: "Still to cut", width: 180, value: left, cell: (o) => (o.left.length ? <details><summary>{num(o.pieces - o.placed)} pcs of {o.left.length} part{o.left.length === 1 ? "" : "s"}</summary><span className="pg-wrap">{left(o)}</span></details> : "Nothing") },
   ];
   return <DataTable name="trial-orders" {...table} label="Orders of the trial" noun={{ one: "order", other: "orders" }} rows={rows} columns={columns} rowKey={(o) => String(o.no)} phone="cards" zoom={false} onExport={exportAs(`trial_orders_${R.id}`, columns)} />;
 }
@@ -126,11 +126,11 @@ type Cost = NonNullable<FreeResult["wishes"]>[number];
 function WishCost({ R }: { R: FreeResult }) {
   const table = useTable();
   const columns: Column<Cost>[] = [
-    { id: "wish", header: "Wish", pinned: true, width: 380, value: (w) => wishText(w), cell: (w) => <span className="pg-wrap">{wishText(w)}</span> },
-    { id: "sheets", header: "Sheets with it", kind: "number", width: 140, value: (w) => w.sheets },
-    { id: "without", header: "Without it", kind: "number", width: 120, value: (w) => w.without },
+    { id: "wish", header: "Wish", pinned: true, width: 300, value: (w) => wishText(w), cell: (w) => <span className="pg-wrap">{wishText(w)}</span> },
+    { id: "sheets", header: "Sheets with it", kind: "number", width: 124, value: (w) => w.sheets },
+    { id: "without", header: "Without it", kind: "number", width: 110, value: (w) => w.without },
     { id: "cost", header: "Cost", kind: "number", width: 140, value: (w) => w.cost, cell: (w) => <b data-tone={w.cost > 0 ? "warning" : undefined}>{w.cost > 0 ? `${w.cost} sheet${w.cost === 1 ? "" : "s"} more` : w.cost < 0 ? `${-w.cost} fewer` : "Nothing"}</b> },
-    { id: "said", header: "Not done", width: 320, value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
+    { id: "said", header: "Not done", width: 320, hidden: !R.wishes!.some((w) => w.said), value: (w) => w.said, cell: (w) => (w.said ? <span className="pg-wrap" data-tone="warning">{w.said}</span> : "—") },
   ];
   return <DataTable name="trial-wishes" {...table} label="What the wishes cost" noun={{ one: "wish", other: "wishes" }} rows={R.wishes!} columns={columns} rowKey={(w) => wishText(w)} phone="cards" zoom={false} />;
 }
