@@ -12,7 +12,7 @@
 #   * The lines are ready for the machine (nest_lines.py, Beda 30-12): arcs are true arcs (a polyline's bulge) and round holes true
 #     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
-#   * Two straight cuts of two pieces less than 2 mm apart (D247: nest_tidy.press brings them together or apart where the sheet has the
+#   * Two straight cuts of two pieces less than 2 mm apart (D249: nest_tidy.press brings them together or apart where the sheet has the
 #     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _GAP: no surprise at the machine.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
@@ -29,7 +29,7 @@ OVERLAP_MM2 = 0.01       # #430 (D068 / release item 11): two pieces may touch (
                          # this is an overlap, however thin. The nest places an exact piece at its drawing size
                          # (nesting.cut_size), so the drawing cannot reach its neighbour. Only an operator program sheet
                          # (D164) lets its pieces enter each other by its NR40 hairline (D175).
-L_CUT, L_CHECK, L_SHEET = 'CUT', 'CHECK', 'SHEET'
+L_CUT, L_CHECK, L_SHEET, L_MARK = 'CUT', 'CHECK', 'SHEET', 'MARK'
 _ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 INDEX_COLS = ['file', 'day', 'nest_day', 'block', 'machine', 'material', 'thk_mm', 'sheet', 'layout', 'repeat', 'pieces', 'check_pieces',
               'parts', 'check', 'near_cuts', 'near_text', 'day_zip', 'use_pct', 'remnant']
@@ -134,7 +134,7 @@ def piece(p, row, O):
     else:
         f = _xf_rigid(o, p)
     poly, circ = _shape(o, f)
-    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []])          # the insides of letters: lines within its holes
+    return dict(exact=True, reason='', poly=poly, circles=circ, nested=nested, letters=[f(c) for c in o.get('letters') or []], marks=[f(c) for c in o.get('marks') or []])          # the insides of letters: lines within its holes
 
 
 def _order(p): return int(p.key), round(p.x, 3), round(p.y, 3)          # the pieces of a sheet as layout() gives them
@@ -169,7 +169,7 @@ def _outside(x):
 
 def _as_nested(x, reason):
     """piece x goes to CHECK, drawn as the nest placed it (the shape the nest checked against its neighbours and the sheet)."""
-    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[])
+    x.update(exact=False, reason=reason, poly=x['nested'][0], circles=x['nested'][1], letters=[], marks=[])
 
 
 def near_cuts(pcs, theirs=()):
@@ -216,6 +216,11 @@ def to_dxf(bk, pieces):
         doc.layers.add(L_CUT, color=7); doc.layers.add(L_CHECK, color=1); doc.layers.add(L_SHEET, color=8)
         msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (bk['W'], 0), (bk['W'], bk['H']), (0, bk['H'])], close=True, dxfattribs=dict(layer=L_SHEET))
+        marks = [nest_lines.contour(m) for _, x in pieces for m in x.get('marks', ())]          # what a person said is marked and not cut: a layer of its own, before the cuts
+        if marks: doc.layers.add(L_MARK, color=3)
+        for m in filter(None, marks):
+            if m[0] == 'circle': msp.add_circle((round(m[1], 4), round(m[2], 4)), round(m[3], 4), dxfattribs=dict(layer=L_MARK))
+            else: _line(msp, m, True, L_MARK)
         for c in nest_lines.program([x for _, x in pieces]):
             lay = L_CUT if pieces[c['piece']][1]['exact'] else L_CHECK
             if c['kind'] == 'line': _line(msp, c['edges'], c['closed'], lay); continue
