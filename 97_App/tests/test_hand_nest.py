@@ -114,6 +114,32 @@ class Hand(unittest.TestCase):
         with open(H.write_input(cfg, self.d, '', self.c), encoding='utf-8') as f: x = json.load(f)
         self.assertEqual((x['blocks'], len(x['keep'])), ([], 2)); shutil.rmtree(os.path.join(F.ROOT, 'F1')); shutil.rmtree(os.path.join(self.d, 'r1')); self.assertIsNone(H.write_input(cfg, self.d, '', self.c))        # a nesting that was deleted offers nothing
 
+    def test_a_changed_plan_takes_over_what_a_hand_did_on_the_plan_before(self):
+        lib = os.path.join(self.d, 'lib'); cfg = dict(self.cfg, library_root=lib); days = {'Sat 02-Jan': '2027-01-02', 'Sun 03-Jan': '2027-01-03', 'Mon 04-Jan': '2027-01-04'}
+        def plan(rid, start, of=None):
+            f = os.path.join(lib, rid); os.makedirs(f); use = {l: d for l, d in days.items() if d >= start}
+            for n, x in (('app_run_params.json', dict(run_id=rid, start_date=start, **({'change_of': dict(plan=of, before=['A'] if of == 'B' else [])} if of else {}))), ('schedule_report.json', dict(per_day=[dict(day=l, date=d) for l, d in use.items()]))):
+                with open(os.path.join(f, n), 'w', encoding='utf-8') as h: json.dump(x, h)
+        plan('A', '2027-01-02'); plan('B', '2027-01-03', 'A'); plan('C', '2027-01-04', 'B')
+        p = mock.patch.object(runner, '_folder_of_run', side_effect=lambda c, r: (f := os.path.join(lib, r)) and os.path.isdir(f) and f or None); p.start(); self.addCleanup(p.stop)
+        def put(plan, day, thk, entry=True):
+            spot = f'{day}|Bodor 1|MS|{thk}|1500x3000'; e = dict(day=day, machine='Bodor 1', material='MS', thk=thk, size='1500x3000', sheets=[plan])
+            self.c.execute("INSERT INTO hand_nests (nest, block, version, plan, spot, sheets, entry, figures, keep, note, by, at) VALUES (?,?,(SELECT COALESCE(MAX(version),0)+1 FROM hand_nests WHERE nest=? AND block=?),?,?,'[]',?,NULL,0,'','x','t')", ('N' + plan, spot, 'N' + plan, spot, plan, spot, json.dumps(e) if entry else None)); self.c.commit()
+        got = lambda plan: [(e['day'][:3], e['thk'], e['sheets'][0], e.get('of')) for e in H.lasts(self.c, plan, H.older(cfg, plan))]
+        for d in days: put('A', d, 3)
+        put('A', 'Mon 04-Jan', 4)
+        self.assertEqual(got('A'), [('Mon', 3, 'A', None), ('Mon', 4, 'A', None), ('Sat', 3, 'A', None), ('Sun', 3, 'A', None)])
+        self.assertEqual(got('B'), [('Mon', 3, 'A', 'A'), ('Mon', 4, 'A', 'A'), ('Sun', 3, 'A', 'A')])                     # the day that stays with A is A's
+        put('B', 'Mon 04-Jan', 3); put('B', 'Mon 04-Jan', 4, entry=False)                                                   # changed again on B, and one given back to the planner
+        self.assertEqual(got('B'), [('Mon', 3, 'B', None), ('Sun', 3, 'A', 'A')]); self.assertEqual(got('C'), [('Mon', 3, 'B', 'B')])
+        with open(H.write_input(cfg, self.d, 'C', self.c), encoding='utf-8') as f: self.assertEqual(len(json.load(f)['blocks']), 1)      # nothing by hand on C itself
+        seen = lambda plan: json.load(open(H.write_input(cfg, self.d, plan, self.c), encoding='utf-8'))['seen']; a = seen('B')
+        N = mock.Mock(cfg=cfg, plan='B')
+        with mock.patch.object(runner, 'nests_of', return_value=[(0, self.d, 0)]):
+            self.assertEqual(H.waiting(N, self.c), {'wait': []}); put('A', 'Sat 02-Jan', 5); self.assertEqual(H.waiting(N, self.c), {'wait': []})          # a day that stays with A
+            put('A', 'Sun 03-Jan', 3, entry=False); self.assertEqual(H.waiting(N, self.c), {'wait': ['Sun 03-Jan|Bodor 1|MS|3|1500x3000']}); self.assertGreater(seen('B'), a)       # A was changed after B was nested
+        put('A', 'Mon 04-Jan', 6); shutil.rmtree(os.path.join(lib, 'B')); self.assertEqual(got('C'), [('Mon', 3, 'B', 'B'), ('Mon', 6, 'A', 'A')])       # the plan before was deleted: what a hand did on it and before it stays
+
     def test_what_is_not_there_is_said(self):
         for f in (lambda: H.opened(self.cfg, JOB, 'nix', self.c), lambda: H.opened(self.cfg, 'F../x', self.tab, self.c), lambda: self.do(go='jump'), lambda: self.do(go='undo'), lambda: self.do(go='version', to=7), lambda: self.save(rev=0), lambda: self.do(ops='abc'), lambda: self.do(only=5), lambda: self.do(picture=[1]), lambda: self.do(go='drop', ops=[dict(op='new')])):
             with self.assertRaises((ValueError, RuntimeError, FileNotFoundError)): f()

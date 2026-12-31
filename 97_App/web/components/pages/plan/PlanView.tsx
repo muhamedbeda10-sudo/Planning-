@@ -26,6 +26,7 @@ import { FitDays } from "./FitDays";
 import { LeftOver } from "./LeftOver";
 import { Nesting, type NestRuns } from "./Nesting";
 import { Overview } from "./Overview";
+import { HandCarried } from "../hand/Entry";
 import { ReplanAction, ReplanBuild, ReplanMoves } from "./Replan";
 
 // A plan: its views and its actions in the page's first line, what must be seen before accepting or cutting above every view,
@@ -109,6 +110,7 @@ function Body({ p, path, at, day, files }: Place & { p: Plan }) {
         {replanRun && <ReplanBuild runId={replanRun} onAgain={() => setReplanRun(null)} />}
         {p.app_run && <Conflicts path={p.path} />}
         <Trimmed path={p.path} />
+        <HandCarried nest={path} />
         <ReplanMoves rp={replan.data} />
         <CutAlready rows={p.cut_already} />
         {tab === "overview" && (

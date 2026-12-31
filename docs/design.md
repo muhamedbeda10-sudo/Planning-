@@ -61,6 +61,7 @@ A laser is down, or an order is urgent, in a plan that runs. Reached by **Change
 - **What changed,** three lists beside each other: a laser is down (which, from, to; whole days), an order of the plan is urgent (picked from what is still to cut, with the day to cut it by), a new urgent order (model, SO, units, day). What is wrong with it is said in a line.
 - **Two ways** (about half a minute): Move only what must move, and Plan the rest again, each with how many orders end later and sooner, the most days, and the last cutting day. The better one is marked and picked; a way that breaks a rule of the plan says which and cannot be built. Over them, the plate no laser can cut on which day.
 - **Who moves:** the orders of the way picked, urgent ones first, then the latest: the day it ended, the day it ends now, the working days between, how late it is then. **Build this plan** stands under it, with Nest it too. Nothing changes before the new plan is accepted on its own page, which says what changed and what it moves.
+- **Nests changed by hand** on the plan's later days are named over that button: which stand on a day whose orders change. They go into the new plan by themselves, as far as the same pieces are still on that day, laser and size (A047).
 - **Laser hours that change:** the hours of a laser's day now and then, an estimate; a day over the laser's hours that gets worse is marked. It stops nothing.
 - The answer is in the address (`id`), so a reload keeps it. What is cut after it was worked out makes it out of date: it says so and is not built.
 
@@ -131,6 +132,7 @@ One block of a finished nesting, opened with "Change by hand" from a block's pan
 - **Beside it** (under it on a narrow screen): the whole block's sheets, programs, use and metres, as made and now; the program; the picked piece with what can be done to it; the pieces off the sheets; the rules of the cut, folded.
 - **Drags are only shown by the page.** Every change is a call to `hand_nest/do`; the server judges it and keeps the draft, so leaving loses nothing and Claude can work on the same draft. The page asks every five seconds whether somebody else changed it.
 - **Saving** shows the figures before and after, and asks for more sheets, more programs and near cuts by name. On a plan it then offers to make the nesting again; until then the Nesting tab says how many blocks wait.
+- **On a plan that changes another one** the plan's page names, over what the plan moves, each nest that was changed by hand before and is not kept as it was: how many of its sheets are, and why (A047).
 
 ## Settings (`/settings/`)
 Light, dark or as the computer; the size of the text and the room between the rows; whether the planner runs and its version, with What is new. Gone (D237): the addresses of the page and the API, the versions of the parts, the sentences on how the planner is made. All of it is kept in this browser.

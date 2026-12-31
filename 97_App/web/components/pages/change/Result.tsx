@@ -6,7 +6,7 @@ import { Button, Notice, Status, type Column } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import { change } from "@/lib/api";
 import type { RunWords } from "@/lib/buildRun";
-import { changedLaserRows, LASER, laserRows, lineKey, WAY, type ChangeResult, type ChangeStatus, type LaserRow, type MovedOrder, type WayId } from "@/lib/change";
+import { changedLaserRows, handText, LASER, laserRows, lineKey, WAY, type ChangeResult, type ChangeStatus, type LaserRow, type MovedOrder, type WayId } from "@/lib/change";
 import { isoDay, num } from "@/lib/format";
 import { useStored } from "@/lib/useApi";
 import { BigFigure, Part } from "../PartSign";
@@ -40,7 +40,7 @@ export function Result({ is, r }: { is: ChangeStatus; r: ChangeResult }) {
   const [busy, setBusy] = useState(false);
   const [run, setRun] = useState<string | null>(null);
   const w = r.ways[way], rows = laserRows(r), closed = Object.entries(r.laser_down?.closed ?? {}).filter(([d]) => d >= r.first_day), lasers = changedLaserRows(rows, way);
-  const over = lasers.filter((x) => x.over.includes(way));
+  const over = lasers.filter((x) => x.over.includes(way)), byHand = w.hand ?? [], hand = byHand.filter((h) => !h.same);
   const build = async () => {
     setBusy(true);
     try { setRun((await change.build(is.id, way, nest)).run_id); } catch (e) { toast((e as Error).message, true); }
@@ -79,6 +79,9 @@ export function Result({ is, r }: { is: ChangeStatus; r: ChangeResult }) {
         {w.orders.length ? <Table name="change-orders" {...orders} label="Orders that move" noun={{ one: "order", other: "orders" }} rows={w.orders} columns={ORDERS} keep={["days"]} rowKey={lineKey} phone="cards" pageSize={15} onExport={exportAs(`${is.id}_orders`, ORDERS)} />
           : <p className="hd-muted">Every order ends on the day it had.</p>}
       </Part>
+      {byHand.length > 0 && <Notice tone={hand.length ? "warning" : "info"}><b>{byHand.length} {byHand.length === 1 ? "nest" : "nests"} changed by hand.</b> {hand.length
+        ? <>On these days the orders change, so only the sheets whose pieces are still there are kept: {hand.map(handText).join("; ")}.{hand.length < byHand.length && " The others are on days that stay as they are."}</>
+        : "Their days stay as they are, so they should go into the new plan as they are."} The new plan&apos;s page says what was kept of each, once it is nested.</Notice>}
       <div className="hd-row pg-build">
         <Button variant="main" icon={<Hammer />} busy={busy} disabled={!w.ok || r.stale} onClick={() => void build()}>Build this plan</Button>
         <label className="hd-row"><input type="checkbox" className="pg-check" checked={nest} onChange={(e) => setNest(e.target.checked)} />Nest it too</label>
