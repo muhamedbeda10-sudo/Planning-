@@ -152,7 +152,7 @@ class FillMergeFlag432(unittest.TestCase):
         for r in x.itertuples():
             w = self.W[self.W.rid == r.rid_to].iloc[0]
             self.assertEqual(w['size'], r.sheet)
-            self.assertAlmostEqual(w.sheets, r.sheets)
+            self.assertAlmostEqual(w.sheets, self.LG[self.LG.rid_to == r.rid_to].sheets.sum())          # a row can be pulled in two steps (D259)
 
     def test_nothing_cut_twice_and_pulls_only_ahead(self):
         base = lambda p: p.split(N.PULLTAG)[0]

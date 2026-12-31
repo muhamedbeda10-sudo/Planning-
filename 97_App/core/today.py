@@ -10,7 +10,7 @@ that lays the same sheet keeps what was cut of it, and one that lays another doe
 The plate there is = the last count typed + what came in after it - the sheets cut after it (db: plate_counts, program_cuts).
 A sheet nobody counted is not checked. The accepted plans that still wait for their actual cuts take the plate first, day by day."""
 import csv, datetime as dt, hashlib, json, math, os, re, threading
-from . import backlog, capacity, db, free_nest, plans, runner
+from . import backlog, capacity, closing, db, free_nest, plans, runner
 
 SHIFT_H = 11.0                  # when machines.csv does not give a laser's hours: half its day (2 shifts)
 MAX_SHEETS, MAX_MINUTES = 100000, 100000
@@ -200,6 +200,123 @@ def _days(cfg, g):
     return {d: x for d, x in sorted(out.items()) if not g.get('_until') or d <= g['_until']}
 
 
+# ---------------- whole assemblies (D259) ----------------
+ORDERS = ('whole', 'plate')     # the order of a day's programs: whole assemblies first, or plate by plate as the nesting wrote them
+
+
+def _key_of(x, thk): return x['model'], x['assy'], x['part'], round(float(thk), 3)
+
+
+def _plan_lines(cfg, path, folder):
+    """{ISO day: [row]} of the days this build made: what the lasers cut for the assemblies of that day, also the pieces an earlier day
+    took (the ledger of the nesting), and the units the plan asks of each (demand_days.csv: an assembly all pulled ahead has no row of
+    its own left). A piece pulled from a day that was not made here is of no line: that day's own build has it"""
+    ledger = os.path.join(folder, '_run', 'out', 'pull_ahead.csv'); asked = os.path.join(folder, 'demand_days.csv'); dues = os.path.join(folder, 'demand_all.csv')
+    def make():
+        dates = dict(runner.built_days(folder)); due, units = {}, {}
+        for r in _read(dues):
+            k = (r.get('model'), r.get('mo'), r.get('assy'))
+            if r.get('due'): due[k] = min(due.get(k) or r['due'], r['due'])
+        for r in _read(asked): k = (r['day'], r['model'], r['mo'], r['assy']); units[k] = units.get(k, 0) + int(float(r['units'] or 0))
+        out = {d: [] for d in dates.values()}
+
+        def add(label, model, mo, assy, part, thk, qty, had, n):
+            if label in dates and qty > 0:
+                out[dates[label]].append(dict(model=model, mo=mo or '', assy=assy, order=0, part=_part(part), thk=thk, day=dates[label], due=due.get((model, mo or '', assy)) or dates[label],
+                                              units=units.get((label, model, mo or '', assy)) or n, qty=qty, had=had))
+        for r in plans.read_plan(cfg, path)['bodor']:
+            if ' - pull-ahead from ' not in (r['Part'] or ''): add(r['Day'], r['Model (BOM)'], r['MO'], r['Assy'], r['Part'], r.get('Thk (mm)'), int(r.get('Qty (pcs)') or 0), int(r.get('Cut already (pcs)') or 0), int(r.get('Units') or 0))
+        for r in _read(ledger): add(r['from_day'], r['model'], r['mo'], r['assy'], r['part'], r['thk_mm'], int(float(r['pieces'])), 0, 0)
+        return out
+    return _kept(('lines', folder), _stamp(os.path.join(cfg['library_root'], path), ledger, asked, dues), make)
+
+
+def _free_lines(g):
+    f = os.path.join(free_nest.ROOT, g['id'], 'job.json'); iso = g['made'][:10]
+    def make():
+        try:
+            with open(f, encoding='utf-8') as x: lines = json.load(x)['lines']
+        except (OSError, ValueError, KeyError): return {iso: []}
+        of = lambda l: (l['model'], l.get('mo') or '', l['assy'], l.get('order') or 0); whole = {of(l) for l in lines if l.get('units')}        # loose parts alone are no assembly
+        return {iso: [dict(model=l['model'], mo=l.get('mo') or '', assy=l['assy'], order=l.get('order') or 0, part=_part(l['part']), thk=l['thk'], day=iso, due=l.get('due') or iso, units=int(l.get('units') or 0), qty=int(l['qty']), had=0) for l in lines if of(l) in whole]}
+    return _kept(('lines', g['id']), _stamp(f), make)
+
+
+def _lines(cfg, g):
+    """the assemblies a plan makes on the laser: a line for each order, assembly and day, as closing.py reads them"""
+    if g['kind'] == 'free': by = _free_lines(g)
+    else:
+        by = {}
+        for _, path, folder in ([g['_base']] if g['_base'] else []) + g.get('_nests', [])[::-1]:         # each day once: the plan's own rows, else those of its newest nesting
+            for d, rows in _plan_lines(cfg, path, folder).items(): by.setdefault(d, rows)
+    out = {}
+    for d, rows in by.items():
+        if g.get('_until') and d > g['_until']: continue
+        for r in rows:
+            l = out.setdefault((d, r['model'], r['mo'], r['assy'], r['order']), dict({k: r[k] for k in ('day', 'model', 'mo', 'assy', 'due', 'order')}, units=0, parts={}))
+            k = _key_of(r, r['thk']); q, had = l['parts'].get(k, (0, 0)); l['units'] = max(l['units'], r['units']); l['parts'][k] = (q + r['qty'], had + r['had'])
+    return [l for l in out.values() if l['units']]
+
+
+def _as_cut(p):
+    n = {}
+    for x in p['parts']: k = _key_of(x, p['thk']); n[k] = n.get(k, 0) + x['qty']
+    return dict(laser=p['machine'], plate=(p['material'], p['thk']), minutes=p['minutes'], runs=p['runs'], pieces=n)
+
+
+def _turns(cfg, g, days, day, order=None):
+    """a day's programs in the order to cut them: [(program, its turn on its laser, the assemblies whole once it is cut)]. It is worked out from the plan,
+    the days before as cut: what is recorded meanwhile does not renumber the papers"""
+    order = order or 'whole'
+    if order not in ORDERS: raise ValueError(f'The order of the programs is one of {", ".join(ORDERS)}, not {order!r}')
+    ps = days[day]; lines = _lines(cfg, g)
+    def make():
+        have = closing.collections.Counter()
+        for d, x in days.items():
+            if d >= day: continue
+            if not isinstance(x, dict): have.update(closing.pieces(map(_as_cut, x)))
+            else:
+                for l in lines:
+                    if l['day'] == d: have.update({k: q for k, (q, _) in l['parts'].items()})
+        D = closing.Day([_as_cut(p) for p in ps], closing.units(lines), have)
+        now = D.best() if order == 'whole' else list(range(len(ps)))
+        return now, D.closes(now)
+    marks = tuple((d, tuple((p['name'], p['mark'], p['runs']) for p in x) if not isinstance(x, dict) else None) for d, x in days.items() if d <= day)
+    now, closes = _kept(('turns', g['id'], day, order), (marks, str(lines), _times(cfg)[1:]), make)
+    turn, out = {}, []
+    for i in now:
+        m = ps[i]['machine']; turn[m] = turn.get(m, 0) + 1; n = {}
+        for u in closes.get(i, []): k = (u['model'], u['mo'], u['assy']); n[k] = n.get(k, 0) + 1
+        out.append((ps[i], turn[m], [dict(model=k[0], mo=k[1], assy=k[2], units=v) for k, v in n.items()]))
+    return out
+
+
+def _open(cfg, g, days, day, cuts, first=()):
+    """the assemblies of a plan up to a day against what is recorded as cut: how many are whole, and of the others what each still
+    lacks and in which programs that comes, in the order they are cut (first = the programs of this day in their turn)"""
+    have, left = {}, {}
+    for c in cuts:
+        if c['plan'] != g['id']: continue
+        for x in json.loads(c['pieces_json'] or '[]'): k = _key_of(x, c['thk_mm']); have[k] = have.get(k, 0) + x['qty'] * c['sheets']
+    done = _done(cuts)
+    for d, x in days.items():
+        for p in [] if isinstance(x, dict) else first if d == day and first else x:
+            n = p['runs'] - done.get((g['id'], d, p['name'], p['mark']), 0)
+            for k, q in _as_cut(p)['pieces'].items() if n > 0 else (): left.setdefault(k, []).append([p['name'], q * n])
+
+    def comes(k, n):            # taken from the next programs that hold it, so an assembly after this one is told of the ones after them
+        out, ps = [], left.get(k, [])
+        while n > 0 and ps:
+            q = min(n, ps[0][1]); n -= q; ps[0][1] -= q; out.append(ps[0][0])
+            if not ps[0][1]: ps.pop(0)
+        return out
+    rows = [l for l in closing.state(_lines(cfg, g), have) if l['day'] <= day]; out = []
+    for l in rows:
+        lacks = [dict(part=k[2], thk=k[3], pieces=n, programs=comes(k, n)) for k, n in sorted(l['lacks'].items(), key=lambda x: (-x[1], x[0]))]
+        if l['whole'] < l['units']: out.append(dict({k: l[k] for k in ('model', 'mo', 'assy', 'order', 'day', 'due', 'units')}, open=l['units'] - l['whole'], lacks=lacks))
+    return dict(units=sum(l['units'] for l in rows), whole=sum(l['whole'] for l in rows), open=sorted(out, key=lambda r: (len(r['lacks']), r['due'], r['model'], r['mo'], r['assy'])))
+
+
 # ---------------- what was cut, what there is ----------------
 def _cuts(conn, plan=None):
     """the cuts not taken back, oldest first"""
@@ -295,11 +412,11 @@ def _pick(groups, plan):
     return next((g for g in nested if g['live']), None) or next(iter(nested), None) or next(iter(groups.values()), None)
 
 
-def view(cfg, conn, plan=None, day=None):
+def view(cfg, conn, plan=None, day=None, order=None):
     """the page: the plans to pick from; of the one picked a day's programs by laser, with what fills the next shift, and its plate"""
     groups = _groups(cfg, conn); g = _pick(groups, plan); cuts = _cuts(conn)
     out = dict(plans=[dict({k: x[k] for k in ('id', 'kind', 'name', 'made', 'accepted', 'live', 'path')}, nested=x['kind'] == 'free' or bool(x.get('_nests'))) for x in groups.values()],
-               plan=g and g['id'], day=None, days=[], lasers=[], other_cuts=[])
+               plan=g and g['id'], day=None, days=[], order=order or 'whole', lasers=[], assemblies=None, other_cuts=[])
     days = _days(cfg, g) if g else {}
     done = _done(cuts)
     if days:
@@ -310,19 +427,22 @@ def view(cfg, conn, plan=None, day=None):
         out['day'] = day
         out['days'] = [dict(day=d, nested=not isinstance(x, dict), sheets=sum(x.values()) if isinstance(x, dict) else sum(p['runs'] for p in x), left=left.get(d, 0)) for d, x in days.items()]
     _, _, mach = _times(cfg); mine = [c for c in cuts if g and c['plan'] == g['id']]
+    turns = []
     if day and not isinstance(days[day], dict):
-        for p in days[day]:
+        turns = _turns(cfg, g, days, day, order)
+        for p, turn, closes in turns:
             L = next((x for x in out['lasers'] if x['machine'] == p['machine']), None)
             if L is None:
                 _, _, hours, name = mach.get(capacity._bodor_id(p['machine']), (1, 0, SHIFT_H, p['machine']))
                 L = dict(machine=p['machine'], title=name, shift_h=hours, programs=[], _full=False, _min=0.0); out['lasers'].append(L)
-            q = _public(p, done.get((g['id'], day, p['name'], p['mark']), 0)); need = q['left'] * (p['minutes'] or 0)
+            q = _public(p, done.get((g['id'], day, p['name'], p['mark']), 0)); q.update(turn=turn, closes=closes); need = q['left'] * (p['minutes'] or 0)
             q['cuts'] = [dict(id=c['id'], sheets=c['sheets'], minutes=c['minutes'], at=c['at'], actor=c['actor']) for c in mine if (c['day'], c['program'], c['mark']) == (day, p['name'], p['mark'])]
             if q['left'] and not L['_full']:            # the programs in their order until the shift is full; the first one always
                 if L['_min'] and L['_min'] + need > L['shift_h'] * 60: L['_full'] = True
                 else: L['_min'] += need
             q['next'] = bool(q['left']) and not L['_full']; L['programs'].append(q)
         out['lasers'] = [{k: v for k, v in L.items() if not k.startswith('_')} for L in sorted(out['lasers'], key=lambda x: x['machine'])]
+    if day: out['assemblies'] = _open(cfg, g, days, day, cuts, [p for p, *_ in turns])
     laid = {(d, p['name'], p['mark']) for d, x in days.items() if not isinstance(x, dict) for p in x}      # cut of a layout the plan has no more
     out['other_cuts'] = [dict(id=c['id'], program=c['program'], day=c['day'], sheets=c['sheets'], at=c['at']) for c in mine if (c['day'] == day or c['day'] not in days) and (c['day'], c['program'], c['mark']) not in laid]
     out['stock'], out['reserved_by'], out['unread'] = _stock(cfg, conn, groups, g, days, day, cuts)
@@ -360,17 +480,19 @@ def program(cfg, conn, name, plan=None):
     return dict(_public(p, sum(c['sheets'] for c in mine)), plan=g['id'], plan_name=g['name'], cuts=[{k: c[k] for k in ('id', 'at', 'actor', 'sheets', 'minutes')} for c in mine])
 
 
-def papers(cfg, conn, names, plan=None):
+def papers(cfg, conn, names, plan=None, order=None):
     """(PDF, its file name) of these programs' papers, a page each"""
     from . import sheet_paper
     names = [x for x in (names.split(',') if isinstance(names, str) else names or []) if x.strip()]
     if not names: raise ValueError('Pick at least one program')
     if len(names) > 100: raise ValueError('At most 100 papers at a time')
-    done = {}; got = []
+    done, turns, got = {}, {}, []
     for n in names:
-        g, p = find(cfg, conn, n, plan)
+        g, p = find(cfg, conn, n, plan); at = (g['id'], p['day'])
+        if at not in turns: turns[at] = _turns(cfg, g, _days(cfg, g), p['day'], order)
+        _, turn, closes = next(x for x in turns[at] if (x[0]['name'], x[0]['mark']) == (p['name'], p['mark'])); of = sum(x[0]['machine'] == p['machine'] for x in turns[at])
         if g['id'] not in done: done[g['id']] = _done(_cuts(conn, g['id']))
-        got.append((dict(_public(p, done[g['id']].get((g['id'], p['day'], p['name'], p['mark']), 0)), plan_name=g['name'], title=_times(cfg)[2].get(capacity._bodor_id(p['machine']), (0, 0, 0, p['machine']))[3]), pieces(p)))
+        got.append((dict(_public(p, done[g['id']].get((g['id'], p['day'], p['name'], p['mark']), 0)), turn=turn, of=of, closes=closes, plan_name=g['name'], title=_times(cfg)[2].get(capacity._bodor_id(p['machine']), (0, 0, 0, p['machine']))[3]), pieces(p)))
     return sheet_paper.pdf(got), f"Papers_{got[0][0]['name']}{f'_and_{len(got) - 1}_more' if len(got) > 1 else ''}.pdf"
 
 

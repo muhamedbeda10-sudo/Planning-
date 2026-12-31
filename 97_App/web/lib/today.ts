@@ -12,6 +12,8 @@ export interface Program {
   /** One sheet, by the plan's own rule: an estimate. */ minutes: number | null;
   file: string; check: number; check_text: string; near?: number; near_text?: string; dxf: string | null; cut: number; left: number; cuts: Cut[];
   /** It fills the laser's next shift. */ next: boolean;
+  /** Its turn on its laser, 1 first; it does not change while the day is cut. */ turn: number;
+  /** The assemblies that are whole once it is cut, the ones before it and beside it cut too. */ closes: { model: string; mo: string; assy: string; units: number }[];
 }
 export interface Laser { machine: string; title: string; shift_h: number; programs: Program[] }
 export interface Plate {
@@ -20,7 +22,12 @@ export interface Plate {
   plan_need: number; /** Kept for the accepted plans. */ reserved: number; /** Null: nobody counted it. */ have: number | null;
   counted_at: string | null; counted_by: string | null; /** The mark of the figure shown: another one after each count, cut and take-back. */ seen: string | null; short: number | null; first_short: { day: string; short: number } | null;
 }
+/** whole = the order that makes assemblies whole soonest, the nearest delivery first; plate = plate by plate, as nested */
+export type CutOrder = "whole" | "plate";
+export interface Lack { part: string; thk: number; pieces: number; /** Still to cut, with this part on it. */ programs: string[] }
+export interface OpenSet { model: string; mo: string; assy: string; /** Two orders of a free nesting can be of one model. */ order: number; day: string; due: string; units: number; open: number; lacks: Lack[] }
 export interface TodayView {
+  order: CutOrder; /** The day's assemblies and those of the days before it, by what is recorded as cut. */ assemblies: { units: number; whole: number; open: OpenSet[] } | null;
   plans: TodayPlan[]; plan: string | null; day: string | null; days: TodayDay[]; lasers: Laser[]; stock: Plate[]; reserved_by: string[]; unread: string[];
   /** Cut of a layout this plan has no more: the day was nested again, or a new plan took it over. */ other_cuts: { id: number; program: string; day: string; sheets: number; at: string }[];
 }
@@ -49,6 +56,14 @@ export function wholeTyped(text: string, lo: number, hi: number): number | null 
   const n = Number(t);
   return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN;
 }
+
+/** "Side wall (500×400) 12, Rib 4 and 3 more parts" */
+export function lacksText(lacks: Lack[]) {
+  const few = lacks.slice(0, 2).map((x) => `${x.part} ${num(x.pieces)}`).join(", "), more = lacks.length - 2;
+  return more > 0 ? `${few} and ${more} more part${more === 1 ? "" : "s"}` : few;
+}
+/** The programs the lacking parts come in, each once. */
+export const programsOf = (lacks: Lack[]) => [...new Set(lacks.flatMap((x) => x.programs))];
 
 /** Programs, sheets and hours of what is picked; the hours are an estimate, and none where a program has none. */
 export function pickedText(ps: Program[]) {
