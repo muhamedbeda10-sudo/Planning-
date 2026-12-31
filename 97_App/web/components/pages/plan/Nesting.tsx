@@ -61,7 +61,7 @@ function FirstNesting({ path, reason, preview, runs, onRuns }: { path: string; r
   useEffect(() => { if (going && runs.nest !== going) onRuns({ ...runs, nest: going }); }, [going, runs, onRuns]);
   return (
     <>
-      <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>
+      {going ? <Notice tone="info">This plan is being nested now; it goes on if you leave the page.</Notice> : <Notice tone="warning"><b>No nesting for this plan.</b> {reason}</Notice>}
       <Section title="Generate the nesting" note="The same plan again with sheet drawings: the same inputs, backlog and days. About 5 to 15 minutes; the page can be left meanwhile.">
         <Generate path={path} days={preview.data?.days ?? []} values={runs.settings ?? null} bad={nestValuesBad(values, settings.data?.schema ?? [])} run={runs.nest}
           onRun={(id) => { onRuns({ ...runs, nest: id }); settings.reload(); status.reload(); }}>
