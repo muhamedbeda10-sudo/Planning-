@@ -26,14 +26,15 @@ _AREA = 0.005                            # mm2: two pieces that touch may share 
 
 
 def curved(p: Polygon) -> float:
-    """The share of the outline that is curves: short edges that turn a little at both ends."""
+    """The share of the outline that is curves: short edges that turn a little towards another about as long. A straight side between two
+    rounded corners turns a little into each of them, but is many times as long as their steps: it is no curve, and two may share its cut."""
     c = shapely.get_coordinates(p.exterior)[:-1]; n = len(c)
     if n < 8: return 0.0
     way = [math.atan2(*(c[(i + 1) % n] - c[i])[::-1]) for i in range(n)]
     turn = [abs(math.remainder(way[i] - way[i - 1], math.tau)) for i in range(n)]
     long = [math.dist(c[i], c[(i + 1) % n]) for i in range(n)]
-    soft = lambda t: 1e-4 < t < 0.45
-    return sum(long[i] for i in range(n) if soft(turn[i]) or soft(turn[(i + 1) % n]) if long[i] < 0.12 * p.length) / p.length
+    step = lambda i, j, t: 1e-4 < t < 0.45 and long[i] <= 3 * long[j]
+    return sum(long[i] for i in range(n) if long[i] < 0.12 * p.length and (step(i, i - 1, turn[i]) or step(i, (i + 1) % n, turn[(i + 1) % n]))) / p.length
 
 
 def _edges(p: shapely.Polygon) -> np.ndarray:

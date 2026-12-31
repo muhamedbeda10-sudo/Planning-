@@ -1305,8 +1305,13 @@ def number(blocks, Lf):
     return blocks
 
 
+def round_holes(o):
+    """(how many, mm to cut) of an outline's round holes: they lie beside the shape that is nested, so no measure of the shape holds them"""
+    c = (o or {}).get('circles') or []; return len(c), sum(2 * math.pi * float(x[2]) for x in c)
+
+
 def placements(blocks):
-    out = []
+    out, O = [], library().O if blocks else {}; rounds = {k: round_holes(O.get(k)) for bk in blocks for k in bk['rows'].outline if isinstance(k, str)}; none = 0, 0.0
     for bk in blocks:
         RW = bk['rows'].set_index('no')
         for k, (b, n) in enumerate(bk['lay'], 1):
@@ -1320,10 +1325,11 @@ def placements(blocks):
                                 # the sheet's program id as set by nest_patterns.cover (not program_of): a sheet keeps its
                                 # NR40 hairline (b.hairline) after a pull-ahead added pieces, and release check item 11 goes by this
                                 operator_program=getattr(b, 'program', None) or '', angle_deg=getattr(p, 'angle', ''),
-                                circles='; '.join(f'{x:.6f} {y:.6f} {c:.6f}' for x, y, c in _placed_shape(p, None)[1])))       # of a moved piece, beside its shape
+                                circles='; '.join(f'{x:.6f} {y:.6f} {c:.6f}' for x, y, c in _placed_shape(p, None)[1]),       # of a moved piece, beside its shape
+                                round_n=rounds.get(r.outline, none)[0], round_mm=round(rounds.get(r.outline, none)[1], 1)))
     df = pd.DataFrame(out)
     if TRUE_SHAPES or PAIR_GAIN > 0: return df      # #431: rectangles with pairs keep their shapes (by the settings, so every
-    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg', 'circles'], errors='ignore')   # day of a build has the same columns)
+    return df.drop(columns=['geom_wkt', 'operator_program', 'angle_deg', 'circles', 'round_n', 'round_mm'], errors='ignore')   # day of a build has the same columns)
 
 
 def remnants(blocks, min_side=None):

@@ -294,6 +294,7 @@ def figures(blocks, O):
             of = dict(zip(bk['rows'].no, bk['rows'].outline))
             for b, n in bk['lay']:
                 m = nest_modes.cut_metrics([[nesting._placed_shape(p, O.get(of[p.key]) if isinstance(of.get(p.key), str) else None)[0] for p in b.placed]]); mm += n * m['net_mm']; holes += n * m['pierces']
+                for p in b.placed: k, c = nesting.round_holes(O.get(of[p.key]) if isinstance(of.get(p.key), str) else None); mm += n * c; holes += n * k      # beside the shape
         cut = dict(cut_m=round(mm / 1000, 1), pierces=holes)
     except Exception as e: nesting.progress(f'cut length not measured: {type(e).__name__}'); cut = {}
     return dict(use_pct=round(100 * sum(b['util'] * len(b['bins']) * b['W'] * b['H'] for b in blocks) / max(area, 1), 1), **cut)
