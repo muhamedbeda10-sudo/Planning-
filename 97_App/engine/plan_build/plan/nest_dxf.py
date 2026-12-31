@@ -13,7 +13,7 @@
 #     CIRCLEs; a straight edge two pieces share is there ONCE, whole in one of them (a CUT piece before a CHECK one), the other an open
 #     line; holes come before outlines. So the file needs no pass through the nesting program to find the common lines.
 #   * Two straight cuts of two pieces less than 2 mm apart (D246: nest_tidy.press brings them together or apart where the sheet has the
-#     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _CHECK: no surprise at the machine.
+#     room) are said place by place in index.csv (near_cuts, near_text) and the file name gets _GAP: no surprise at the machine.
 #   * Lead-in and kerf compensation are NOT in the file: CypCut adds them per machine and material.
 #   * Deterministic: same blocks -> same bytes (fixed DXF header metadata, sorted pieces, fixed ZIP dates).
 import csv, io, math, os, re, zipfile
@@ -245,7 +245,7 @@ def write_all(blocks, out_dir, O, day_labels=None):
             chk = [(no, x['reason']) for no, x in pcs if not x['exact']]
             own = int(getattr(b, 'program_n', 0) or 0) if getattr(b, 'program', None) else 0
             near = [] if bad else near_cuts(pcs, {i for i, q in enumerate(sorted(range(len(b.placed)), key=lambda q: _order(b.placed[q]))) if q < own})
-            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk or near else '') + '.dxf'
+            name = safe(f"{dl}_{bk['machine']}_{bk['mat']}_{bk['thk']:g}mm_{bk['size']}_N{bk['i']:02d}_L{k:02d}_x{n}") + ('_CHECK' if chk else '') + ('_GAP' if near else '') + '.dxf'
             if bad:                        # #430: never a cut file with an overlap (the nest itself overlaps: a nest bug).
                 name = ''                  # The layout gets no file; its index row says why, the other layouts go on.
                 chk = [(pcs[i][0], f'NOT WRITTEN: overlaps #{pcs[j][0]} (nest this block again)') for i, j in bad]
