@@ -39,10 +39,11 @@ export function ChangePlan({ path }: { path: string }) {
   };
   return (
     <>
+      <Page>
+      <PageHead title="Change the plan" />
       <PageBar label="Change the plan" views={<LinkButton quiet href={planHref(path)}>{v ? `Back to ${planTitle(v.name)}` : "Back to the plan"}</LinkButton>}
         actions={v && !v.reason && <Button variant={st.data?.result && !old ? undefined : "main"} icon={<Calculator />} busy={busy || going} disabled={!askedSize(asked) || bad.length > 0} title={!askedSize(asked) ? "Say what changed first" : bad[0]} onClick={() => void go()}>Work it out</Button>} />
-      <Page>
-        <PageHead title="Change the plan" sub={v && !v.reason ? `Days from ${isoDay(v.first_day)} on can change. ${v.accepted ? "What was cut stays cut, and the plan stays as it is until you accept the new one." : "This plan is not accepted: you get a second one beside it."}` : undefined} />
+        {v && !v.reason && <p className="hd-muted">{`Days from ${isoDay(v.first_day)} on can change. ${v.accepted ? "What was cut stays cut, and the plan stays as it is until you accept the new one." : "This plan is not accepted: you get a second one beside it."}`}</p>}
         {!v ? (read.error ? <Failed title="The plan could not be read" onRetry={read.reload}>{read.error}</Failed> : <Loading rows={6} label="Reading the plan" />)
           : v.reason ? <Notice tone="warning">{v.reason}.</Notice> : (
             <>

@@ -54,7 +54,7 @@ export function Capacity({ cap, onDay }: { cap: Loaded<Cap>; onDay: (day: string
   const rows = [...c.resources].sort((a, b) => Number(a.kind !== "machine") - Number(b.kind !== "machine"));
   const limit = (r: CapResource, x: CapCell) => (x.capacity === null ? "?" : r.unit === "day share" ? "1 day" : `${num(x.capacity, 1)} ${r.unit}`);
   const columns: Column<CapResource>[] = [
-    { id: "name", header: "Machine or assembly", pinned: true, width: 240, value: (r) => r.name, cell: (r) => <><b>{r.name}</b>{r.id === c.bottleneck?.resource && <span className="hd-muted"> · bottleneck</span>}</> },
+    { id: "name", header: "Machine or assembly", pinned: true, width: 224, value: (r) => r.name, cell: (r) => <><b>{r.name}</b>{r.id === c.bottleneck?.resource && <span className="hd-muted"> · bottleneck</span>}</> },
     { id: "over_days", header: "Days over", kind: "number", width: 100, value: (r) => r.over_days, paleZero: true },
     ...c.days.map((d): Column<CapResource> => ({ id: d, header: d, kind: "number", width: 104, value: (r) => { const u = at(r, d)?.util; return u == null ? null : Math.round(u * 100); },
       cell: (r) => {

@@ -21,6 +21,7 @@ export const planToDecide = (asked: PlanListItem[], can: { ok: boolean }[]): Pla
  *  A plan's days are written without their year ("5-Dec Sat"): it is the one nearest to the day the plan was made. */
 export function daysOver(days: string[], mtime: number, today = new Date()): boolean {
   const made = new Date(mtime * 1000), text = days.at(-1)?.split(" ")[0];
+  if (!text) return false;      // no day: a browser reads a year alone as its first of January
   const near = [-1, 0, 1].map((y) => new Date(`${text}-${made.getFullYear() + y} 23:59:59`.replace(/-/g, " "))).filter((d) => !Number.isNaN(+d)).sort((a, b) => Math.abs(+a - +made) - Math.abs(+b - +made))[0];
   return !!near && near < today;
 }

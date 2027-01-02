@@ -55,15 +55,14 @@ function Projects() {
   if (full && project) {
     return (
       <Page>
-        <PageHead named title={project.model} />
-        <PageBar label="Project: back to the list, upload" actions={<><LinkButton quiet icon={<ArrowLeft />} href="/projects/">All projects</LinkButton>{upload.button}</>} />
-        {upload.status}
+        <PageHead title={project.model} />
         {shownProject(({ sub, body, actions }) => (
-          <div className="hd-stack">
-            <p className="hd-muted">{sub}</p>
+          <>
+            <PageBar label="Project: back to the list, upload" views={<><LinkButton quiet icon={<ArrowLeft />} href="/projects/">All projects</LinkButton><span className="pg-project-name"><b>{project.model}</b><span className="hd-muted">{sub}</span></span></>} actions={upload.button} />
+            {upload.status}
             {body}
             {actions && <div className="hd-savebar" role="region" aria-label="Confirm the list">{actions}</div>}
-          </div>
+          </>
         ))}
       </Page>
     );

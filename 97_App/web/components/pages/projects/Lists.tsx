@@ -28,21 +28,21 @@ export function Settled({ view, busy, send, say, lit, onShow }: Props & { lit: s
   const assembly = (p: Part) => ASSEMBLIES.find((a) => a.value === p.group)?.label ?? "—";
   const machine = (p: Part) => MACHINES.find((m) => m.value === p.machine)!.label;
   const columns: Column<Part>[] = [
-    { id: "part", header: "Part", pinned: true, width: 150, value: partName, 
-      cell: (p) => { const name = <b className="pg-wrap">{partName(p)}</b>; return edit ? <EditCell label={`Name, ${partName(p)}`} value={p.name} check={named} disabled={busy} onSave={(v) => change(p, { name: String(v ?? "").trim() })}>{name}</EditCell> : name; } },
+    { id: "part", header: "Part", pinned: true, width: 176, value: partName, 
+      cell: (p) => { const name = <b className="pg-wrap" data-lit={(lit.length === 1 && lit[0] === p.key) || undefined}>{partName(p)}</b>; return edit ? <EditCell label={`Name, ${partName(p)}`} value={p.name} check={named} disabled={busy} onSave={(v) => change(p, { name: String(v ?? "").trim() })}>{name}</EditCell> : name; } },
     { id: "stock", header: "Thickness", width: 120, value: (p) => p.thickness,
       cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{thickness(p)}</EditCell> : thickness(p)) },
-    { id: "material", header: "Material", width: 100, value: (p) => p.material,
+    { id: "material", header: "Material", width: 92, value: (p) => p.material,
       cell: (p) => (edit ? <EditCell label={`Material, ${partName(p)}`} value={p.material} options={MATERIALS.map((m) => ({ value: m, label: m }))} disabled={busy} onSave={(v) => change(p, { thickness: p.thickness, material: v })} /> : p.material) },
     { id: "size", header: "Size", width: 130, value: (p) => p.length, cell: (p) => sizeText(p.length, p.width) },
     { id: "pieces", header: "Pieces a unit", kind: "number", width: 100, value: (p) => p.pieces,
       cell: (p) => (edit ? <EditCell label={`Pieces a unit, ${partName(p)}`} kind="number" value={p.pieces} check={count} disabled={busy} onSave={(v) => change(p, { pieces: Number(v) })} /> : p.pieces) },
-    { id: "assembly", header: "Assembly", width: 150, value: assembly,
+    { id: "assembly", header: "Assembly", width: 136, value: assembly,
       cell: (p) => (edit ? <EditCell label={`Assembly, ${partName(p)}`} value={p.group} options={ASSEMBLIES} disabled={busy} onSave={(v) => change(p, { group: v })}>{assembly(p)}</EditCell> : assembly(p)) },
     { id: "machine", header: "Machine", width: 120, value: machine,
       cell: (p) => (edit ? <Select aria-label={`Machine, ${partName(p)}`} value={p.machine} disabled={busy} onClick={(e) => e.stopPropagation()} onChange={(e) => say(oneOf(partKey(p), { machine: e.target.value as Machine }))} options={MACHINES} /> : machine(p)) },
-    { id: "from", header: "Count from", width: 150, value: countFrom },
-    ...(edit ? [{ id: "out", header: "Leave out", width: 130, sortable: false, filterable: false, value: () => "",
+    { id: "from", header: "Count from", width: 130, value: countFrom },
+    ...(edit ? [{ id: "out", header: "Leave out", width: 116, sortable: false, filterable: false, value: () => "",
       cell: (p: Part) => <Button variant="quiet" disabled={busy} aria-label={`Not a part: ${partLine(p)}`} onClick={(e) => { e.stopPropagation(); say(oneOf(partKey(p), { out: true })); }}>Not a part</Button> } satisfies Column<Part>] : []),
   ];
   return <DataTable name="project-parts" {...table} label="Settled parts" noun={{ one: "part", other: "parts" }} rows={parts} columns={columns} rowKey={(p) => p.key}

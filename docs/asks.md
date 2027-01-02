@@ -51,3 +51,6 @@ What was asked before 2026-12-24 is in `01_Decisions_Log.csv` and in the issues.
 | A052 | Small parts are never scattered in a nest: rows of one part in the windows, facing pairs, hooks in each other, for every nest and not for one case | 2026-12-31 | this pull request; released without showing it first, on the owner's word |
 | A053 | A cutting file that goes straight into the machine: every piece in its true shape from the drawing, no warning about a nesting program, nothing in it that must not be cut | 2026-12-31 | #164 |
 | A054 | The free margin at the sheet's edge can be asked for one nest (0.5 mm, or both to compare); 3 mm stays the base and the planner never changes it by itself | 2026-12-31 | this pull request; shown before the merge |
+| A055 | Every page looked over for spacing, scrolling and the way about, the faults listed and repaired: no page that scrolls for nothing, the menu and a table's head always in sight | 2027-01-02 | this pull request; shown before the merge |
+| A056 | A project's drawing is as tall as the page, down to its foot; a part pressed in it marks its item in the table beside it | 2027-01-02 | this pull request; shown before the merge |
+| A057 | The Nest page made simpler | 2027-01-02 | this pull request; shown before the merge |

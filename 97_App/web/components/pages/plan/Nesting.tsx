@@ -189,21 +189,21 @@ function MakeDxf({ path, running, failed, old, onStarted }: { path: string; runn
 
 // in the order of the file, as people know it
 const BLOCKS: Column<NestBlock>[] = [
-  { id: "machine", header: "Block", pinned: true, width: 145, value: (b) => b.machine, cell: (b) => <b>{b.tab.split(" ")[1]} · {b.machine}</b> },
-  { id: "material", header: "Material", width: 95, value: (b) => b.material },
-  { id: "thk_mm", header: "Thk mm", kind: "number", width: 75, value: (b) => b.thk_mm },
-  { id: "sheet", header: "Sheet", width: 95, value: (b) => b.sheet },
-  { id: "net_sheets", header: "Net", kind: "number", width: 65, value: (b) => b.net_sheets },
-  { id: "issue_sheets", header: "Issued", kind: "number", width: 75, value: (b) => b.issue_sheets, cell: (b) => <b>{b.issue_sheets}{b.raised_from_net && <span data-tone="warning">*</span>}</b>, about: (b) => (b?.raised_from_net ? { counts: b.raised_from_net } : null) },
-  { id: "expected_sheets", header: "Expected", kind: "number", width: 90, value: (b) => b.expected_sheets },
+  { id: "machine", header: "Block", pinned: true, width: 140, value: (b) => b.machine, cell: (b) => <b>{b.tab.split(" ")[1]} · {b.machine}</b> },
+  { id: "material", header: "Material", width: 98, value: (b) => b.material },
+  { id: "thk_mm", header: "Thk mm", kind: "number", width: 72, value: (b) => b.thk_mm },
+  { id: "sheet", header: "Sheet", width: 92, value: (b) => b.sheet },
+  { id: "net_sheets", header: "Net", kind: "number", width: 56, value: (b) => b.net_sheets },
+  { id: "issue_sheets", header: "Issued", kind: "number", width: 72, value: (b) => b.issue_sheets, cell: (b) => <b>{b.issue_sheets}{b.raised_from_net && <span data-tone="warning">*</span>}</b>, about: (b) => (b?.raised_from_net ? { counts: b.raised_from_net } : null) },
+  { id: "expected_sheets", header: "Expected", kind: "number", width: 94, value: (b) => b.expected_sheets },
   { id: "drawn_sheets", header: "Drawn", kind: "number", width: 70, value: (b) => b.drawn_sheets },
   { id: "layouts", header: "Layouts", kind: "number", width: 80, value: (b) => b.layouts },
-  { id: "pieces", header: "Pieces", kind: "number", width: 70, value: (b) => b.pieces },
-  { id: "drawing_util_pct", header: "Use %", kind: "number", width: 110, value: (b) => b.drawing_util_pct, bar: { to: 100 }, about: (b) => (b ? { counts: `Drawing ${pct(b.drawing_util_pct)}, used ${pct(b.util_used_pct)}`, source: b.util_source } : null) },
-  { id: "remnant_sheets", header: "Remnants", kind: "number", width: 105, value: (b) => b.remnant_sheets, cell: (b) => `${b.remnant_sheets || "—"}${b.offcuts ? ` +${b.offcuts} off` : ""}` },
-  { id: "review", header: "Review", width: 95, value: (b) => (b.review ? b.review_text || "review" : ""), cell: (b) => (b.review ? <Status tone="warning">Review</Status> : <Status tone="success">OK</Status>) },
+  { id: "pieces", header: "Pieces", kind: "number", width: 72, value: (b) => b.pieces },
+  { id: "drawing_util_pct", header: "Use %", kind: "number", width: 84, value: (b) => b.drawing_util_pct, bar: { to: 100 }, about: (b) => (b ? { counts: `Drawing ${pct(b.drawing_util_pct)}, used ${pct(b.util_used_pct)}`, source: b.util_source } : null) },
+  { id: "remnant_sheets", header: "Remnants", kind: "number", width: 104, value: (b) => b.remnant_sheets, cell: (b) => `${b.remnant_sheets || "—"}${b.offcuts ? ` +${b.offcuts} off` : ""}` },
+  { id: "review", header: "Review", width: 96, value: (b) => (b.review ? b.review_text || "review" : ""), cell: (b) => (b.review ? <Status tone="warning">Review</Status> : <Status tone="success">OK</Status>) },
   { id: "img", header: "Drawings", kind: "number", width: 95, hidden: true, filterable: false, value: (b) => b.images.length },
-  { id: "dxf", header: "DXF", kind: "number", width: 164, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layout_list} /></span>, about: DXF_MEANS },
+  { id: "dxf", header: "DXF", kind: "number", width: 84, filterable: false, value: (b) => dxfFiles(b.layout_list), cell: (b) => <span className="pg-wrap"><DxfCount layouts={b.layout_list} /></span>, about: DXF_MEANS },
 ];
 // on the page what wants a look, and the files, stand first; a layout is a drawing, so their count starts hidden
 const FIRST = ["machine", "material", "thk_mm", "sheet", "review", "dxf", "issue_sheets"];

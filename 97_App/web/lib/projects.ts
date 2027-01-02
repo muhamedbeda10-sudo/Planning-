@@ -199,7 +199,10 @@ export const drawingRemarks = (v: View) =>
 
 /** what a question points at in the drawing: keys of parts, ids of what was left out */
 export const litOf = (q: Question) => q.items.flatMap((i) => (i.part ? [i.part, ...(i.key.startsWith("left:") ? [i.key] : [])] : i.key === "title" ? [] : [i.key]));
-export const questionOf = (v: View, id: string) => v.questions.find((q) => litOf(q).includes(id));
+/** its parts stand in a table, a row each, without another press */
+export const hasRow = (q: Question) => q.kind === "pieces" && !q.choices?.length;
+/** the question a part that is pressed leads to: the one with a row for it before any other */
+export const questionOf = (v: View, id: string) => { const its = v.questions.filter((q) => litOf(q).includes(id)); return its.find(hasRow) ?? its[0]; };
 
 /** "3 deleted, 1 marked and not cut" */
 export const offText = (off: Off | { how: string }[]) => {

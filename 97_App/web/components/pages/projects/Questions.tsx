@@ -17,6 +17,8 @@ interface Props {
   onAnswer: (answers: Answer[], typed?: string[]) => void;
   /** one part of a question is to be found in the drawing: outlines of one size read the same */
   onLook: (part: string) => void;
+  /** the part picked in the drawing: its row is marked and brought into view */
+  lit: string | null;
 }
 
 export function Questions({ on, onShow, ...props }: Props & { on?: string; onShow: (q: Question) => void }) {
@@ -25,7 +27,7 @@ export function Questions({ on, onShow, ...props }: Props & { on?: string; onSho
       {alike(props.view).map((a) => (
         <li key={a.id} className="pg-q" data-alike>
           <div className="pg-q-head"><b>{a.text}</b></div>
-          <p className="hd-muted">One answer for all of them, or go through them one by one below. What is left out stays listed under the drawing and can be taken back.</p>
+          <p className="hd-muted">One answer for all of them, or go through them one by one below. What is left out stays listed under the questions and can be taken back.</p>
           <Answers><Button disabled={props.busy} onClick={() => props.onAnswer(a.questions.flatMap((q) => allOf(q, { out: true })), a.questions.map((q) => q.id))}>{a.press}</Button></Answers>
         </li>
       ))}
@@ -47,7 +49,7 @@ const Answers = ({ children }: { children: ReactNode }) => <div className="pg-q-
 
 const Look = ({ name, onClick }: { name: string; onClick: () => void }) => <IconButton label={`Show in the drawing: ${name}`} icon={<LocateFixed />} onClick={onClick} />;
 
-function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q: Question }) {
+function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook, lit }: Props & { q: Question }) {
   const [other, setOther] = useState(false);
   const part = (key: string) => view.parts.find((p) => p.key === key);
   const parts = q.items.flatMap((i) => part(i.part ?? "") ?? []);
@@ -56,7 +58,7 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
     <Button key={label} variant={main ? "main" : undefined} disabled={busy} onClick={() => onAnswer(allOf(q, value), [q.id])}>{label}</Button>
   );
   const choices = (q.choices ?? []).map((c, i) => <Button key={i} disabled={busy} onClick={() => onAnswer(allOf(q, c.value), [q.id])}>{choiceLabel(q, c)}</Button>);
-  const typing = { part, drafts, onDraft, busy, onAnswer, onLook };
+  const typing = { part, drafts, onDraft, busy, onAnswer, onLook, lit };
   const table = <Pieces items={q.items} {...typing} />;
 
   switch (q.kind) {
@@ -140,15 +142,15 @@ function Body({ q, view, drafts, onDraft, busy, onAnswer, onLook }: Props & { q:
   }
 }
 
-type Typing = Pick<Props, "drafts" | "onDraft" | "busy" | "onAnswer" | "onLook"> & { part: (key: string) => Part | undefined };
+type Typing = Pick<Props, "drafts" | "onDraft" | "busy" | "onAnswer" | "onLook" | "lit"> & { part: (key: string) => Part | undefined };
 const PICK = [{ value: "", label: "Pick" }, ...ASSEMBLIES];
 
 /** Pieces and assembly of parts nothing proposes: one table, one Save for the rows that are filled. */
-function Pieces({ items, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { items: Item[] }) {
+function Pieces({ items, part, drafts, onDraft, busy, onAnswer, onLook, lit }: Typing & { items: Item[] }) {
   const filled = piecesAnswers(items, drafts, part);
   const groupOf = (i: Item) => drafts[i.key]?.group || part(i.part ?? "")?.group || "";
   const columns: Column<Item>[] = [
-    { id: "part", header: "Part", width: 140, sortable: false, filterable: false, value: (i) => partLine(part(i.part!)!), cell: (i) => <span className="pg-wrap">{partLine(part(i.part!)!)}</span> },
+    { id: "part", header: "Part", width: 140, sortable: false, filterable: false, value: (i) => partLine(part(i.part!)!), cell: (i) => <span className="pg-wrap" data-lit={(!!lit && i.part === lit) || undefined}>{partLine(part(i.part!)!)}</span> },
     { id: "pieces", header: "Pieces a unit", width: 90, sortable: false, filterable: false, value: (i) => drafts[i.key]?.pieces ?? "",
       cell: (i) => <NumberInput aria-label={`Pieces a unit, ${partLine(part(i.part!)!)}`} value={drafts[i.key]?.pieces ?? null} onChange={(v) => onDraft(i.key, { pieces: v })} /> },
     { id: "group", header: "Assembly", width: 140, sortable: false, filterable: false, value: groupOf,
@@ -161,7 +163,7 @@ function Pieces({ items, part, drafts, onDraft, busy, onAnswer, onLook }: Typing
           <Select value="" onChange={(e) => { for (const i of items) if (!groupOf(i)) onDraft(i.key, { group: e.target.value }); }} options={PICK} />
         </Field>
       )}
-      <DataTable label="Pieces and assembly" noun={{ one: "part", other: "parts" }} rows={items} columns={columns} rowKey={(i) => i.key} phone="cards" zoom={false} onOpen={(i) => onLook(i.part!)} />
+      <DataTable label="Pieces and assembly" noun={{ one: "part", other: "parts" }} rows={items} columns={columns} rowKey={(i) => i.key} phone="cards" zoom={false} onOpen={(i) => onLook(i.part!)} openKey={(lit && items.find((i) => i.part === lit)?.key) || null} />
       <Answers>
         <Button icon={<Save />} variant="main" disabled={busy || !filled.length} onClick={() => onAnswer(filled, filled.map((a) => a.key))}>
           Save {filled.length ? many(filled.length, "part") : ""}
@@ -172,7 +174,7 @@ function Pieces({ items, part, drafts, onDraft, busy, onAnswer, onLook }: Typing
 }
 
 /** Outlines of one size on one count: how many is each. */
-function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { q: Question }) {
+function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook, lit }: Typing & { q: Question }) {
   const all = shareAnswers(q, drafts);
   const typed = all.reduce((n, a) => n + Number(a.value?.pieces ?? 0), 0);
   return (
@@ -181,7 +183,7 @@ function Share({ q, part, drafts, onDraft, busy, onAnswer, onLook }: Typing & { 
         {q.items.map((i, n) => {
           const name = `Outline ${n + 1}: ${partLine(part(i.part!)!)}`, draft = drafts[i.key]?.pieces;
           return (
-            <li key={i.key}>
+            <li key={i.key} data-on={i.part === lit || undefined}>
               <span>{name}</span>
               <Look name={name} onClick={() => onLook(i.part!)} />
               <span className="pg-count"><NumberInput aria-label={`Pieces a unit, ${name}`} value={draft === undefined ? (q.each ?? null) : draft} onChange={(v) => onDraft(i.key, { pieces: v })} /></span>

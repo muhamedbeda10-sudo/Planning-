@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  alike, allOf, asideName, batchModel, batchSaid, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionTitle,
+  alike, allOf, asideName, batchModel, batchSaid, choiceLabel, countFrom, differed, drawingLines, leftOut, litOf, loopPath, machinesText, partLine, partPath, piecesAnswers, planReads, questionOf, questionTitle,
   shapeLabel, shareAnswers, stocksOf, viewOf, waits, type Part, type Question, type Version, type View,
 } from "./projects.ts";
 
@@ -115,4 +115,12 @@ test("three questions alike have one answer, two or other reasons have none", ()
   const all = alike(v);
   assert.deepEqual(all.map((a) => [a.press, a.questions.map((x) => x.id)]), [["Leave all 3 out", ["a", "b", "c"]]]);
   assert.match(all[0].text, /^3 outlines cannot be cut: it lies over/);
+});
+
+test("a part that is pressed leads to the question with a row for it, not to the first that names it", () => {
+  const q = (o: object) => ({ id: "q", kind: "thickness", items: [{ key: "a", part: "a" }], choices: [{ value: "5" }], ...o }) as unknown as Question;
+  const first = q({ id: "first" }), rows = q({ id: "rows", kind: "pieces", choices: [] });
+  assert.equal(questionOf(view({ questions: [first, rows] }), "a")?.id, "rows");
+  assert.equal(questionOf(view({ questions: [first] }), "a")?.id, "first");
+  assert.equal(questionOf(view({ questions: [first] }), "b"), undefined);
 });

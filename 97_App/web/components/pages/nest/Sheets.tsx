@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Combobox, Field, Fold } from "hadi-ui";
+import { Combobox, Field } from "hadi-ui";
 import type { FreeLine } from "@/lib/api";
 import { onSheet, sheetGroups, SHEETS, sheetValue, stockName, type SheetGroup } from "@/lib/freeNest";
 
 /** The sheet of each thickness and material in the list: the plan's own, or another one for all its parts. */
 export function Sheets({ lines, onChange }: { lines: FreeLine[]; onChange: (l: FreeLine[]) => void }) {
-  const groups = sheetGroups(lines), other = groups.filter((g) => g.sheet && !(g.plan.length === 1 && g.plan[0] === g.sheet));
-  const said = other.length ? `Sheets: ${other.map((g) => `${stockName(g.key)} on ${g.sheet}`).join(", ")}${other.length < groups.length ? "; the rest as in the plan" : ""}` : "Sheets: as in the plan";
   return (
-    <Fold title={said}><div className="pg-nest-sheets" role="group" aria-label="Sheets to nest on">
-      {groups.map((g) => <SheetPick key={g.key} g={g} onPick={(s) => onChange(onSheet(lines, g.key, s))} />)}
-    </div></Fold>
+    <div className="pg-asked"><span className="hd-label" aria-hidden>Sheet of each thickness</span><div className="pg-nest-sheets" role="group" aria-label="Sheets to nest on">
+      {sheetGroups(lines).map((g) => <SheetPick key={g.key} g={g} onPick={(s) => onChange(onSheet(lines, g.key, s))} />)}
+    </div></div>
   );
 }
 
