@@ -54,7 +54,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-days > button > small { color: var(--hd-muted); }
 .pg-days > button[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); box-shadow: inset 0 -3px 0 var(--hd-brand); }
 @media (max-width: 640px) { .pg-days { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; } .pg-days > button { flex: none; } }
-.pg-cut.hd-input { inline-size: 84px; text-align: end; font-weight: 700; }
+.pg-cut.hd-input { inline-size: 72px; text-align: end; font-weight: 700; }
 @media (pointer: fine) { .pg-cut.hd-input { min-block-size: 30px; } }
 .pg-units.hd-input { inline-size: 100%; min-block-size: 30px; font-weight: 700; }
 /* the workshop file's units stand in an empty box as a hint, never to be taken for a figure that was entered */
