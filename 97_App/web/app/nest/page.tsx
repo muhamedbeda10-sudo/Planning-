@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw, Scale, Shapes, Square } from "lucide-react";
-import { Button, Dialog, Notice, PageBar, PageHead } from "hadi-ui";
+import { Button, Dialog, Fold, Notice, PageBar, PageHead } from "hadi-ui";
 import { Page as Room } from "hadi-ui/templates";
 import { useToast } from "@/components/Toast";
 import { Stale } from "@/components/pages/bits";
@@ -19,7 +19,7 @@ import { Trials } from "@/components/pages/nest/Trials";
 import { api, type FreeJob, type FreeLine, type FreeOrder } from "@/lib/api";
 import { progressText } from "@/lib/buildRun";
 import { num, stamp } from "@/lib/format";
-import { addLines, addOrder, bestOfLast, EDGES, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
+import { addLines, addOrder, bestOfLast, EDGES, FIRSTS, NOTHING_ASKED, oneSheet, orderLines, otherList, settingsText, stockKey, unitsOf, wishesLeft, withDraft, type Asked } from "@/lib/freeNest";
 import { useApi, usePoll, useStored } from "@/lib/useApi";
 
 // Nest (#378, ADR 0039): Bodor parts and quantities laid without a weekly plan, with the plan's own rows of each part and the
@@ -60,6 +60,8 @@ export default function Nest() {
   const out = useRef<HTMLDivElement>(null);   // where the choices stand over the result, a start and a trial that is shown go to it
   const toOut = () => out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   const now = jobs.data?.jobs.find((j) => j.state === "running");
+  const nothing = !lines.length && !orders.some((o) => o.role === "whole");
+  const fresh = jobs.data?.jobs.length === 0;      // no trial was ever made: the page is what to nest, and nothing beside it
   const start = async () => {
     setBusy(true); setErr(null); setAsked({ ...kept, edge: undefined });      // another edge is for this nest alone
     try { const r = await api.freeStart(lines, asked, edges); setOpen(r.id); setComparing(false); jobs.reload(); toOut(); }
@@ -92,37 +94,42 @@ export default function Nest() {
   return (
     <Room>
       <PageHead title="Nest" />
-      <PageBar label="Nest: what to nest, and the trials" actions={<>
-        {side.length > 1 && <Button icon={<Scale />} onClick={() => { setComparing(true); toOut(); }}>Compare {side.length} trials</Button>}
-        <Button variant="main" icon={<Shapes />} busy={busy} disabled={(!lines.length && !orders.some((o) => o.role === "whole")) || running} onClick={start} title={running ? "A trial is running; wait until it finishes" : undefined}>
-          Nest {what}
-        </Button>
-      </>} />
-      <div className="pg-nest">
+      <PageBar label="Nest: what to nest, and the trials" actions={side.length > 1 ? <Button icon={<Scale />} onClick={() => { setComparing(true); toOut(); }}>Compare {side.length} trials</Button> : undefined} />
+      <div className="pg-nest" data-alone={fresh || undefined}>
         <div ref={top} className="pg-nest-in pg-at">
           <Part sign="tank" title="Parts to nest" note="Nothing goes to a plan or to the machines">
             <div className="hd-stack">
               {err && <Notice tone="danger">{err}</Notice>}
               <AddParts onAdd={add} again={read} onOrder={(o) => { setOrders(addOrder(orders, o)); toast(`${o.model}: ${unitsOf(o)} unit${o.units === 1 ? "" : "s"} in the orders`); }} />
-              <div className="hd-row"><WeekOrders orders={orders} onAdd={(more) => setOrders(more.reduce(addOrder, orders))} /></div>
+              <div className="hd-row"><span className="hd-muted">or take</span><WeekOrders orders={orders} onAdd={(more) => setOrders(more.reduce(addOrder, orders))} /></div>
               {parts.error && <Notice tone="warning" action={<Button onClick={parts.reload}>Try again</Button>}>The parts of the orders could not be read, so no sheet or wish can be picked for them: {parts.error}</Notice>}
               <Orders orders={orders} onChange={setOrders} />
-              {all.length > 0 && <Sheets lines={all} onChange={onSheets} />}
-              {all.length > 0 && <StockAsk lines={all} stop={kept.stock !== false} onStop={(v) => setAsked({ ...kept, stock: v })} />}
-              {(all.length > 0 || orders.length > 0) && <Ask asked={asked} edges={edges} several={several} onChange={setAsked} />}
-              {all.length > 0 && <Wishes lines={all} wishes={wishes} onChange={(w) => setAsked({ ...kept, wishes: w })} />}
             </div>
-            {(lines.length > 0 || !orders.length) && <div className="pg-nest-list"><Lines lines={lines} onChange={setLines} /></div>}
+            {lines.length > 0 && <div className="pg-nest-list"><Lines lines={lines} onChange={setLines} /></div>}
+            {(all.length > 0 || orders.length > 0) && (
+              <Fold title={`Settings: ${settingsText(all, asked, edges)}`}>
+                <div className="hd-stack">
+                  {all.length > 0 && <Sheets lines={all} onChange={onSheets} />}
+                  {all.length > 0 && <StockAsk lines={all} stop={kept.stock !== false} onStop={(v) => setAsked({ ...kept, stock: v })} />}
+                  <Ask asked={asked} edges={edges} several={several} onChange={setAsked} />
+                  {all.length > 0 && <Wishes lines={all} wishes={wishes} onChange={(w) => setAsked({ ...kept, wishes: w })} />}
+                </div>
+              </Fold>
+            )}
+            <div className="pg-nest-go">
+              <Button variant="main" icon={<Shapes />} busy={busy} disabled={nothing || running} onClick={start}>Nest{nothing ? "" : ` ${what}`}</Button>
+              {running && <span className="hd-muted">A trial is running: wait until it finishes, or stop it.</span>}
+            </div>
           </Part>
         </div>
         <div ref={out} className="pg-nest-out pg-at">
           {now && <Notice tone="info" action={<Button icon={<Square />} onClick={() => stop(now)}>Stop</Button>}><b>Nesting {now.what}</b> {progressText(now)}</Notice>}
           {comparing && side.length > 1 ? <Compare jobs={side} onClose={() => setComparing(false)} /> : job?.state === "done" && <Result key={job.id} id={job.id} />}
-          <Part sign="sheet" title="Trials" note="Tick two or more to compare them. One runs at a time, and not while a plan is built." hue={1}>
+          {!fresh && <Part sign="sheet" title="Trials" note="Tick two or more to compare them. One runs at a time, and not while a plan is built." hue={1}>
             {jobs.error && jobs.data && <Stale what="The trials" of={jobs} />}
             <Trials jobs={jobs.data?.jobs ?? []} loading={!jobs.data && !jobs.error} error={jobs.error} onRetry={jobs.reload} shown={comparing ? null : shown} picked={picked} onPicked={setPicked} onOpen={see}
               onStop={stop} onAgain={(j) => (lines.length || orders.length ? setAgain(j) : void take(j))} onDeleted={(id) => { if (open === id) setOpen(null); setPicked(picked.filter((x) => x !== id)); jobs.reload(); }} />
-          </Part>
+          </Part>}
         </div>
       </div>
       <Dialog open={!!again} onClose={() => setAgain(null)} title="Put its parts in the list?" actions={<>

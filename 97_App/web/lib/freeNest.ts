@@ -157,6 +157,19 @@ export const NOTHING_ASKED: Asked = { orders: [], mix: "saves", first: FIRSTS, w
 
 /** [mat, thk] of a stock key */
 export const stockOf = (key: string) => { const [t, mat] = key.split("|"); return { mat, thk: Number(t) }; };
+/** what of a nest's settings is not as usual, for the head of the folded settings: nothing that is asked stays out of sight */
+export function settingsText(lines: FreeLine[], a: Asked, edges: Edges): string {
+  const other = sheetGroups(lines).filter((g) => g.sheet && !(g.plan.length === 1 && g.plan[0] === g.sheet));
+  return [
+    ...other.map((g) => `${stockName(g.key)} on ${g.sheet}`),
+    a.stock === false && "more sheets than are there",
+    a.mix !== "saves" && `orders on one sheet ${a.mix}`,
+    a.ways && "all ways of mixing",
+    a.first.join() !== FIRSTS.join() && `first: ${FIRST_NAME[a.first[0]].toLowerCase()}`,
+    a.edge && (a.edge === "both" ? `${edges.usual} and ${edges.least} mm at the edge` : edgeName(edges.least)),
+    a.wishes.length > 0 && `${a.wishes.length} wish${a.wishes.length === 1 ? "" : "es"}`,
+  ].filter(Boolean).join(", ") || "as usual";
+}
 function askedBody(a: Asked, edges: Edges) {
   const mixes = a.ways ? [a.mix, ...MIXES.map((m) => m.value).filter((m) => m !== a.mix)] : [null], sides = a.edge === "both" ? [edges.usual, edges.least] : [null];
   const variants = mixes.flatMap((mix) => sides.map((edge) => ({ ...(mix ? { mix } : {}), ...(edge !== null ? { edge } : {}), name: [mix && MIX_NAME[mix], edge !== null && edgeName(edge)].filter(Boolean).join(", ") })));

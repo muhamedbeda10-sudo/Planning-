@@ -321,8 +321,7 @@ b.save(sys.argv[1])`, xlsx, pieces, `${MANY1} ${MANY2}`]);
   async "saw and laser"(t) {
     await kept(drawing("saw", title(SAW), text("3mm", 100, 300), rect(0, 0, 900, 80), rect(0, -200, 900, 100)), SAW);
     const page = await screen(t, `?model=${SAW}`);
-    await page.getByText("2 parts on the saw").waitFor();      // solid rectangles, whatever their size, with nothing asked
-    await page.getByText("2 parts settled").click();
+    await page.getByRole("button", { name: "2 on the saw" }).waitFor();      // solid rectangles, whatever their size, with nothing asked; the settled parts are open by themselves
     const picks = panel(page).getByRole("combobox", { name: /^Machine, / });
     assert.deepEqual(await Promise.all((await picks.all()).map((p) => p.inputValue())), ["saw", "saw"]);
     await answered(page, () => picks.first().selectOption("laser"));

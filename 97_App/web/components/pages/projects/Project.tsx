@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, FilePen, Focus, Maximize, Spline } from "lucide-react";
+import { Check, FilePen, Focus, Maximize, Spline, TriangleAlert } from "lucide-react";
 import { Button, Failed, Fold, Loading, Notice, Section, Select, Status, useConfirm } from "hadi-ui";
 import { useToast } from "@/components/Toast";
 import { ApiError, projects } from "@/lib/api";
 import { stamp } from "@/lib/format";
 import { askBeforeLeaving, mayLeave } from "@/lib/leave";
 import {
-  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, lessLines, many, noCount, offText, partName, oneOf, onMachine, partKey, partLine, questionOf, litOf, settled, waits,
+  asideName, drawingRemarks, leftOut, machinesText, MACHINES, ASSEMBLIES, led, hasRow, lessLines, many, noCount, offText, partName, oneOf, onMachine, partKey, partLine, questionOf, litOf, settled, waits,
   type Answer, type Draft, type Drafts, type Question, type View,
 } from "@/lib/projects";
 import { useApi } from "@/lib/useApi";
@@ -33,6 +33,13 @@ interface Props {
 const typedIn = (d: Draft) => d.pieces != null || !!d.group || d.thickness != null;
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** A fold a part that is pressed in the drawing opens: its row stands in it. */
+function Opens({ title, first, when, children }: { title: string; first: boolean; when: string | null; children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => { const d = at.current?.querySelector("details"); if (when && d) d.open = true; }, [when]);
+  return <div ref={at}><Fold title={title} open={first}>{children}</Fold></div>;
+}
+
 export function Project({ model, version, onVersion, onChanged, children }: Props) {
   const read = useApi(`project:${model}:${version ?? ""}`, () => projects.one(model, version));
   // what the last save answered, or the fresh view after a refused one, stands in the place of what was read
@@ -54,7 +61,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);                      // a press repeated before the screen shows that it waits
   const [drafts, setDrafts] = useState<Drafts>({});
-  const [sel, setSel] = useState<{ ids: string[]; q?: string }>({ ids: [] });
+  const [sel, setSel] = useState<{ ids: string[]; q?: string; /** what they have in common, in words */ about?: string }>({ ids: [] });
   const [closer, setCloser] = useState(false);
   const [lines, setLines] = useState<string | null>(null);      // the part whose lines are open
   const draw = useRef<HTMLDivElement>(null);
@@ -89,14 +96,14 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   const quietly = (call: () => Promise<View | void>) => { save(call).catch(() => undefined); };
 
   const onDraft = (key: string, patch: Draft) => setDrafts((d) => ({ ...d, [key]: { ...d[key], ...patch } }));
-  const show = (ids: string[], q?: string) => { setSel({ ids, q }); if (!ids.length) setCloser(false); };
+  const show = (ids: string[], q?: string, about?: string) => { setSel({ ids, q, about }); if (!ids.length) setCloser(false); };
   const showQuestion = (q: Question) => show(litOf(q), q.id);
   const pick = (id: string | null) => {
     const q = id ? questionOf(view, id) : undefined;
     if (q) {
       setSel({ ids: [id!], q: q.id });
-      const card = document.getElementById(`q-${q.id}`);
-      if (card) { card.style.scrollMarginBlockStart = `${(draw.current?.offsetHeight ?? 0) + 12}px`; card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      // a part with a row of its own in the question's table: the table marks it and brings it into view by itself
+      if (!hasRow(q)) document.getElementById(`q-${q.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     } else show(id ? [id] : []);
   };
   const lookAt = (id: string) => { show([id]); draw.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
@@ -109,7 +116,7 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
     <div className="pg-picked-part">
       <span className="hd-grow" role="status">
         {part ? partLine(part) + (part.pieces ? ` · ${part.pieces} a unit` : "") + (view.confirmed ? ` · ${MACHINES.find((m) => m.value === part.machine)!.label}` : "") : gone ? `Not a part: ${partLine(gone)}` : aside ? asideName(aside)
-          : lit.length > 1 ? `${lit.length} places are ringed` : <span className="hd-muted">Press a part to see what it is</span>}
+          : lit.length > 1 ? sel.about ?? `${lit.length} places are ringed` : <span className="hd-muted">Press a part to see what it is</span>}
       </span>
       {lit.length > 0 && <Button variant="quiet" icon={closer ? <Maximize /> : <Focus />} onClick={() => setCloser((c) => !c)}>{closer ? "Whole drawing" : "Closer"}</Button>}
       {part && !view.confirmed && <span className="pg-machine"><Select aria-label="Machine of this part" value={part.machine} disabled={busy} onChange={(e) => say(oneOf(partKey(part), { machine: e.target.value }))} options={MACHINES} /></span>}
@@ -123,73 +130,66 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
   const saw = onMachine(view, "saw"), byNeighbours = led(view), blank = noCount(view);
   const less = lessLines(view), edited = view.parts.find((p) => p.key === lines);
   const out = leftOut(view).length + view.out.length, remarks = drawingRemarks(view);
+  const facts = [
+    { ids: blank.map((p) => p.key), text: `${blank.length} without a count`, about: `${many(blank.length, "part")} without a count` },
+    { ids: byNeighbours.map((p) => p.key), text: `${byNeighbours.length} by the neighbours' thickness`, about: `${many(byNeighbours.length, "part")} took the thickness of the parts beside ${byNeighbours.length > 1 ? "them" : "it"}: another heading stands nearer.` },
+    { ids: saw.map((p) => p.key), text: `${saw.length} on the saw`, about: `${many(saw.length, "part")} on the saw: solid rectangles go there by themselves.${view.confirmed ? "" : " Press one to give it to the laser."}` },
+  ].filter((f) => f.ids.length > 0);
   const body = (
     <div className="pg-project">
-      {stale && <Notice tone="warning" action={<Button onClick={onRetry}>Try again</Button>}>This project could not be read again, so it may be out of date: {stale}</Notice>}
-      {version !== newest && <Notice tone="info" action={<Button onClick={() => void mayLeave().then((yes) => yes && onVersion(newest))}>Open version {newest}</Button>}>An earlier version. Version {newest} is the newest.</Notice>}
-      {!view.known && <Notice tone="info">New model: only this drawing knows it.</Notice>}
-      {remarks && <p className="pg-remarks"><Status tone="warning">{remarks}</Status></p>}
-      {blank.length + byNeighbours.length + saw.length > 0 && (
-        <div>
-          {blank.length > 0 && (
-            <div className="pg-picked-part">
-              <span className="hd-grow"><Status tone="warning">{many(blank.length, "part")} without a count</Status></span>
-              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts without a count" onClick={() => show(blank.map((p) => p.key))}>Show them</Button>
-            </div>
-          )}
-          {byNeighbours.length > 0 && (
-            <div className="pg-picked-part">
-              <span className="hd-grow">{many(byNeighbours.length, "part")} took the thickness of the parts beside {byNeighbours.length > 1 ? "them" : "it"}: another heading stands nearer.</span>
-              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts whose thickness comes from their neighbours" onClick={() => show(byNeighbours.map((p) => p.key))}>Show them</Button>
-            </div>
-          )}
-          {saw.length > 0 && (
-            <div className="pg-picked-part">
-              <span className="hd-grow">{many(saw.length, "part")} on the saw: solid rectangles go there by themselves.{!view.confirmed && " Press one to give it to the laser."}</span>
-              <Button variant="quiet" icon={<Focus />} aria-label="Show the parts on the saw" onClick={() => show(saw.map((p) => p.key))}>Show them</Button>
-            </div>
-          )}
-        </div>
-      )}
-      {view.missing.length > 0 && <Notice tone="info">Nothing in this drawing belongs to {view.missing.map((g) => ASSEMBLIES.find((a) => a.value === g)!.label.slice(3)).join(", ")}. The plan takes a project from its drawing alone.</Notice>}
-      <div className="pg-project-top" data-open={open > 0 || undefined}>
-        <div className="pg-project-draw" ref={draw}>
-          <Drawing view={view} lit={lit} closer={closer} onPick={pick} />
-          <Legend view={view} />
-          {picked}
+      <div className="pg-project-top">
+        <div className="pg-project-left">
+          <div className="pg-project-says">
+            {stale && <Notice tone="warning" action={<Button onClick={onRetry}>Try again</Button>}>This project could not be read again, so it may be out of date: {stale}</Notice>}
+            {version !== newest && <Notice tone="info" action={<Button onClick={() => void mayLeave().then((yes) => yes && onVersion(newest))}>Open version {newest}</Button>}>An earlier version. Version {newest} is the newest.</Notice>}
+            {remarks && <p className="pg-remarks"><Status tone="warning">{remarks}</Status></p>}
+            {facts.length > 0 && (
+              <div className="pg-project-facts" role="group" aria-label="Show in the drawing">
+                {facts.map((f, i) => (
+                  <Button key={i} icon={blank.length > 0 && i === 0 ? <TriangleAlert data-tone="warning" /> : <Focus />} title={f.about} aria-pressed={sel.about === f.about} onClick={() => (sel.about === f.about ? show([]) : show(f.ids, undefined, f.about))}>{f.text}</Button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="pg-project-draw" ref={draw}>
+            <Drawing view={view} lit={lit} closer={closer} onPick={pick} />
+            <Legend view={view} />
+            {picked}
+          </div>
         </div>
         <div className="pg-project-ask">
+          {view.missing.length > 0 && <Notice tone="info">Nothing in this drawing belongs to {view.missing.map((g) => ASSEMBLIES.find((a) => a.value === g)!.label.slice(3)).join(", ")}. The plan takes a project from its drawing alone.</Notice>}
           {open > 0
-            ? <Section title={`Needs an answer (${open})`}><Questions view={view} drafts={drafts} onDraft={onDraft} busy={busy} onAnswer={say} onLook={lookAt} on={sel.q} onShow={showQuestion} /></Section>
+            ? <Section title={`Needs an answer (${open})`}><Questions view={view} drafts={drafts} onDraft={onDraft} busy={busy} onAnswer={say} onLook={lookAt} on={sel.q} lit={one} onShow={showQuestion} /></Section>
             : !view.confirmed && <p><Status tone="success">Nothing needs an answer.</Status></p>}
+          {done > 0 && (
+            <Opens title={`${many(done, "part")} settled`} first={!open} when={part && settled(view).includes(part) ? part.key : null}>
+              <Settled view={view} busy={busy} send={send} say={say} lit={lit} onShow={lookAt} />
+            </Opens>
+          )}
+          {less.length > 0 && (
+            <Section title="Taken off the drawing" level={3} note="The drawing as it was uploaded is kept">
+              <ul className="pg-rows">
+                {less.map((p) => (
+                  <li key={p.key}>
+                    <span>{partName(p)}: {offText(p.erased!)}</span>
+                    <span className="pg-q-answers">
+                      <Button variant="quiet" onClick={() => lookAt(p.key)} aria-label={`Show in the drawing: ${partName(p)}`}>Show</Button>
+                      {!view.confirmed && <Button disabled={busy} onClick={() => setLines(p.key)} aria-label={`Lines of ${partName(p)}`}>Lines</Button>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+          {hasDifferences(view) && <Section title="Different from today's data" level={3}><Differences view={view} /></Section>}
+          {out > 0 && <Fold title="Left out of the drawing" count={out}><LeftOut view={view} busy={busy} send={send} say={say} onShow={lookAt} /></Fold>}
+          <Fold title={view.versions.length > 1 ? "Earlier versions" : "The drawing file"} count={view.versions.length > 1 ? view.versions.length - 1 : undefined}>
+            <Versions view={view} busy={busy} onOpen={(v) => void mayLeave().then((yes) => yes && onVersion(v))}
+              onUse={(v) => quietly(async () => { await projects.use(model, v, view.use); toast(v ? `Version ${v} is picked` : "Today's data again"); return projects.one(model, version); })} />
+          </Fold>
         </div>
       </div>
-      {done > 0 && (
-        <Fold title={`${many(done, "part")} settled`}>
-          <Settled view={view} busy={busy} send={send} say={say} lit={lit} onShow={lookAt} />
-        </Fold>
-      )}
-      {less.length > 0 && (
-        <Section title="Taken off the drawing" level={3} note="The drawing as it was uploaded is kept">
-          <ul className="pg-rows">
-            {less.map((p) => (
-              <li key={p.key}>
-                <span>{partName(p)}: {offText(p.erased!)}</span>
-                <span className="pg-q-answers">
-                  <Button variant="quiet" onClick={() => lookAt(p.key)} aria-label={`Show in the drawing: ${partName(p)}`}>Show</Button>
-                  {!view.confirmed && <Button disabled={busy} onClick={() => setLines(p.key)} aria-label={`Lines of ${partName(p)}`}>Lines</Button>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      {hasDifferences(view) && <Section title="Different from today's data" level={3}><Differences view={view} /></Section>}
-      {out > 0 && <Fold title="Left out of the drawing" count={out}><LeftOut view={view} busy={busy} send={send} say={say} onShow={lookAt} /></Fold>}
-      <Fold title={view.versions.length > 1 ? "Earlier versions" : "The drawing file"} count={view.versions.length > 1 ? view.versions.length - 1 : undefined}>
-        <Versions view={view} busy={busy} onOpen={(v) => void mayLeave().then((yes) => yes && onVersion(v))}
-          onUse={(v) => quietly(async () => { await projects.use(model, v, view.use); toast(v ? `Version ${v} is picked` : "Today's data again"); return projects.one(model, version); })} />
-      </Fold>
       {edited && !view.confirmed && <PartLines view={view} part={edited} busy={busy} onClose={() => setLines(null)} onSave={(seen, off) => answer([{ key: `part:${edited.key}`, seen, value: { lines: off } }], [], false)} />}
       {asks}
     </div>
@@ -218,5 +218,5 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
     </>
   );
   const state = waits(now);
-  return children({ sub: <>{now.file} · version {version} · {state.text}</>, body, actions, dirty });
+  return children({ sub: <>{now.file} · version {version} · {state.text}{!view.known && <span title="Only this drawing knows it"> · new model</span>}</>, body, actions, dirty });
 }

@@ -1,7 +1,7 @@
 // Run: npm test (node --test). #378 the free nesting list: units of a model, loose parts, the same part twice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, addOrder, bestOf, bestOfLast, countedOf, countedText, countValue, leftOrders, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
+import { EDGES, addLines, addOrder, bestOf, bestOfLast, countedOf, countedText, countValue, leftOrders, FIRSTS, isBest, MAX_UNITS, NOTHING_ASKED, oneSheet, onSheet, orderLines, otherList, partLine, pickedParts, plateOf, programsOf, putFirst, settingsText, sheetGroups, sheetValue, startBody, stocksOf, trialGroups, unitLines, unitsOf, unitsTyped, weekOrder, wishesLeft, wishText, withDraft } from "./freeNest.ts";
 import type { FreeJob, FreePart } from "./api.ts";
 
 const part = (part: string, per_unit: number, thk = 3): FreePart => ({ model: "M1", assy: "CB", part, thk, mat: "MS HR", size: "1500x3000", per_unit, L: 100, W: 50 });
@@ -134,4 +134,11 @@ test("the counted sheets of a list, and whose pieces were left out (D261)", () =
   const p = { assy: "CB", part: "x", mo: "", model: "M1", order: null };
   assert.deepEqual(leftOrders({ parts: [{ ...p, qty: 2 }, { ...p, qty: 3 }, { ...p, mo: "MO/7", order: 1, qty: 4 }] }), ["M1 (5 pcs)", "2: M1 MO/7 (4 pcs)"]);
   assert.deepEqual([startBody([], NOTHING_ASKED), startBody([], { ...NOTHING_ASKED, stock: false })].map((b) => (b as { stock?: boolean }).stock), [undefined, false]);
+});
+
+test("the folded settings say in their head what is not as usual", () => {
+  const l = partLine(P[0], 1), key = sheetGroups([l])[0].key;
+  assert.equal(settingsText([l], NOTHING_ASKED, EDGES), "as usual");
+  const said = settingsText(onSheet([l], key, "1500x6000"), { ...NOTHING_ASKED, stock: false, edge: "both", first: putFirst(FIRSTS, "due"), wishes: [{ want: "clean_end", mat: l.mat, thk: l.thk, n: 500 }] }, EDGES);
+  for (const t of ["on 1500x6000", "more sheets than are there", "first: the earliest order", "3 and 0.5 mm at the edge", "1 wish"]) assert.ok(said.includes(t), `${t}: ${said}`);
 });

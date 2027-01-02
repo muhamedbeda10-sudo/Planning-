@@ -24,5 +24,5 @@ test("a plan whose last day is before today is over; its year is the one nearest
   assert.equal(daysOver(["28-Dec Mon", "30-Dec Wed"], made, new Date("2026-12-30T09:00:00")), false);
   assert.equal(daysOver(["31-Dec Thu", "2-Jan Sat"], made, new Date("2026-12-30T09:00:00")), false);
   assert.equal(daysOver(["31-Dec Thu", "2-Jan Sat"], made, new Date("2027-01-03T09:00:00")), true);
-  assert.equal(daysOver([], made), false);
+  assert.equal(daysOver([], made, new Date("2027-06-01T09:00:00")), false);
 });

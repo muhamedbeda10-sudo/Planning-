@@ -21,3 +21,9 @@ test("a colour written by hand carries a meaning, and stands in this list", () =
   const own = read.flatMap(({ f, text }) => text.split("\n").filter((l) => /#(?!\d{3}\b)(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})(?=["'`; ),}]|$)|\b(?:rgb|hsl|oklch)a?\(/i.test(l.replace(/\/\*.*?\*\/|\/\/.*$/g, "").replace(/\(#\d+[^)]*\)/g, ""))).filter((l) => !MAY.some(([file, re]) => file === f && re.test(l))).map((l) => `${f}: ${l.trim().slice(0, 90)}`));
   assert.deepEqual(own, []);
 });
+test("a table's wrapper keeps its display: no other rule lays out its class", () => {
+  // .pg-lines was the name of two things once: a table's head, the menu and the top bar left the screen with the first scroll
+  const css = readFileSync("app/pages.css", "utf8");
+  const rules = css.match(/^\.pg-lines(?![\w-])[^{\n]*\{[^}]*display:[^}]*\}/gm) ?? [];
+  assert.ok(rules.every((r) => /display: contents/.test(r)), rules.join("\n"));
+});

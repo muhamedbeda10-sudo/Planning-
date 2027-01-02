@@ -60,7 +60,7 @@ function Lines({ part, data, why, setWhy, busy, onClose, onSave }: Omit<Props, "
       <Button disabled={busy || !Object.keys(off).length} onClick={() => step({})}>Bring all back</Button>
       <Button variant="main" busy={busy} disabled={!dirty} onClick={() => void save()}>Save</Button>
     </>}>
-      <div className="pg-lines">
+      <div className="pg-line-edit">
         <Zoomable label="The part" min={1} max={12} height="var(--pg-lines-box)">
           <svg ref={measure} className="pg-part-lines" viewBox={box.join(" ")} preserveAspectRatio="xMidYMid meet" aria-label="The lines of the part" data-boxing={boxing || undefined}
             onPointerDown={(e) => { down.current = [e.clientX, e.clientY]; if (boxing) { e.stopPropagation(); const [x, y] = spot(e); setFrame([x, y, x, y]); } }}

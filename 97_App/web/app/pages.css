@@ -241,32 +241,52 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; padding: 2px 4px; border: 0; background: none; color: var(--hd-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .pg-why-all { max-inline-size: min(420px, 80vw); max-block-size: 40dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pg-tick { display: inline-block; inline-size: 1em; block-size: 1em; margin-inline-end: 4px; vertical-align: -0.15em; }
-/* Projects: the drawing stands over what it asks and stays in sight while the questions scroll; where there is room, beside them */
-.pg-project { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); --pg-draw-box: clamp(170px, 28dvh, 320px); }
-.pg-project-draw .hd-zoomable { position: relative; container-type: inline-size; }
-.pg-project-draw .hd-zoomable > .hd-zoom { position: absolute; inset-block-end: 6px; inset-inline-end: 6px; }
-@media (pointer: coarse) { .pg-project-draw .hd-zoomable > .hd-zoom { position: static; } }      /* a finger's buttons would cover the drawing */
+/* Projects: the drawing at the left takes the height of the window and stays while the page scrolls; what it asks and every list at the
+   right. Where there is no room it stands over them, smaller, and stays in sight too */
+.pg-project { container-type: inline-size; --pg-draw-box: clamp(170px, 28dvh, 320px); }
 .pg-project-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4); align-items: start; }
+.pg-project-left { display: contents; }
+.pg-project-says { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-2); min-inline-size: 0; }
+.pg-project-says:empty { display: none; }
 .pg-project-draw { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-2); min-inline-size: 0; background: var(--hd-surface); }
 .hd-main .pg-project-draw:not(.hd-panel *) { background: var(--hd-bg); }      /* as a page of its own it lies on the page's ground */
-.pg-project-top[data-open] > .pg-project-draw { position: sticky; inset-block-start: 0; z-index: 3; padding-block-end: var(--hd-space-2); border-block-end: 1px solid var(--hd-border); }
-.pg-project-ask { position: relative; z-index: 0; min-inline-size: 0; }      /* a table in it keeps its layers under the drawing */
-.pg-project-top[data-open] > .pg-project-ask :is(button, input, select) { scroll-margin-block-start: calc(var(--pg-draw-box) + 200px); }      /* a field reached by Tab is not left under the drawing */
+.pg-project-draw { --pg-draw-zoom: 0px; }
+@media (pointer: coarse) { .pg-project-draw { --pg-draw-zoom: 52px; } }      /* a finger's buttons would cover the drawing: under it */
+:is(.pg-project-draw, .pg-line-edit) .hd-zoomable { position: relative; grid-template-rows: minmax(0, 1fr) auto; }
+.pg-project-draw .hd-zoomable { block-size: calc(var(--pg-draw-box) + var(--pg-draw-zoom)); }
+.pg-line-edit .hd-zoomable { block-size: calc(var(--pg-lines-box) + var(--pg-draw-zoom)); }
+/* the box that scrolls is what the drawing is measured by: at 100% it fits to the pixel, and no scroll bar stands for nothing */
+:is(.pg-project-draw, .pg-line-edit) .hd-zoomable > .hd-scroll { container-type: size; block-size: 100%; max-block-size: none !important; scrollbar-width: thin; }
+.pg-project-draw .hd-zoomable > .hd-zoom { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; }
+@media (pointer: coarse) { .pg-project-draw .hd-zoomable > .hd-zoom { position: static; } }
+.pg-project-top > .pg-project-left > .pg-project-draw { position: sticky; inset-block-start: 0; z-index: 3; padding-block-end: var(--hd-space-2); border-block-end: 1px solid var(--hd-border); }
+.pg-project-ask { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); min-inline-size: 0; }      /* a table in it keeps its layers under the drawing */
+.pg-project-ask :is(button, input, select, tr) { scroll-margin-block-start: calc(var(--pg-draw-box) + 200px); }      /* a field reached by Tab, a row that is marked: not left under the drawing */
+.hd-main .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 60px; }
+.hd-panel .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 0; }
 @container (min-width: 900px) {
-  .pg-project-top[data-open] { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); --pg-draw-box: clamp(300px, 60dvh, 640px); }
-  .pg-project-top[data-open] > .pg-project-draw { border: 0; }
-  .pg-project-top[data-open] > .pg-project-ask :is(button, input, select) { scroll-margin-block-start: 0; }
+  .pg-project-top { grid-template-columns: minmax(0, 3fr) minmax(380px, 2fr); gap: var(--hd-space-5); }
+  .pg-project-left { --pg-project-off: 139px; position: sticky; inset-block-start: 62px; display: flex; flex-direction: column; gap: var(--hd-space-2); min-inline-size: 0; block-size: max(380px, calc(100dvh - var(--pg-project-off) - var(--hd-banner-size, 0px) - var(--hd-stepbar-room, 0px))); }
+  .hd-panel .pg-project-left { inset-block-start: 0; block-size: max(380px, calc(var(--hd-panel-room, 100dvh) - 200px)); }
+  .pg-project-top > .pg-project-left > .pg-project-draw { position: static; flex: 1; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; min-block-size: 0; padding: 0; border: 0; }
+  .pg-project-draw .hd-zoomable { block-size: 100%; min-block-size: 0; }
+  .pg-project-ask :is(button, input, select, tr) { scroll-margin-block: 76px; }
 }
-.hd-main .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 60px; }
-.hd-panel .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 0; }
 /* On a narrow screen the whole page scrolls, not the panel's body: the drawing then stays under the top bar. */
 @media screen and (max-width: 900px) {
   .pg-project { --pg-draw-box: clamp(150px, 22dvh, 260px); }
+  .pg-project-ask :is(button, input, select, tr) { scroll-margin-block-end: 180px; }      /* nor behind the Confirm bar and the menu at the foot */
   .hd-panel-body:has(> .pg-project) { overflow: visible; }
-  .hd-panel .pg-project-top[data-open] > .pg-project-draw { inset-block-start: 89px; }      /* the two rows of the top bar */
+  .hd-panel .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 89px; }      /* the two rows of the top bar */
 }
+/* what to know of the drawing, a press each: what it is about is said under the drawing */
+.pg-project-facts { display: flex; flex-wrap: wrap; gap: var(--hd-space-2); }
+.pg-project-facts .hd-btn[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); }
+/* the project's name on the page's first line */
+.pg-project-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--hd-space-3); min-inline-size: 0; }
+.pg-project-name > b { font-size: var(--hd-fs-heading); }
 /* the drawing: what a part is made of is its colour and the figure in it; what was left out is grey */
-.pg-drawing { display: block; inline-size: calc(100cqw - 2px); block-size: var(--pg-draw-box); }      /* a length of its own, so that zoom makes it wider and its shape never does */
+.pg-drawing, .pg-part-lines { display: block; inline-size: 100cqw; block-size: 100cqh; }      /* lengths of their own, so that zoom makes them larger and their shape never does */
 .pg-d-part { --pg-part: var(--hd-muted); fill: color-mix(in srgb, var(--pg-part) 30%, var(--hd-surface)); stroke: var(--pg-part); stroke-width: 1.2; vector-effect: non-scaling-stroke; cursor: pointer; }
 .pg-d-part[data-none] { stroke-dasharray: 4 3; }
 .pg-d-part:hover, .pg-d-part[data-lit] { fill: color-mix(in srgb, var(--pg-part) 60%, var(--hd-surface)); stroke: var(--hd-text); stroke-width: 2; }
@@ -278,9 +298,9 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-d-out[data-lit] { stroke: var(--hd-text); stroke-width: 2; }
 .pg-d-erased { fill: none; stroke: var(--hd-danger); stroke-width: 1.4; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .pg-d-erased[data-how="mark"] { stroke: var(--viz-2); stroke-dasharray: none; }
-.pg-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-3); container-type: inline-size; --pg-lines-box: clamp(220px, 50dvh, 520px); }
-.pg-lines .pg-picked-part > .hd-grow { flex-basis: 100%; }
-.pg-part-lines { display: block; inline-size: calc(100cqw - 2px); block-size: var(--pg-lines-box); }
+/* (never under the name of the tables' wrapper, .pg-lines: its grid made a long table longer than its box, and the page lost its menu) */
+.pg-line-edit { --pg-draw-zoom: 44px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-3); --pg-lines-box: clamp(220px, 50dvh, 520px); }
+.pg-line-edit .pg-picked-part > .hd-grow { flex-basis: 100%; }
 .pg-part-lines [data-line] { cursor: pointer; outline: none; } /* hadi-ok: the line itself is drawn thick when it has the focus */
 .pg-l-hit { fill: none; stroke: transparent; }
 .pg-l-hit[data-closed] { fill: transparent; }
@@ -314,6 +334,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 .pg-q-answers > .hd-btn { white-space: normal; text-align: start; max-inline-size: 100%; }
 .pg-rows { display: grid; }
 .pg-rows > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hd-space-2) var(--hd-space-4); padding-block: 6px; border-block-end: 1px solid var(--hd-border); overflow-wrap: anywhere; }
+.pg-rows > li[data-on] { background: var(--hd-brand-tint); }
 .pg-rows > li > span:first-child { flex: 1 1 220px; min-inline-size: 0; }
 .pg-rows > li > span.pg-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
 .pg-count { display: block; inline-size: 90px; }
@@ -355,20 +376,28 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 /* Nest: what is chosen at the left, what came out at the right; one under the other where there is no room */
 .pg-nest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); }
 .pg-nest-in, .pg-nest-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-4); align-content: start; min-inline-size: 0; }
-.pg-nest-form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 72px 128px; gap: var(--hd-space-2) var(--hd-space-2); align-items: end; }
+.pg-nest-form { display: grid; grid-template-columns: minmax(0, 1fr) 96px 150px; gap: var(--hd-space-2); align-items: end; }
 .pg-nest-form > .hd-btn { inline-size: 100%; justify-content: center; }
 .pg-nest-form .hd-field { min-inline-size: 0; }
 .pg-nest-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: var(--hd-space-2); }
 .pg-nest-sheets .hd-field { min-inline-size: 0; }
+.pg-nest-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hd-space-2) var(--hd-space-3); }
+.pg-nest-go > .hd-btn { flex: 1 1 260px; }
+.pg-nest[data-alone] { max-inline-size: 760px; }
 @media (min-width: 1280px) {
-  .pg-nest { grid-template-columns: clamp(440px, 36vw, 680px) minmax(0, 1fr); align-items: start; }
-  .pg-nest-in { position: sticky; inset-block-start: 58px; block-size: calc(100dvh - 74px); display: block; overflow-y: auto; }
-  /* what is opened over the list pushes it down, and the column scrolls: the list never gets less than this */
-  .pg-nest-in > .pg-part { grid-template-rows: auto auto minmax(320px, 1fr); block-size: 100%; }
-  .pg-nest-list { display: flex; flex-direction: column; min-block-size: 0; }
+  .pg-nest:not([data-alone]) { grid-template-columns: clamp(440px, 36vw, 680px) minmax(0, 1fr); align-items: start; }
+  /* the column is as high as what stands in it, up to the window: then it scrolls, and Nest stays in sight at its foot */
+  .pg-nest-in { position: sticky; inset-block-start: 62px; display: block; max-block-size: calc(100dvh - 78px); overflow-y: auto; scrollbar-width: thin; }
+  .pg-nest-in > .pg-part { display: flex; flex-direction: column; }
+  /* a list takes what is left of the window, never less than this */
+  .pg-nest-in:has(.pg-nest-list) { block-size: calc(100dvh - 78px); }
+  .pg-nest-in:has(.pg-nest-list) > .pg-part { min-block-size: 100%; }
+  .pg-nest-list { display: flex; flex: 1 0 320px; flex-direction: column; block-size: 320px; min-block-size: 0; }
+  .pg-nest-go { position: sticky; inset-block-end: 0; z-index: 2; padding-block: var(--hd-space-2); background: var(--hd-bg); }
+  /* and the page itself is no longer than the window where nothing in it is */
+  .hd-page:has(> .pg-nest) { padding-block-end: var(--hd-space-4); }
 }
 @media (max-width: 1279px) { .pg-nest-list { max-block-size: 62dvh; overflow-y: auto; } }
-@media (min-width: 1280px) and (max-width: 1679px) { .pg-nest-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pg-nest-form { grid-template-columns: 84px minmax(0, 1fr); } .pg-nest-form > div:not(.hd-field) { grid-column: 1 / -1; } .pg-bigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* New plan: the choices on one line, each word before its field where there is room */
