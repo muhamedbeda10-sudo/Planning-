@@ -103,7 +103,8 @@ function Open({ view, onView, stale, onRetry, onVersion, onChanged, children }: 
     if (q) {
       setSel({ ids: [id!], q: q.id });
       // a part with a row of its own in the question's table: the table marks it and brings it into view by itself
-      if (!hasRow(q)) document.getElementById(`q-${q.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      // (a moment later: on a narrow screen a table whose row is left goes back to that row first)
+      if (!hasRow(q)) setTimeout(() => document.getElementById(`q-${q.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 220);
     } else show(id ? [id] : []);
   };
   const lookAt = (id: string) => { show([id]); draw.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };

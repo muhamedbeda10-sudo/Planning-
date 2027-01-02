@@ -27,7 +27,7 @@ export function Questions({ on, onShow, ...props }: Props & { on?: string; onSho
       {alike(props.view).map((a) => (
         <li key={a.id} className="pg-q" data-alike>
           <div className="pg-q-head"><b>{a.text}</b></div>
-          <p className="hd-muted">One answer for all of them, or go through them one by one below. What is left out stays listed under the drawing and can be taken back.</p>
+          <p className="hd-muted">One answer for all of them, or go through them one by one below. What is left out stays listed under the questions and can be taken back.</p>
           <Answers><Button disabled={props.busy} onClick={() => props.onAnswer(a.questions.flatMap((q) => allOf(q, { out: true })), a.questions.map((q) => q.id))}>{a.press}</Button></Answers>
         </li>
       ))}
@@ -150,7 +150,7 @@ function Pieces({ items, part, drafts, onDraft, busy, onAnswer, onLook, lit }: T
   const filled = piecesAnswers(items, drafts, part);
   const groupOf = (i: Item) => drafts[i.key]?.group || part(i.part ?? "")?.group || "";
   const columns: Column<Item>[] = [
-    { id: "part", header: "Part", width: 140, sortable: false, filterable: false, value: (i) => partLine(part(i.part!)!), cell: (i) => <span className="pg-wrap">{partLine(part(i.part!)!)}</span> },
+    { id: "part", header: "Part", width: 140, sortable: false, filterable: false, value: (i) => partLine(part(i.part!)!), cell: (i) => <span className="pg-wrap" data-lit={(!!lit && i.part === lit) || undefined}>{partLine(part(i.part!)!)}</span> },
     { id: "pieces", header: "Pieces a unit", width: 90, sortable: false, filterable: false, value: (i) => drafts[i.key]?.pieces ?? "",
       cell: (i) => <NumberInput aria-label={`Pieces a unit, ${partLine(part(i.part!)!)}`} value={drafts[i.key]?.pieces ?? null} onChange={(v) => onDraft(i.key, { pieces: v })} /> },
     { id: "group", header: "Assembly", width: 140, sortable: false, filterable: false, value: groupOf,

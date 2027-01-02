@@ -261,7 +261,7 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
 @media (pointer: coarse) { .pg-project-draw .hd-zoomable > .hd-zoom { position: static; } }
 .pg-project-top > .pg-project-left > .pg-project-draw { position: sticky; inset-block-start: 0; z-index: 3; padding-block-end: var(--hd-space-2); border-block-end: 1px solid var(--hd-border); }
 .pg-project-ask { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hd-space-5); min-inline-size: 0; }      /* a table in it keeps its layers under the drawing */
-.pg-project-ask :is(button, input, select, tr) { scroll-margin-block-start: calc(var(--pg-draw-box) + 200px); }      /* a field reached by Tab, a row that is marked: not left under the drawing */
+.pg-project-ask :is(button, input, select, tr, li) { scroll-margin-block: calc(var(--pg-draw-box) + 200px) 76px; }      /* a field reached by Tab, a row that is marked, a question: not left under the drawing */
 .hd-main .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 60px; }
 .hd-panel .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 0; }
 @container (min-width: 900px) {
@@ -270,15 +270,23 @@ a.hd-btn, a.hd-btn:hover { text-decoration: none; }
   .hd-panel .pg-project-left { inset-block-start: 0; block-size: max(380px, calc(var(--hd-panel-room, 100dvh) - 200px)); }
   .pg-project-top > .pg-project-left > .pg-project-draw { position: static; flex: 1; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; min-block-size: 0; padding: 0; border: 0; }
   .pg-project-draw .hd-zoomable { block-size: 100%; min-block-size: 0; }
-  .pg-project-ask :is(button, input, select, tr) { scroll-margin-block: 76px; }
+  .pg-project-ask :is(button, input, select, tr, li) { scroll-margin-block: 76px; }
 }
 /* On a narrow screen the whole page scrolls, not the panel's body: the drawing then stays under the top bar. */
 @media screen and (max-width: 900px) {
-  .pg-project { --pg-draw-box: clamp(150px, 22dvh, 260px); }
-  .pg-project-ask :is(button, input, select, tr) { scroll-margin-block-end: 180px; }      /* nor behind the Confirm bar and the menu at the foot */
+  .pg-project { --pg-draw-box: clamp(130px, 18dvh, 260px); }
+  .pg-project-ask :is(button, input, select, tr, li) { scroll-margin-block: calc(var(--pg-draw-box) + 340px) 180px; }      /* nor behind the Confirm bar and the menu at the foot */
   .hd-panel-body:has(> .pg-project) { overflow: visible; }
   .hd-panel .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 89px; }      /* the two rows of the top bar */
+  .hd-main .pg-project-top > .pg-project-left > .pg-project-draw { inset-block-start: 98px; }
 }
+/* a phone held sideways: a drawing that stays would leave no room for what it is asked about */
+@media screen and (max-width: 900px) and (max-height: 560px) {
+  :is(.hd-main, .hd-panel) .pg-project-top > .pg-project-left > .pg-project-draw { position: static; }
+  .pg-project-ask :is(button, input, select, tr, li) { scroll-margin-block: 110px 90px; }
+}
+/* the part that is pressed, in a table that stands as cards */
+.pg-project-ask li[data-key]:has([data-lit]) { background: var(--hd-brand-tint); }
 /* what to know of the drawing, a press each: what it is about is said under the drawing */
 .pg-project-facts { display: flex; flex-wrap: wrap; gap: var(--hd-space-2); }
 .pg-project-facts .hd-btn[aria-pressed="true"] { border-color: var(--hd-brand); background: var(--hd-brand-tint); }

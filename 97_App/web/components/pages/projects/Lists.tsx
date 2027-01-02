@@ -29,7 +29,7 @@ export function Settled({ view, busy, send, say, lit, onShow }: Props & { lit: s
   const machine = (p: Part) => MACHINES.find((m) => m.value === p.machine)!.label;
   const columns: Column<Part>[] = [
     { id: "part", header: "Part", pinned: true, width: 176, value: partName, 
-      cell: (p) => { const name = <b className="pg-wrap">{partName(p)}</b>; return edit ? <EditCell label={`Name, ${partName(p)}`} value={p.name} check={named} disabled={busy} onSave={(v) => change(p, { name: String(v ?? "").trim() })}>{name}</EditCell> : name; } },
+      cell: (p) => { const name = <b className="pg-wrap" data-lit={(lit.length === 1 && lit[0] === p.key) || undefined}>{partName(p)}</b>; return edit ? <EditCell label={`Name, ${partName(p)}`} value={p.name} check={named} disabled={busy} onSave={(v) => change(p, { name: String(v ?? "").trim() })}>{name}</EditCell> : name; } },
     { id: "stock", header: "Thickness", width: 120, value: (p) => p.thickness,
       cell: (p) => (edit ? <EditCell label={`Thickness, ${partName(p)}`} kind="number" value={p.thickness} check={thick} disabled={busy} onSave={(v) => change(p, { thickness: Number(v), material: p.material })}>{thickness(p)}</EditCell> : thickness(p)) },
     { id: "material", header: "Material", width: 92, value: (p) => p.material,

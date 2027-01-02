@@ -107,14 +107,14 @@ export default function Nest() {
             </div>
             {lines.length > 0 && <div className="pg-nest-list"><Lines lines={lines} onChange={setLines} /></div>}
             {(all.length > 0 || orders.length > 0) && (
-              <Fold title={`Settings: ${settingsText(all, asked, edges)}`}>
+              <div onToggle={(e) => { const d = e.target as HTMLDetailsElement; if (d.parentElement === e.currentTarget && d.open) d.scrollIntoView({ block: "start", behavior: "smooth" }); }}><Fold title={`Settings: ${settingsText(all, asked, edges)}`}>
                 <div className="hd-stack">
                   {all.length > 0 && <Sheets lines={all} onChange={onSheets} />}
                   {all.length > 0 && <StockAsk lines={all} stop={kept.stock !== false} onStop={(v) => setAsked({ ...kept, stock: v })} />}
                   <Ask asked={asked} edges={edges} several={several} onChange={setAsked} />
                   {all.length > 0 && <Wishes lines={all} wishes={wishes} onChange={(w) => setAsked({ ...kept, wishes: w })} />}
                 </div>
-              </Fold>
+              </Fold></div>
             )}
             <div className="pg-nest-go">
               <Button variant="main" icon={<Shapes />} busy={busy} disabled={nothing || running} onClick={start}>Nest{nothing ? "" : ` ${what}`}</Button>
